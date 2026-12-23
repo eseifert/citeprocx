@@ -25,16 +25,16 @@ Fastest round, one process, including parsing the style. The document has 1,000 
 
 | Engine | APA | Chicago notes | IEEE | Peak memory (APA) |
 |---|---:|---:|---:|---:|
-| citeproc-js 2.5.0 | 4.9 s | 11.3 s | 2.8 s | 195 MB |
-| citeproc-rs fork | 0.7 s | 3.3 s | 0.16 s | 128 MB |
-| weavon-citeproc | 0.7 s | 0.9 s | 0.30 s | 64 MB |
-| hayagriva | 1.6 s | 4.1 s | 0.26 s | 30 MB |
+| citeproc-js 2.5.0 | 4.0 s | 8.8 s | 1.3 s | 201 MB |
+| citeproc-rs fork | 0.66 s | 2.5 s | 0.13 s | 121 MB |
+| weavon-citeproc | 0.61 s | 0.79 s | 0.23 s | 56 MB |
+| hayagriva | 1.5 s | 3.7 s | 0.21 s | 22 MB |
 
-Adding one citation at the end of a 500-citation APA document takes 5 ms in citeproc-js and 14 ms in the fork. The other two cannot edit a document.
+Adding one citation at the end of a 500-citation APA document takes 3.8 ms in citeproc-js and 12 ms in the fork. The other two cannot edit a document.
 
-With 5,000 references in APA, the fork needs 3.7 s and 610 MB, hayagriva needs 11.5 s, and weavon-citeproc stops with `WorkLimit`.
+With 5,000 references in APA, the fork needs 3.5 s and 580 MB, hayagriva needs 10.2 s and 88 MB, and weavon-citeproc stops with `WorkLimit`.
 
-**Accuracy:** an unrelated compilation was running on the machine, and repeated runs differed by up to about 40%. The table takes the better figure of two runs where there were two; citeproc-js was timed in one run only, by the median round. The numbers are good enough to compare orders of magnitude, not to rank engines that are close together. The fork ran without its optional multi-threading. The memory of the three Rust engines includes the input, which the tools kept in memory at that time, so it is lower today.
+The times are the fastest of two runs with up to five rounds each, one engine after the other on a machine that was idle apart from a desktop, at a load of 1.7 to 2.0. The two runs differed by less than 4%. The document with 5,000 references was measured in one run, and citeproc-js had only one round per run for Chicago notes. The fork ran without its optional multi-threading.
 
 ## Engines in other languages
 
@@ -42,7 +42,7 @@ This table compares citeprocx with the engines that exist for C, C++, Python, Ru
 
 | Rank | Engine | Language | Version | Test suite | CSL-M tests | APA | Chicago notes | IEEE | Peak memory |
 |---:|---|---|---|---:|---:|---:|---:|---:|---:|
-| 1 | **citeprocx** | Rust | 0.0.0 | 833 (98.5%) | 284 (91.9%) | **10 ms** | **18 ms** | **4.3 ms** | **4.8 MB** |
+| 1 | **citeprocx** | Rust | 0.0.0 | 833 (98.5%) | 284 (91.9%) | **9.2 ms** | **14 ms** | **4.2 ms** | **4.8 MB** |
 | 2 | citeproc-go | Go | cb70ebc | 828 (97.9%) | 69 (22.3%) | 30 ms | 51 ms | 19 ms | 18 MB |
 | 3 | citeproc-rs-fork | Rust | be06f97 | 813 (96.2%) | 140 (45.3%) | 114 ms | 483 ms | 27 ms | 45 MB |
 | 4 | weavon | Rust | 0.3.2 | 757 (89.5%) | 33 (10.6%) | 114 ms | 169 ms | 51 ms | 20 MB |
@@ -79,10 +79,10 @@ Not all engines do the same work:
 - citeproc-php refuses the Chicago style because of `page-range-format="chicago-16"`. citeproc-ruby returns empty citations for IEEE. The released WebAssembly package of citeproc-rs dates from 2021 and refuses all three styles, because it does not know newer variables and types. Its fork in the table does.
 - No engine for C or C++ was found. `front-matter/citeproc` for Go states that it does not work yet. Packages that only wrap citeproc-js or hayagriva are left out.
 
-**Accuracy:** the machine has 16 cores and was idle apart from a desktop. The times and the memory of citeprocx are from a later run on the same day with `conformance bench`, after the rest of CSL-M was added, at a load of 1.9. For all others, the load was 1.8 at the start and 5.5 at the end, which comes from the engines themselves and from the test suite that runs before each of them. Engines that are as close as citeproc-rs-fork and weavon cannot be ranked by this. citeproc-py had a single round for APA and for Chicago, citeproc-ruby two for each.
+**Accuracy:** the machine has 16 cores and was idle apart from a desktop. The times and the memory of citeprocx are from a later run on the same day with `conformance bench`, after the limits on work were added, at a load of 2.0 to 2.5. For all others, the load was 1.8 at the start and 5.5 at the end, which comes from the engines themselves and from the test suite that runs before each of them. Engines that are as close as citeproc-rs-fork and weavon cannot be ranked by this. citeproc-py had a single round for APA and for Chicago, citeproc-ruby two for each.
 
 ## Lessons for citeprocx
 
-- A fixed work limit rejects legitimate documents. weavon-citeproc allows a set number of steps per document and so fails at 5,000 references. Our limit must grow with the number of references and citations.
+- A fixed work limit rejects legitimate documents. weavon-citeproc allows a set number of steps per document and so fails at 5,000 references. Our limits grow with the number of references and citations.
 - Items without an author are a common cause of differences. weavon-citeproc sorts them first instead of by title, which then changes every later citation number.
 - The capital letter at the start of a note (`Ibid.`) is missing from the permissive engines. It belongs in our core.

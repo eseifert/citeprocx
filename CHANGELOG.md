@@ -63,8 +63,8 @@ Nothing has been released yet. This section covers everything since the project 
 
 ### Performance
 
-- Whole documents are rendered about 80 times as fast as with citeproc-js, and the last edits in a document with 500 citations about 15 to 40 times as fast.
-- A document with 200 references takes less than 5 MB of memory, about 1/35 of what citeproc-js needs.
+- Whole documents are rendered about 80 to 150 times as fast as with citeproc-js, and the last edits in a document with 500 citations about 15 to 55 times as fast.
+- A document with 200 references takes less than 5 MB of memory, 1/22 to 1/35 of what citeproc-js needs.
 
 ### Security
 
