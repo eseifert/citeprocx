@@ -94,6 +94,7 @@ fn normal(look: Look) -> Look {
 }
 
 /// Something that was opened.
+#[derive(Debug)]
 struct Open {
     kind: MarkKind,
     before: State,
@@ -103,17 +104,24 @@ struct Open {
     is_inner: bool,
 }
 
+/// Memory that is used again for every text.
+#[derive(Debug, Default)]
+pub struct Scratch {
+    open: Vec<Open>,
+    written: Vec<Look>,
+}
+
 struct Run<'a, W, Q> {
     writer: W,
     quotes: Q,
     out: &'a mut String,
     state: State,
-    open: Vec<Open>,
+    open: &'a mut Vec<Open>,
     /// Number of entries in `open` that already had an effect. The others
     /// wait for text, so that nothing is written around empty text.
     begun: usize,
     /// All looks that must be closed again.
-    written: Vec<Look>,
+    written: &'a mut Vec<Look>,
     /// Number of elements with quotation marks around the current text.
     quoted: usize,
 }
@@ -124,11 +132,12 @@ pub fn write<'q>(
     buffer: &Buffer,
     quotes: impl Fn(u8) -> &'q Quotes,
     format: OutputFormat,
+    scratch: &mut Scratch,
     out: &mut String,
 ) {
     match format {
-        OutputFormat::Html => run(html::Html, buffer, quotes, out),
-        OutputFormat::Plain => run(Plain, buffer, quotes, out),
+        OutputFormat::Html => run(html::Html, buffer, quotes, scratch, out),
+        OutputFormat::Plain => run(Plain, buffer, quotes, scratch, out),
     }
 }
 
@@ -136,16 +145,19 @@ fn run<'q, W: Writer>(
     writer: W,
     buffer: &Buffer,
     quotes: impl Fn(u8) -> &'q Quotes,
+    scratch: &mut Scratch,
     out: &mut String,
 ) {
+    scratch.open.clear();
+    scratch.written.clear();
     let mut run = Run {
         writer,
         quotes,
         out,
         state: NORMAL,
-        open: Vec::new(),
+        open: &mut scratch.open,
         begun: 0,
-        written: Vec::new(),
+        written: &mut scratch.written,
         quoted: 0,
     };
     let mut start = 0;
@@ -259,7 +271,13 @@ mod tests {
         let mut buffer = Buffer::default();
         write_pieces(&mut buffer, &quotes);
         let mut out = String::new();
-        write(&buffer, |_| &quotes, format, &mut out);
+        write(
+            &buffer,
+            |_| &quotes,
+            format,
+            &mut Scratch::default(),
+            &mut out,
+        );
         out
     }
 

@@ -10,7 +10,7 @@ mod trial;
 
 use super::*;
 use crate::error::ErrorKind;
-use crate::output::write::{OutputFormat, write};
+use crate::output::write::{OutputFormat, Scratch, write};
 use crate::style::StyleFile;
 
 const LOCALE: &str = "<locale xmlns='http://purl.org/net/xbiblio/csl' xml:lang='en-US'><terms>\
@@ -96,7 +96,8 @@ fn render_cite(
     render(&setup, &item, nodes, &mut Memory::default(), &mut out)?;
     let mut html = String::new();
     let quotes = |_| &setup.main.quotes;
-    write(&out, quotes, OutputFormat::Html, &mut html);
+    let mut scratch = Scratch::default();
+    write(&out, quotes, OutputFormat::Html, &mut scratch, &mut html);
     Ok(html)
 }
 

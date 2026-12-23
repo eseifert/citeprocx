@@ -50,13 +50,13 @@ impl SkipWords {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Change {
+pub enum Change {
     Upper,
     Lower,
 }
 
 /// Parts of the text and what happens to them, sorted and without overlap.
-type Changes = Vec<(Range<usize>, Change)>;
+pub type Changes = Vec<(Range<usize>, Change)>;
 
 /// The words that stay in lower case in titles, from `stop-words.json` of the
 /// CSL schema (MIT licence), and "about", which the test suite expects. Sorted.
@@ -126,11 +126,9 @@ fn first_letter(text: &str, word: &Range<usize>) -> Option<Range<usize>> {
     lower.then(|| word.start..word.start + first.len_utf8())
 }
 
-fn capitalize(text: &str, words: impl Iterator<Item = Range<usize>>) -> Changes {
-    words
-        .filter_map(|word| first_letter(text, &word))
-        .map(|letter| (letter, Change::Upper))
-        .collect()
+fn capitalize(text: &str, words: impl Iterator<Item = Range<usize>>, changes: &mut Changes) {
+    let letters = words.filter_map(|word| first_letter(text, &word));
+    changes.extend(letters.map(|letter| (letter, Change::Upper)));
 }
 
 /// The text has more than one word, and all of them are in capitals. A single
@@ -165,8 +163,7 @@ fn is_stop_word(word: &str, behind: &str, next: Option<&str>) -> bool {
     }
 }
 
-fn title(text: &str, skip_words: Option<&SkipWords>) -> Changes {
-    let mut changes = Changes::new();
+fn title(text: &str, skip_words: Option<&SkipWords>, changes: &mut Changes) {
     let all_capitals = is_all_capitals(text);
     let mut words = words(text).peekable();
     let mut end_of_last = None;
@@ -208,7 +205,6 @@ fn title(text: &str, skip_words: Option<&SkipWords>) -> Changes {
             changes.extend(first_letter(text, &word).map(|letter| (letter, Change::Upper)));
         }
     }
-    changes
 }
 
 /// "d'" is a stop word that is not separated from the next one.
@@ -216,41 +212,45 @@ fn is_elision(word: &str) -> bool {
     word.starts_with("d’") || word.starts_with("d'")
 }
 
-fn sentence(text: &str) -> Changes {
+fn sentence(text: &str, changes: &mut Changes) {
     let Some(first) = words(text).next() else {
-        return Changes::new();
+        return;
     };
     let content = text.get(first.clone()).unwrap_or_default();
     let letter = content.chars().next().map_or(0, char::len_utf8);
-    let mut changes = Changes::new();
     if is_lower(content) {
         changes.push((first.start..first.start + letter, Change::Upper));
     }
     changes.push((first.start + letter..text.len(), Change::Lower));
-    changes
 }
 
 impl Buffer {
     /// Changes the case of everything behind `from`.
     pub fn change_case(&mut self, from: Place, case: TextCase, rules: CaseRules) {
         let text = self.text.get(from.text..).unwrap_or_default();
-        let changes = match case {
-            TextCase::Normal => return,
-            TextCase::Lowercase => vec![(0..text.len(), Change::Lower)],
-            TextCase::Uppercase => vec![(0..text.len(), Change::Upper)],
-            TextCase::CapitalizeFirst => capitalize(text, words(text).take(1)),
-            TextCase::CapitalizeAll => capitalize(text, words(text)),
-            TextCase::Title if rules.english => title(text, rules.skip_words),
-            TextCase::Title => return,
-            TextCase::Sentence => sentence(text),
-        };
-        let changes = self.leave_out_kept(from, changes);
-        self.apply(from, &changes, rules);
+        // The memory is used again for the next text.
+        let mut changes = std::mem::take(&mut self.changes);
+        changes.clear();
+        match case {
+            TextCase::Normal => {}
+            TextCase::Lowercase => changes.push((0..text.len(), Change::Lower)),
+            TextCase::Uppercase => changes.push((0..text.len(), Change::Upper)),
+            TextCase::CapitalizeFirst => capitalize(text, words(text).take(1), &mut changes),
+            TextCase::CapitalizeAll => capitalize(text, words(text), &mut changes),
+            TextCase::Title if rules.english => title(text, rules.skip_words, &mut changes),
+            TextCase::Title => {}
+            TextCase::Sentence => sentence(text, &mut changes),
+        }
+        if !changes.is_empty() {
+            self.leave_out_kept(from, &mut changes);
+            self.apply(from, &changes, rules);
+        }
+        self.changes = changes;
     }
 
     /// Removes the parts whose case must stay as it is and makes all positions
     /// count from the start of the text.
-    fn leave_out_kept(&self, from: Place, changes: Changes) -> Changes {
+    fn leave_out_kept(&self, from: Place, changes: &mut Changes) {
         let marks = self.marks.get(from.marks..).unwrap_or_default();
         let mut kept: Vec<Range<usize>> = Vec::new();
         // For every open mark whether it keeps the case.
@@ -287,9 +287,15 @@ impl Buffer {
                 }
             }
         }
+        if kept.is_empty() {
+            for (range, _) in changes {
+                *range = from.text + range.start..from.text + range.end;
+            }
+            return;
+        }
         let mut left = Changes::with_capacity(changes.len() + kept.len());
         let mut kept = kept.into_iter().peekable();
-        for (range, change) in changes {
+        for (range, change) in changes.drain(..) {
             let (mut start, end) = (from.text + range.start, from.text + range.end);
             while let Some(k) = kept.peek().filter(|k| k.start < end).cloned() {
                 if start < k.start {
@@ -305,7 +311,7 @@ impl Buffer {
                 left.push((start..end, change));
             }
         }
-        left
+        *changes = left;
     }
 
     fn apply(&mut self, from: Place, changes: &Changes, rules: CaseRules) {

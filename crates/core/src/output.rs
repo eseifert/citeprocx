@@ -16,6 +16,7 @@ use std::ops::Range;
 use crate::format::{
     Display, FontStyle, FontVariant, FontWeight, Format, TextDecoration, VerticalAlign,
 };
+use crate::text_case::Changes;
 
 /// One property of the look of text.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -84,6 +85,8 @@ pub struct Buffer {
     /// The number of the language whose quotation marks new text gets.
     pub language: u8,
     scratch: rich::Scratch,
+    /// Memory for changes of the case.
+    pub changes: Changes,
 }
 
 /// A state of the buffer to which it can be cut back.

@@ -8,7 +8,7 @@ use crate::lang::Lang;
 use crate::locale::Locale;
 use crate::multilingual::{Multilingual, Wanted};
 use crate::number::labels;
-use crate::output::write::{OutputFormat, write};
+use crate::output::write::{OutputFormat, Scratch, write};
 use crate::output::{Buffer, Place, join};
 use crate::reference::Reference;
 use crate::render::detail::{Detail, NameList};
@@ -85,6 +85,7 @@ pub struct Renderer<'a> {
     joined: Buffer,
     /// The text in the output format.
     written: String,
+    scratch: Scratch,
     /// How often an item was rendered.
     #[cfg(test)]
     pub count: usize,
@@ -132,6 +133,7 @@ impl<'a> Renderer<'a> {
             buffer: Buffer::default(),
             joined: Buffer::default(),
             written: String::new(),
+            scratch: Scratch::default(),
             #[cfg(test)]
             count: 0,
         }
@@ -267,9 +269,9 @@ impl<'a> Renderer<'a> {
         (section, in_bibliography): (&Section, bool),
         cite: &Cite,
     ) -> Result<()> {
-        let number = cite.number.to_string();
+        let mut number = [0; 10];
         let item = Item {
-            citation_number: &number,
+            citation_number: digits(cite.number, &mut number),
             in_bibliography,
             ..Item::new(cite.reference)
         };
@@ -309,6 +311,7 @@ impl<'a> Renderer<'a> {
             &self.joined,
             |language| &self.setup.localized(language).quotes,
             self.format,
+            &mut self.scratch,
             &mut self.written,
         );
         // The caller keeps the text, so it gets no more memory than it needs.
@@ -321,13 +324,9 @@ impl<'a> Renderer<'a> {
         (layout, language): (&Layout, u8),
         part: Part,
     ) -> Result<Place> {
-        let number = cite.number.to_string();
-        let note = |note: u32| match note {
-            0 => String::new(),
-            note => note.to_string(),
-        };
-        let first_note = note(cite.standing.first_note);
-        let first_container_note = note(cite.standing.in_container.first_note);
+        let first_note = cite.standing.first_note;
+        let first_container_note = cite.standing.in_container.first_note;
+        let [mut a, mut b, mut c] = [[0; 10]; 3];
         let is_entry = matches!(part, Part::Entry { .. });
         let joined = (!cite.section.is_empty() && !is_entry)
             .then(|| labels::join(cite.section, cite.label, cite.locator));
@@ -339,9 +338,9 @@ impl<'a> Renderer<'a> {
             locator,
             label,
             locator_extra: cite.locator_extra,
-            citation_number: &number,
-            first_note: &first_note,
-            first_container_note: &first_container_note,
+            citation_number: digits(cite.number, &mut a),
+            first_note: note(first_note, &mut b),
+            first_container_note: note(first_container_note, &mut c),
             in_container: cite.standing.in_container,
             detail: cite.detail,
             language,
@@ -397,6 +396,27 @@ impl<'a> Renderer<'a> {
         self.buffer.rich(text, &self.setup.main.quotes);
         Ok(())
     }
+}
+
+/// Writes a number as text. Every cite has some, so they stay off the heap.
+fn digits(number: u32, out: &mut [u8; 10]) -> &str {
+    let mut start = out.len();
+    let mut rest = number;
+    for (index, digit) in out.iter_mut().enumerate().rev() {
+        *digit = b'0' + (rest % 10) as u8;
+        rest /= 10;
+        start = index;
+        if rest == 0 {
+            break;
+        }
+    }
+    let digits = out.get(start..).unwrap_or_default();
+    str::from_utf8(digits).unwrap_or_default()
+}
+
+/// The same for the number of a note, which is empty if there is none.
+fn note(number: u32, out: &mut [u8; 10]) -> &str {
+    if number == 0 { "" } else { digits(number, out) }
 }
 
 #[cfg(test)]
@@ -459,6 +479,13 @@ mod tests {
 
     const TITLE: &str =
         "<layout prefix='(' suffix=')' delimiter='; '><text variable='title'/></layout>";
+
+    #[test]
+    fn writes_numbers() {
+        for number in [0, 7, 10, 4_294, u32::MAX] {
+            assert_eq!(digits(number, &mut [0; 10]), number.to_string());
+        }
+    }
 
     #[test]
     fn joins_cites() {

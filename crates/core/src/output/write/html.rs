@@ -146,6 +146,11 @@ const SUPERSCRIPTS: [(char, &str); 104] = [
 
 impl Writer for Html {
     fn text(&self, out: &mut String, text: &str) {
+        let is_special = |b: u8| matches!(b, b'&' | b'<' | b'>') || !b.is_ascii();
+        if !text.bytes().any(is_special) {
+            out.push_str(text);
+            return;
+        }
         let mut start = 0;
         for (at, c) in text.char_indices() {
             let escaped = match c {
