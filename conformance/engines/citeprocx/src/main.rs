@@ -144,7 +144,14 @@ impl Engine for Citeprocx {
             }
         };
         if bibliography && style.has_bibliography() {
-            let mut entries = String::from("<div class=\"csl-bib-body\">\n");
+            const START: &str = "  <div class=\"csl-entry\">";
+            const END: &str = "</div>\n";
+            // Growing step by step would take up to twice the memory.
+            let sizes = document
+                .bibliography()
+                .map(|entry| START.len() + or_nothing(entry.text).len() + END.len());
+            let mut entries = String::with_capacity(sizes.sum::<usize>() + 100);
+            entries += "<div class=\"csl-bib-body\">\n";
             // citeproc-js only marks empty entries if the numbers would show
             // that something is missing. citeprocx leaves this to the caller.
             let (_, section) = job.style.split_once("<bibliography").unwrap_or_default();
@@ -154,7 +161,9 @@ impl Engine for Citeprocx {
                     continue;
                 }
                 let text = or_nothing(entry.text);
-                entries += &format!("  <div class=\"csl-entry\">{text}</div>\n");
+                for part in [START, text, END] {
+                    entries += part;
+                }
             }
             out.bibliography = Some(entries + "</div>");
         }
