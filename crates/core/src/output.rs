@@ -60,6 +60,8 @@ pub enum MarkKind {
     Plain,
     /// Text whose case must stay as it is.
     KeepCase,
+    /// An address, which keeps its periods.
+    Address,
     /// Comes with the number of the language.
     Quote(Quote, u8),
     /// The end of the last mark that is still open, except a quote.
@@ -151,13 +153,39 @@ impl Buffer {
         marks.any(|mark| mark.kind == MarkKind::Seam { affix: false })
     }
 
-    /// Removes all periods behind `from`.
+    /// Removes the periods behind `from`, except in addresses and between
+    /// digits, where they do not stand for an abbreviation.
     pub fn strip_periods(&mut self, from: Place) {
+        let mut addresses = Vec::new();
+        let mut address = None;
+        for mark in self.marks.iter().skip(from.marks) {
+            match mark.kind {
+                // No other marks stand within it.
+                MarkKind::Address => address = Some(mark.at as usize),
+                MarkKind::Close => {
+                    let start = address.take();
+                    addresses.extend(start.map(|start| start..mark.at as usize));
+                }
+                _ => {}
+            }
+        }
+        let mut addresses = addresses.into_iter().peekable();
         let old = self.text.split_off(from.text);
+        let ends_in_digit = |text: &str| text.ends_with(|c: char| c.is_ascii_digit());
         let mut marks = self.marks.iter_mut().skip(from.marks).peekable();
         let (mut at, mut removed) = (from.text, 0);
+        let mut behind = old.as_str();
         for part in old.split_inclusive('.') {
-            let kept = part.strip_suffix('.').unwrap_or(part);
+            behind = behind.get(part.len()..).unwrap_or_default();
+            let mut kept = part.strip_suffix('.').unwrap_or(part);
+            let period = at + kept.len();
+            while addresses.next_if(|address| address.end <= period).is_some() {}
+            let is_in_address = addresses.peek().is_some_and(|a| a.contains(&period));
+            if is_in_address
+                || ends_in_digit(kept) && behind.starts_with(|c: char| c.is_ascii_digit())
+            {
+                kept = part;
+            }
             self.text.push_str(kept);
             // A mark behind the period belongs to the next part.
             while let Some(mark) = marks.next_if(|m| m.at as usize <= at + kept.len()) {

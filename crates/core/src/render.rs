@@ -44,7 +44,7 @@ use crate::multilingual::{Multilingual, Wanted};
 use crate::needs::Needs;
 use crate::options::SortKey;
 use crate::output::rich::Quotes;
-use crate::output::{Buffer, Place};
+use crate::output::{Buffer, MarkKind, Place};
 use crate::reference::{Field, Reference};
 use crate::strings::Sym;
 use crate::style::{Kind, Layout, Node, Section, Style};
@@ -965,7 +965,14 @@ impl<'a> Walker<'a> {
         let piece = self.begin(node);
         self.charge(text.len() / BYTES_PER_STEP)?;
         self.check_size(text.len())?;
+        let is_marked = self.setup.needs.strips_periods;
+        if is_marked {
+            self.out.mark(MarkKind::Address);
+        }
         self.out.content(text);
+        if is_marked {
+            self.out.mark(MarkKind::Close);
+        }
         self.end(node, piece);
         Ok(())
     }

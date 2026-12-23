@@ -526,3 +526,16 @@ fn limits_long_lists_of_names() {
     let error = render_item(&item, "", &layout, &Limits::default()).unwrap_err();
     assert_eq!(error.kind(), ErrorKind::Limit);
 }
+
+#[test]
+fn keeps_periods_of_addresses_and_numbers() {
+    let item = r#"{"id": "1", "title": "A. b. 5. c.", "URL": "https://x.org/a.b",
+        "section": "s. 50.1", "publisher": "P. Q."}"#;
+    let inner = "<text variable='title'/>|<text variable='URL' font-style='italic'/>|\
+        <text variable='section' prefix='p. '/><text variable='publisher' quotes='true'/>";
+    let inner = inner.replace('|', "<text value=' '/>");
+    let limits = Limits::default();
+    let layout = format!("<group strip-periods='true'>{inner}</group>");
+    let shown = render_item(item, "", &layout, &limits).unwrap();
+    assert_eq!(shown, "A b 5 c <i>https://x.org/a.b</i> p s 50.1“P Q”");
+}

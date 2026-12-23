@@ -33,6 +33,8 @@ pub struct Needs {
     pub has_implicit_suffix: bool,
     /// CSL-M: cites depend on the ones next to them.
     pub near: bool,
+    /// The style removes periods somewhere.
+    pub strips_periods: bool,
     /// CSL-M: the style shows references that belong together as a series.
     pub series: bool,
 }
@@ -50,6 +52,7 @@ impl Needs {
                 && !citation.year_suffix
                 && !entry.year_suffix,
             near: style.extras.iter().any(|(_, extra)| extra.is_about_near()),
+            strips_periods: style.nodes.iter().any(|node| node.format.strip_periods),
             series: style.extras.iter().any(|(_, e)| e.is_about_series()),
             citation_keys: keys(style, &style.citation),
             bibliography_keys: bibliography.map_or(Facts::default(), |b| keys(style, b)),
