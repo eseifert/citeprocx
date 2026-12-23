@@ -1,4 +1,4 @@
-use super::MOST_FORMS;
+use super::{MOST_FORMS, MOST_UNUSED};
 use crate::document::{Citation, Cite, Document};
 use crate::error::Limits;
 use crate::output::write::OutputFormat;
@@ -379,4 +379,21 @@ fn long_lists_do_not_fill_the_memory() {
     let cites = citations(&document);
     assert!(cites[0].ends_with("N49, A") && cites[1].ends_with("N49, B"));
     assert!(document.forms.iter().all(|forms| forms.len() <= MOST_FORMS));
+}
+
+#[test]
+fn forgets_unused_texts() {
+    let options = format!("{NAMES} {GIVEN} givenname-disambiguation-rule='all-names'");
+    let style = style(&options, INITIALS, "<layout/>");
+    let mut document = document(&style, &["T | Doe Ann | 1", "T | Doe Bob | 1"]);
+    let mut most = 0;
+    for edit in 0..2 * MOST_UNUSED {
+        document.add_references([reference(1, &format!("T | Doe{edit} Bob | 1"))]);
+        document.update().unwrap();
+        most = most.max(document.texts.count());
+    }
+    assert!((MOST_UNUSED..MOST_UNUSED + 50).contains(&most), "{most}");
+    document.add_references([reference(1, "T | Doe Bob | 1")]);
+    document.update().unwrap();
+    assert_eq!(citations(&document), ["A. Doe", "B. Doe"]);
 }

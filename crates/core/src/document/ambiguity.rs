@@ -2,10 +2,11 @@
 //! them apart.
 
 mod given;
+mod texts;
 
 use given::WrittenName;
+pub(super) use texts::Texts;
 
-use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::mem;
 
@@ -21,7 +22,8 @@ use crate::vocab::Variable;
 /// The cite that is compared with others, without any detail.
 #[derive(Debug)]
 pub(super) struct ShortForm {
-    text: Box<str>,
+    /// Its number in [`Texts`].
+    text: u32,
     lists: Box<[NameList]>,
     /// The number of tests for `disambiguate`.
     conditions: usize,
@@ -34,11 +36,18 @@ pub(super) struct ShortForm {
 /// thousands of names could fill the memory with as many forms.
 const MOST_FORMS: usize = 8;
 
+/// So many texts may be out of use, however short the document is.
+const MOST_UNUSED: usize = 1000;
+
+/// How much text counts as one step. All of it is kept until the next update,
+/// so this also limits the memory.
+const BYTES_PER_STEP: usize = 8;
+
 /// The short form with a detail, which is kept for the next update.
 #[derive(Debug)]
 pub(super) struct Form {
     detail: Detail,
-    text: Box<str>,
+    text: u32,
     /// The steps that it took. They count again whenever the form is used, so
     /// that an edited document reaches the limit just like a new one.
     work: usize,
@@ -53,7 +62,7 @@ struct Member<'s> {
     /// See `ShortForm::names`.
     names: &'s [Box<[WrittenName]>],
     /// The short form with the detail.
-    text: Cow<'s, str>,
+    text: u32,
     place: u32,
     /// The position in the bibliography.
     rank: usize,
@@ -80,6 +89,7 @@ impl Document<'_> {
         if !(has_suffix || has_conditions || rules.adds_names || rules.adds_given) {
             return Ok(());
         }
+        self.forget_texts();
         self.add_short_forms(order, rules)?;
         self.forms.resize_with(self.sources.len(), Vec::new);
         if self.renderer.setup.needs.citation.citation_number {
@@ -91,6 +101,7 @@ impl Document<'_> {
                 done: 0,
             },
             renderer: &mut self.renderer,
+            texts: &mut self.texts,
             forms: &mut self.forms,
             rules,
         };
@@ -99,7 +110,7 @@ impl Document<'_> {
             splitter.expand_all(&mut members)?;
         }
         let mut done = Vec::with_capacity(members.len());
-        for set in sets(members) {
+        for set in sets(members, splitter.texts, &mut done) {
             splitter.by_names(set, &mut done)?;
         }
         if rules.expands_all && rules.adds_names {
@@ -108,22 +119,21 @@ impl Document<'_> {
         }
         if has_conditions {
             let members = mem::take(&mut done);
-            for set in sets(members) {
+            for set in sets(members, splitter.texts, &mut done) {
                 splitter.by_conditions(set, &mut done)?;
             }
         }
-        let mut details = Vec::new();
-        for set in sets(done) {
-            let needs_suffix = has_suffix && set.len() > 1;
-            for (index, mut member) in set.into_iter().enumerate() {
-                if needs_suffix {
+        if has_suffix {
+            let members = mem::take(&mut done);
+            for mut set in sets(members, splitter.texts, &mut done) {
+                for (index, member) in set.iter_mut().enumerate() {
                     member.detail.year_suffix = year_suffix(index);
                 }
-                if member.detail != Detail::default() {
-                    details.push((member.place, member.detail));
-                }
+                done.append(&mut set);
             }
         }
+        let details = done.into_iter().map(|member| (member.place, member.detail));
+        let mut details: Vec<_> = details.filter(|(_, d)| *d != Detail::default()).collect();
 
         for forms in &mut self.forms {
             forms.retain_mut(|form| mem::take(&mut form.is_used));
@@ -142,6 +152,24 @@ impl Document<'_> {
         Ok(())
     }
 
+    /// Texts that are no longer in use stay in memory. If there are too many
+    /// of them, all are forgotten and those in use are rendered again.
+    fn forget_texts(&mut self) {
+        let forms = self.sources.iter().flatten();
+        let forms = forms.filter_map(|source| source.short_form.as_ref());
+        // Names that the short form hides can be needed as well.
+        let names = |form: &ShortForm| form.lists.iter().map(|list| list.count).sum::<usize>();
+        let used = forms.map(|form| 1 + 3 * names(form)).sum::<usize>();
+        let used = used + self.forms.iter().map(Vec::len).sum::<usize>();
+        if self.texts.count() > 2 * used + MOST_UNUSED {
+            self.texts.clear();
+            self.forms.iter_mut().for_each(Vec::clear);
+            for source in self.sources.iter_mut().flatten() {
+                source.short_form = None;
+            }
+        }
+    }
+
     /// Renders short forms that are missing.
     fn add_short_forms(&mut self, order: &[u32], rules: Rules) -> Result<()> {
         let has_number = self.renderer.setup.needs.citation.citation_number;
@@ -153,14 +181,16 @@ impl Document<'_> {
                 continue;
             }
             let form = render(&mut self.renderer, source, None)?;
-            let names = |list: &NameList| given::written_names(&source.reference, list);
+            let texts = &mut self.texts;
+            let text = texts.id(form.text);
+            let names = |list| given::written_names(&source.reference, list, texts);
             let names = match rules.expands_all {
                 true => form.lists.iter().map(names).collect(),
                 false => Box::default(),
             };
             source.short_form = Some(ShortForm {
                 names,
-                text: form.text.into(),
+                text,
                 lists: form.lists.into(),
                 conditions: form.conditions,
             });
@@ -191,20 +221,34 @@ fn members<'s>(sources: &'s [Option<Source>], order: &[u32]) -> Vec<Member<'s>> 
             source,
             lists: &form.lists,
             names: &form.names,
-            text: Cow::Borrowed(&form.text),
+            text: form.text,
             place,
             rank,
             detail: Detail::default(),
         })
     };
     let members = order.iter().enumerate().filter_map(member);
-    members.filter(|member| !member.text.is_empty()).collect()
+    members
+        .filter(|member| member.text != Texts::EMPTY)
+        .collect()
 }
 
 /// Puts references with the same text together. Each set is in the order of
-/// the bibliography.
-fn sets(mut members: Vec<Member>) -> impl Iterator<Item = Vec<Member>> {
-    members.sort_unstable_by(|a, b| (&a.text, a.rank).cmp(&(&b.text, b.rank)));
+/// the bibliography. References whose text no other has are added to `unique`.
+fn sets<'s>(
+    mut members: Vec<Member<'s>>,
+    texts: &Texts,
+    unique: &mut Vec<Member<'s>>,
+) -> Vec<Vec<Member<'s>>> {
+    let mut counts = vec![0_u32; texts.count()];
+    for member in &members {
+        if let Some(count) = counts.get_mut(member.text as usize) {
+            *count += 1;
+        }
+    }
+    let is_unique = |member: &mut Member| counts.get(member.text as usize) == Some(&1);
+    unique.extend(members.extract_if(.., is_unique));
+    members.sort_unstable_by_key(|member| (member.text, member.rank));
     let mut rest = members.into_iter().peekable();
     std::iter::from_fn(move || {
         let mut set = vec![rest.next()?];
@@ -214,6 +258,7 @@ fn sets(mut members: Vec<Member>) -> impl Iterator<Item = Vec<Member>> {
         }
         Some(set)
     })
+    .collect()
 }
 
 /// What the style allows to do with names.
@@ -277,6 +322,7 @@ impl Work {
 /// Splits sets of equal cites into smaller ones by showing more.
 struct Splitter<'d, 'a> {
     renderer: &'d mut Renderer<'a>,
+    texts: &'d mut Texts,
     /// The known forms of each reference.
     forms: &'d mut [Vec<Form>],
     work: Work,
@@ -285,9 +331,9 @@ struct Splitter<'d, 'a> {
 
 impl Splitter<'_, '_> {
     /// The short form of a cite with this detail.
-    fn form(&mut self, member: &Member, detail: &Detail) -> Result<&str> {
+    fn form(&mut self, member: &Member, detail: &Detail) -> Result<u32> {
         let Some(forms) = self.forms.get_mut(member.place as usize) else {
-            return Ok("");
+            return Ok(Texts::EMPTY);
         };
         let known = forms.iter().position(|form| form.detail == *detail);
         if known.is_none() && forms.len() >= MOST_FORMS {
@@ -298,17 +344,17 @@ impl Splitter<'_, '_> {
             let form = render(self.renderer, member.source, Some(detail))?;
             forms.push(Form {
                 detail: detail.clone(),
-                text: form.text.into(),
-                work: form.work,
+                text: self.texts.id(form.text),
+                work: form.work + form.text.len() / BYTES_PER_STEP,
                 is_used: true,
             });
         }
         let Some(form) = forms.get_mut(index) else {
-            return Ok("");
+            return Ok(Texts::EMPTY);
         };
         form.is_used = true;
         self.work.charge(form.work)?;
-        Ok(&form.text)
+        Ok(form.text)
     }
 
     /// Expands given names and adds hidden names, one after the other. A set
@@ -433,16 +479,13 @@ impl Splitter<'_, '_> {
         set: &mut Vec<Member<'s>>,
         change: impl Fn(&[NameList], &mut Detail),
     ) -> Result<Option<Vec<Vec<Member<'s>>>>> {
-        let mut parts: BTreeMap<Box<str>, Vec<usize>> = BTreeMap::new();
+        let mut parts: BTreeMap<u32, Vec<usize>> = BTreeMap::new();
         let mut details = Vec::with_capacity(set.len());
         for (index, member) in set.iter().enumerate() {
             let mut detail = member.detail.clone();
             change(member.lists, &mut detail);
             let text = self.form(member, &detail)?;
-            match parts.get_mut(text) {
-                Some(part) => part.push(index),
-                None => _ = parts.insert(text.into(), vec![index]),
-            }
+            parts.entry(text).or_default().push(index);
             details.push(detail);
         }
         if parts.len() < 2 {
@@ -456,12 +499,7 @@ impl Splitter<'_, '_> {
         let mut take = |index: usize| members.get_mut(index).and_then(Option::take);
         let sets = parts.into_iter().map(|(text, part)| {
             let members = part.into_iter().filter_map(&mut take);
-            let text = String::from(text);
-            let member = |member| Member {
-                text: Cow::Owned(text.clone()),
-                ..member
-            };
-            members.map(member).collect()
+            members.map(|member| Member { text, ..member }).collect()
         });
         Ok(Some(sets.collect()))
     }

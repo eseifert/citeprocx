@@ -1,85 +1,66 @@
 //! Tells names apart in the whole document, for the rules other than `by-cite`.
 
-use std::borrow::Cow;
-
-use super::{Member, Splitter, names_of};
+use super::{Member, Splitter, Texts, names_of};
 use crate::error::Result;
 use crate::person::{Initials, Person};
 use crate::reference::Reference;
 use crate::render::detail::{Given, NameList};
 
-/// A name without any change, with initials, and with everything. Styles can
-/// write initials in different ways, which makes no difference here.
-#[derive(Clone, Debug)]
+/// The numbers of a name without any change, with initials, and with
+/// everything. Styles can write initials in different ways, which makes no
+/// difference here.
+#[derive(Clone, Copy, Debug)]
 pub(super) struct WrittenName {
-    /// The three texts, one behind the other.
-    text: Box<str>,
+    short: u32,
     initials: u32,
     full: u32,
 }
 
 impl WrittenName {
-    fn new(person: &Person, is_short: bool) -> Self {
+    fn new(person: &Person, is_short: bool, texts: &mut Texts) -> Self {
         let mut text = String::new();
-        if is_short {
-            let family_only = Person {
-                given: "",
-                dropping: "",
-                suffix: "",
-                ..*person
-            };
-            write_whole(&family_only, false, &mut text);
-        } else {
-            write_whole(person, true, &mut text);
-        }
-        // Reference data is far smaller than 4 GiB.
-        let initials = text.len() as u32;
-        write_whole(person, true, &mut text);
-        let full = text.len() as u32;
-        write_whole(person, false, &mut text);
+        let mut write = |person: &Person, shorten| {
+            text.clear();
+            write_whole(person, shorten, &mut text);
+            texts.id(&text)
+        };
+        let initials = write(person, true);
+        let family_only = Person {
+            given: "",
+            dropping: "",
+            suffix: "",
+            ..*person
+        };
         WrittenName {
-            text: text.into(),
+            short: if is_short {
+                write(&family_only, false)
+            } else {
+                initials
+            },
             initials,
-            full,
+            full: write(person, false),
         }
-    }
-
-    fn part(&self, from: u32, to: usize) -> &str {
-        self.text.get(from as usize..to).unwrap_or_default()
-    }
-
-    fn short(&self) -> &str {
-        self.part(0, self.initials as usize)
-    }
-
-    fn initials(&self) -> &str {
-        self.part(self.initials, self.full as usize)
-    }
-
-    fn full(&self) -> &str {
-        self.part(self.full, self.text.len())
-    }
-
-    /// Equal texts of one kind stand together in this order.
-    fn key(&self) -> (&str, &str, &str) {
-        (self.short(), self.initials(), self.full())
     }
 }
 
 /// The names that a cite shows without any change.
-pub(super) fn written_names(reference: &Reference, list: &NameList) -> Box<[WrittenName]> {
+pub(super) fn written_names(
+    reference: &Reference,
+    list: &NameList,
+    texts: &mut Texts,
+) -> Box<[WrittenName]> {
     if list.steps().is_empty() {
         return Box::default();
     }
     let names = names_of(reference, list.variable).iter().take(list.shown);
-    let written = |name| WrittenName::new(&Person::new(reference, name), list.is_short);
+    let written = |name| WrittenName::new(&Person::new(reference, name), list.is_short, texts);
     names.map(written).collect()
 }
 
 /// A name in a cite.
 struct Shown<'s> {
-    written: Cow<'s, WrittenName>,
-    list: NameList,
+    written: WrittenName,
+    list: &'s NameList,
     member: usize,
     name: usize,
 }
@@ -92,37 +73,49 @@ impl Splitter<'_, '_> {
         for (index, member) in members.iter().enumerate() {
             self.shown_names(index, member, &mut names)?;
         }
-        names.sort_unstable_by(|a, b| a.written.key().cmp(&b.written.key()));
+        self.keep_ambiguous(&mut names);
+        names.sort_unstable_by_key(|shown| (shown.written.short, shown.written.initials));
         let mut is_changed = vec![false; members.len()];
-        for same in names.chunk_by(|a, b| a.written.short() == b.written.short()) {
-            if is_one_person(same) {
-                continue;
-            }
-            for initials in same.chunk_by(|a, b| a.written.initials() == b.written.initials()) {
-                let is_clear = is_one_person(initials);
-                for shown in initials {
-                    let steps = shown.list.steps().iter();
-                    let mut steps = steps.filter(|&&given| given == Given::Full || is_clear);
-                    let given = steps.next().filter(|&&given| given <= self.rules.most);
-                    let (Some(&given), Some(member)) = (given, members.get_mut(shown.member))
-                    else {
-                        continue;
-                    };
-                    let known = member.detail.names_mut(shown.list.variable);
-                    if known.given(shown.name) < given {
-                        known.set_given(shown.name, given);
-                        if let Some(is_changed) = is_changed.get_mut(shown.member) {
-                            *is_changed = true;
-                        }
+        let same = names.chunk_by(|a, b| {
+            (a.written.short, a.written.initials) == (b.written.short, b.written.initials)
+        });
+        for initials in same {
+            let is_clear = is_one_person(initials);
+            for shown in initials {
+                let steps = shown.list.steps().iter();
+                let mut steps = steps.filter(|&&given| given == Given::Full || is_clear);
+                let given = steps.next().filter(|&&given| given <= self.rules.most);
+                let (Some(&given), Some(member)) = (given, members.get_mut(shown.member)) else {
+                    continue;
+                };
+                let known = member.detail.names_mut(shown.list.variable);
+                if known.given(shown.name) < given {
+                    known.set_given(shown.name, given);
+                    if let Some(is_changed) = is_changed.get_mut(shown.member) {
+                        *is_changed = true;
                     }
                 }
             }
         }
         for (member, _) in members.iter_mut().zip(is_changed).filter(|(_, c)| *c) {
-            let text = self.form(member, &member.detail)?.to_owned();
-            member.text = Cow::Owned(text);
+            member.text = self.form(member, &member.detail)?;
         }
         Ok(())
+    }
+
+    /// Only keeps names whose short form stands for several persons.
+    fn keep_ambiguous(&self, names: &mut Vec<Shown>) {
+        // The first person of each short form, and whether there are others.
+        let mut persons = vec![(None, false); self.texts.count()];
+        for WrittenName { short, full, .. } in names.iter().map(|shown| shown.written) {
+            if let Some((first, is_ambiguous)) = persons.get_mut(short as usize) {
+                *is_ambiguous |= *first.get_or_insert(full) != full;
+            }
+        }
+        names.retain(|shown| {
+            let person = persons.get(shown.written.short as usize);
+            person.is_some_and(|(_, is_ambiguous)| *is_ambiguous)
+        });
     }
 
     /// Adds the names of a cite that are not hidden behind "et al.".
@@ -140,35 +133,31 @@ impl Splitter<'_, '_> {
             let detail = member.detail.names(list.variable);
             let count = list.shown.max(detail.map_or(0, |detail| detail.shown));
             let count = if self.rules.is_primary { 1 } else { count };
-            let all = names_of(reference, list.variable).iter();
             let known = member.names.get(number).map_or(&[][..], |names| names);
-            for (name, person) in all.take(count).enumerate() {
-                self.work.charge(1)?;
-                let written = known.get(name).map(Cow::Borrowed).unwrap_or_else(|| {
-                    // A name that was hidden in the short form.
-                    Cow::Owned(WrittenName::new(
-                        &Person::new(reference, person),
-                        list.is_short,
-                    ))
-                });
-                names.push(Shown {
-                    written,
-                    list: *list,
-                    member: index,
-                    name,
-                });
-            }
+            // The others were hidden in the short form.
+            let all = names_of(reference, list.variable).iter().take(count);
+            let hidden = all.skip(known.len()).map(|name| {
+                let person = Person::new(reference, name);
+                WrittenName::new(&person, list.is_short, self.texts)
+            });
+            let written = known.iter().take(count).copied().chain(hidden);
+            let before = names.len();
+            names.extend(written.enumerate().map(|(name, written)| Shown {
+                written,
+                list,
+                member: index,
+                name,
+            }));
+            self.work.charge(names.len() - before)?;
         }
         Ok(())
     }
 }
 
-/// The names are sorted, so equal ones stand together.
 fn is_one_person(names: &[Shown]) -> bool {
-    names.windows(2).all(|pair| match pair {
-        [a, b] => a.written.full() == b.written.full(),
-        _ => true,
-    })
+    let mut persons = names.iter().map(|shown| shown.written.full);
+    let first = persons.next();
+    persons.all(|person| Some(person) == first)
 }
 
 /// Writes the whole name. "J.R." and "J. R." are the same.

@@ -87,6 +87,8 @@ pub struct Document<'a> {
     /// Places in this list never change. Removed references leave a gap.
     sources: Vec<Option<Source>>,
     gaps: Vec<u32>,
+    /// The numbers of all short forms and of the names in them.
+    texts: ambiguity::Texts,
     /// The known forms of the reference at each place.
     forms: Vec<Vec<ambiguity::Form>>,
     /// The place of every reference by its id. A search tree gives hostile
@@ -203,6 +205,7 @@ impl<'a> Document<'a> {
             sorter: Sorter::new(lang.as_str()),
             sources: Vec::new(),
             gaps: Vec::new(),
+            texts: ambiguity::Texts::default(),
             forms: Vec::new(),
             ids: BTreeMap::new(),
             citations: Vec::new(),
