@@ -4,9 +4,10 @@
 //! file, network or environment access. Broken input leads to an [`Error`],
 //! never to a panic, and input beyond the [`Limits`] is refused, never cut off.
 
-// The style compiler that uses these modules follows.
+// The renderer that reads the compiled styles follows.
 #![allow(dead_code)]
 
+mod compile;
 mod date_format;
 mod error;
 mod format;
@@ -14,8 +15,10 @@ mod lang;
 mod locale;
 mod names;
 mod strings;
+mod style;
 mod vocab;
 mod xml;
 
 pub use error::{Error, ErrorKind, Limits};
 pub use locale::Locale;
+pub use style::{DependentStyle, Style, StyleFile};
