@@ -325,6 +325,41 @@ fn numbers_of_notes_tell_cites_apart() {
 }
 
 #[test]
+fn first_cites_can_introduce_a_name() {
+    let test = |value: &str, content: &str| {
+        format!("<choose><if disambiguate='{value}'>{content}</if></choose>")
+    };
+    let title = test("true", "<text variable='title' prefix=' '/>");
+    let name = test("check-ambiguity-and-backreference", "<text value=' [x]'/>");
+    let xml = format!(
+        "<style xmlns='http://purl.org/net/xbiblio/csl' class='note' version='1.1mlz1'>\
+         <info><title>T</title><id>i</id></info><citation><layout><choose>\
+         <if position='first'>first{name}{title}</if><else>{AUTHOR}{title}</else>\
+         </choose></layout></citation></style>"
+    );
+    let xml = xml.replace("first<", "<text value='first'/><");
+    let Ok(StyleFile::Independent(style)) = StyleFile::parse(xml.as_bytes(), &Limits::default())
+    else {
+        panic!("the style is invalid");
+    };
+    let mut document = document(&style, &["S | Doe A | 1", "T | Doe B | 1", "U | Roe | 1"]);
+    assert_eq!(citations(&document), ["first S", "first T", "first"]);
+    for id in ["0", "2"] {
+        let cites = vec![Cite::new(id)];
+        document.push_citation(Citation { cites, note: 0 }).unwrap();
+    }
+    // Only the first one is ambiguous and cited again.
+    document.update().unwrap();
+    assert_eq!(
+        citations(&document),
+        ["first [x] S", "first T", "first", "Doe S", "Roe"]
+    );
+    document.remove_citation(3).unwrap();
+    document.update().unwrap();
+    assert_eq!(citations(&document)[0], "first S");
+}
+
+#[test]
 fn labels_get_a_suffix() {
     let label = "<text variable='citation-label'/>";
     let entry = format!("<sort><key variable='citation-label'/></sort><layout>{label}</layout>");

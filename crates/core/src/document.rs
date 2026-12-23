@@ -547,12 +547,25 @@ impl<'a> Document<'a> {
         Ok(changes)
     }
 
+    /// How often each work is cited.
+    fn count_cites(&self) -> Vec<u32> {
+        let mut counts = vec![0_u32; self.sources.len()];
+        for cite in self.citations.iter().flat_map(|placed| &placed.cites) {
+            let law = source_at(&self.sources, cite.source).and_then(|source| source.law);
+            if let Some(count) = counts.get_mut(law.unwrap_or(cite.source) as usize) {
+                *count = count.saturating_add(1);
+            }
+        }
+        counts
+    }
+
     /// Renders the citations of which some input has changed.
     fn new_citations(&mut self, room: &mut Room) -> Result<Vec<NewCitation>> {
         let facts = self.renderer.setup.needs.citation;
         let near = self.style.citation_options.near_note_distance;
         let mut tracker = Tracker::new(self.sources.len(), near);
         let has_standing = facts.position || facts.first_note || facts.container;
+        let counts = facts.backreference.then(|| self.count_cites());
         let mut new = Vec::new();
         let section = (&self.style.citation, self.renderer.setup.needs.near);
         let mut cites = Vec::new();
@@ -560,6 +573,12 @@ impl<'a> Document<'a> {
             arrange::cites(section, &self.sources, &self.sorter, placed, &mut cites);
             if has_standing {
                 tracker.assign(placed.note, &mut cites);
+            }
+            if let Some(counts) = &counts {
+                for cite in &mut cites {
+                    let count = counts.get(cite.work as usize);
+                    cite.standing.has_others = count.is_some_and(|&count| count > 1);
+                }
             }
             let input = cites.iter().map(|cite| CiteInput {
                 source: cite.source,

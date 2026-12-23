@@ -65,6 +65,11 @@ impl Walker<'_> {
                 // order. It shows all that could be needed to find it.
                 is_met || (item.in_bibliography && count > 0)
             }
+            // Not counted, so that it does not change which tests are true.
+            Test::DisambiguateWithBackreference => {
+                item.standing.is_some_and(|standing| standing.has_others)
+                    && item.detail.is_some_and(|detail| detail.conditions > 0)
+            }
             Test::Type(types) => item.reference.item_type.is_some_and(|t| types.contains(t)),
             Test::Variable(variable) => self.has(variable),
             Test::IsNumeric(variable) => self.is_numeric(variable),

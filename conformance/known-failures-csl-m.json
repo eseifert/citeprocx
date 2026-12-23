@@ -35,7 +35,6 @@
   ],
   "not examined yet": [
     "bugreports_TitleCaseFail3",
-    "disambiguate_BasedOnSubsequentFormWithBackref3",
     "initials_CorrectSpacingWithNameAsSortOrder",
     "label_TestSmartLocator",
     "label_TestSmartTrimmer",

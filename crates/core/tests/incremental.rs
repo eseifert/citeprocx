@@ -5,7 +5,7 @@ use citeprocx::{
 };
 
 /// Everything that depends on other cites, in different combinations.
-const STYLES: [(&str, &str); 6] = [
+const STYLES: [(&str, &str); 7] = [
     (
         "names by cite, collapsing and substitution",
         "<style xmlns='http://purl.org/net/xbiblio/csl' class='in-text' version='1.0'>
@@ -87,6 +87,19 @@ const STYLES: [(&str, &str); 6] = [
           </layout></citation>
         <bibliography><sort><key variable='citation-label'/></sort><layout>
           <text variable='citation-label'/></layout></bibliography></style>",
+    ),
+    (
+        "names for later cites",
+        "<style xmlns='http://purl.org/net/xbiblio/csl' class='note' version='1.1mlz1'>
+        <info><title>T</title><id>i</id></info>
+        <citation><layout delimiter='; '><choose>
+          <if position='first'><text variable='title'/>
+            <choose><if disambiguate='check-ambiguity-and-backreference'>
+              <text value='[hereinafter]'/></if></choose></if>
+          <else><names variable='author'/>
+            <choose><if disambiguate='true'><text variable='title'/></if></choose>
+            <text variable='first-reference-note-number' prefix='note '/></else>
+        </choose></layout></citation></style>",
     ),
     (
         "parallel cites and containers",

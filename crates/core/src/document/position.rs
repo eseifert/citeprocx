@@ -17,6 +17,8 @@ pub struct Standing {
     /// The note with the first cite of the reference, or zero.
     pub first_note: u32,
     pub in_container: InContainer,
+    /// CSL-M: the reference has other cites. Only set if the style asks for it.
+    pub has_others: bool,
 }
 
 impl Standing {
@@ -29,6 +31,7 @@ impl Standing {
             follows: false,
             first_note: 0,
         },
+        has_others: false,
     };
 
     /// A cite in the style's shortest form that still names the reference.

@@ -19,6 +19,8 @@ pub struct Facts {
     pub container: bool,
     /// Tests for `disambiguate`.
     pub conditions: bool,
+    /// CSL-M: something depends on whether a reference has several cites.
+    pub backreference: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -113,6 +115,7 @@ fn add_tests(style: &Style, condition: Condition, is_outer: bool, facts: &mut Fa
     for test in tests.unwrap_or_default() {
         match *test {
             Test::Disambiguate => facts.conditions = true,
+            Test::DisambiguateWithBackreference => facts.backreference = true,
             Test::Position(Position::ContainerSubsequent)
             | Test::ContainerSubsequent(_)
             | Test::ContainerMultiple(_) => facts.container = true,

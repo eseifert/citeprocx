@@ -310,6 +310,8 @@ The condition `locale` compares languages in the same way, and its branch follow
 
 `match="nand"` is true if at least one test fails. The specification of CSL-M does not mention it, but its tests use it. `country` is the part of `jurisdiction` in front of the first `:`, and `jurisdiction` must be equal as a whole. If several `cs:court-class` match, the first one counts.
 
+`disambiguate="check-ambiguity-and-backreference"` is true in a cite if `disambiguate="true"` is needed to tell its reference from others and the document has other cites of it. A style can use it to introduce a name for later cites, as in `[hereinafter “His Book”]`. The specification of CSL-M does not mention it, but its test suite does.
+
 | Input | citeproc-js | citeprocx |
 |---|---|---|
 | `country="us"` for a reference without a jurisdiction | true | false, as the specification of CSL-M says |
