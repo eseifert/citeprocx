@@ -97,6 +97,9 @@ const STOP_PHRASES: [(&str, &str); 18] = [
     ("where", "as"),
 ];
 
+/// "notwithstanding" is the longest one.
+const LONGEST_STOP_WORD: usize = 15;
+
 fn is_separator(c: char) -> bool {
     c.is_whitespace() || matches!(c, '-' | '–' | '—' | '/' | ':')
 }
@@ -141,6 +144,14 @@ fn is_all_capitals(text: &str) -> bool {
 }
 
 fn is_stop_word(word: &str, behind: &str, next: Option<&str>) -> bool {
+    // All words in the lists are short and in ASCII.
+    let mut lower = [0; LONGEST_STOP_WORD];
+    let Some(lower) = lower.get_mut(..word.len()) else {
+        return false;
+    };
+    lower.copy_from_slice(word.as_bytes());
+    lower.make_ascii_lowercase();
+    let word = str::from_utf8(lower).unwrap_or_default();
     let is_listed = |word: &str| STOP_WORDS.binary_search(&word).is_ok();
     if is_listed(word) {
         return true;
@@ -168,13 +179,11 @@ fn title(text: &str, skip_words: Option<&SkipWords>) -> Changes {
         let first = content.chars().next().map_or(0, char::len_utf8);
         end_of_last = Some(word.end);
 
-        // Only copied for words that are not in lower case yet.
-        let lower = content.to_lowercase();
         let next = words.peek().and_then(|next| text.get(next.clone()));
         let starts_compound = behind.starts_with('-') && !gap.ends_with('-');
         let is_listed = || match skip_words {
-            Some(own) => own.contains(&lower, behind, next),
-            None => is_stop_word(&lower, behind, next),
+            Some(own) => own.contains(&content.to_lowercase(), behind, next),
+            None => is_stop_word(content, behind, next),
         };
         let is_stop_word = !begins && next.is_some() && !starts_compound && is_listed();
         let is_capitalized = text
