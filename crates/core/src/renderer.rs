@@ -58,6 +58,8 @@ pub struct Renderer<'a> {
     cites: Buffer,
     buffer: Buffer,
     joined: Buffer,
+    /// The text in the output format.
+    written: String,
     /// How often an item was rendered.
     #[cfg(test)]
     pub count: usize,
@@ -102,6 +104,7 @@ impl<'a> Renderer<'a> {
             cites: Buffer::default(),
             buffer: Buffer::default(),
             joined: Buffer::default(),
+            written: String::new(),
             #[cfg(test)]
             count: 0,
         }
@@ -198,9 +201,15 @@ impl<'a> Renderer<'a> {
         self.buffer.close(&layout.format, "");
         let in_quote = self.setup.locale.punctuation_in_quote();
         join(&self.buffer, &mut self.joined, in_quote);
-        let mut out = String::with_capacity(self.joined.text.len() * 2);
-        write(&self.joined, &self.setup.quotes, self.format, &mut out);
-        out
+        self.written.clear();
+        write(
+            &self.joined,
+            &self.setup.quotes,
+            self.format,
+            &mut self.written,
+        );
+        // The caller keeps the text, so it gets no more memory than it needs.
+        self.written.as_str().to_owned()
     }
 
     fn item(&mut self, cite: &Cite, layout: &Layout, part: Part) -> Result<Place> {
