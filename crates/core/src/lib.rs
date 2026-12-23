@@ -4,11 +4,12 @@
 //! file, network or environment access. Broken input leads to an [`Error`],
 //! never to a panic, and input beyond the [`Limits`] is refused, never cut off.
 
-// The locale reader and the style compiler that use these modules follow.
+// The style compiler that uses these modules follows.
 #![allow(dead_code)]
 
 mod error;
 mod format;
+mod lang;
 mod strings;
 mod vocab;
 mod xml;
