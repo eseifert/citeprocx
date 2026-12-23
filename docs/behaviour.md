@@ -48,6 +48,8 @@ Fields whose value makes no sense for their variable, such as a list where a tex
 | `strip-periods="false"` on a text in quotation marks | keeps a comma or period behind it out of the quotation marks | makes no difference, because it is the default |
 | `font-weight="light"` | no markup | `font-weight:lighter` |
 | Markup and quotation marks in `URL` and `DOI` | read like those of a title, which breaks some addresses | kept as they are |
+| A space at the end of a formatted element and one at the start of the next, as in `<i>A</i> ` and ` B` | both are kept | one is kept, as between elements without a format |
+| A delimiter that starts with punctuation behind a suffix with other punctuation, such as `:` behind `;` | both are kept, as in `;:` | one is kept, by the same rules as between a suffix and a prefix, for which both processors agree |
 | Two spaces in a row | become a no-break space and a space | are kept |
 | A plain space inside of French quotation marks or in front of `;`, `:`, `?` and `!` in the text of a reference | becomes a narrow no-break space in most cases | is kept, because the text belongs to the user |
 
@@ -102,6 +104,7 @@ The work for this is limited by `Limits::disambiguation_steps`. A document that 
 | Input | citeproc-js | citeprocx |
 |---|---|---|
 | Year suffix for a range of years | not shown | behind the first year, as the specification says: `1999a–2001` |
+| Year suffix with a `givenname-disambiguation-rule` other than `by-cite`, if given names were added to the cite | not shown, so the cites stay ambiguous | shown |
 | Year suffix without `cs:text` for it, if the year has affixes | repeats the affixes of the year: `1999.a.` | stands directly behind the year: `1999a.` |
 | Names that only differ in a suffix such as "Jr." | stay ambiguous | the full name with the suffix is shown |
 | Rules such as `all-names`, and names hidden behind "et al." | also expand names that only look like a hidden one | only compare names that are shown, as the specification says |
@@ -172,7 +175,8 @@ Only the parts between the first and the last one that differ are written twice 
 | Is `1-B` numeric? | yes, and becomes `1st-B` as an ordinal | no |
 | Labels inside of a number, such as `7, p. 3-8` | are recognized, which gives `7th, pp. 3–8` as an ordinal | are ordinary text, so the number is not numeric and stays as it is |
 | Roman numerals from 4000 on | `mmmm` | Arabic digits |
-| A label for an empty variable outside of groups | shown | not shown, as the specification says |
+| A label for an empty variable, such as `page` in front of a locator | shown, except in a group without any other text | not shown, as the specification says |
+| Ordinals in a style that defines only some of the `ordinal` terms | uses those of the locale file, or the plain `ordinal` of the style for every number | only uses those of the style, because the specification says that they replace all others |
 | Several hyphens, such as `1-2-3` | `1-2–3` | `1-2-3`, because it is not a range |
 
 Hyphens in ranges become dashes even if the style does not set `page-range-format`. The specification asks for this only with that option, but the test suite and citeproc-js do it always.
@@ -183,6 +187,8 @@ Hyphens in ranges become dashes even if the style does not set `page-range-forma
 |---|---|---|
 | `et-al-use-last="true"` if only one name is left in front of the ellipsis | `A Aa … E Ee` | `A Aa, … E Ee`, because the specification asks for the delimiter |
 | `et-al-use-last="true"` with `et-al-min="3"` and `et-al-use-first="2"` | shows only the first name in front of the ellipsis | shows both |
+| `form="short"` with `demote-non-dropping-particle="display-and-sort"` | `Beek, van` | `van Beek`, as the specification says |
+| Format and affixes of a `cs:names` without children in `cs:substitute` | ignored, only those of the element around it count | both are used |
 | Affixes of `cs:name` around an institution or another `literal` name | left out | are shown, because the specification has them for every name |
 | `editor translator` with the same names for both and no `cs:label` | the names twice | the names once, as the specification says |
 | A term in `cs:substitute` that is defined as an empty text | ends the search, so nothing is shown | the next element is tried, because the specification asks for the first result that is not empty |
