@@ -32,7 +32,6 @@
   ],
   "not examined yet": [
     "bugreports_TitleCaseFail3",
-    "initials_CorrectSpacingWithNameAsSortOrder",
     "label_TestSmartLocator",
     "language_BaseLocale"
   ]

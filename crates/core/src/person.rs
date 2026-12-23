@@ -165,6 +165,13 @@ enum Last {
     Word,
 }
 
+/// Some styles put this character behind initials to forbid a line break.
+const NO_BREAK: char = '\u{feff}';
+
+fn is_space(c: char) -> bool {
+    c.is_whitespace() || c == NO_BREAK
+}
+
 impl Initials<'_> {
     pub fn write(&self, given: &str, out: &mut String) {
         let start = out.len();
@@ -189,8 +196,6 @@ impl Initials<'_> {
             rest = behind;
         }
         self.write_text(rest, start, last, out);
-        // Some styles use this character to forbid a line break.
-        let is_space = |c: char| c.is_whitespace() || c == '\u{feff}';
         let written = out.get(start..).unwrap_or_default();
         out.truncate(start + written.trim_end_matches(is_space).len());
     }
@@ -219,6 +224,7 @@ impl Initials<'_> {
             last = Last::Word;
             // Particles, nicknames in quotation marks and other scripts.
             if has_space && out.len() > start && !out.ends_with(' ') {
+                out.truncate(out.trim_end_matches(NO_BREAK).len());
                 out.push(' ');
             }
             out.push_str(word);
@@ -237,7 +243,7 @@ impl Initials<'_> {
             let mut letters = name.chars();
             if let Some(first) = letters.next().filter(|c| c.is_uppercase()) {
                 if last == Last::Hyphen && self.hyphen {
-                    out.truncate(out.trim_end().len());
+                    out.truncate(out.trim_end_matches(is_space).len());
                     out.push('-');
                 }
                 let rest = letters.as_str();
@@ -372,5 +378,13 @@ mod tests {
         let with = ".\u{feff}";
         Initials { with, ..initials }.write("A B", &mut out);
         assert_eq!(out, "A.\u{feff}B.");
+        out.clear();
+        let some = Initials {
+            shorten: false,
+            hyphen: true,
+            with,
+        };
+        some.write("A.-B.C. Dora", &mut out);
+        assert_eq!(out, "A.-B.\u{feff}C. Dora");
     }
 }
