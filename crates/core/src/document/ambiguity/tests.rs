@@ -296,6 +296,35 @@ fn conditions_are_the_next_way_out() {
 }
 
 #[test]
+fn numbers_of_notes_tell_cites_apart() {
+    let title = "<choose><if disambiguate='true'><text variable='title' prefix=' '/></if></choose>";
+    let number = "<text variable='first-reference-note-number' prefix=' '/>";
+    let style = style("", &format!("{AUTHOR}{title}{number}"), "<layout/>");
+    let lines = ["S | Doe A | 1", "T | Doe B | 1"];
+    let mut document = open(&style, &lines, Limits::default());
+    let mut show = |notes: [u32; 4]| {
+        for (index, (note, id)) in notes.into_iter().zip(["0", "1", "0", "1"]).enumerate() {
+            let citation = Citation {
+                cites: vec![Cite::new(id)],
+                note,
+            };
+            if index < document.citation_count() {
+                document.replace_citation(index, citation).unwrap();
+            } else {
+                document.push_citation(citation).unwrap();
+            }
+        }
+        document.update().unwrap();
+        citations(&document)[2..].join("; ")
+    };
+    assert_eq!(show([1, 2, 3, 4]), "Doe 1; Doe 2");
+    // Both stand in the same note, and then in none.
+    assert_eq!(show([1, 1, 3, 4]), "Doe S 1; Doe T 1");
+    assert_eq!(show([0; 4]), "Doe S; Doe T");
+    assert_eq!(show([1, 2, 3, 4]), "Doe 1; Doe 2");
+}
+
+#[test]
 fn labels_get_a_suffix() {
     let label = "<text variable='citation-label'/>";
     let entry = format!("<sort><key variable='citation-label'/></sort><layout>{label}</layout>");

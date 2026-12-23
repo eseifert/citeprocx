@@ -166,7 +166,7 @@ A series is a run of cites in one citation whose references belong together, suc
 
 ## Ambiguous cites
 
-Cites are ambiguous if their short forms are equal. This is the text of a repeated cite without locator, affixes, format and access date. The section of a law in a CSL-M style is part of it. References that only stand in the bibliography count as well.
+Cites are ambiguous if their short forms are equal. This is the text of a repeated cite without locator, affixes, format and access date. The section of a law in a CSL-M style is part of it, and so is `first-reference-note-number`: `Doe, supra note 1` and `Doe, supra note 2` cannot be confused. citeproc-js counts this number as well, but it often misses that two references have the same one. References that only stand in the bibliography count as well.
 
 Ambiguous cites are told apart in the order of the specification: first the names that are shown anyway are expanded, then hidden names are added one by one and expanded if necessary. Whenever this splits a set of equal cites, the smaller sets go on from there. A set only keeps the names that split it from others, so names that did not help in the end are hidden again. The bibliography shows these names as well. What is left is tried with the conditions `disambiguate="true"`, of which one more is true in each round, and gets year suffixes in the end.
 

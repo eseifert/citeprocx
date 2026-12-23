@@ -10,7 +10,7 @@ pub(super) use texts::Texts;
 use std::collections::BTreeMap;
 use std::mem;
 
-use super::{Document, Source, source_at};
+use super::{Document, Source, Standing, source_at};
 use crate::error::{Error, Result};
 use crate::options::{CitationOptions, GivennameRule};
 use crate::person::Person;
@@ -89,6 +89,9 @@ impl Document<'_> {
         if !(has_suffix || has_conditions || rules.adds_names || rules.adds_given) {
             return Ok(());
         }
+        if self.renderer.setup.needs.citation.first_note {
+            self.find_first_notes();
+        }
         let is_new = self.forget_texts();
         self.add_short_forms(order, rules)?;
         self.forms.resize_with(self.sources.len(), Vec::new);
@@ -158,6 +161,40 @@ impl Document<'_> {
         Ok(())
     }
 
+    /// Cites that name different notes can be told apart, so these numbers
+    /// belong to the short forms.
+    fn find_first_notes(&mut self) {
+        let mut notes = vec![0; self.sources.len()];
+        // From back to front, so that the first one stays.
+        for placed in self
+            .citations
+            .iter()
+            .rev()
+            .filter(|placed| placed.note != 0)
+        {
+            for cite in &placed.cites {
+                let law = source_at(&self.sources, cite.source).and_then(|source| source.law);
+                if let Some(note) = notes.get_mut(law.unwrap_or(cite.source) as usize) {
+                    *note = placed.note;
+                }
+            }
+        }
+        for (place, source) in self.sources.iter_mut().enumerate() {
+            let Some(source) = source else {
+                continue;
+            };
+            let work = source.law.map_or(place, |law| law as usize);
+            let note = notes.get(work).copied().unwrap_or(0);
+            if source.first_note != note {
+                source.first_note = note;
+                source.short_form = None;
+                if let Some(forms) = self.forms.get_mut(place) {
+                    forms.clear();
+                }
+            }
+        }
+    }
+
     /// Texts that are no longer in use stay in memory. If there are too many
     /// of them, all are forgotten and those in use are rendered again.
     fn forget_texts(&mut self) -> bool {
@@ -214,6 +251,10 @@ fn render<'r>(
 ) -> Result<renderer::ShortForm<'r>> {
     let cite = renderer::Cite {
         detail,
+        standing: Standing {
+            first_note: source.first_note,
+            ..Standing::REPEATED
+        },
         ..source.cite()
     };
     let form = renderer.short_form(&cite);

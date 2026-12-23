@@ -134,6 +134,8 @@ struct Source {
     /// reference is no law.
     law: Option<u32>,
     in_container: InContainer,
+    /// The note with its first cite, if the style shows it. Otherwise zero.
+    first_note: u32,
 }
 
 /// Everything that the text of an entry depends on.
@@ -364,6 +366,7 @@ impl<'a> Document<'a> {
                 names: EntryNames::default(),
                 container: None,
                 law: None,
+                first_note: 0,
                 in_container: InContainer::default(),
             };
             if let Some(&place) = self.ids.get(&id) {

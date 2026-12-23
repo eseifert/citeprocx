@@ -192,17 +192,13 @@ impl<'a> Renderer<'a> {
         Ok((self.finish(layout, layout.suffix, is_aligned), names))
     }
 
-    /// Renders the shortest cite of a reference, which shows whether it can be
+    /// Renders a cite in its shortest form, which shows whether it can be
     /// confused with others. The text has no format and no affixes.
     pub fn short_form(&mut self, cite: &Cite) -> Result<ShortForm<'_>> {
         self.buffer.clear();
         let section = &self.setup.style.citation;
         if let Some(layout) = self.setup.layout(section, cite.reference) {
-            let cite = Cite {
-                standing: Standing::REPEATED,
-                ..*cite
-            };
-            self.item(&cite, layout, Part::ShortForm)?;
+            self.item(cite, layout, Part::ShortForm)?;
         }
         Ok(ShortForm {
             text: &self.buffer.text,
