@@ -6,7 +6,8 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use citeprocx::{
-    Abbreviations, Cite, Document, Limits, Locale, OutputFormat, Reference, Style, StyleFile,
+    Abbreviations, Cite, Document, Limits, Locale, Multilingual, OutputFormat, Reference, Style,
+    StyleFile, Version, Versions,
 };
 use conformance_adapter::{
     Citation, Engine, Job, Output, Value, Work, final_document, serve, text,
@@ -97,6 +98,47 @@ fn add_modules(style: &mut Style, dir: &Path, references: &[Reference]) -> Resul
     }
 }
 
+/// Reads the settings of citeproc-js. The list of affixes has eight places for
+/// each kind of field: a pair for transliterations, one for originals, one that
+/// is not used, and one for translations.
+fn multilingual(languages: &Value, affixes: &Value) -> Multilingual {
+    let affix = |index: usize| affixes[index].as_str().map(str::to_owned);
+    let versions = |kind: &str, row: usize| {
+        let mut wanted = languages[kind].as_array().into_iter().flatten();
+        let version = |name: Option<&str>| match name {
+            Some("translit") => Version::Transliteration,
+            Some("translat") => Version::Translation,
+            _ => Version::Original,
+        };
+        let main = version(wanted.next().and_then(Value::as_str));
+        let mut versions = Versions {
+            main,
+            ..Versions::default()
+        };
+        for name in wanted {
+            let (slot, column) = match version(name.as_str()) {
+                Version::Transliteration => (&mut versions.transliteration, 0),
+                Version::Original => (&mut versions.original, 2),
+                Version::Translation => (&mut versions.translation, 6),
+            };
+            let index = row * 8 + column;
+            let pair = [affix(index), affix(index + 1)];
+            *slot = Some(match pair {
+                [None, None] => [" ".to_owned(), String::new()],
+                pair => pair.map(Option::unwrap_or_default),
+            });
+        }
+        versions
+    };
+    Multilingual {
+        titles: versions("titles", 2),
+        journals: versions("journals", 3),
+        publishers: versions("publishers", 4),
+        places: versions("places", 5),
+        ..Multilingual::default()
+    }
+}
+
 fn or_nothing(text: &str) -> &str {
     if text.is_empty() { NOTHING } else { text }
 }
@@ -129,6 +171,9 @@ impl Engine for Citeprocx {
         if let Some(json) = &job.abbreviations {
             let lists = Abbreviations::parse(json.as_bytes(), &Limits::default());
             document.set_abbreviations(lists.map_err(error)?);
+        }
+        if !job.languages.is_null() {
+            document.set_multilingual(multilingual(&job.languages, &job.affixes));
         }
         document.add_references(references);
 

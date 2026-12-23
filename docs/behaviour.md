@@ -368,7 +368,25 @@ If the names of `editor` and `translator` are the same but the term `editortrans
 
 ## Fields in several languages
 
-The data can have transliterations and translations of a field in `multi`, as in Jurism. References are sorted by the original, unless `Document::set_multilingual` or the `default-locale` of the style names the language of another version, as in `en-US-x-sort-ja-Hrkt`. A version in `ja` also counts for `ja-Hrkt`. Upper and lower case make no difference, unlike in citeproc-js. The specification of CSL-M does not describe this, so it follows the tests of CSL-M.
+The data can have transliterations and translations of a field in `multi`, as in Jurism. `Document::set_multilingual` says which of them are shown. Without it, only the original is. This works with every style. The setting names the main version for titles, journals, publishers and places, and additional versions with the texts around them, as in `Minpō (民法) [Civil Code]`. The tags of the wanted languages come from the application and from the `default-locale` of the style, as in `en-US-x-translit-ja-alalc97-x-translat-en-x-sort-ja-Hrkt`. A version in `ja` also counts for `ja-alalc97`. An additional translation can also be in the language of the document.
+
+- If the data does not have the main version, the original takes its place. An additional version is left out if it is missing or the same as the main one.
+- The affixes, quotation marks, italics and bold type of an element only apply to the main version, but the other formats to all. Punctuation at the start of the suffix stands behind all versions.
+- `text-case` follows the language of each version. The language of the original is the one in `main` of `multi`, or else that of the reference.
+- The short form of a title in another version is the title in that version if the data has no short form there. `title-short` never has additional versions.
+- If the style tests the position of cites, only the first cite of a reference has additional versions.
+- References are sorted by the original, unless a tag with `x-sort` or the application asks for another version.
+- Conditions always test the original.
+
+The specification of CSL-M does not describe any of this. These rules follow the tests of CSL-M and citeproc-js, except for these cases:
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| Suffix that starts with a comma or a period, with additional versions | is lost | stands behind the last version |
+| Suffix that starts with `;` or `:`, with additional versions | stands behind the main version | stands behind the last version |
+| Additional transliteration that is missing | a translation into the language of the document takes its place | is left out |
+| Upper and lower case in tags | counts | does not count |
+| Short form of a container title as an additional version | the whole title | `container-title-short` |
 
 ## Abbreviation lists
 

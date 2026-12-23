@@ -103,10 +103,16 @@ fn split_noise<'t>(title: &'t str, words: &str) -> Option<(&'t str, &'t str)> {
     (!noise.is_empty()).then_some((noise, rest))
 }
 
-impl Walker<'_> {
+impl<'a> Walker<'a> {
     #[inline(never)]
     pub(super) fn title(&mut self, index: u32, node: &Node, short: bool) -> Result<()> {
         let text = self.variable(Variable::Title, short);
+        let title = self.title_text(index, text)?;
+        self.leaf(node, &title)
+    }
+
+    /// The text that an element shows for the title `text`.
+    pub(super) fn title_text(&mut self, index: u32, text: &'a str) -> Result<Cow<'a, str>> {
         // A short form is not touched.
         let title = if text == self.item.text(Variable::Title) {
             let own_short = self.item.text(Variable::TitleShort);
@@ -128,13 +134,11 @@ impl Walker<'_> {
             }
             None => None,
         };
-        match noise {
-            Some((NoiseWords::Drop, (_, rest))) => self.leaf(node, rest),
-            Some((NoiseWords::Demote, (noise, rest))) => {
-                self.leaf(node, &[rest, ", ", noise].concat())
-            }
-            None => self.leaf(node, &title),
-        }
+        Ok(match noise {
+            Some((NoiseWords::Drop, (_, rest))) => Cow::Owned(rest.to_owned()),
+            Some((NoiseWords::Demote, (noise, rest))) => Cow::Owned([rest, ", ", noise].concat()),
+            None => title,
+        })
     }
 }
 

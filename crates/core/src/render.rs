@@ -269,7 +269,11 @@ impl<'a> Item<'a> {
     }
 
     fn case_rules(&self, setup: &Setup) -> CaseRules {
-        let own = self.text(Variable::Language).trim();
+        self.case_rules_of(self.text(Variable::Language).trim(), setup)
+    }
+
+    /// The rules for a text in the language `own`, which can be empty.
+    fn case_rules_of(&self, own: &str, setup: &Setup) -> CaseRules {
         let default = || setup.style.default_locale().unwrap_or("en");
         let lang = if own.is_empty() { default() } else { own };
         let lang = lang.split(['-', '_']).next().unwrap_or_default();
@@ -608,6 +612,12 @@ impl<'a> Walker<'a> {
         match node.kind {
             Kind::Variable { variable, .. } if number::can_have_ranges(variable) => {
                 self.number(node, variable, None)
+            }
+            Kind::Variable { variable, short }
+                if self.item.reference.has_variants()
+                    && self.versions(index, node, variable, short)? =>
+            {
+                Ok(())
             }
             Kind::Variable {
                 variable: Variable::CitationLabel,

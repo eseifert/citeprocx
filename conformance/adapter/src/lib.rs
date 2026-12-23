@@ -82,6 +82,12 @@ pub struct Job {
     pub modules: bool,
     /// Lists of short forms as JSON.
     pub abbreviations: Option<String>,
+    /// CSL-M: which versions of translated fields are shown, as for
+    /// `setLangPrefsForCites` of citeproc-js.
+    pub languages: Value,
+    /// CSL-M: the texts around additional versions, as for
+    /// `setLangPrefsForCiteAffixes`.
+    pub affixes: Value,
     pub work: Work,
 }
 
@@ -189,6 +195,8 @@ fn read_job(line: &str) -> Result<Job, String> {
         items: raw("items"),
         modules: field("modules")?.as_bool().unwrap_or(false),
         abbreviations: abbreviations.filter(|json| json != "null"),
+        languages: field("languages")?,
+        affixes: field("affixes")?,
         work,
     })
 }
