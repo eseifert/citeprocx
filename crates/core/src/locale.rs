@@ -295,6 +295,11 @@ impl Locale {
         ""
     }
 
+    /// CSL-M: the words that stay in lower case in titles, as a list.
+    pub(crate) fn skip_words(&self) -> Option<&str> {
+        self.options.skip_words.map(|list| self.strings.get(list))
+    }
+
     pub(crate) fn has_own_term(&self, name: &str) -> bool {
         let name_of = |t: &OwnTerm| self.strings.get(t.name).cmp(name);
         self.own_terms.binary_search_by(name_of).is_ok()

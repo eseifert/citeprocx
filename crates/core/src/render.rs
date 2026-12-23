@@ -47,7 +47,7 @@ use crate::output::{Buffer, Place};
 use crate::reference::{Field, Reference};
 use crate::strings::Sym;
 use crate::style::{Kind, Layout, Node, Section, Style};
-use crate::text_case::CaseRules;
+use crate::text_case::{CaseRules, SkipWords};
 use crate::vocab::{Term, TermForm, Variable};
 
 /// What the text of a style needs from a language.
@@ -55,6 +55,8 @@ use crate::vocab::{Term, TermForm, Variable};
 pub struct Localized {
     pub locale: Locale,
     pub quotes: Quotes,
+    /// CSL-M: the words that stay in lower case in titles.
+    skip_words: Option<SkipWords>,
 }
 
 impl Localized {
@@ -64,7 +66,12 @@ impl Localized {
             outer: [Term::OpenQuote, Term::CloseQuote].map(term),
             inner: [Term::OpenInnerQuote, Term::CloseInnerQuote].map(term),
         };
-        Localized { locale, quotes }
+        let skip_words = locale.skip_words().map(SkipWords::new);
+        Localized {
+            locale,
+            quotes,
+            skip_words,
+        }
     }
 }
 
@@ -260,12 +267,12 @@ impl<'a> Item<'a> {
         }
     }
 
-    fn case_rules(&self, setup: &Setup) -> CaseRules {
+    fn case_rules<'s>(&self, setup: &'s Setup) -> CaseRules<'s> {
         self.case_rules_of(self.text(Variable::Language).trim(), setup)
     }
 
     /// The rules for a text in the language `own`, which can be empty.
-    fn case_rules_of(&self, own: &str, setup: &Setup) -> CaseRules {
+    fn case_rules_of<'s>(&self, own: &str, setup: &'s Setup) -> CaseRules<'s> {
         let default = || setup.style.default_locale().unwrap_or("en");
         let lang = if own.is_empty() { default() } else { own };
         let lang = split_language(lang).map_or(lang, |(_, original)| original);
@@ -276,6 +283,11 @@ impl<'a> Item<'a> {
         CaseRules {
             english: is("en") && !is_legal,
             turkic: is("tr") || is("az"),
+            skip_words: if setup.style.csl_m {
+                setup.localized(self.language).skip_words.as_ref()
+            } else {
+                None
+            },
         }
     }
 }
@@ -458,7 +470,7 @@ struct Walker<'a> {
     setup: &'a Setup<'a>,
     item: &'a Item<'a>,
     locale: &'a Locale,
-    case_rules: CaseRules,
+    case_rules: CaseRules<'a>,
     memory: &'a mut Memory,
     out: &'a mut Buffer,
     work: usize,

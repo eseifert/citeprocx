@@ -7,11 +7,46 @@ use crate::output::{Buffer, Look, MarkKind, Place};
 
 /// What the language of a reference means for the case of letters.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct CaseRules {
+pub struct CaseRules<'a> {
     /// Title case only exists in English.
     pub english: bool,
     /// Turkish and Azerbaijani have an i with and one without a dot.
     pub turkic: bool,
+    /// CSL-M: replaces the words that stay in lower case in titles.
+    pub skip_words: Option<&'a SkipWords>,
+}
+
+/// CSL-M: words and phrases that stay in lower case in titles, chosen by a
+/// style.
+#[derive(Debug, PartialEq, Eq)]
+pub struct SkipWords(Vec<String>);
+
+impl SkipWords {
+    /// Reads a list that is separated by commas. A phrase is recognized by its
+    /// first two words.
+    pub fn new(list: &str) -> Self {
+        let entry = |entry: &str| {
+            let words = entry.split(is_separator).filter(|word| !word.is_empty());
+            let words: Vec<_> = words.take(2).collect();
+            words.join(" ").to_lowercase()
+        };
+        let mut entries: Vec<_> = list.split(',').map(entry).collect();
+        entries.sort_unstable();
+        entries.dedup();
+        SkipWords(entries)
+    }
+
+    fn has(&self, words: [&str; 3]) -> bool {
+        let wanted = || words.iter().flat_map(|word| word.bytes());
+        let compare = |entry: &String| entry.bytes().cmp(wanted());
+        self.0.binary_search_by(compare).is_ok()
+    }
+
+    fn contains(&self, word: &str, behind: &str, next: Option<&str>) -> bool {
+        self.has([word, "", ""])
+            || (behind.starts_with('.') && self.has([word, ".", ""]))
+            || next.is_some_and(|next| self.has([word, " ", next]))
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -119,7 +154,7 @@ fn is_stop_word(word: &str, behind: &str, next: Option<&str>) -> bool {
     }
 }
 
-fn title(text: &str) -> Changes {
+fn title(text: &str, skip_words: Option<&SkipWords>) -> Changes {
     let mut changes = Changes::new();
     let all_capitals = is_all_capitals(text);
     let mut words = words(text).peekable();
@@ -137,8 +172,11 @@ fn title(text: &str) -> Changes {
         let lower = content.to_lowercase();
         let next = words.peek().and_then(|next| text.get(next.clone()));
         let starts_compound = behind.starts_with('-') && !gap.ends_with('-');
-        let is_stop_word =
-            !begins && next.is_some() && !starts_compound && is_stop_word(&lower, behind, next);
+        let is_listed = || match skip_words {
+            Some(own) => own.contains(&lower, behind, next),
+            None => is_stop_word(&lower, behind, next),
+        };
+        let is_stop_word = !begins && next.is_some() && !starts_compound && is_listed();
         let is_capitalized = text
             .get(word.start + first..word.end)
             .is_some_and(|rest| !rest.is_empty() && is_lower(rest));
@@ -193,7 +231,7 @@ impl Buffer {
             TextCase::Uppercase => vec![(0..text.len(), Change::Upper)],
             TextCase::CapitalizeFirst => capitalize(text, words(text).take(1)),
             TextCase::CapitalizeAll => capitalize(text, words(text)),
-            TextCase::Title if rules.english => title(text),
+            TextCase::Title if rules.english => title(text, rules.skip_words),
             TextCase::Title => return,
             TextCase::Sentence => sentence(text),
         };
@@ -341,6 +379,7 @@ mod tests {
     const ENGLISH: CaseRules = CaseRules {
         english: true,
         turkic: false,
+        skip_words: None,
     };
 
     /// Changes the case and shows marks as `|`.
@@ -368,6 +407,26 @@ mod tests {
     fn word_lists_are_sorted() {
         assert!(STOP_WORDS.is_sorted());
         assert!(STOP_PHRASES.is_sorted());
+    }
+
+    #[test]
+    fn styles_can_choose_the_small_words() {
+        for (list, text, expected) in [
+            ("", "a cat of the house", "A Cat Of The House"),
+            (
+                "Of, foo bar",
+                "the cat of foo bar and foo",
+                "The Cat of foo Bar And Foo",
+            ),
+            ("v.", "a v. b and v c", "A v. B And V C"),
+        ] {
+            let words = SkipWords::new(list);
+            let rules = CaseRules {
+                skip_words: Some(&words),
+                ..ENGLISH
+            };
+            assert_eq!(change(text, TextCase::Title, rules), expected, "{list}");
+        }
     }
 
     #[test]
@@ -444,6 +503,7 @@ mod tests {
     #[test]
     fn knows_the_turkish_i() {
         let turkish = CaseRules {
+            skip_words: None,
             english: false,
             turkic: true,
         };
