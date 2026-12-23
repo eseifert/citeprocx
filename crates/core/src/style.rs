@@ -7,13 +7,13 @@
 
 use std::ops::Range;
 
-use crate::error::{Limits, Result};
+use crate::error::{Error, Limits, Result};
 use crate::format::Format;
 use crate::lang::Lang;
 use crate::locale::Locale;
 use crate::names::NameOptions;
 use crate::strings::{Strings, Sym};
-use crate::vocab::words;
+use crate::vocab::{Term, TermForm, Variable, words};
 
 /// The content of a style file.
 #[derive(Debug)]
@@ -83,6 +83,7 @@ pub struct Style {
     pub(crate) citation: Section,
     pub(crate) bibliography: Option<Section>,
     pub(crate) locales: Vec<Locale>,
+    pub(crate) warnings: Vec<Error>,
 }
 
 impl Style {
@@ -105,6 +106,12 @@ impl Style {
 
     pub fn has_bibliography(&self) -> bool {
         self.bibliography.is_some()
+    }
+
+    /// Problems that do not keep the style from working, such as variables
+    /// that this version does not know. At most 100 are kept.
+    pub fn warnings(&self) -> &[Error] {
+        &self.warnings
     }
 }
 
@@ -136,8 +143,28 @@ pub struct Node {
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Kind {
+    /// `cs:text` with a variable.
+    Variable {
+        variable: Variable,
+        short: bool,
+    },
+    /// `cs:text` with a term.
+    Term {
+        term: Term,
+        form: TermForm,
+        plural: bool,
+    },
     /// `cs:text` with its own text.
     Value(Sym),
+    Number {
+        variable: Variable,
+        form: NumberForm,
+    },
+    Label {
+        variable: Variable,
+        form: TermForm,
+        plural: Plural,
+    },
     Group {
         delimiter: Sym,
     },
@@ -147,4 +174,22 @@ pub enum Kind {
     Branch,
     /// An element that refers to something unknown and is always empty.
     Unknown,
+}
+
+words! {
+NumberForm {
+    Numeric = "numeric",
+    Ordinal = "ordinal",
+    LongOrdinal = "long-ordinal",
+    Roman = "roman",
+}
+}
+
+words! {
+/// When a label is in the plural.
+Plural {
+    Contextual = "contextual",
+    Always = "always",
+    Never = "never",
+}
 }

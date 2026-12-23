@@ -1,14 +1,19 @@
 //! Turns the XML of a style into its compiled form.
 
 use crate::date_format::add;
-use crate::error::{Error, Limits, Result};
-use crate::format::{Format, word};
+use crate::error::{Error, Limits, Result, quote};
+use crate::format::{Format, flag, word};
 use crate::lang::Lang;
 use crate::locale::Locale;
 use crate::names::NameOptions;
 use crate::strings::{Interner, Strings, Sym};
-use crate::style::{DependentStyle, Kind, Layout, Node, Section, Style, StyleClass, StyleFile};
+use crate::style::{
+    DependentStyle, Kind, Layout, Node, NumberForm, Plural, Section, Style, StyleClass, StyleFile,
+};
+use crate::vocab::{Term, TermForm, Variable, VariableKind};
 use crate::xml::{Attribute, Event, Reader};
+
+const MAX_WARNINGS: usize = 100;
 
 pub fn compile(xml: &[u8], limits: &Limits) -> Result<StyleFile> {
     let mut reader = Reader::new(xml, limits)?;
@@ -28,6 +33,7 @@ pub fn compile(xml: &[u8], limits: &Limits) -> Result<StyleFile> {
         citation: Section::default(),
         bibliography: None,
         locales: Vec::new(),
+        warnings: Vec::new(),
     };
     Compiler {
         reader,
@@ -130,6 +136,13 @@ impl<'a> Compiler<'a> {
         style.strings = self.strings.finish();
         style.nodes.shrink_to_fit();
         Ok(StyleFile::Independent(Box::new(style)))
+    }
+
+    /// Notes a problem that does not keep the style from working.
+    fn warn(&mut self, offset: usize, message: String) {
+        if self.style.warnings.len() < MAX_WARNINGS {
+            self.style.warnings.push(Error::invalid(offset, message));
+        }
     }
 
     /// Reads the metadata. Returns the parent of a dependent style.
@@ -291,6 +304,8 @@ impl<'a> Compiler<'a> {
         let mut content = None;
         node.kind = match name {
             "text" => self.text(&mut attributes, offset)?,
+            "number" => self.number(&attributes, offset)?,
+            "label" => self.label(&attributes, offset)?,
             "group" => {
                 content = Some(Content::Elements);
                 let delimiter = attributes.iter_mut().find(|a| a.name == "delimiter");
@@ -321,11 +336,100 @@ impl<'a> Compiler<'a> {
         Ok(content)
     }
 
+    /// Finds a variable. Unknown ones may come from a newer version of CSL
+    /// and count as never set.
+    fn variable(&mut self, name: &str, offset: usize) -> Option<Variable> {
+        let variable = Variable::parse(name);
+        if variable.is_none() {
+            self.warn(offset, format!("unknown variable {}", quote(name)));
+        }
+        variable
+    }
+
     fn text(&mut self, attributes: &mut [Attribute<'a>], offset: usize) -> Result<Kind> {
-        let Some(a) = attributes.iter_mut().find(|a| a.name == "value") else {
+        let mut form = TermForm::Long;
+        let mut plural = false;
+        let mut source = None;
+        for (i, a) in attributes.iter().enumerate() {
+            match a.name {
+                "variable" | "term" | "value" => {
+                    if source.replace(i).is_some() {
+                        return Err(Error::invalid(a.offset, "cs:text has more than one source"));
+                    }
+                }
+                "form" => form = word(a, TermForm::parse)?,
+                "plural" => plural = flag(a)?,
+                _ => {}
+            }
+        }
+        let Some(a) = source.and_then(|i| attributes.get_mut(i)) else {
             return Err(Error::invalid(offset, "cs:text has no source"));
         };
-        Ok(Kind::Value(add(a, &mut self.strings)))
+        Ok(match a.name {
+            "value" => Kind::Value(add(a, &mut self.strings)),
+            "term" => match Term::parse(a.value.trim()).or_else(|| Term::locator(a.value.trim())) {
+                Some(term) => Kind::Term { term, form, plural },
+                None => {
+                    self.warn(a.offset, format!("unknown term {}", quote(&a.value)));
+                    Kind::Unknown
+                }
+            },
+            _ => match self.variable(a.value.trim(), a.offset) {
+                Some(variable) => {
+                    if matches!(variable.kind(), VariableKind::Date | VariableKind::Names) {
+                        self.warn(
+                            a.offset,
+                            format!("cs:text cannot render {}", quote(&a.value)),
+                        );
+                    }
+                    Kind::Variable {
+                        variable,
+                        short: form == TermForm::Short,
+                    }
+                }
+                None => Kind::Unknown,
+            },
+        })
+    }
+
+    fn number(&mut self, attributes: &[Attribute<'a>], offset: usize) -> Result<Kind> {
+        let mut form = NumberForm::Numeric;
+        for a in attributes {
+            if a.name == "form" {
+                form = word(a, NumberForm::parse)?;
+            }
+        }
+        let variable = self.required_variable(attributes, offset)?;
+        Ok(variable.map_or(Kind::Unknown, |variable| Kind::Number { variable, form }))
+    }
+
+    fn label(&mut self, attributes: &[Attribute<'a>], offset: usize) -> Result<Kind> {
+        let mut form = TermForm::Long;
+        let mut plural = Plural::Contextual;
+        for a in attributes {
+            match a.name {
+                "form" => form = word(a, TermForm::parse)?,
+                "plural" => plural = word(a, Plural::parse)?,
+                _ => {}
+            }
+        }
+        let variable = self.required_variable(attributes, offset)?;
+        Ok(variable.map_or(Kind::Unknown, |variable| Kind::Label {
+            variable,
+            form,
+            plural,
+        }))
+    }
+
+    fn required_variable(
+        &mut self,
+        attributes: &[Attribute<'a>],
+        offset: usize,
+    ) -> Result<Option<Variable>> {
+        match attributes.iter().find(|a| a.name == "variable") {
+            Some(a) => Ok(self.variable(a.value.trim(), a.offset)),
+            None => Err(Error::invalid(offset, "the element has no variable")),
+        }
     }
 }
 

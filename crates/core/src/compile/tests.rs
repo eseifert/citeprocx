@@ -22,29 +22,74 @@ fn layout(xml: &str) -> Result<Style> {
     compile_file(&file("1.0", "", xml))
 }
 
+fn kinds(style: &Style) -> Vec<Kind> {
+    style.nodes.iter().map(|n| n.kind).collect()
+}
+
 #[test]
 fn compiles_elements_in_document_order() {
-    let style = layout("<group delimiter=', ' prefix='('><text value='x' font-style='italic'/></group><text value='y'/>").unwrap();
+    let style = layout(
+        "<group delimiter=', ' prefix='('><text variable='title' form='short' font-style='italic'/><text value='x'/></group>\
+         <text term='and'/><number variable='volume' form='roman'/><label variable='page' plural='never'/>",
+    )
+    .unwrap();
     assert_eq!(
         (style.id(), style.title(), style.uses_notes()),
         ("urn:t", "T", true)
     );
-    let [group, x, y] = style.nodes[..] else {
-        panic!("{:?}", style.nodes)
+    let sym = |s: &str| {
+        style
+            .nodes
+            .iter()
+            .flat_map(|n| {
+                [
+                    n.prefix,
+                    match n.kind {
+                        Kind::Value(sym) | Kind::Group { delimiter: sym } => sym,
+                        _ => Sym::default(),
+                    },
+                ]
+            })
+            .find(|&sym| style.strings.get(sym) == s)
+            .unwrap()
     };
-    assert_eq!([group.end, x.end, y.end], [2, 2, 3]);
-    assert_eq!(style.strings.get(group.prefix), "(");
-    assert!(
-        matches!(group.kind, Kind::Group { delimiter } if style.strings.get(delimiter) == ", ")
-    );
-    assert!(matches!(y.kind, Kind::Value(text) if style.strings.get(text) == "y"));
-    assert!(x.format.font_style.is_some());
-    let layout = &style.citation.layouts[0];
     assert_eq!(
-        (layout.nodes.clone(), style.strings.get(layout.delimiter)),
-        (0..3, "; ")
+        kinds(&style),
+        [
+            Kind::Group {
+                delimiter: sym(", ")
+            },
+            Kind::Variable {
+                variable: Variable::Title,
+                short: true
+            },
+            Kind::Value(sym("x")),
+            Kind::Term {
+                term: Term::And,
+                form: TermForm::Long,
+                plural: false
+            },
+            Kind::Number {
+                variable: Variable::Volume,
+                form: NumberForm::Roman
+            },
+            Kind::Label {
+                variable: Variable::Page,
+                form: TermForm::Long,
+                plural: Plural::Never
+            },
+        ]
     );
-    assert!(!style.has_bibliography());
+    assert_eq!(
+        style.nodes.iter().map(|n| n.end).collect::<Vec<_>>(),
+        [3, 2, 3, 4, 5, 6]
+    );
+    assert_eq!(style.nodes[0].prefix, sym("("));
+    assert!(style.nodes[1].format.font_style.is_some());
+    let layout = &style.citation.layouts[0];
+    assert_eq!(layout.nodes, 0..6);
+    assert_eq!(style.strings.get(layout.delimiter), "; ");
+    assert!(!style.has_bibliography() && style.warnings().is_empty());
 }
 
 #[test]
@@ -66,10 +111,21 @@ fn reads_dependent_styles() {
 }
 
 #[test]
+fn warns_about_unknown_words() {
+    let style = layout("<text variable='shoe-size'/><text term='hello'/><label variable='x'/><text variable='issued'/>").unwrap();
+    assert_eq!(style.warnings().len(), 4);
+    assert_eq!(kinds(&style)[..3], [Kind::Unknown; 3]);
+    let many = "<text term='hello'/>".repeat(1000);
+    assert_eq!(layout(&many).unwrap().warnings().len(), MAX_WARNINGS);
+}
+
+#[test]
 fn refuses_broken_structure() {
     for bad in [
         "<text/>",
+        "<text value='a' variable='title'/>",
         "<text value='a' font-style='slanted'/>",
+        "<number/>",
         "<layout/>",
         "<if type='book'/>",
         "<choose/>",
