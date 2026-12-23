@@ -519,7 +519,7 @@ impl<'a> Document<'a> {
 
         // Nothing below can fail.
         let mut changes = Changes {
-            order: order != self.order,
+            order: self.style.has_bibliography() && order != self.order,
             ..Changes::default()
         };
         self.order = order;

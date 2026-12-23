@@ -127,6 +127,20 @@ fn reports_what_an_edit_changes() {
 }
 
 #[test]
+fn a_style_without_a_bibliography_has_no_order() {
+    let xml = "<style xmlns='http://purl.org/net/xbiblio/csl' class='note' version='1.0'>\
+         <info><title>T</title><id>i</id></info>\
+         <citation><layout><text variable='title'/></layout></citation></style>";
+    let Ok(StyleFile::Independent(style)) = StyleFile::parse(xml.as_bytes(), &Limits::default())
+    else {
+        panic!("not a style: {xml}");
+    };
+    let mut document = document(&style);
+    document.push_citation(cite("a")).unwrap();
+    assert_eq!(document.update(), Ok(changes(&[0], &[], false)));
+}
+
+#[test]
 fn renders_moved_citations_again_only_if_the_position_matters() {
     let condition = "<choose><if position='first'><text value='first'/></if></choose>";
     for (layout, expected) in [
