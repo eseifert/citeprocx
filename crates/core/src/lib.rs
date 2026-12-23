@@ -6,6 +6,10 @@
 
 #![warn(missing_docs)]
 
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct Readme;
+
 mod abbreviations;
 mod compile;
 mod condition;
