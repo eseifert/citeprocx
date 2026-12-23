@@ -224,6 +224,8 @@ pub struct Memory {
     pub lists: Vec<NameList>,
     /// The number of tests for `disambiguate`.
     pub conditions: usize,
+    /// Names were counted instead of shown.
+    counts_names: bool,
     /// The work that was needed.
     pub work: usize,
     frames: Vec<Frame>,
@@ -284,6 +286,7 @@ impl<'a> Walker<'a> {
         memory.year_suffix = Range::default();
         memory.lists.clear();
         memory.conditions = 0;
+        memory.counts_names = false;
         memory.entry_names = EntryNames::default();
         let has_suffix = !item.year_suffix().is_empty() && item.sort.is_none();
         Walker {

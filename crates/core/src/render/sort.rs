@@ -57,6 +57,10 @@ impl Keys {
                 }
                 SortBy::Unknown => {}
             }
+            if out.text.is_empty() && memory.counts_names {
+                // No names at all are fewer than one, and not a missing key.
+                out.text.push('0');
+            }
             strip_punctuation(&out.text, &mut text);
             // The limit on the size of the output is far below 4 GiB.
             ends.push(text.len() as u32);

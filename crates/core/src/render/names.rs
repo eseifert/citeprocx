@@ -225,6 +225,7 @@ impl<'a> Walker<'a> {
             }
         }
         if options.form == Some(NameForm::Count) {
+            self.memory.counts_names = true;
             let mut count = 0;
             for &variable in variables {
                 let list = list(variable);

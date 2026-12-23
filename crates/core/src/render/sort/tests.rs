@@ -142,4 +142,6 @@ fn sorts_names() {
     assert_eq!(sort("", &short, first, json), "gogh three two editor zorn");
     let count = names.replace("FORM", "form='count'");
     assert_eq!(sort("", &count, key, json), "zorn gogh editor two three");
+    let none = json.replace("editor\": [", "translator\": [");
+    assert_eq!(sort("", &count, key, &none), "editor zorn gogh two three");
 }

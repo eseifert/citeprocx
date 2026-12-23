@@ -128,7 +128,12 @@ In all other cases the note numbers only matter for `near-note` and for `ibid`, 
 
 Sort keys are compared by the collation rules of the language of the document. The specification leaves the details open, so they follow citeproc-js: case, accents, markup and punctuation do not count, digits are compared as numbers, and keys that only differ in these points are equal, so that the next key decides. References without a value come last in both directions.
 
-Names in a key are written with the family name first, without labels, the word for "and" and "et al.". A key for a name variable follows the options for "et al." and initials of its `cs:citation` or `cs:bibliography`. All dates in a key become numbers with the parts that the style shows, so affixes and the order of the parts do not matter.
+Names in a key are written with the family name first, without labels, the word for "and" and "et al.". A key for a name variable follows the options for "et al." and initials of its `cs:citation` or `cs:bibliography`. A key that counts names is 0 if there are none, so it does not count as missing. All dates in a key become numbers with the parts that the style shows, so affixes and the order of the parts do not matter.
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| `value` as the only text of a key, for example for "Anonymous" | the key counts as missing | sorted by this text |
+| Cites with equal keys in a style with `collapse` | change their order | stay in the order of the citation |
 
 ## Text case
 
