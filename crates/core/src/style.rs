@@ -80,6 +80,7 @@ pub struct Style {
     pub(crate) name_options: NameOptions,
     pub(crate) strings: Strings,
     pub(crate) nodes: Vec<Node>,
+    pub(crate) macros: Vec<Macro>,
     pub(crate) citation: Section,
     pub(crate) bibliography: Option<Section>,
     pub(crate) locales: Vec<Locale>,
@@ -130,6 +131,13 @@ pub struct Layout {
     pub format: Format,
 }
 
+#[derive(Debug)]
+pub struct Macro {
+    pub name: Sym,
+    /// `None` if a CSL-M style calls a macro that it does not define.
+    pub nodes: Option<Range<u32>>,
+}
+
 /// A rendering element.
 #[derive(Clone, Copy, Debug)]
 pub struct Node {
@@ -148,6 +156,8 @@ pub enum Kind {
         variable: Variable,
         short: bool,
     },
+    /// `cs:text` with a macro, as an index into the macros.
+    Macro(u32),
     /// `cs:text` with a term.
     Term {
         term: Term,

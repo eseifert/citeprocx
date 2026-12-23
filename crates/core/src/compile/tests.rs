@@ -22,6 +22,10 @@ fn layout(xml: &str) -> Result<Style> {
     compile_file(&file("1.0", "", xml))
 }
 
+fn with_macros(macros: &str, layout: &str) -> Result<Style> {
+    compile_file(&file("1.0", macros, layout))
+}
+
 fn kinds(style: &Style) -> Vec<Kind> {
     style.nodes.iter().map(|n| n.kind).collect()
 }
@@ -111,6 +115,85 @@ fn reads_dependent_styles() {
 }
 
 #[test]
+fn links_macros_whatever_their_order() {
+    let style = with_macros(
+        "<macro name='a'><text macro='b'/></macro><macro name='b'><text value='x'/></macro>",
+        "<text macro='a'/>",
+    )
+    .unwrap();
+    let ranges: Vec<_> = style.macros.iter().map(|m| m.nodes.clone()).collect();
+    assert_eq!(ranges, [Some(0..1), Some(1..2)]);
+    assert_eq!(
+        (style.nodes[0].kind, style.nodes[2].kind),
+        (Kind::Macro(1), Kind::Macro(0))
+    );
+}
+
+#[test]
+fn refuses_circular_macros() {
+    let circle = "<macro name='a'><text macro='b'/></macro><macro name='b'><group><text macro='a'/></group></macro>";
+    for layout in ["<text macro='a'/>", "<text value='unused'/>"] {
+        assert_eq!(
+            with_macros(circle, layout).unwrap_err().message(),
+            "macros call each other in a circle"
+        );
+    }
+    assert!(with_macros("<macro name='a'><text macro='a'/></macro>", "").is_err());
+}
+
+#[test]
+fn limits_nested_macro_calls() {
+    let chain = |length: usize| {
+        let calls: String = (1..length)
+            .map(|i| format!("<macro name='{i}'><text macro='{}'/></macro>", i + 1))
+            .collect();
+        with_macros(
+            &format!("{calls}<macro name='{length}'><text value='x'/></macro>"),
+            "<text macro='1'/>",
+        )
+    };
+    assert!(chain(64).is_ok());
+    assert_eq!(chain(65).unwrap_err().kind(), ErrorKind::Limit);
+    assert_eq!(chain(20_000).unwrap_err().kind(), ErrorKind::Limit);
+}
+
+#[test]
+fn accepts_macros_that_multiply_their_calls() {
+    // Real styles expand to a million elements, so this is not refused here.
+    // The work is counted while rendering.
+    let double: String = (1..60)
+        .map(|i| {
+            let call = format!("<text macro='{}'/>", i + 1);
+            format!("<macro name='{i}'>{call}{call}</macro>")
+        })
+        .collect();
+    assert!(with_macros(&format!("{double}<macro name='60'/>"), "<text macro='1'/>").is_ok());
+}
+
+#[test]
+fn is_strict_with_macros_in_plain_styles_only() {
+    let double =
+        "<macro name='a'><text value='1'/></macro><macro name='a'><text value='2'/></macro>";
+    for (macros, layout) in [(double, ""), ("", "<text macro='b'/>")] {
+        assert_eq!(
+            compile_file(&file("1.0", macros, layout))
+                .unwrap_err()
+                .kind(),
+            ErrorKind::Invalid
+        );
+        assert_eq!(
+            compile_file(&file("1.1mlz1", macros, layout))
+                .unwrap()
+                .warnings()
+                .len(),
+            1
+        );
+    }
+    let style = compile_file(&file("1.1mlz1", double, "")).unwrap();
+    assert_eq!(style.nodes.len(), 1, "the first definition counts");
+}
+
+#[test]
 fn warns_about_unknown_words() {
     let style = layout("<text variable='shoe-size'/><text term='hello'/><label variable='x'/><text variable='issued'/>").unwrap();
     assert_eq!(style.warnings().len(), 4);
@@ -141,6 +224,7 @@ fn refuses_broken_structure() {
         ("class='note'", ""),
         ("<layout", "<sort/><layout"),
         ("</citation>", "</citation><citation><layout/></citation>"),
+        ("<citation>", "<macro/><citation>"),
     ] {
         assert!(compile_file(&good.replacen(from, to, 1)).is_err(), "{to}");
     }

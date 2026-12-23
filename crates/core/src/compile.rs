@@ -1,5 +1,8 @@
 //! Turns the XML of a style into its compiled form.
 
+use std::borrow::Cow;
+use std::collections::BTreeMap;
+
 use crate::date_format::add;
 use crate::error::{Error, Limits, Result, quote};
 use crate::format::{Format, flag, word};
@@ -8,7 +11,8 @@ use crate::locale::Locale;
 use crate::names::NameOptions;
 use crate::strings::{Interner, Strings, Sym};
 use crate::style::{
-    DependentStyle, Kind, Layout, Node, NumberForm, Plural, Section, Style, StyleClass, StyleFile,
+    DependentStyle, Kind, Layout, Macro, Node, NumberForm, Plural, Section, Style, StyleClass,
+    StyleFile,
 };
 use crate::vocab::{Term, TermForm, Variable, VariableKind};
 use crate::xml::{Attribute, Event, Reader};
@@ -30,6 +34,7 @@ pub fn compile(xml: &[u8], limits: &Limits) -> Result<StyleFile> {
         name_options: NameOptions::default(),
         strings: Strings::default(),
         nodes: Vec::new(),
+        macros: Vec::new(),
         citation: Section::default(),
         bibliography: None,
         locales: Vec::new(),
@@ -39,6 +44,10 @@ pub fn compile(xml: &[u8], limits: &Limits) -> Result<StyleFile> {
         reader,
         strings: Interner::default(),
         style,
+        macros: BTreeMap::new(),
+        current_macro: None,
+        calls: Vec::new(),
+        max_macro_depth: limits.macro_depth,
     }
     .file()
 }
@@ -47,6 +56,18 @@ struct Compiler<'a> {
     reader: Reader<'a>,
     strings: Interner<'a>,
     style: Style,
+    /// Index of every macro that was defined or called so far.
+    macros: BTreeMap<Cow<'a, str>, u32>,
+    current_macro: Option<u32>,
+    calls: Vec<Call>,
+    max_macro_depth: usize,
+}
+
+struct Call {
+    /// `None` for calls from a layout or a sort key.
+    caller: Option<u32>,
+    callee: u32,
+    offset: usize,
 }
 
 /// What an open element may contain.
@@ -96,6 +117,7 @@ impl<'a> Compiler<'a> {
             match event {
                 Event::Start("info") => parent = self.info()?,
                 Event::Start("locale") => self.style.locales.push(Locale::read(&mut self.reader)?),
+                Event::Start("macro") => self.macro_definition()?,
                 Event::Start(name @ "citation") if has_citation => {
                     return Err(self.reader.unexpected(name));
                 }
@@ -131,10 +153,12 @@ impl<'a> Compiler<'a> {
         self.finish()
     }
 
-    fn finish(self) -> Result<StyleFile> {
+    fn finish(mut self) -> Result<StyleFile> {
+        self.check_macros()?;
         let mut style = self.style;
         style.strings = self.strings.finish();
         style.nodes.shrink_to_fit();
+        style.macros.shrink_to_fit();
         Ok(StyleFile::Independent(Box::new(style)))
     }
 
@@ -209,6 +233,128 @@ impl<'a> Compiler<'a> {
         self.reader.recycle(attributes);
         layout.nodes = self.elements()?;
         Ok(layout)
+    }
+
+    /// The index of a macro, which may be defined later.
+    fn macro_index(&mut self, name: Cow<'a, str>) -> u32 {
+        if let Some(&index) = self.macros.get(&name) {
+            return index;
+        }
+        let index = self.style.macros.len() as u32;
+        let sym = self.strings.add(name.clone());
+        self.style.macros.push(Macro {
+            name: sym,
+            nodes: None,
+        });
+        self.macros.insert(name, index);
+        index
+    }
+
+    fn macro_definition(&mut self) -> Result<()> {
+        let offset = self.reader.offset();
+        let mut attributes = self.reader.take_attributes();
+        let name = attributes
+            .iter_mut()
+            .find(|a| a.name == "name")
+            .map(|a| std::mem::take(&mut a.value));
+        self.reader.recycle(attributes);
+        let name = name.ok_or_else(|| Error::invalid(offset, "a macro has no name"))?;
+        let index = self.macro_index(name.clone());
+        let get = |style: &mut Style| {
+            style
+                .macros
+                .get_mut(index as usize)
+                .map(|m| m.nodes.is_some())
+        };
+        if get(&mut self.style) == Some(true) {
+            let message = format!("macro {} is defined more than once", quote(&name));
+            if !self.style.csl_m {
+                return Err(Error::invalid(offset, message));
+            }
+            // Published CSL-M styles do this. citeproc-js uses the first one.
+            self.warn(offset, message);
+            return self.reader.skip();
+        }
+        self.current_macro = Some(index);
+        let nodes = self.elements()?;
+        self.current_macro = None;
+        if let Some(definition) = self.style.macros.get_mut(index as usize) {
+            definition.nodes = Some(nodes);
+        }
+        Ok(())
+    }
+
+    fn call(&mut self, name: Cow<'a, str>, offset: usize) -> u32 {
+        let callee = self.macro_index(name);
+        self.calls.push(Call {
+            caller: self.current_macro,
+            callee,
+            offset,
+        });
+        callee
+    }
+
+    /// Refuses undefined macros, circular calls and deeply nested calls.
+    fn check_macros(&mut self) -> Result<()> {
+        let count = self.style.macros.len();
+        let calls = std::mem::take(&mut self.calls);
+        for call in &calls {
+            let callee = self.style.macros.get(call.callee as usize);
+            if let Some(Macro { name, nodes: None }) = callee {
+                let message = format!("macro {} is not defined", quote(self.strings.get(*name)));
+                if !self.style.csl_m {
+                    return Err(Error::invalid(call.offset, message));
+                }
+                self.warn(call.offset, message);
+            }
+        }
+        // Visits a macro once all of its callers were visited. The macros of
+        // a circle always wait for each other and are left over.
+        let mut callees = vec![Vec::new(); count];
+        let mut waiting = vec![0_u32; count];
+        for call in &calls {
+            if let (Some(caller), Some(callee)) =
+                (call.caller, waiting.get_mut(call.callee as usize))
+            {
+                *callee += 1;
+                if let Some(list) = callees.get_mut(caller as usize) {
+                    list.push(call.callee);
+                }
+            }
+        }
+        let mut ready: Vec<u32> = (0..count as u32)
+            .filter(|&i| waiting.get(i as usize) == Some(&0))
+            .collect();
+        let mut depths = vec![1_usize; count];
+        while let Some(caller) = ready.pop() {
+            let depth = depths.get(caller as usize).map_or(1, |d| d + 1);
+            for &callee in callees.get(caller as usize).into_iter().flatten() {
+                let callee_index = callee as usize;
+                if let (Some(waiting), Some(known)) =
+                    (waiting.get_mut(callee_index), depths.get_mut(callee_index))
+                {
+                    *known = depth.max(*known);
+                    *waiting -= 1;
+                    if *waiting == 0 {
+                        ready.push(callee);
+                    }
+                }
+            }
+        }
+        let is = |macros: &dyn Fn(usize) -> bool, call: &Call| macros(call.callee as usize);
+        let circular = |i: usize| waiting.get(i).is_some_and(|&w| w > 0);
+        if let Some(call) = calls.iter().find(|c| is(&circular, c)) {
+            return Err(Error::invalid(
+                call.offset,
+                "macros call each other in a circle",
+            ));
+        }
+        let deep = |i: usize| depths.get(i).is_some_and(|&d| d > self.max_macro_depth);
+        if let Some(call) = calls.iter().find(|c| is(&deep, c)) {
+            let message = format!("more than {} nested macro calls", self.max_macro_depth);
+            return Err(Error::limit(call.offset, message));
+        }
+        Ok(())
     }
 
     /// Reads the content of the current element including its end and returns
@@ -352,7 +498,7 @@ impl<'a> Compiler<'a> {
         let mut source = None;
         for (i, a) in attributes.iter().enumerate() {
             match a.name {
-                "variable" | "term" | "value" => {
+                "variable" | "macro" | "term" | "value" => {
                     if source.replace(i).is_some() {
                         return Err(Error::invalid(a.offset, "cs:text has more than one source"));
                     }
@@ -367,6 +513,10 @@ impl<'a> Compiler<'a> {
         };
         Ok(match a.name {
             "value" => Kind::Value(add(a, &mut self.strings)),
+            "macro" => {
+                let name = std::mem::take(&mut a.value);
+                Kind::Macro(self.call(name, a.offset))
+            }
             "term" => match Term::parse(a.value.trim()).or_else(|| Term::locator(a.value.trim())) {
                 Some(term) => Kind::Term { term, form, plural },
                 None => {

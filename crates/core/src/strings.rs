@@ -58,6 +58,10 @@ impl<'a> Interner<'a> {
         sym
     }
 
+    pub fn get(&self, sym: Sym) -> &str {
+        self.strings.get(sym)
+    }
+
     pub fn finish(mut self) -> Strings {
         self.strings.text.shrink_to_fit();
         self.strings.ends.shrink_to_fit();
