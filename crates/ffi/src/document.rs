@@ -256,6 +256,27 @@ pub unsafe extern "C" fn cpx_document_add_json(
     }
 }
 
+/// Removes a reference that is no longer cited.
+///
+/// # Safety
+///
+/// `document` must be a document that was not freed, `id` must point to `length`
+/// bytes, and `error` must be null or valid for writing.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cpx_document_remove_reference(
+    document: *mut cpx_document,
+    id: *const c_char,
+    length: usize,
+    error: *mut *mut cpx_error,
+) -> cpx_status {
+    // SAFETY: the caller guarantees it for all arguments.
+    unsafe {
+        change(document, error, |document, _| {
+            Ok(document.remove_reference(text(id, length)?)?)
+        })
+    }
+}
+
 /// Sets the references that stand in the bibliography without a citation. They
 /// replace those from an earlier call.
 ///
@@ -294,6 +315,29 @@ pub unsafe extern "C" fn cpx_document_citation_count(document: *const cpx_docume
     unsafe { document.as_ref() }.map_or(0, |whole| whole.document.citation_count())
 }
 
+/// Adds a citation in front of the one with this index, or at the end if the
+/// index is the number of citations.
+///
+/// # Safety
+///
+/// `document` must be a document and `citation` a citation that were not freed,
+/// and `error` null or valid for writing.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cpx_document_insert_citation(
+    document: *mut cpx_document,
+    index: usize,
+    citation: *const cpx_citation,
+    error: *mut *mut cpx_error,
+) -> cpx_status {
+    // SAFETY: the caller guarantees it for all arguments.
+    unsafe {
+        change(document, error, |document, _| {
+            let citation = handle(citation)?.citation.clone();
+            Ok(document.insert_citation(index, citation)?)
+        })
+    }
+}
+
 /// Adds a citation at the end.
 ///
 /// # Safety
@@ -309,6 +353,88 @@ pub unsafe extern "C" fn cpx_document_push_citation(
     unsafe {
         change(document, error, |document, _| {
             Ok(document.push_citation(handle(citation)?.citation.clone())?)
+        })
+    }
+}
+
+/// Puts another citation at the place of the one with this index.
+///
+/// # Safety
+///
+/// As for `cpx_document_insert_citation`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cpx_document_replace_citation(
+    document: *mut cpx_document,
+    index: usize,
+    citation: *const cpx_citation,
+    error: *mut *mut cpx_error,
+) -> cpx_status {
+    // SAFETY: the caller guarantees it for all arguments.
+    unsafe {
+        change(document, error, |document, _| {
+            let citation = handle(citation)?.citation.clone();
+            Ok(document.replace_citation(index, citation)?)
+        })
+    }
+}
+
+/// Removes a citation.
+///
+/// # Safety
+///
+/// `document` must be a document that was not freed, and `error` null or valid
+/// for writing.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cpx_document_remove_citation(
+    document: *mut cpx_document,
+    index: usize,
+    error: *mut *mut cpx_error,
+) -> cpx_status {
+    // SAFETY: the caller guarantees it for all arguments.
+    unsafe {
+        change(document, error, |document, _| {
+            document.remove_citation(index)?;
+            Ok(())
+        })
+    }
+}
+
+/// Moves a citation, so that it has the index `to` afterwards.
+///
+/// # Safety
+///
+/// As for `cpx_document_remove_citation`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cpx_document_move_citation(
+    document: *mut cpx_document,
+    from: usize,
+    to: usize,
+    error: *mut *mut cpx_error,
+) -> cpx_status {
+    // SAFETY: the caller guarantees it for all arguments.
+    unsafe {
+        change(document, error, |document, _| {
+            Ok(document.move_citation(from, to)?)
+        })
+    }
+}
+
+/// Changes the number of the note in which a citation stands.
+///
+/// # Safety
+///
+/// As for `cpx_document_remove_citation`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cpx_document_set_note(
+    document: *mut cpx_document,
+    index: usize,
+    note: u32,
+    error: *mut *mut cpx_error,
+) -> cpx_status {
+    // SAFETY: the caller guarantees it for all arguments.
+    unsafe {
+        change(document, error, |document, _| {
+            Ok(document.set_note(index, note)?)
         })
     }
 }
@@ -429,6 +555,32 @@ pub unsafe extern "C" fn cpx_document_bibliography(
                     out.set(list);
                 }
             }
+            Ok(())
+        })
+    }
+}
+
+/// Renders a citation without adding it to the document, for example for a
+/// preview. The references must belong to the bibliography since the last
+/// update. The list has one text.
+///
+/// # Safety
+///
+/// `document` must be a document and `citation` a citation that were not freed,
+/// `text` valid for writing, and `error` null or valid for writing.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cpx_document_render_citation(
+    document: *mut cpx_document,
+    citation: *const cpx_citation,
+    text: *mut *mut cpx_texts,
+    error: *mut *mut cpx_error,
+) -> cpx_status {
+    // SAFETY: the caller guarantees it for all arguments.
+    unsafe {
+        change(document, error, |document, _| {
+            let out = Out::new(text)?;
+            let rendered = document.render_citation(&handle(citation)?.citation)?;
+            out.set([rendered.as_str()].into_iter().collect());
             Ok(())
         })
     }

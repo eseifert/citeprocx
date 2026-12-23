@@ -241,6 +241,57 @@ fn explains_errors() {
 }
 
 #[test]
+fn reports_misuse() {
+    let (data, length) = c(LOCALE);
+    let error = CPX_ERROR_ARGUMENT;
+    fails(error, |e| unsafe {
+        cpx_locale_parse(data, length, null(), null_mut(), e)
+    });
+    let document = document(CPX_FORMAT_HTML);
+    let bytes = b"a\xff";
+    let (id, length) = (bytes.as_ptr().cast(), bytes.len());
+    fails(error, |e| unsafe {
+        cpx_document_remove_reference(document, id, length, e)
+    });
+    fails(error, |e| unsafe {
+        cpx_document_remove_reference(document, id, usize::MAX, e)
+    });
+    fails(error, |e| unsafe {
+        cpx_document_push_citation(document, null(), e)
+    });
+    fails(error, |e| unsafe {
+        cpx_document_set_uncited(document, null(), null(), 1, e)
+    });
+    fails(error, |e| unsafe {
+        cpx_document_update(null_mut(), null_mut(), e)
+    });
+    let citation = cpx_citation_new(0);
+    fails(error, |e| unsafe {
+        cpx_citation_set(citation, 0, id, 1, e)
+    });
+    unsafe { cpx_citation_free(citation) };
+    unsafe { cpx_document_free(document) };
+
+    let style = style(STYLE);
+    let mut document = null_mut();
+    fails(error, |e| unsafe {
+        cpx_document_new(
+            style,
+            null(),
+            0,
+            null(),
+            0,
+            99,
+            null(),
+            &raw mut document,
+            e,
+        )
+    });
+    assert!(document.is_null());
+    unsafe { cpx_style_free(style) };
+}
+
+#[test]
 fn accepts_null_handles() {
     unsafe {
         cpx_error_free(null_mut());
@@ -296,6 +347,48 @@ fn renders_a_document() {
     assert_eq!(entries(document), [["y", "x"], [" Eins", "Doe Zwei"]]);
     let first = read(|l| unsafe { cpx_document_citation(document, 0, l) });
     assert_eq!(first.as_deref(), Some("Doe <i>Zwei</i>"));
+    unsafe { cpx_document_free(document) };
+}
+
+#[test]
+fn edits_citations() {
+    let document = document(CPX_FORMAT_PLAIN);
+    add_data(document, DATA);
+    push(document, "x", 1);
+    let y = cite("y", 2);
+    let set = |part, value| {
+        let (value, length) = c(value);
+        ok(|e| unsafe { cpx_citation_set(y, part, value, length, e) });
+    };
+    set(CPX_CITE_LOCATOR, "3");
+    set(CPX_CITE_LABEL, "chapter");
+    set(CPX_CITE_PREFIX, "see");
+    set(CPX_CITE_SUFFIX, "etc.");
+    ok(|e| unsafe { cpx_document_insert_citation(document, 0, y, e) });
+    ok(|e| unsafe { cpx_document_push_citation(document, y, e) });
+    ok(|e| unsafe { cpx_document_move_citation(document, 1, 0, e) });
+    ok(|e| unsafe { cpx_document_remove_citation(document, 1, e) });
+    ok(|e| unsafe { cpx_document_set_note(document, 0, 1, e) });
+    assert_eq!(unsafe { cpx_document_citation_count(document) }, 2);
+    update(document);
+    assert_eq!(citations(document), ["Doe Zwei", "see Eins 3 etc."]);
+
+    ok(|e| unsafe { cpx_document_replace_citation(document, 0, y, e) });
+    update(document);
+    assert_eq!(citations(document), ["see Eins 3 etc."; 2]);
+    let invalid = CPX_ERROR_INVALID;
+    fails(invalid, |e| unsafe {
+        cpx_document_remove_citation(document, 2, e)
+    });
+    let (id, length) = c("y");
+    fails(invalid, |e| unsafe {
+        cpx_document_remove_reference(document, id, length, e)
+    });
+
+    let mut text = null_mut();
+    ok(|e| unsafe { cpx_document_render_citation(document, y, &raw mut text, e) });
+    assert_eq!(owned(text), ["see Eins 3 etc."]);
+    unsafe { cpx_citation_free(y) };
     unsafe { cpx_document_free(document) };
 }
 

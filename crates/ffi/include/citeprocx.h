@@ -347,6 +347,17 @@ cpx_status cpx_document_add_json(cpx_document *document,
                                  size_t length,
                                  cpx_error **error);
 
+// Removes a reference that is no longer cited.
+//
+// # Safety
+//
+// `document` must be a document that was not freed, `id` must point to `length`
+// bytes, and `error` must be null or valid for writing.
+cpx_status cpx_document_remove_reference(cpx_document *document,
+                                         const char *id,
+                                         size_t length,
+                                         cpx_error **error);
+
 // Sets the references that stand in the bibliography without a citation. They
 // replace those from an earlier call.
 //
@@ -368,6 +379,18 @@ cpx_status cpx_document_set_uncited(cpx_document *document,
 // `document` must be null or a document that was not freed.
 size_t cpx_document_citation_count(const cpx_document *document);
 
+// Adds a citation in front of the one with this index, or at the end if the
+// index is the number of citations.
+//
+// # Safety
+//
+// `document` must be a document and `citation` a citation that were not freed,
+// and `error` null or valid for writing.
+cpx_status cpx_document_insert_citation(cpx_document *document,
+                                        size_t index,
+                                        const cpx_citation *citation,
+                                        cpx_error **error);
+
 // Adds a citation at the end.
 //
 // # Safety
@@ -376,6 +399,46 @@ size_t cpx_document_citation_count(const cpx_document *document);
 cpx_status cpx_document_push_citation(cpx_document *document,
                                       const cpx_citation *citation,
                                       cpx_error **error);
+
+// Puts another citation at the place of the one with this index.
+//
+// # Safety
+//
+// As for `cpx_document_insert_citation`.
+cpx_status cpx_document_replace_citation(cpx_document *document,
+                                         size_t index,
+                                         const cpx_citation *citation,
+                                         cpx_error **error);
+
+// Removes a citation.
+//
+// # Safety
+//
+// `document` must be a document that was not freed, and `error` null or valid
+// for writing.
+cpx_status cpx_document_remove_citation(cpx_document *document,
+                                        size_t index,
+                                        cpx_error **error);
+
+// Moves a citation, so that it has the index `to` afterwards.
+//
+// # Safety
+//
+// As for `cpx_document_remove_citation`.
+cpx_status cpx_document_move_citation(cpx_document *document,
+                                      size_t from,
+                                      size_t to,
+                                      cpx_error **error);
+
+// Changes the number of the note in which a citation stands.
+//
+// # Safety
+//
+// As for `cpx_document_remove_citation`.
+cpx_status cpx_document_set_note(cpx_document *document,
+                                 size_t index,
+                                 uint32_t note,
+                                 cpx_error **error);
 
 // Renders everything that has changed since the last update. `changes` says
 // what has a new text, and can be null.
@@ -425,6 +488,19 @@ cpx_status cpx_document_bibliography(const cpx_document *document,
                                      cpx_texts **ids,
                                      cpx_texts **texts,
                                      cpx_error **error);
+
+// Renders a citation without adding it to the document, for example for a
+// preview. The references must belong to the bibliography since the last
+// update. The list has one text.
+//
+// # Safety
+//
+// `document` must be a document and `citation` a citation that were not freed,
+// `text` valid for writing, and `error` null or valid for writing.
+cpx_status cpx_document_render_citation(cpx_document *document,
+                                        const cpx_citation *citation,
+                                        cpx_texts **text,
+                                        cpx_error **error);
 
 // Frees a document. Null is ignored.
 //
