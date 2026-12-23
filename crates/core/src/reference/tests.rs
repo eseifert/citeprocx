@@ -221,3 +221,32 @@ fn stays_small() {
     assert!(size_of::<(Variable, Field)>() <= 40);
     assert!(size_of::<Name>() <= 52);
 }
+
+#[test]
+fn reads_fields_of_notes() {
+    let r = with(
+        r#""type":"book","title":"T","translator":[{"literal":"X"}],
+        "note":"A text\ntype: song\ntranslator: Y\neditor: Doe || Jo\neditor: Group\nevent-date: 2004-10\ngenre: G\ntitle: U\ngenre: H\ndirector: ||""#,
+    );
+    assert_eq!(r.item_type, Some(ItemType::Song));
+    assert_eq!(text(&r, Variable::Title), Some("T"));
+    assert_eq!(text(&r, Variable::Genre), Some("G"));
+    let rest = "A text\ntranslator: Y\ntitle: U\ngenre: H";
+    assert_eq!(text(&r, Variable::Note), Some(rest));
+    assert!(matches!(
+        r.field(Variable::EventDate),
+        Some(Field::Date { .. })
+    ));
+    let names = |variable| match r.field(variable) {
+        Some(&Field::Names { first, count }) => r.names(first, count),
+        _ => &[],
+    };
+    let show = |name: &Name| [name.family, name.given, name.literal].map(|part| r.get(part));
+    let editors: Vec<_> = names(Variable::Editor).iter().map(show).collect();
+    assert_eq!(editors, [["Doe", "Jo", ""], ["", "", "Group"]]);
+    let translators: Vec<_> = names(Variable::Translator).iter().map(show).collect();
+    assert_eq!(translators, [["", "", "X"]]);
+    assert!(r.field(Variable::Director).is_none());
+    let all_taken = with(r#""note":"genre: G""#);
+    assert!(all_taken.field(Variable::Note).is_none());
+}

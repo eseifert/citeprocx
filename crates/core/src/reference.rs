@@ -3,6 +3,7 @@
 use crate::date::{Date, integer};
 use crate::error::{Error, Limits, Result};
 use crate::json::{Reader, Value};
+use crate::note;
 use crate::vocab::{ItemType, Variable, VariableKind};
 
 /// A piece of the text of a reference.
@@ -15,6 +16,12 @@ pub struct Span {
 impl Span {
     pub fn is_empty(self) -> bool {
         self.length == 0
+    }
+
+    fn of(self, text: &str) -> &str {
+        let start = self.start as usize;
+        text.get(start..start + self.length as usize)
+            .unwrap_or_default()
     }
 }
 
@@ -135,10 +142,7 @@ impl Reference {
     }
 
     pub(crate) fn get(&self, span: Span) -> &str {
-        let start = span.start as usize;
-        self.text
-            .get(start..start + span.length as usize)
-            .unwrap_or_default()
+        span.of(&self.text)
     }
 
     /// Finds a variable. Some have two names, of which the data may use either.
@@ -233,6 +237,7 @@ impl Builder {
         self.fields.reverse();
         self.fields.sort_by_key(|(variable, _)| *variable);
         self.fields.dedup_by_key(|(variable, _)| *variable);
+        self.note(&mut item_type);
         let variants = std::mem::take(&mut self.variants);
         let variants = (!variants.is_empty()).then(|| {
             let mut variants = Box::new(variants);
@@ -267,6 +272,87 @@ impl Builder {
         };
         self.fields.extend(field.map(|f| (variable, f)));
         Ok(())
+    }
+
+    /// Moves the fields that stand in the note to their variables. The other
+    /// fields must be sorted and free of duplicates.
+    fn note(&mut self, item_type: &mut Option<ItemType>) {
+        let is_note = |(variable, _): &(Variable, Field)| *variable == Variable::Note;
+        let Some(at) = self.fields.iter().position(is_note) else {
+            return;
+        };
+        let Some(&(_, Field::Text(span))) = self.fields.get(at) else {
+            return;
+        };
+        let text = span.of(&self.text).to_owned();
+        let known = self.fields.len();
+        let Some(rest) = note::split(&text, |key, text| match key {
+            "type" => {
+                let new = ItemType::parse(text);
+                *item_type = new.or(*item_type);
+                new.is_some()
+            }
+            _ => variable(key).is_some_and(|variable| self.note_field(variable, text, known)),
+        }) else {
+            return;
+        };
+        self.fields.remove(at);
+        if !rest.is_empty() {
+            let rest = self.add(&rest);
+            self.fields.push((Variable::Note, Field::Text(rest)));
+        }
+        self.fields.sort_by_key(|(variable, _)| *variable);
+    }
+
+    /// Adds a field of a note. Returns false if the variable already has a
+    /// value. Fields from index `known` on come from the note.
+    fn note_field(&mut self, variable: Variable, text: &str, known: usize) -> bool {
+        let is_known = |(v, _): &(Variable, Field)| *v == variable;
+        if self.fields.iter().take(known).any(is_known) {
+            return false;
+        }
+        if text.trim_matches(['|', ' ']).is_empty() {
+            return true;
+        }
+        if variable.kind() == VariableKind::Names {
+            return self.note_name(variable, text, known);
+        }
+        if self.fields.iter().any(is_known) {
+            return false;
+        }
+        let field = match variable.kind() {
+            VariableKind::Date => self.date_from_text(text),
+            _ => Some(Field::Text(self.add(text))),
+        };
+        self.fields.extend(field.map(|field| (variable, field)));
+        true
+    }
+
+    /// Adds one name of a note, either as `Family || Given` or as a whole.
+    /// Several names of a variable stand on lines that follow each other.
+    fn note_name(&mut self, variable: Variable, text: &str, known: usize) -> bool {
+        let first = self.names.len() as u32;
+        let of_note = self.fields.iter().skip(known);
+        let continues = of_note.last().is_some_and(|(v, _)| *v == variable);
+        if !continues && self.fields.iter().any(|(v, _)| *v == variable) {
+            return false;
+        }
+        match self.fields.last_mut() {
+            Some((_, Field::Names { count, .. })) if continues => *count += 1,
+            _ => self
+                .fields
+                .push((variable, Field::Names { first, count: 1 })),
+        }
+        let mut name = Name::default();
+        match text.split_once("||") {
+            Some((family, given)) => {
+                name.family = self.add(family.trim());
+                name.given = self.add(given.trim());
+            }
+            None => name.literal = self.add(text),
+        }
+        self.names.push(name);
+        true
     }
 
     fn date_from_text(&mut self, text: &str) -> Option<Field> {
