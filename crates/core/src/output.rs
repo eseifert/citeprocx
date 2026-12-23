@@ -141,6 +141,12 @@ impl Buffer {
         self.text.len() > place.text
     }
 
+    /// Whether there is more than prefixes, suffixes and delimiters.
+    pub fn has_content_since(&self, place: Place) -> bool {
+        let mut marks = self.marks.iter().skip(place.marks);
+        marks.any(|mark| mark.kind == MarkKind::Seam { affix: false })
+    }
+
     /// Removes all periods behind `from`.
     pub fn strip_periods(&mut self, from: Place) {
         let old = self.text.split_off(from.text);

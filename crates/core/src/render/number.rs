@@ -77,6 +77,8 @@ impl Walker<'_> {
         let mut buffer = std::mem::take(&mut self.memory.text);
         buffer.clear();
         joiner.write(text, write, &mut buffer);
+        let is_first_number =
+            variable == Variable::CitationNumber && !self.out.has_content_since(self.first_word);
         // Only `cs:text` reads markup, as the test suite expects.
         let result = if is_text {
             self.leaf(node, &buffer)
@@ -84,6 +86,9 @@ impl Walker<'_> {
             self.plain(node, &buffer)
         };
         self.memory.text = buffer;
+        if is_first_number {
+            self.first_word = self.out.place();
+        }
         result
     }
 

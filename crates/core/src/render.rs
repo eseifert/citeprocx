@@ -88,7 +88,8 @@ pub struct Item<'a> {
     /// The result is compared with other cites. The date of a visit to a
     /// website tells no works apart, so it is left out.
     pub is_compared: bool,
-    /// Starts with a capital if the first text is a term, as in "Ibid.".
+    /// Starts with a capital if the first text is a term, as in "Ibid.". A
+    /// citation number in front of it does not count.
     pub capitalize: bool,
     /// The result is not shown but compared, see [`sort`].
     pub sort: Option<&'a SortKey>,
@@ -265,6 +266,9 @@ struct Walker<'a> {
     memory: &'a mut Memory,
     out: &'a mut Buffer,
     work: usize,
+    /// A term is the first word if nothing but affixes stands behind this
+    /// place, which is the start or the end of a citation number there.
+    first_word: Place,
     /// Number of `cs:substitute` around the current element.
     substitutes: usize,
     /// The next year gets the year suffix.
@@ -296,6 +300,7 @@ impl<'a> Walker<'a> {
             memory,
             out,
             work: 0,
+            first_word: Place::default(),
             substitutes: 0,
             wants_suffix: has_suffix && setup.needs.has_implicit_suffix,
         }
@@ -304,6 +309,7 @@ impl<'a> Walker<'a> {
     fn run(&mut self, nodes: Range<u32>) -> Result<Place> {
         let place = self.out.place();
         let (mut first_depth, mut first_end) = (None, None);
+        self.first_word = place;
         self.memory.frames.push(Frame {
             kind: FrameKind::Root,
             node: nodes.start,
@@ -582,13 +588,12 @@ impl<'a> Walker<'a> {
         Ok(())
     }
 
-    /// Renders a term, which may be the first word of a footnote.
+    /// Renders a term, which may be the first word of a footnote or an entry.
     fn term(&mut self, node: &Node, text: &str) -> Result<()> {
-        let first = self.memory.frames.first();
-        let is_first = first.is_some_and(|root| !self.out.has_text_since(root.first));
+        let is_first = !self.out.has_content_since(self.first_word);
         let start = self.out.place();
         self.leaf(node, text)?;
-        if self.item.capitalize && is_first {
+        if self.item.capitalize && is_first && node.format.text_case.is_none() {
             let case = TextCase::CapitalizeFirst;
             self.out.change_case(start, case, self.case_rules);
         }

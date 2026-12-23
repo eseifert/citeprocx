@@ -234,6 +234,7 @@ impl<'a> Renderer<'a> {
             },
             Part::Entry { substitute } => Item {
                 in_bibliography: true,
+                capitalize: true,
                 substitute,
                 ..item
             },
@@ -414,6 +415,16 @@ mod tests {
         let layout = "<layout delimiter=' '><text term='ibid'/></layout>";
         assert_eq!(citation("note", layout, |_| ()), "Ibid. ibid. ibid.");
         assert_eq!(citation("in-text", layout, |_| ()), "ibid. ibid. ibid.");
+        assert_eq!(entry("", layout), "Ibid.");
+        let number = "<text variable='citation-number' suffix='. '/>";
+        for (content, expected) in [
+            ("<group prefix='('><text term='ibid'/></group>", "(Ibid."),
+            ("<text term='ibid' text-case='lowercase'/>", "ibid."),
+            ("<text value='x '/><text term='ibid'/>", "x ibid."),
+        ] {
+            let layout = format!("<layout>{number}{content}</layout>");
+            assert_eq!(entry("", &layout), format!("2. {expected}"));
+        }
         let change =
             |c: &mut [Cite]| (c[0].prefix, c[1].prefix, c[2].prefix) = ("see", "So it is.", "cf.");
         assert_eq!(
