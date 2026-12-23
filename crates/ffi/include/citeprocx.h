@@ -87,6 +87,14 @@ typedef struct cpx_limits cpx_limits;
 // number of threads can use one at the same time.
 typedef struct cpx_locale cpx_locale;
 
+// A compiled style. Any number of documents and threads can use one at the
+// same time.
+typedef struct cpx_style cpx_style;
+
+// A list of texts. All of them stand behind each other in one piece of memory,
+// so a binding can copy the whole list at once.
+typedef struct cpx_texts cpx_texts;
+
 // The result of a function that can fail.
 typedef int32_t cpx_status;
 
@@ -212,6 +220,145 @@ const char *cpx_locale_lang(const cpx_locale *locale, size_t *length);
 //
 // `locale` must be null or a locale that was not freed before.
 void cpx_locale_free(cpx_locale *locale);
+
+// Reads and compiles a style file. `limits` can be null for the defaults.
+//
+// Many styles for single journals only name another style. For them,
+// `cpx_style_parent` returns the address of the one to load instead.
+//
+// # Safety
+//
+// `xml` must point to `length` bytes, `limits` must be null or limits that were
+// not freed, `style` must be valid for writing, and `error` null or valid for
+// writing.
+cpx_status cpx_style_parse(const char *xml,
+                           size_t length,
+                           const cpx_limits *limits,
+                           cpx_style **style,
+                           cpx_error **error);
+
+// Returns the identifier, usually an address. It belongs to the style.
+//
+// # Safety
+//
+// `style` must be null or a style that was not freed, and `length` null or
+// valid for writing.
+const char *cpx_style_id(const cpx_style *style, size_t *length);
+
+// Returns the name for a list of styles. It belongs to the style.
+//
+// # Safety
+//
+// As for `cpx_style_id`.
+const char *cpx_style_title(const cpx_style *style, size_t *length);
+
+// Returns the identifier of the style to use instead, or null if the style can
+// be used itself. It belongs to the style.
+//
+// # Safety
+//
+// As for `cpx_style_id`.
+const char *cpx_style_parent(const cpx_style *style, size_t *length);
+
+// Returns the language that the style is meant for, or null if it names none.
+// It belongs to the style. If a style only names another one, pass this
+// language to the document.
+//
+// # Safety
+//
+// As for `cpx_style_id`.
+const char *cpx_style_default_locale(const cpx_style *style, size_t *length);
+
+// Whether citations belong into footnotes or endnotes.
+//
+// # Safety
+//
+// `style` must be null or a style that was not freed.
+bool cpx_style_uses_notes(const cpx_style *style);
+
+// Whether the style has a bibliography at all.
+//
+// # Safety
+//
+// `style` must be null or a style that was not freed.
+bool cpx_style_has_bibliography(const cpx_style *style);
+
+// Lists the languages of the locale files that a document needs, the most
+// important one first. A file that is missing only makes its terms fall back to
+// the next one. The codes are safe to use in file names.
+//
+// `lang` is the language of the document. If it is null, that of the style is
+// used.
+//
+// # Safety
+//
+// `style` must be a style that was not freed, `lang` null or point to
+// `lang_length` bytes, `locales` valid for writing, and `error` null or valid
+// for writing.
+cpx_status cpx_style_locales(const cpx_style *style,
+                             const char *lang,
+                             size_t lang_length,
+                             cpx_texts **locales,
+                             cpx_error **error);
+
+// Lists problems that do not keep the style from working, such as variables
+// that this version does not know.
+//
+// # Safety
+//
+// `style` must be a style that was not freed, `warnings` valid for writing, and
+// `error` null or valid for writing.
+cpx_status cpx_style_warnings(const cpx_style *style,
+                              cpx_texts **warnings,
+                              cpx_error **error);
+
+// Frees a style. Documents that use it keep what they need. Null is ignored.
+//
+// # Safety
+//
+// `style` must be null or a style that was not freed before.
+void cpx_style_free(cpx_style *style);
+
+// Returns the number of texts.
+//
+// # Safety
+//
+// `texts` must be null or a list that was not freed.
+size_t cpx_texts_count(const cpx_texts *texts);
+
+// Returns one of the texts, or null if the index is too large. It belongs to
+// the list.
+//
+// # Safety
+//
+// `texts` must be null or a list that was not freed, and `length` null or
+// valid for writing.
+const char *cpx_texts_get(const cpx_texts *texts, size_t index, size_t *length);
+
+// Returns all texts in one piece, without anything between them. They belong
+// to the list.
+//
+// # Safety
+//
+// `texts` must be null or a list that was not freed, and `length` null or
+// valid for writing.
+const char *cpx_texts_data(const cpx_texts *texts, size_t *length);
+
+// Returns where each text starts in the data. There is one number more than
+// there are texts, which is the end of the last one. They belong to the list.
+//
+// # Safety
+//
+// `texts` must be null or a list that was not freed.
+const size_t *cpx_texts_offsets(const cpx_texts *texts);
+
+// Frees a list. Null is ignored.
+//
+// # Safety
+//
+// `texts` must be null or a list that was not freed before, and that does not
+// belong to another handle.
+void cpx_texts_free(cpx_texts *texts);
 
 #ifdef __cplusplus
 }  // extern "C"

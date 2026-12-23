@@ -28,6 +28,8 @@ pub const CPX_ERROR_INTERNAL: cpx_status = 5;
 pub enum Failure {
     Core(Error),
     Null,
+    /// Text is not UTF-8 from this byte on.
+    Encoding(usize),
     Argument(String),
     Internal,
 }
@@ -44,7 +46,7 @@ impl Failure {
                 ErrorKind::Limit => CPX_ERROR_LIMIT,
                 _ => CPX_ERROR_INVALID,
             },
-            Failure::Null | Failure::Argument(_) => CPX_ERROR_ARGUMENT,
+            Failure::Null | Failure::Encoding(_) | Failure::Argument(_) => CPX_ERROR_ARGUMENT,
             Failure::Internal => CPX_ERROR_INTERNAL,
         }
     }
@@ -69,6 +71,7 @@ impl From<Failure> for cpx_error {
         let (message, offset) = match failure {
             Failure::Core(error) => (error.message().to_owned(), error.offset()),
             Failure::Null => ("a required pointer is null".to_owned(), None),
+            Failure::Encoding(offset) => ("the text is not UTF-8".to_owned(), Some(offset)),
             Failure::Argument(message) => (message, None),
             Failure::Internal => ("a bug in citeprocx, please report it".to_owned(), None),
         };

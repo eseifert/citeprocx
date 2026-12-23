@@ -10,10 +10,14 @@ mod boundary;
 mod error;
 mod limits;
 mod locale;
+mod style;
+mod texts;
 
 pub use error::*;
 pub use limits::*;
 pub use locale::*;
+pub use style::*;
+pub use texts::*;
 
 /// Changes with every incompatible change of the functions in this header.
 pub const CPX_ABI_VERSION: u32 = 1;

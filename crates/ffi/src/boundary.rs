@@ -54,6 +54,40 @@ pub unsafe fn bytes<'a>(data: *const c_char, length: usize) -> Result<&'a [u8], 
     Ok(unsafe { std::slice::from_raw_parts(data.cast(), length) })
 }
 
+/// Reads text, which must be UTF-8.
+///
+/// # Safety
+///
+/// As for [`bytes`].
+pub unsafe fn text<'a>(data: *const c_char, length: usize) -> Result<&'a str, Failure> {
+    // SAFETY: the caller guarantees the same.
+    let bytes = unsafe { bytes(data, length) }?;
+    str::from_utf8(bytes).map_err(|e| Failure::Encoding(e.valid_up_to()))
+}
+
+/// Reads text for which null means that there is none.
+///
+/// # Safety
+///
+/// As for [`bytes`].
+pub unsafe fn optional<'a>(data: *const c_char, length: usize) -> Result<Option<&'a str>, Failure> {
+    if data.is_null() && length == 0 {
+        return Ok(None);
+    }
+    // SAFETY: the caller guarantees the same.
+    unsafe { text(data, length) }.map(Some)
+}
+
+/// Reads a handle.
+///
+/// # Safety
+///
+/// It must be null or a handle that is not freed or changed during `'a`.
+pub unsafe fn handle<'a, T>(handle: *const T) -> Result<&'a T, Failure> {
+    // SAFETY: the caller guarantees it.
+    unsafe { handle.as_ref() }.ok_or(Failure::Null)
+}
+
 /// Reads a handle to change it.
 ///
 /// # Safety
