@@ -44,6 +44,8 @@ if(citeprocx_FOUND AND NOT TARGET citeprocx::citeprocx)
       REGEX "^Libs.private:")
     string(REGEX REPLACE "^Libs.private: *" "" _citeprocx_libs "${_citeprocx_libs}")
     separate_arguments(_citeprocx_libs)
+    # CMake writes names in the way that the linker expects.
+    list(TRANSFORM _citeprocx_libs REPLACE "^-l" "")
     set_property(TARGET citeprocx::citeprocx PROPERTY
       INTERFACE_LINK_LIBRARIES "${_citeprocx_libs}")
   endif()

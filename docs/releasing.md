@@ -1,6 +1,6 @@
 # Releasing
 
-A signed tag on `main` is all that it takes. The [workflow](../.github/workflows/release.yml) checks the tag, runs everything that CI runs, publishes the crate on crates.io, and creates a GitHub release with the package, its checksum and its provenance. Nobody confirms anything later, and any failed check stops the release before something is published.
+A signed tag on `main` is all that it takes. The [workflow](../.github/workflows/release.yml) checks the tag, runs everything that CI runs, publishes the crate on crates.io, and creates a GitHub release with the package and the archives of the C library, their checksums and their provenance. The archives are those that CI has built and tested. Nobody confirms anything later, and any failed check stops the release before something is published.
 
 ## Before the tag
 

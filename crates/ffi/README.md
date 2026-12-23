@@ -4,7 +4,7 @@
 
 ## Installation
 
-To build the library, you need Rust and [cargo-c](https://github.com/lu-zero/cargo-c):
+The [releases](https://github.com/eseifert/citeprocx/releases) have archives for Linux, macOS and Windows with the library, both headers, and files for pkg-config and CMake. They can be unpacked anywhere. Those for Linux need glibc 2.34 or later. To build the library yourself, for example with musl, you need Rust and [cargo-c](https://github.com/lu-zero/cargo-c):
 
 ```sh
 cargo cinstall -p citeprocx-ffi --profile release-capi --prefix /usr/local
