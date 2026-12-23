@@ -379,6 +379,7 @@ The data can have transliterations and translations of a field in `multi`, as in
 - Cites are told apart by the names that they show, so two people with the same transliteration count as the same name.
 - References are sorted by the original, unless a tag with `x-sort` or the application asks for another version.
 - Conditions always test the original.
+- In a CSL-M style, `font-style` on `cs:text` has no effect on a variable whose text is only in Chinese, Japanese or Korean, because these languages have no italics. citeproc-js does this in plain styles as well, where citeprocx follows the style.
 
 The specification of CSL-M does not describe any of this. These rules follow the tests of CSL-M and citeproc-js, except for these cases:
 

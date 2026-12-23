@@ -196,6 +196,16 @@ fn a_translation_can_be_in_the_language_of_the_document() {
     assert_eq!(show(Version::Transliteration), "民法");
 }
 
+#[test]
+fn east_asian_text_is_upright_in_csl_m() {
+    let layout = "<citation><layout><text variable='title' font-style='italic'/> \
+                  <text variable='publisher' font-style='italic'/></layout></citation>";
+    let items = r#"[{"id": 1, "title": "「民法」", "publisher": "民法 A"}]"#;
+    let show = |version| show(version, "en-US", layout, items, &["1"], None).remove(0);
+    assert_eq!(show("1.1mlz1"), "「民法」<i>民法 A</i>");
+    assert_eq!(show("1.0"), "<i>「民法」</i><i>民法 A</i>");
+}
+
 const NAMES: &str = r#"[
     {"id": 1, "author": [
         {"family": "北野", "given": "武", "multi": {"main": "ja", "_key": {

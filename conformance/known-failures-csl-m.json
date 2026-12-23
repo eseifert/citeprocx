@@ -30,8 +30,7 @@
   "not supported yet: fields in several languages": [
     "eclac_BookWithUnSalesNumber",
     "jasoc_example07",
-    "multilingual_DisableItalic",
-    "parallel_MultiTough"
+    "multilingual_DisableItalic"
   ],
   "not examined yet": [
     "affix_SuppressDelimiterCharsWhenFullStopInSuffix",

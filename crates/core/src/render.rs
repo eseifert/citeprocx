@@ -639,6 +639,9 @@ impl<'a> Walker<'a> {
                 if matches!(variable, Variable::Url | Variable::Doi) {
                     return self.plain(node, text);
                 }
+                if style.csl_m && node.format.font_style.is_some() {
+                    return self.leaf(&self.without_italics(node, text), text);
+                }
                 self.leaf(node, text)
             }
             Kind::Number { variable, form } => {

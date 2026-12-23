@@ -108,7 +108,7 @@ impl<'a> Walker<'a> {
     pub(super) fn title(&mut self, index: u32, node: &Node, short: bool) -> Result<()> {
         let text = self.variable(Variable::Title, short);
         let title = self.title_text(index, text)?;
-        self.leaf(node, &title)
+        self.leaf(&self.without_italics(node, &title), &title)
     }
 
     /// The text that an element shows for the title `text`.

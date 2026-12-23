@@ -9,7 +9,7 @@ use crate::error::Result;
 use crate::format::{Display, FontStyle, FontWeight, Format};
 use crate::multilingual::{Purpose, Version};
 use crate::names::{NameOptions, Names};
-use crate::person::Person;
+use crate::person::{Person, is_east_asian};
 use crate::reference::{Field, Name, Span};
 use crate::strings::Sym;
 use crate::style::Node;
@@ -161,6 +161,24 @@ impl<'a> Walker<'a> {
         Ok(true)
     }
 
+    /// CSL-M: Chinese, Japanese and Korean have no italics. An element that asks
+    /// for them loses them if its text has nothing but these characters.
+    pub(super) fn without_italics(&self, node: &Node, text: &str) -> Node {
+        let mut node = *node;
+        let is_other = |c: char| c.is_alphanumeric() && !is_east_asian(c);
+        if self.setup.style.csl_m
+            && matches!(
+                node.format.font_style,
+                Some(FontStyle::Italic | FontStyle::Oblique)
+            )
+            && text.contains(is_east_asian)
+            && !text.contains(is_other)
+        {
+            node.format.font_style = None;
+        }
+        node
+    }
+
     /// Writes the main version of a field and the others behind it.
     fn version(
         &mut self,
@@ -170,6 +188,7 @@ impl<'a> Walker<'a> {
     ) -> Result<()> {
         let rules = self.case_rules;
         self.case_rules = self.item.case_rules_of(main.language, self.setup);
+        let node = &self.without_italics(node, &main.text);
         let mut others = others.iter().flatten().peekable();
         if others.peek().is_none() {
             self.leaf(node, &main.text)?;
