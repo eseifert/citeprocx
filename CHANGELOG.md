@@ -1,0 +1,77 @@
+# Changelog
+
+All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/). Before 1.0, a new minor version may change the interface.
+
+Changes of the rendered text have a section of their own, because applications may have stored citations.
+
+## [Unreleased]
+
+Nothing has been released yet. This section covers everything since the project began on 2026-12-23.
+
+### Added
+
+#### Styles, locales and references
+
+- Styles in CSL 1.0.2 and CSL-M are compiled once and can then be shared by any number of documents. All 2,869 published independent styles compile.
+- Dependent styles name the style that they need.
+- Locale files are read and merged by the fallback order of the specification. A style reports which ones it needs, and the application supplies them.
+- References are read from CSL-JSON, including dates as parts or as text, and variables that stand in the note.
+- Problems in a style that do not prevent its use are reported as warnings.
+
+#### Rendering
+
+- Text, numbers, ordinals, labels, dates, names, groups, conditions and macros of CSL 1.0.2.
+- Names with et al., particles, suffixes, initials, labels, substitutes and the replacement of repeated authors in the bibliography.
+- Sorting of citations and of the bibliography by the rules of each language, with particles as words of their own.
+- Positions of cites such as "ibid.", the distance to earlier notes, and the number of the first note.
+- Groups of cites, and collapsing by citation number, year or year suffix, with ranges.
+- Ambiguous cites are told apart by names, given names, the `disambiguate` condition and year suffixes.
+- Labels for references without one, for styles that cite with them.
+- Alignment of the second field in the bibliography, and blocks with `display`.
+- Text case including title case for English and the rules of Turkic languages, page ranges, quotation marks, and punctuation within quotation marks.
+- Output as HTML and as plain text.
+
+#### Documents
+
+- Documents with citations and a bibliography that can be edited: insert, replace, move and remove citations, add, change and remove references.
+- An update renders only what an edit can change, and reports which citations and entries have a new text.
+- Single citations can be rendered without adding them to the document, for example for a preview.
+- The style and the language of an open document can be changed.
+
+#### CSL-M
+
+- Style modules for jurisdictions. A style reports which ones the references need, and the application supplies them.
+- Conditions for jurisdiction, court, language, container and precision of dates, also nested, and groups with `require` and `reject`.
+- Layouts for the language of a reference, and `authority` and `institution` with subunits and short forms.
+- Fields in several languages: the application chooses which transliterations and translations of names, titles and places are shown.
+- Lists of abbreviations from the user, with `hereinafter` and short forms of classics.
+- Parallel cites leave out what they share, and a series of them has one entry in the bibliography.
+- Labels within numbers and locators, `locator-date` and `locator-extra`, sections of laws, and chapters that share the entry of their container.
+- Parts of titles, small words chosen by the style, gender of ordinals, eras of Japan, ranges of years, and name order by language.
+- Translations and reprints within a cite with `cs:alternative`, publishers with their own places, and terms defined by the style.
+
+#### Tools for development
+
+- Tools that run CSL engines on the test suite, on the tests of CSL-M and on all published styles, and compare them with citeproc-js.
+- Lists of all known failures with the reason for each. A run fails if the lists are not exactly right.
+- Adapters for this and eleven other engines in Rust, JavaScript, Go, PHP, Java, Ruby and Python, and a ranking by conformance, speed and memory.
+- Fuzzers for styles, locales, references, rendering with edits, and CSL-M. They also run in CI.
+
+#### Documentation
+
+- A list of all deliberate differences from citeproc-js, and a comparison of the existing CSL engines.
+
+### Performance
+
+- Whole documents are rendered about 80 times as fast as with citeproc-js, and the last edits in a document with 500 citations about 15 to 40 times as fast.
+- A document with 200 references takes less than 5 MB of memory, about 1/35 of what citeproc-js needs.
+
+### Security
+
+- Configurable limits bound the size and nesting of all input, the work for each cite and document, and the output. Input beyond them is refused, never cut off.
+- Document type declarations and entities in XML are refused, so styles cannot expand them or reach other files.
+- The processor contains no `unsafe` code and has no access to files, the network or the environment.
+- The size of everything that a document keeps is limited, because a long title that is cited often could fill the memory.
+- Vulnerabilities can be reported in private, see [SECURITY.md](SECURITY.md).
+
+[Unreleased]: https://github.com/eseifert/citeprocx/commits/main

@@ -17,7 +17,7 @@ A processor for the [Citation Style Language](https://citationstyles.org/) in Ru
 - [`conformance`](conformance/README.md): tools that compare CSL engines, for development only
 - [`fuzz`](fuzz/README.md): fuzzers for the parsers and for rendering, for development only
 
-Differences from citeproc-js are listed in [docs/behaviour.md](docs/behaviour.md).
+Differences from citeproc-js are listed in [docs/behaviour.md](docs/behaviour.md), and all changes in the [changelog](CHANGELOG.md).
 
 ## Security
 
