@@ -196,7 +196,7 @@ impl<'a> Walker<'a> {
                 }
             }
         }
-        key.push_str(self.item.text(Variable::Title));
+        key.push_str(self.read(Variable::Title));
         self.charge(key.len() / BYTES_PER_STEP)?;
         Ok(self.abbreviation(Category::Classic, &key))
     }

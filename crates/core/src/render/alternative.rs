@@ -59,7 +59,7 @@ impl<'a> Walker<'a> {
         // An alternative has no alternative itself, so this happens only once.
         let mut walker = Walker::new(self.setup, &item, &mut memory, self.out);
         walker.in_alternative = true;
-        walker.work = self.work;
+        walker.work = self.work.clone();
         walker.run(layout.nodes.clone())?;
         self.work = walker.work;
         self.out.language = before;

@@ -10,7 +10,7 @@ impl<'a> Walker<'a> {
     /// command, see [`split`](crate::abbreviations::split).
     pub(super) fn abbreviation(&self, category: Category, long: &str) -> Option<&'a str> {
         let lists = self.setup.abbreviations.as_ref()?;
-        let jurisdiction = self.item.text(Variable::Jurisdiction).trim();
+        let jurisdiction = self.read(Variable::Jurisdiction).trim();
         let find = |long: &str| lists.find(jurisdiction, category, long);
         // The codes of jurisdictions are in upper case there.
         let upper = || find(&long.to_ascii_uppercase()).filter(|_| category == Category::Place);
@@ -26,20 +26,20 @@ impl<'a> Walker<'a> {
         if is_special || self.setup.abbreviations.is_some() {
             self.special_value(variable)
         } else {
-            self.item.text(variable)
+            self.read(variable)
         }
     }
 
     #[inline(never)]
     fn special_value(&self, variable: Variable) -> &'a str {
-        let of = |category, long| self.abbreviation(category, self.item.text(long));
+        let of = |category, long| self.abbreviation(category, self.read(long));
         let found = match variable {
             Variable::CourtClass => Some(self.court_class()),
             // It is a name there and not meant for `cs:text`.
             Variable::Authority if self.setup.style.csl_m => Some(""),
             Variable::TitleMain | Variable::TitleSub if self.setup.style.csl_m => {
                 let [title, short] = [Variable::Title, Variable::TitleShort];
-                let title = Title::split(self.item.text(title), self.item.text(short));
+                let title = Title::split(self.read(title), self.read(short));
                 Some(if variable == Variable::TitleMain {
                     title.main
                 } else {
@@ -54,19 +54,19 @@ impl<'a> Walker<'a> {
             Variable::ContainerTitleShort => of(Category::ContainerTitle, Variable::ContainerTitle),
             _ => Category::of_number(variable).and_then(|category| of(category, variable)),
         };
-        found.unwrap_or_else(|| self.item.text(variable))
+        found.unwrap_or_else(|| self.read(variable))
     }
 
     /// The short form of a variable, or its text if it has none.
     pub(super) fn short(&self, variable: Variable) -> &'a str {
         let category = Category::of(variable).filter(|_| self.setup.abbreviations.is_some());
-        let found = category.and_then(|c| self.abbreviation(c, self.item.text(variable)));
+        let found = category.and_then(|c| self.abbreviation(c, self.read(variable)));
         if let Some(short) = found {
             return short;
         }
         let short = match variable {
-            Variable::Title => self.item.text(Variable::TitleShort),
-            Variable::ContainerTitle => self.item.text(Variable::ContainerTitleShort),
+            Variable::Title => self.read(Variable::TitleShort),
+            Variable::ContainerTitle => self.read(Variable::ContainerTitleShort),
             _ => "",
         };
         if short.is_empty() {
@@ -86,7 +86,7 @@ impl<'a> Walker<'a> {
         ]
         .into_iter()
         .find_map(|(category, variable)| {
-            let short = self.abbreviation(category, self.item.text(variable))?;
+            let short = self.abbreviation(category, self.read(variable))?;
             split(short).0.cite_form
         })
     }

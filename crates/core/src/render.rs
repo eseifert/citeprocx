@@ -23,6 +23,7 @@ mod trial;
 mod versions;
 
 use std::borrow::Cow;
+use std::cell::Cell;
 use std::ops::Range;
 
 use detail::{Detail, NameList};
@@ -268,6 +269,20 @@ impl<'a> Item<'a> {
         }
     }
 
+    /// The length of the text that a variable is a part of, if it is one.
+    #[inline(always)]
+    fn length_of_whole(&self, variable: Variable) -> usize {
+        match variable {
+            Variable::LocatorExtra => self.locator_extra.len(),
+            Variable::Country => self.text(Variable::Jurisdiction).len(),
+            Variable::LanguageName | Variable::LanguageNameOriginal => {
+                self.text(Variable::Language).len()
+            }
+            Variable::PageFirst => self.text(Variable::Page).len(),
+            _ => 0,
+        }
+    }
+
     fn case_rules<'s>(&self, setup: &'s Setup) -> CaseRules<'s> {
         self.case_rules_of(self.text(Variable::Language).trim(), setup)
     }
@@ -474,7 +489,8 @@ struct Walker<'a> {
     case_rules: CaseRules<'a>,
     memory: &'a mut Memory,
     out: &'a mut Buffer,
-    work: usize,
+    /// Reading a text counts as well, and that needs no `&mut self`.
+    work: Cell<usize>,
     /// A term is the first word if nothing but affixes stands behind this
     /// place, which is the start or the end of a citation number there.
     first_word: Place,
@@ -528,7 +544,7 @@ impl<'a> Walker<'a> {
             case_rules: item.case_rules(setup),
             memory,
             out,
-            work: 0,
+            work: Cell::new(0),
             first_word: Place::default(),
             substitutes: 0,
             wants_suffix: has_suffix && setup.needs.has_implicit_suffix,
@@ -586,16 +602,33 @@ impl<'a> Walker<'a> {
                 None => self.finish(),
             }
         }
-        self.memory.work = self.work;
+        self.memory.work = self.work.get();
         Ok(first_end.unwrap_or(place))
+    }
+
+    /// Counts work that is only checked with the next step.
+    #[inline(always)]
+    fn count(&self, work: usize) {
+        self.work.set(self.work.get().saturating_add(work));
+    }
+
+    /// The text of a variable, or an empty one if it has none. A style can read
+    /// a long text in every element without showing it, so that is counted.
+    fn read(&self, variable: Variable) -> &'a str {
+        let text = self.item.text(variable);
+        let length = text.len() + self.item.length_of_whole(variable);
+        if length >= BYTES_PER_STEP {
+            self.count(length / BYTES_PER_STEP);
+        }
+        text
     }
 
     /// Counts work. This runs for every element and every test, so it does
     /// nothing else.
     #[inline(always)]
     fn charge(&mut self, work: usize) -> Result<()> {
-        self.work = self.work.saturating_add(work);
-        if self.work > self.setup.limits.render_steps {
+        self.count(work);
+        if self.work.get() > self.setup.limits.render_steps {
             return Err(too_much_work(&self.setup.limits));
         }
         Ok(())
@@ -931,7 +964,7 @@ impl<'a> Walker<'a> {
     fn change(&mut self, format: &Format, from: Place) {
         if format.strip_periods || format.text_case.is_some() {
             // Nested macros may change the same text many times.
-            self.work += (self.out.text.len() - from.text) / BYTES_PER_STEP;
+            self.count((self.out.text.len() - from.text) / BYTES_PER_STEP);
         }
         if format.strip_periods {
             self.out.strip_periods(from);
@@ -1020,7 +1053,7 @@ impl<'a> Walker<'a> {
 
     /// Writes the label from the data, or a new one if there is none.
     fn write_label(&self, out: &mut String) {
-        match self.item.text(Variable::CitationLabel) {
+        match self.read(Variable::CitationLabel) {
             "" => label::write(self.item.reference, out),
             text => out.push_str(text),
         }
@@ -1052,9 +1085,9 @@ impl<'a> Walker<'a> {
                 let name = reference.original_name(first).or(name);
                 name.map_or("", |name| reference.get(name.literal))
             }
-            _ => self.item.text(Variable::Authority),
+            _ => self.read(Variable::Authority),
         };
-        let country = self.item.text(Variable::Country);
+        let country = self.read(Variable::Country);
         self.locale.court_class(country, court.trim())
     }
 
@@ -1078,7 +1111,7 @@ impl<'a> Walker<'a> {
     /// CSL-M: whether `country` already shows all of the jurisdiction. Styles
     /// put the short forms of both side by side.
     fn is_only_country(&self) -> bool {
-        let jurisdiction = self.item.text(Variable::Jurisdiction);
+        let jurisdiction = self.read(Variable::Jurisdiction);
         self.setup.style.csl_m && !jurisdiction.contains(':')
     }
 
@@ -1090,7 +1123,7 @@ impl<'a> Walker<'a> {
         self.leave_out(command.superfluous);
         // Checked with the next step.
         let steps = command.superfluous.len() / BYTES_PER_STEP;
-        self.work = self.work.saturating_add(steps);
+        self.count(steps);
         let parts = command.superfluous.split(',');
         for (name, text) in parts.filter_map(|part| part.split_once(':')) {
             if let Some(variable) = Variable::parse(name.trim()) {

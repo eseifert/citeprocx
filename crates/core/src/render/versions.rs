@@ -70,8 +70,8 @@ impl<'a> Walker<'a> {
         let wanted = self.setup.wanted.as_ref().filter(|_| !texts.is_empty());
         let found = wanted.and_then(|wanted| wanted.find(reference, texts, Purpose::Sorting));
         match found {
-            Some(found) if !self.item.text(variable).is_empty() => reference.get(found.value),
-            _ => self.item.text(variable),
+            Some(found) if !self.read(variable).is_empty() => reference.get(found.value),
+            _ => self.read(variable),
         }
     }
 
@@ -103,7 +103,7 @@ impl<'a> Walker<'a> {
         if original.is_empty() {
             return Ok(true);
         }
-        let item_language = || self.item.text(Variable::Language).trim();
+        let item_language = || self.read(Variable::Language).trim();
         let language = own_language.unwrap_or_else(item_language);
         let text = if field == variable && variable == Variable::Title && self.setup.style.csl_m {
             self.title_text(index, original)?

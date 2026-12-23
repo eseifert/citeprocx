@@ -1,6 +1,6 @@
 //! Decides which branch of `cs:choose` is rendered.
 
-use super::{Walker, language};
+use super::{BYTES_PER_STEP, Walker, language};
 use crate::condition::{Condition, Context, Match, Position, Test};
 use crate::date::DatePoint;
 use crate::document::Standing;
@@ -110,9 +110,12 @@ impl Walker<'_> {
                 Some(&Field::Names { first, count }) => {
                     let names = item.reference.names(first, count);
                     let mut names = names.iter().map(|name| item.reference.get(name.literal));
-                    names.any(|name| name.contains('|'))
+                    names.any(|name| {
+                        self.count(1 + name.len() / BYTES_PER_STEP);
+                        name.contains('|')
+                    })
                 }
-                _ => item.text(variable).contains('|'),
+                _ => self.read(variable).contains('|'),
             },
             Test::Context(context) => match context {
                 Context::Citation => !item.in_bibliography,
@@ -128,14 +131,14 @@ impl Walker<'_> {
                 date.is_some_and(|date| (date.month > 0 || date.season > 0) && date.day == 0)
             }
             Test::HasDay(variable) => self.date_point(variable).is_some_and(|date| date.day > 0),
-            Test::Country(country) => item.text(Variable::Country) == strings.get(country),
+            Test::Country(country) => self.read(Variable::Country) == strings.get(country),
             Test::Jurisdiction(jurisdiction) => {
-                item.text(Variable::Jurisdiction).trim() == strings.get(jurisdiction)
+                self.read(Variable::Jurisdiction).trim() == strings.get(jurisdiction)
             }
-            Test::Genre(genre) => item.text(Variable::Genre).trim() == strings.get(genre),
+            Test::Genre(genre) => self.read(Variable::Genre).trim() == strings.get(genre),
             Test::CourtClass(class) => self.court_class() == strings.get(class),
             Test::Locale(list) => {
-                let lang = match item.text(Variable::Language) {
+                let lang = match self.read(Variable::Language) {
                     "" => self.setup.main.locale.lang().and_then(Lang::parse),
                     _ => language(item.reference),
                 };
@@ -165,7 +168,7 @@ impl Walker<'_> {
                 date.is_some_and(|(date, text)| !date.start.is_empty() || !text.is_empty())
             }
             // It has no text, but it is there.
-            _ if variable == Variable::Authority => !self.item.text(variable).is_empty(),
+            _ if variable == Variable::Authority => !self.read(variable).is_empty(),
             _ => !self.value(variable).is_empty(),
         }
     }

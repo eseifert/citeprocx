@@ -540,3 +540,26 @@ fn keeps_periods_of_addresses_and_numbers() {
     let shown = render_item(item, "", &layout, &limits).unwrap();
     assert_eq!(shown, "A b 5 c <i>https://x.org/a.b</i> p s 50.1“P Q”");
 }
+
+#[test]
+fn reading_a_long_text_is_work() {
+    let limits = Limits {
+        render_steps: 2_000,
+        ..Limits::default()
+    };
+    // Each element reads 100 steps of text and shows little or nothing of it.
+    let long = "1, ".repeat(100 * BYTES_PER_STEP / 3 + 1);
+    let item = format!(r#"{{"id": "1", "page": "{long}", "volume": "{long}"}}"#);
+    for element in [
+        "<choose><if is-numeric='volume'><text value=''/></if></choose>",
+        "<choose><if variable='page-first'><text value=''/></if></choose>",
+        "<label variable='volume'/>",
+        "<text variable='page-first'/>",
+        "<number variable='page-first'/>",
+    ] {
+        let render = |count: usize| render_item(&item, "", &element.repeat(count), &limits);
+        assert!(render(3).is_ok(), "{element}");
+        let error = render(30).expect_err(element);
+        assert_eq!(error.message(), "one cite needs more than 2000 steps");
+    }
+}

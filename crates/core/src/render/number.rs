@@ -75,7 +75,7 @@ impl<'a> Walker<'a> {
         let style = self.setup.style;
         let disabled = style.csl_m_options.disable_duplicate_year_suppression;
         let mut disabled = style.strings.get(disabled).split_ascii_whitespace();
-        let country = item.text(Variable::Country);
+        let country = self.read(Variable::Country);
         if item.reference.item_type == Some(ItemType::LegalCase)
             && !disabled.any(|code| code.eq_ignore_ascii_case(country))
         {
@@ -380,8 +380,7 @@ impl<'a> Walker<'a> {
             return (default, text);
         }
         if variable == Variable::PageFirst
-            && let (own @ Some(_), pages) =
-                labels::split_first(self.item.text(Variable::Page), true)
+            && let (own @ Some(_), pages) = labels::split_first(self.read(Variable::Page), true)
         {
             return (own, first_page(pages));
         }

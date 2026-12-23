@@ -116,8 +116,8 @@ impl<'a> Walker<'a> {
     /// The text that an element shows for the title `text`.
     pub(super) fn title_text(&mut self, index: u32, text: &'a str) -> Result<Cow<'a, str>> {
         // A short form is not touched.
-        let title = if text == self.item.text(Variable::Title) {
-            let own_short = self.item.text(Variable::TitleShort);
+        let title = if text == self.read(Variable::Title) {
+            let own_short = self.read(Variable::TitleShort);
             Title::split(text, own_short).whole(text)
         } else {
             Cow::Borrowed(text)
