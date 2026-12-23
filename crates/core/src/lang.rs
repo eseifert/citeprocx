@@ -5,6 +5,12 @@
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Lang(String);
 
+impl Default for Lang {
+    fn default() -> Self {
+        Lang("en-US".to_owned())
+    }
+}
+
 impl Lang {
     pub fn parse(text: &str) -> Option<Self> {
         let mut parts = text.trim().split(['-', '_']).peekable();
@@ -86,7 +92,7 @@ impl Lang {
         if !self.is_language_only() {
             chain.push(self.clone());
         }
-        for lang in [self.primary(), Lang("en-US".to_owned())] {
+        for lang in [self.primary(), Lang::default()] {
             if !chain.contains(&lang) {
                 chain.push(lang);
             }

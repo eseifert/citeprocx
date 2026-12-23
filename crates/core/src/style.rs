@@ -119,6 +119,23 @@ impl Style {
         self.default_locale.as_ref().map(Lang::as_str)
     }
 
+    /// The languages of the locale files that this style needs, the most
+    /// important one first. `lang` overrides the default language of the style.
+    /// A file that is missing only makes its terms fall back to the next one.
+    ///
+    /// The codes contain nothing but letters, digits and hyphens, so they are
+    /// safe to use in file names.
+    pub fn locales(&self, lang: Option<&str>) -> Vec<String> {
+        let lang = lang
+            .and_then(Lang::parse)
+            .or_else(|| self.default_locale.clone());
+        let lang = lang.unwrap_or_default();
+        lang.fallback()
+            .iter()
+            .map(|l| l.as_str().to_owned())
+            .collect()
+    }
+
     /// Whether citations belong into footnotes or endnotes.
     pub fn uses_notes(&self) -> bool {
         self.class == StyleClass::Note

@@ -2,7 +2,7 @@
 
 A processor for the [Citation Style Language](https://citationstyles.org/) in Rust. It turns bibliographic data and a citation style into formatted citations and bibliographies.
 
-**Status:** early development. There is no processor yet, only the tools that compare CSL engines with each other and with the official test suite (see [conformance](conformance/README.md) and the [first results](docs/engine-comparison.md)).
+**Status:** early development. The processor can read and check styles and locales, but does not render anything yet. There are also tools that compare CSL engines with each other and with the official test suite (see [conformance](conformance/README.md) and the [first results](docs/engine-comparison.md)).
 
 ## Goals
 
@@ -15,6 +15,8 @@ A processor for the [Citation Style Language](https://citationstyles.org/) in Ru
 
 - [`crates/core`](crates/core): the processor. It does no file, network or environment access and contains no `unsafe` code.
 - [`conformance`](conformance/README.md): tools that compare CSL engines, for development only
+
+Differences from citeproc-js are listed in [docs/behaviour.md](docs/behaviour.md).
 
 ## Contributing
 

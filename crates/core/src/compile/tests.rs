@@ -126,6 +126,19 @@ fn reads_dependent_styles() {
 }
 
 #[test]
+fn names_the_locale_files_it_needs() {
+    let style = |code: &str| {
+        compile_file(
+            &file("1.0", "", "").replace("class", &format!("default-locale='{code}' class")),
+        )
+        .unwrap()
+    };
+    assert_eq!(style("de-CH").locales(None), ["de-CH", "de-DE", "en-US"]);
+    assert_eq!(style("de-CH").locales(Some("fr")), ["fr-FR", "en-US"]);
+    assert_eq!(style("../../etc/passwd").locales(Some("../x")), ["en-US"]);
+}
+
+#[test]
 fn links_macros_whatever_their_order() {
     let style = with_macros(
         "<macro name='a'><text macro='b'/></macro><macro name='b'><text value='x'/></macro>",
