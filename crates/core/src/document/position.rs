@@ -60,12 +60,34 @@ struct Stream<'s> {
     before: Option<Before<'s>>,
 }
 
+/// What later cites are compared with. A whole cite is much larger.
+#[derive(Clone, Copy, Debug)]
+struct Cited<'s> {
+    work: u32,
+    label: Term,
+    locator: &'s str,
+    locator_extra: &'s str,
+    section: &'s str,
+}
+
+impl<'s> Cited<'s> {
+    fn new(cite: &Cite<'s>) -> Self {
+        Cited {
+            work: cite.work,
+            label: cite.label,
+            locator: cite.locator,
+            locator_extra: cite.locator_extra,
+            section: cite.section,
+        }
+    }
+}
+
 /// The last citation.
 #[derive(Clone, Copy, Debug)]
 struct Before<'s> {
     note: u32,
     /// Its cite, if it has only one.
-    only: Option<Cite<'s>>,
+    only: Option<Cited<'s>>,
     /// Its note has no other citation.
     is_alone: bool,
 }
@@ -113,7 +135,7 @@ impl<'s> Tracker<'s> {
         });
         // The first cite of the series that ends with the last one.
         let mut start = last;
-        let only = (cites.len() == 1).then_some(*first);
+        let only = (cites.len() == 1).then(|| Cited::new(first));
         for cite in cites {
             let Some(seen) = stream.seen.get_mut(cite.work as usize) else {
                 continue;
@@ -149,7 +171,7 @@ impl<'s> Tracker<'s> {
                     ..in_container
                 };
             }
-            last = Some(*cite);
+            last = Some(Cited::new(cite));
             if !cite.near.follows {
                 start = last;
             }
@@ -163,7 +185,7 @@ impl<'s> Tracker<'s> {
 }
 
 /// The position of a cite whose reference was cited before.
-fn repeat(before: [Option<Cite>; 2], cite: &Cite) -> Position {
+fn repeat(before: [Option<Cited>; 2], cite: &Cite) -> Position {
     let mut before = before.into_iter().flatten();
     let Some(last) = before.find(|last| last.work == cite.work) else {
         return Position::Subsequent;
