@@ -1,0 +1,30 @@
+# Conformance tools
+
+These tools run CSL engines on the same inputs and score them with the same rules. They are for development only and are not published.
+
+## Requirements
+
+Linux, Rust, git, [Deno](https://deno.com/) for citeproc-js, and [bubblewrap](https://github.com/containers/bubblewrap). Every engine runs in a bubblewrap sandbox with no network and a read-only file system.
+
+## Usage
+
+```sh
+cargo run --release -p conformance -- fetch                    # download the pinned test data
+cargo run --release -p conformance -- build                    # build the Rust engine adapters
+cargo run --release -p conformance -- suite citeproc-js        # run the official test suite
+cargo run --release -p conformance -- suite citeproc-js sort_  # show the differences of some tests
+```
+
+Details of each run are written to `target/conformance`.
+
+## How it works
+
+Each engine has a small adapter in `engines` that reads one JSON job per line and writes one JSON answer per line. `engines.json` lists the commands. The Rust adapters are separate workspaces, so that the dependencies of other engines never enter our own dependency graph.
+
+`upstream.json` pins the exact commits of the test suite, locales, styles and citeproc-js. Update the test suite and the locales together, because locale changes alter expected results. All engines use the same pinned locale files.
+
+A test passes if the text is identical after ignoring white space around block tags, the spelling of character entities (`&#38;` or `&amp;`), and for engines without live editing the marks for changed citations.
+
+## Licences of the test data
+
+The test suite states no licence, citeproc-js is CPAL or AGPL, and the styles and locales are CC BY-SA 3.0. They are downloaded to `target/upstream` and must not be committed.
