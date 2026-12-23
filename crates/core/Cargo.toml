@@ -1,0 +1,12 @@
+[package]
+name = "citeprocx"
+description = "Processor for the Citation Style Language (CSL)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+# Not ready for publication.
+publish = false
+
+[lints]
+workspace = true

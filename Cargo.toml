@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["conformance", "conformance/adapter"]
+members = ["crates/core", "conformance", "conformance/adapter"]
 exclude = ["conformance/engines"]
 
 [workspace.package]

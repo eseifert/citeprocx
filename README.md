@@ -11,6 +11,11 @@ A processor for the [Citation Style Language](https://citationstyles.org/) in Ru
 - High speed, low memory use, and safe handling of untrusted styles and data
 - A C interface with idiomatic bindings for C++, Python, Ruby, Java and Go, and WebAssembly for JavaScript and TypeScript
 
+## Layout
+
+- [`crates/core`](crates/core): the processor. It does no file, network or environment access and contains no `unsafe` code.
+- [`conformance`](conformance/README.md): tools that compare CSL engines, for development only
+
 ## Contributing
 
 citeproc-js (CPAL or AGPL) and citeproc-rs (MPL-2.0) may be run and compared, but their source code must not be copied or translated into this project. Test data without a permissive licence is downloaded, never committed.
