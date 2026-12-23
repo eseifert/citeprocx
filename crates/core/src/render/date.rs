@@ -112,6 +112,13 @@ impl<'a> Pattern<'a> {
         }
     }
 
+    /// Whether nothing but the year, which is left out, stands behind a part.
+    /// Its suffix would only separate the two.
+    fn is_cut_behind(&self, name: DatePartName) -> bool {
+        self.shown == DateParts::MonthDay
+            && matches!(self.parts, [.., last, year] if last.name == name && year.name == DatePartName::Year)
+    }
+
     /// The largest part that differs between two dates and is shown.
     fn difference(&self, a: &DatePoint, b: &DatePoint) -> Option<DatePartName> {
         let candidates = [
@@ -276,7 +283,11 @@ impl Walker<'_> {
                 if wanted { pattern.strings.get(sym) } else { "" }
             };
             let prefix = affix(part.prefix, side != Side::End || !is_first);
-            let suffix = affix(part.suffix, side != Side::Start || Some(i) != last);
+            let wants_suffix = side != Side::Start || Some(i) != last;
+            let suffix = affix(
+                part.suffix,
+                wants_suffix && !pattern.is_cut_behind(part.name),
+            );
             is_first = false;
             let change = pattern.change(part.name);
             let form = change.and_then(|c| c.form).or(part.form);

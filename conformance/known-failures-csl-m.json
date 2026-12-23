@@ -36,7 +36,6 @@
   "not examined yet": [
     "affix_SuppressDelimiterCharsWhenFullStopInSuffix",
     "bugreports_TitleCaseFail3",
-    "date_MonthDay",
     "disambiguate_BasedOnSubsequentFormWithBackref3",
     "eclac_BookFromImf",
     "initials_CorrectSpacingWithNameAsSortOrder",

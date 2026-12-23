@@ -247,6 +247,8 @@ Sentence case changes all other words to lower case. The specification only does
 | A season given as month 13 to 16 in a numeric format | left out | the name of the season, as for `season` |
 | Affixes of `cs:date-part` in a localized format | replace those of the locale | are ignored, because the specification forbids them |
 
+With `date-parts="month-day"`, which CSL-M knows, the suffix in front of the missing year is left out, as in `April 1` for the format `April 1, 2000`. This follows citeproc-js and its tests.
+
 Only the parts between the first and the last one that differ are written twice in a range, as in `March 5–April 8, 2000`.
 
 ## Numbers
