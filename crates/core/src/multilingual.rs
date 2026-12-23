@@ -1,5 +1,7 @@
 //! Which versions of a field are shown if the data has it in several languages.
 
+use std::slice;
+
 use crate::lang::Lang;
 use crate::reference::{Reference, Variant};
 use crate::vocab::Variable;
@@ -143,24 +145,18 @@ impl Wanted {
         purpose: Purpose,
     ) -> Option<&'v Variant<K, V>> {
         let versions = &self.versions;
-        let (tags, last) = match purpose {
-            Purpose::Main(Version::Transliteration)
-            | Purpose::Additional(Version::Transliteration) => (&versions.transliterations, None),
-            Purpose::Main(Version::Translation) => (&versions.translations, None),
-            // The readers of the document know its language.
-            Purpose::Additional(Version::Translation) => {
-                (&versions.translations, Some(&self.language))
-            }
-            Purpose::Sorting => (&versions.sorting, None),
-            Purpose::Main(Version::Original) | Purpose::Additional(Version::Original) => {
-                return None;
-            }
+        let tags = match purpose {
+            Purpose::Version(Version::Original) => return None,
+            Purpose::Version(Version::Transliteration) => &versions.transliterations,
+            Purpose::Version(Version::Translation) => &versions.translations,
+            Purpose::Sorting => &versions.sorting,
+            Purpose::OwnLanguage => slice::from_ref(&self.language),
         };
         let with = |tag: &str| {
             let mut variants = variants.iter();
             variants.find(|v| reference.get(v.language).eq_ignore_ascii_case(tag))
         };
-        tags.iter().chain(last).find_map(|tag| {
+        tags.iter().find_map(|tag| {
             // Without a match, one that only names the language is as good.
             let language = tag.split('-').next().unwrap_or_default();
             with(tag).or_else(|| with(language))
@@ -171,9 +167,10 @@ impl Wanted {
 /// What a version is for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Purpose {
-    Main(Version),
-    Additional(Version),
+    Version(Version),
     Sorting,
+    /// The readers of a document know its language.
+    OwnLanguage,
 }
 
 #[cfg(test)]

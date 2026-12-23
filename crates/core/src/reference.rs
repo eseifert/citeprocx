@@ -359,7 +359,7 @@ impl Reference {
                 let Some(&original) = self.names.get(of as usize) else {
                     continue;
                 };
-                let purpose = Purpose::Main(wanted.of_name(original.is_literal()).main);
+                let purpose = Purpose::Version(wanted.of_name(original.is_literal()).main);
                 if let Some(found) = wanted.find(self, versions, purpose)
                     && let Some(name) = self.names.get_mut(of as usize)
                 {

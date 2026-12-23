@@ -47,7 +47,7 @@ const PLAIN: Format = Format {
 /// CSL-M: the main version of a text that stands for an institution.
 pub(super) fn main_institution(setup: &Setup, item: &Item, variable: Variable) -> Option<Span> {
     let wanted = setup.wanted.as_ref().filter(|_| item.sort.is_none())?;
-    let purpose = Purpose::Main(wanted.of_name(true).main);
+    let purpose = Purpose::Version(wanted.of_name(true).main);
     let texts = item.reference.versions_of(variable);
     Some(wanted.find(item.reference, texts, purpose)?.value)
 }
@@ -127,14 +127,21 @@ impl<'a> Walker<'a> {
         };
         let purpose = match self.item.sort {
             Some(_) => Purpose::Sorting,
-            None => Purpose::Main(versions.main),
+            None => Purpose::Version(versions.main),
         };
         let main = find(shorts, purpose).or_else(|| find(texts, purpose));
         if self.has_single_version() || variable == Variable::TitleShort {
             self.version(node, main.as_ref().unwrap_or(&original), &[])?;
             return Ok(true);
         }
-        let additional = |version| find(texts, Purpose::Additional(version));
+        let has_main = main.is_some() || versions.main == Version::Original;
+        let additional = |version| {
+            let own = || {
+                let is_wanted = has_main && version == Version::Translation;
+                is_wanted.then(|| find(texts, Purpose::OwnLanguage))?
+            };
+            find(texts, Purpose::Version(version)).or_else(own)
+        };
         let others = [
             (&versions.transliteration, Version::Transliteration),
             (&versions.translation, Version::Translation),
@@ -339,7 +346,7 @@ impl<'a> Walker<'a> {
             },
             _ => self.original_version(name, position),
         };
-        let find = |version| self.name_version(position, Purpose::Additional(version));
+        let find = |version| self.name_version(position, Purpose::Version(version));
         let others = [
             (Some(original), &versions.original),
             (find(Version::Transliteration), &versions.transliteration),

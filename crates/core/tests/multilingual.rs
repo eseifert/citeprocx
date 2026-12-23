@@ -177,6 +177,25 @@ fn sorts_by_another_version() {
     );
 }
 
+#[test]
+fn a_translation_can_be_in_the_language_of_the_document() {
+    let layout = "<citation><layout><text variable='title'/></layout></citation>";
+    let show = |main| {
+        let titles = Versions {
+            main,
+            ..all_versions()
+        };
+        let wanted = Multilingual {
+            titles,
+            ..Multilingual::default()
+        };
+        show("1.0", "en-US", layout, TITLES, &["1"], Some(wanted)).remove(0)
+    };
+    assert_eq!(show(Version::Original), "民法 [a civil code]");
+    // Without the main version, the reader gets the original alone.
+    assert_eq!(show(Version::Transliteration), "民法");
+}
+
 const NAMES: &str = r#"[
     {"id": 1, "author": [
         {"family": "北野", "given": "武", "multi": {"main": "ja", "_key": {
@@ -202,7 +221,8 @@ fn names(version: &str, options: &str, name: &str, cites: &[&str]) -> Vec<String
         "<locale><style-options {options}/></locale><citation {name}><layout delimiter='; '>\
          <names variable='author'><name {name}/></names></layout></citation>"
     );
-    show(version, LOCALE, &parts, NAMES, cites, Some(wanted))
+    let locale = "en-US-x-translit-ja-alalc97-x-translat-en";
+    show(version, locale, &parts, NAMES, cites, Some(wanted))
 }
 
 #[test]
