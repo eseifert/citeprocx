@@ -2,7 +2,7 @@
 
 use super::rich::Quotes;
 use super::{Buffer, Look, MarkKind, Quote};
-use crate::format::{FontStyle, FontVariant, FontWeight, TextDecoration, VerticalAlign};
+use crate::format::{Display, FontStyle, FontVariant, FontWeight, TextDecoration, VerticalAlign};
 
 mod html;
 
@@ -13,7 +13,7 @@ pub enum OutputFormat {
     /// HTML with the tags and classes that citeproc-js uses. Text is escaped.
     #[default]
     Html,
-    /// Text without any markup.
+    /// Text without any markup. Blocks in an entry start on a new line.
     Plain,
 }
 
@@ -23,6 +23,17 @@ trait Writer {
     fn text(&self, out: &mut String, text: &str);
     fn open(&self, out: &mut String, look: Look);
     fn close(&self, out: &mut String, look: Look);
+    /// Keeps blocks apart, for formats in which `open` cannot do it.
+    fn gap(&self, _out: &mut String, _gap: Gap) {}
+}
+
+/// What stands between two pieces of an entry.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Gap {
+    /// Behind the left margin, for example behind the number of the entry.
+    Margin,
+    /// In front of a block and behind it.
+    Line,
 }
 
 struct Plain;
@@ -35,6 +46,14 @@ impl Writer for Plain {
     fn open(&self, _: &mut String, _: Look) {}
 
     fn close(&self, _: &mut String, _: Look) {}
+
+    fn gap(&self, out: &mut String, gap: Gap) {
+        match gap {
+            Gap::Margin if out.ends_with(char::is_whitespace) => {}
+            Gap::Margin => out.push(' '),
+            Gap::Line => out.push('\n'),
+        }
+    }
 }
 
 /// The look of the text at one position.
@@ -125,6 +144,10 @@ struct Run<'a, W, Q> {
     written: &'a mut Vec<Look>,
     /// Number of elements with quotation marks around the current text.
     quoted: usize,
+    /// Some text was written.
+    has_text: bool,
+    /// What has to stand in front of the next text.
+    gap: Option<Gap>,
 }
 
 /// Writes a buffer whose pieces were joined. `quotes` gets the number of a
@@ -140,6 +163,14 @@ pub fn write<'q>(
         OutputFormat::Html => run(html::Html, buffer, quotes, scratch, out),
         OutputFormat::Plain => run(Plain, buffer, quotes, scratch, out),
     }
+}
+
+/// Whether something stands on lines of its own.
+fn starts_line(kind: MarkKind) -> bool {
+    matches!(
+        kind,
+        MarkKind::Open(Look::Display(Display::Block | Display::Indent))
+    )
 }
 
 fn run<'q, W: Writer>(
@@ -160,6 +191,8 @@ fn run<'q, W: Writer>(
         begun: 0,
         written: &mut scratch.written,
         quoted: 0,
+        has_text: false,
+        gap: None,
     };
     let mut start = 0;
     for mark in &buffer.marks {
@@ -187,9 +220,21 @@ impl<'q, W: Writer, Q: Fn(u8) -> &'q Quotes> Run<'_, W, Q> {
         if text.is_empty() {
             return;
         }
+        if self.begun < self.open.len() {
+            let new = self.open.get(self.begun..).unwrap_or_default();
+            if new.iter().any(|open| starts_line(open.kind)) {
+                self.gap = Some(Gap::Line);
+            }
+        }
+        if let Some(gap) = self.gap.take()
+            && self.has_text
+        {
+            self.writer.gap(self.out, gap);
+        }
         while self.begun < self.open.len() {
             self.begin();
         }
+        self.has_text = true;
         self.writer.text(self.out, text);
     }
 
@@ -247,6 +292,11 @@ impl<'q, W: Writer, Q: Fn(u8) -> &'q Quotes> Run<'_, W, Q> {
             self.writer.close(self.out, look);
         }
         self.state = open.before;
+        if starts_line(open.kind) {
+            self.gap = Some(Gap::Line);
+        } else if open.kind == MarkKind::Open(Look::Display(Display::LeftMargin)) {
+            self.gap = Some(Gap::Margin);
+        }
         if let MarkKind::Quote(quote, language) = open.kind {
             self.quoted -= usize::from(quote == Quote::Element);
             let [_, glyph] = if open.is_inner {
@@ -262,7 +312,7 @@ impl<'q, W: Writer, Q: Fn(u8) -> &'q Quotes> Run<'_, W, Q> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::format::{Display, Format};
+    use crate::format::Format;
 
     fn show(format: OutputFormat, write_pieces: impl Fn(&mut Buffer, &Quotes)) -> String {
         let quotes = Quotes {
@@ -346,5 +396,36 @@ mod tests {
     fn plain_text_has_no_markup() {
         let text = show(OutputFormat::Plain, |b, q| b.rich("<i>a</i> < \"b²\"", q));
         assert_eq!(text, "a < “b²”");
+    }
+
+    #[test]
+    fn plain_text_keeps_blocks_apart() {
+        let entry = |parts: &[(Option<Display>, &str)]| {
+            show(OutputFormat::Plain, |buffer, _| {
+                for &(display, text) in parts {
+                    let format = Format {
+                        display,
+                        ..Format::default()
+                    };
+                    buffer.open(&format, "");
+                    buffer.content(text);
+                    buffer.close(&format, "");
+                }
+            })
+        };
+        let [margin, inline, block, indent] = [
+            Display::LeftMargin,
+            Display::RightInline,
+            Display::Block,
+            Display::Indent,
+        ]
+        .map(Some);
+        assert_eq!(entry(&[(margin, "[1]"), (inline, "A")]), "[1] A");
+        assert_eq!(entry(&[(margin, "1. "), (inline, "A")]), "1. A");
+        let blocks = [(None, "A"), (block, "B"), (indent, "C"), (None, "D")];
+        assert_eq!(entry(&blocks), "A\nB\nC\nD");
+        assert_eq!(entry(&[(block, "A"), (block, ""), (margin, "1")]), "A\n1");
+        assert_eq!(entry(&[(margin, "1"), (block, "A")]), "1\nA");
+        assert_eq!(entry(&[(margin, "1"), (inline, "")]), "1");
     }
 }
