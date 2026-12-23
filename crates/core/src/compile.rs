@@ -352,12 +352,8 @@ impl<'a> Compiler<'a> {
             match a.name {
                 "locale" if self.style.csl_m => {
                     let warnings = &mut self.style.warnings;
-                    let list = self.style.languages.add(&a.value, |code| {
-                        let message = format!("unknown language {}", quote(code));
-                        warn(warnings, a.offset, message);
-                    });
-                    let error = || Error::invalid(a.offset, "the style has too many languages");
-                    layout.languages = Some(list.ok_or_else(error)?);
+                    let warn = |offset, message| warn(warnings, offset, message);
+                    layout.languages = Some(self.style.languages.read(a, warn)?);
                 }
                 "delimiter" => layout.delimiter = add(a, &mut self.strings),
                 "prefix" => layout.prefix = add(a, &mut self.strings),

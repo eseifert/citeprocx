@@ -205,6 +205,8 @@ Hyphens in ranges become dashes even if the style does not set `page-range-forma
 
 A `cs:layout` with `locale` is for the references whose `language` is in its list. A code without a region such as `de` stands for all regions, and a reference with such a code also matches the main region, here `de-DE`. The first layout that fits is used, and all terms, dates and quotation marks in it follow the language. For a translation, as in `de>en` or `en<de`, the original language counts. In a citation the prefix comes from the layout for all languages, the delimiter from the cite in front of it, and the suffix from the last cite.
 
+The condition `locale` compares languages in the same way, and its branch follows the language that it finds. A reference without a language counts as one in the language of the document here. `default-locale="true"` on `cs:date` and on a term of `cs:text` goes back to the language of the document.
+
 `Style::locales` names the locale files for all these languages. A style can have layouts for up to 64 languages.
 
 | Input | citeproc-js | citeprocx |
@@ -212,6 +214,9 @@ A `cs:layout` with `locale` is for the references whose `language` is in its lis
 | Terms in `locale="ru de"` for a German reference | Russian, the first language in the list | German, because the specification asks for the appropriate language |
 | `locale="de-AT de"` for `de-DE` | Austrian terms | Austrian terms, because the style names this variant first |
 | `locale="en"` for an English reference in an English document | the layout for all languages | the layout for English |
+| Dates and quotation marks in a branch with the condition `locale` | only names of months change | everything follows the language |
+| `locale="de fr" match="none"` for an English reference | German terms | the language does not change |
+| The condition `locale="de"` for `de>en` | false | true, as in a layout |
 | `language` written as `DE` | not found in any list | the same as `de` |
 
 ### Conditions of CSL-M

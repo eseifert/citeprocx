@@ -115,18 +115,23 @@ impl<'a> Setup<'a> {
     }
 }
 
-/// CSL-M: the language in which a work first appeared. The field can also name
-/// the language of a translation, as in "de>en" or "en<de".
+/// CSL-M: the language of a translation and that of the original, if `language`
+/// names both as in "en<de" or "de>en".
+fn split_language(text: &str) -> Option<(&str, &str)> {
+    let (translation, original) = match text.split_once('<') {
+        Some(both) => both,
+        None => text.split_once('>').map(|(from, to)| (to, from))?,
+    };
+    Some((translation.trim(), original.trim()))
+}
+
+/// The language in which a work first appeared.
 fn language(reference: &Reference) -> Option<Lang> {
     let Some(Field::Text(span)) = reference.field(Variable::Language) else {
         return None;
     };
     let text = reference.get(*span);
-    let original = match text.split_once('<') {
-        Some((_, original)) => original,
-        None => text.split('>').next().unwrap_or_default(),
-    };
-    Lang::parse(original)
+    Lang::parse(split_language(text).map_or(text, |(_, original)| original))
 }
 
 /// A reference and what its place in the document adds to it.
@@ -211,6 +216,13 @@ impl<'a> Item<'a> {
                 let jurisdiction = field(Variable::Jurisdiction);
                 jurisdiction.split(':').next().unwrap_or_default().trim()
             }
+            Variable::LanguageName | Variable::LanguageNameOriginal => {
+                match split_language(field(Variable::Language)) {
+                    Some((translation, _)) if variable == Variable::LanguageName => translation,
+                    Some((_, original)) => original,
+                    None => field(variable),
+                }
+            }
             Variable::CitationNumber => self.citation_number,
             Variable::FirstReferenceNoteNumber => self.first_note,
             // A suffix in the data was made for another document.
@@ -262,6 +274,8 @@ struct Frame {
     called: bool,
     valued: bool,
     labels: Labels,
+    /// CSL-M: the number of the language around the element.
+    language: u8,
 }
 
 /// CSL-M: what an element changes about the labels within it.
@@ -403,6 +417,8 @@ struct Walker<'a> {
     substitutes: usize,
     /// The next year gets the year suffix.
     wants_suffix: bool,
+    /// CSL-M: the language that the last test for one has found.
+    found_language: Option<u8>,
 }
 
 impl<'a> Walker<'a> {
@@ -441,6 +457,7 @@ impl<'a> Walker<'a> {
             first_word: Place::default(),
             substitutes: 0,
             wants_suffix: has_suffix && setup.needs.has_implicit_suffix,
+            found_language: None,
         }
     }
 
@@ -462,6 +479,7 @@ impl<'a> Walker<'a> {
             called: false,
             valued: false,
             labels: Labels::default(),
+            language: self.out.language,
         });
         loop {
             let depth = self.memory.frames.len();
@@ -514,6 +532,25 @@ impl<'a> Walker<'a> {
     }
 
     fn node(&mut self, index: u32, node: &Node) -> Result<()> {
+        let around = self.out.language;
+        if around != 0
+            && matches!(node.kind, Kind::Term { .. } | Kind::Date { .. })
+            && self
+                .setup
+                .style
+                .extras(index)
+                .iter()
+                .any(|(_, extra)| *extra == Extra::DefaultLocale)
+        {
+            self.speak(0);
+            let result = self.element(index, node);
+            self.speak(around);
+            return result;
+        }
+        self.element(index, node)
+    }
+
+    fn element(&mut self, index: u32, node: &Node) -> Result<()> {
         let style = self.setup.style;
         let children = index + 1..node.end;
         match node.kind {
@@ -579,18 +616,30 @@ impl<'a> Walker<'a> {
         }
     }
 
+    /// Takes the terms and quotation marks from the language with this number.
+    fn speak(&mut self, language: u8) {
+        if language != self.out.language {
+            self.out.language = language;
+            self.locale = &self.setup.localized(language).locale;
+        }
+    }
+
     /// Starts the first branch whose condition holds.
     fn choose(&mut self, branches: Range<u32>) -> Result<()> {
         let nodes = &self.setup.style.nodes;
         let mut index = branches.start;
         while let Some(branch) = nodes.get(index as usize).filter(|_| index < branches.end) {
             self.charge(1)?;
+            self.found_language = None;
             let holds = match branch.kind {
                 Kind::Branch(Some(condition)) => self.holds(condition)?,
                 kind => kind == Kind::Branch(None),
             };
             if holds {
                 self.transparent(FrameKind::Branch, index, index + 1..branch.end);
+                if let Some(language) = self.found_language {
+                    self.speak(language);
+                }
                 break;
             }
             index = branch.end.max(index + 1);
@@ -611,6 +660,7 @@ impl<'a> Walker<'a> {
             called: false,
             valued: false,
             labels: self.labels(index),
+            language: self.out.language,
         });
     }
 
@@ -650,6 +700,7 @@ impl<'a> Walker<'a> {
                 },
                 called: false,
                 valued: false,
+                language: self.out.language,
                 ..outer
             });
         }
@@ -660,6 +711,7 @@ impl<'a> Walker<'a> {
         let Some(frame) = self.memory.frames.pop() else {
             return;
         };
+        self.speak(frame.language);
         let (mut called, mut valued) = (frame.called, frame.valued);
         match frame.kind {
             FrameKind::Group => {

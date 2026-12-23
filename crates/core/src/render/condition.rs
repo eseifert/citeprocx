@@ -1,10 +1,11 @@
 //! Decides which branch of `cs:choose` is rendered.
 
-use super::Walker;
+use super::{Walker, language};
 use crate::condition::{Condition, Context, Match, Position, Test};
 use crate::date::DatePoint;
 use crate::document::Standing;
 use crate::error::Result;
+use crate::lang::Lang;
 use crate::reference::Field;
 use crate::vocab::{Variable, VariableKind};
 
@@ -118,6 +119,16 @@ impl Walker<'_> {
             }
             Test::Genre(genre) => item.text(Variable::Genre).trim() == strings.get(genre),
             Test::CourtClass(class) => self.court_class() == strings.get(class),
+            Test::Locale(list) => {
+                let lang = match item.text(Variable::Language) {
+                    "" => self.setup.main.locale.lang().and_then(Lang::parse),
+                    _ => language(item.reference),
+                };
+                let languages = &self.setup.style.languages;
+                let found = lang.and_then(|lang| languages.find(list, &lang));
+                self.found_language = found.or(self.found_language);
+                found.is_some()
+            }
             // The rest of CSL-M follows.
             _ => false,
         }

@@ -1,5 +1,8 @@
 //! Language codes and the primary dialect of each language.
 
+use crate::error::{Error, Result, quote};
+use crate::xml::Attribute;
+
 /// A language code in its usual spelling, such as `de`, `de-AT` or
 /// `sr-Latn-RS`. Anything after the region is left out.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -115,9 +118,17 @@ impl Languages {
     /// Every language needs a locale of its own in memory.
     const MAX: usize = 64;
 
-    /// Adds a list of codes separated by spaces and returns its index. Unknown
-    /// codes are passed to `warn`. The result is `None` if there are too many.
-    pub fn add(&mut self, codes: &str, mut warn: impl FnMut(&str)) -> Option<u32> {
+    /// Reads an attribute with a list of codes and returns the index of the
+    /// list. Problems with single codes are passed to `warn`.
+    pub fn read(&mut self, a: &Attribute, mut warn: impl FnMut(usize, String)) -> Result<u32> {
+        let unknown = |code: &str| warn(a.offset, format!("unknown language {}", quote(code)));
+        let error = || Error::invalid(a.offset, "the style has too many languages");
+        self.add(&a.value, unknown).ok_or_else(error)
+    }
+
+    /// Unknown codes are passed to `warn`. The result is `None` if there are
+    /// too many different ones.
+    fn add(&mut self, codes: &str, mut warn: impl FnMut(&str)) -> Option<u32> {
         let mut list = Vec::new();
         for code in codes.split_ascii_whitespace() {
             let Some(lang) = Lang::parse(code) else {

@@ -2,6 +2,7 @@
 
 use crate::error::{Error, Result, quote};
 use crate::format::word;
+use crate::lang::Languages;
 use crate::strings::{Interner, Sym};
 use crate::vocab::{ItemType, ItemTypes, Term, Variable, VariableKind, words};
 use crate::xml::Attribute;
@@ -93,7 +94,9 @@ pub enum Test {
     Jurisdiction(Sym),
     Country(Sym),
     CourtClass(Sym),
-    Locale(Sym),
+    /// Index of a list of languages. The rest of the branch follows the one
+    /// that is found.
+    Locale(u32),
     Genre(Sym),
     ContainerMultiple(bool),
     ContainerSubsequent(bool),
@@ -123,7 +126,6 @@ fn csl_m_test(name: &str, value: &str, strings: &mut Interner) -> Option<Test> {
         "jurisdiction" => Some(Test::Jurisdiction(sym())),
         "country" => Some(Test::Country(sym())),
         "court-class" => Some(Test::CourtClass(sym())),
-        "locale" => Some(Test::Locale(sym())),
         "genre" => Some(Test::Genre(sym())),
         "container-multiple" => flag().map(Test::ContainerMultiple),
         "container-subsequent" => flag().map(Test::ContainerSubsequent),
@@ -132,14 +134,20 @@ fn csl_m_test(name: &str, value: &str, strings: &mut Interner) -> Option<Test> {
     }
 }
 
-/// Reads conditions from the attributes of an element. `csl_m` holds the
-/// strings of the style if it may use the tests of CSL-M. Problems that do not
-/// keep the style from working are passed to `warn`.
+/// What the tests of CSL-M add to a style.
+pub struct CslM<'a, 'x> {
+    pub strings: &'a mut Interner<'x>,
+    pub languages: &'a mut Languages,
+}
+
+/// Reads conditions from the attributes of an element. `csl_m` is set if the
+/// style may use the tests of CSL-M. Problems that do not keep the style from
+/// working are passed to `warn`.
 pub fn read(
     attributes: &[Attribute],
     offset: usize,
     tests: &mut Vec<Test>,
-    mut csl_m: Option<&mut Interner>,
+    mut csl_m: Option<CslM>,
     mut warn: impl FnMut(usize, String),
 ) -> Result<Condition> {
     let first = tests.len() as u32;
@@ -151,6 +159,11 @@ pub fn read(
     };
     let (mut types, mut has_unknown_type) = (ItemTypes::default(), false);
     for a in attributes.iter().filter(|a| a.name != "match") {
+        if let ("locale", Some(csl_m)) = (a.name, &mut csl_m) {
+            let list = csl_m.languages.read(a, &mut warn)?;
+            tests.push(Test::Locale(list));
+            continue;
+        }
         for value in a.value.split_ascii_whitespace() {
             let test = match a.name {
                 "type" => {
@@ -168,7 +181,7 @@ pub fn read(
                 "disambiguate" => (value == "true").then_some(Test::Disambiguate),
                 _ => None,
             };
-            let test = test.or_else(|| csl_m_test(a.name, value, csl_m.as_deref_mut()?));
+            let test = test.or_else(|| csl_m_test(a.name, value, csl_m.as_mut()?.strings));
             if test.is_none() {
                 warn(
                     a.offset,

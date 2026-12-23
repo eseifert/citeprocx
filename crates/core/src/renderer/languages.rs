@@ -36,8 +36,9 @@ fn cite(content: &str, languages: &[&str]) -> String {
     let Ok(StyleFile::Independent(style)) = StyleFile::parse(style.as_bytes(), &limits) else {
         panic!("bad style");
     };
-    let files = style.locales(None);
-    assert_eq!(files, ["en-US", "fr-FR", "de-DE", "de-AT", "ru-RU"]);
+    let mut files = style.locales(None);
+    files.sort();
+    assert_eq!(files, ["de-AT", "de-DE", "en-US", "fr-FR", "ru-RU"]);
     let items = languages
         .iter()
         .map(|lang| format!(r#"{{"id": "{lang}", "title": "a", "language": "{lang}"}}"#));
@@ -85,4 +86,34 @@ fn chooses_the_layout_for_the_language() {
 fn every_cite_keeps_its_language() {
     let title = "<text variable='title' quotes='true'/>";
     assert_eq!(cite(title, &["en", "fr", "de"]), "(x“a”|x|«a»|f|„a“f)");
+}
+
+#[test]
+fn a_condition_changes_the_language_of_its_branch() {
+    let term = "<text term='edition'/>";
+    let branch = format!(
+        "<choose><if locale='de fr' match='any'>{term}<text variable='title' quotes='true'/>\
+         <group><text variable='title'/>{term}</group></if></choose>{term}"
+    );
+    assert_eq!(cite(&branch, &["de-DE"]), "(xAuflage„a“aAuflageAuflagef)");
+    let branch = branch.replace("de fr", "de-DE ru");
+    assert_eq!(cite(&branch, &["en"]), "(xeditionx)");
+    for (lang, expected) in [("", "(xyesx)"), ("en-GB", "(xyesx)"), ("x", "")] {
+        let branch = "<choose><if locale='en'><text value='yes'/></if></choose>";
+        assert_eq!(cite(branch, &[lang]), expected, "{lang}");
+    }
+}
+
+#[test]
+fn a_term_can_stay_in_the_language_of_the_document() {
+    let terms = "<text term='edition' default-locale='true' suffix=' '/><text term='edition'/>";
+    assert_eq!(cite(terms, &["de"]), "(xedition Auflagef)");
+}
+
+#[test]
+fn splits_the_languages_of_a_translation() {
+    let names = "<text variable='language-name' suffix=' '/>\
+                 <text variable='language-name-original'/>";
+    assert_eq!(cite(names, &["en<de"]), "(xen def)");
+    assert_eq!(cite(names, &["de>en"]), "(xen def)");
 }

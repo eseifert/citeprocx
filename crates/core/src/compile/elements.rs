@@ -1,6 +1,6 @@
 //! Compiles rendering elements.
 
-use crate::condition::{self, Condition, Match, Test};
+use crate::condition::{self, Condition, CslM, Match, Test};
 use crate::csl_m::{Extra, Institution};
 use crate::date_format::{Date, DateForm, DatePart, DateParts, add};
 use crate::error::{Error, Result, quote};
@@ -306,11 +306,15 @@ impl<'a> Compiler<'a> {
     fn condition(&mut self) -> Result<Condition> {
         let offset = self.reader.offset();
         let warnings = &mut self.style.warnings;
+        let csl_m = CslM {
+            strings: &mut self.strings,
+            languages: &mut self.style.languages,
+        };
         condition::read(
             self.reader.attributes(),
             offset,
             &mut self.style.tests,
-            self.style.csl_m.then_some(&mut self.strings),
+            self.style.csl_m.then_some(csl_m),
             |offset, message| {
                 warn(warnings, offset, message);
             },
