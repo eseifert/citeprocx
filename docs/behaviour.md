@@ -45,6 +45,7 @@ Fields whose value makes no sense for their variable, such as a list where a tex
 |---|---|---|
 | `text-case` on `cs:text` with a macro | ignored | applied to the output of the macro, as the specification allows |
 | Quotation marks of nested elements that both have `quotes="true"` | the same marks twice | outer and inner marks alternate |
+| `strip-periods="false"` on a text in quotation marks | keeps a comma or period behind it out of the quotation marks | makes no difference, because it is the default |
 | `font-weight="light"` | no markup | `font-weight:lighter` |
 | Markup and quotation marks in `URL` and `DOI` | read like those of a title, which breaks some addresses | kept as they are |
 | Two spaces in a row | become a no-break space and a space | are kept |
@@ -68,7 +69,7 @@ A space is added between a cite and its prefix or suffix where a word would othe
 
 A locator can start with one of the abbreviated labels `app.`, `art.`, `bk.`, `ch.`, `col.`, `fig.`, `fol.`, `l.`, `n.`, `no.`, `op.`, `p.`, `pp.`, `para.`, `pt.`, `r.`, `sec.`, `supp.`, `sv.`, `tbl.`, `tit.`, `vol.` and `vrs.`, which then replaces the given label. Labels further inside are ordinary text.
 
-With `second-field-align`, the first element of the layout goes into the left margin (`csl-left-margin`) and the rest next to it (`csl-right-inline`). An element counts even if it is a `cs:group` or a macro that contains more than one field, but `cs:choose` does not. If an entry ends with a block, whether from this option or from `display`, the suffix of the layout belongs to this block. This follows citeproc-js.
+With `second-field-align`, the first element of the layout goes into the left margin (`csl-left-margin`) and the rest next to it (`csl-right-inline`). An element counts even if it is a `cs:group` or a macro that contains more than one field, but `cs:choose` does not. If an affix behind it starts with a punctuation mark, this mark stays in the margin, as in `[8],`. If an entry ends with a block, whether from this option or from `display`, the suffix of the layout belongs to this block. This follows citeproc-js.
 
 `display` only has an effect on the outermost elements of the layout, also within `cs:choose`. Within a group or a macro it is ignored. This follows citeproc-js.
 

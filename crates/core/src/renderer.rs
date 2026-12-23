@@ -350,6 +350,10 @@ mod tests {
                 format!("{left}2. C.</div>"),
             ),
             (
+                "<text value='[2]'/><text variable='title' prefix=', '/>".to_owned(),
+                format!("{left}[2],</div>{right} C.</div>"),
+            ),
+            (
                 format!("<text variable='volume'/>{number}{title}"),
                 format!("{right}2. C.</div>"),
             ),

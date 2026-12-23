@@ -173,6 +173,7 @@ impl Buffer {
             return;
         }
         let ends = self.place();
+        let end = self.behind_punctuation(end);
         for (from, to, display) in [
             // From back to front, so that the places stay valid.
             (end, ends, Display::RightInline),
@@ -187,6 +188,24 @@ impl Buffer {
                 let open = MarkKind::Open(Look::Display(display));
                 self.marks.insert(from.marks, mark(from, open));
             }
+        }
+    }
+
+    /// The place behind the punctuation mark with which an affix starts here.
+    fn behind_punctuation(&self, place: Place) -> Place {
+        let seam = Mark {
+            at: place.text as u32,
+            kind: MarkKind::Seam { affix: true },
+        };
+        let text = self.text.get(place.text..).unwrap_or_default();
+        if self.marks.get(place.marks) != Some(&seam)
+            || !text.starts_with(['.', ',', ';', ':', '!', '?'])
+        {
+            return place;
+        }
+        Place {
+            text: place.text + 1,
+            marks: place.marks + 1,
         }
     }
 
