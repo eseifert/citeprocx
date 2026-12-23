@@ -9,7 +9,7 @@ A processor for the [Citation Style Language](https://citationstyles.org/) in Ru
 - CSL 1.0.2 and the CSL-M extensions for legal and multilingual citations
 - Live editing of documents as well as rendering them in one go
 - High speed, low memory use, and safe handling of untrusted styles and data
-- A C interface with idiomatic bindings for C++, Python, Ruby, Java and Go, and WebAssembly for JavaScript and TypeScript
+- A C interface with idiomatic bindings for C++, Python, Ruby, PHP, Java and Go, and WebAssembly for JavaScript and TypeScript
 
 ## Layout
 
