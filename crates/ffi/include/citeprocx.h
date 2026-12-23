@@ -51,6 +51,32 @@
 // Part of a cite: the text behind it, also with markup.
 #define CPX_CITE_SUFFIX 3
 
+// HTML. Text is escaped.
+#define CPX_FORMAT_HTML 0
+
+// Text without any markup. Escape it before you put it into HTML.
+#define CPX_FORMAT_PLAIN 1
+
+// LaTeX. The document has to define `\CSLLeftMargin`, `\CSLRightInline`,
+// `\CSLBlock` and `\CSLIndent`, each with one argument.
+#define CPX_FORMAT_LATEX 2
+
+// Typst markup.
+#define CPX_FORMAT_TYPST 3
+
+// A part of a document in the Rich Text Format.
+#define CPX_FORMAT_RTF 4
+
+// Markdown by the rules of CommonMark, with tags for what it cannot express.
+#define CPX_FORMAT_MARKDOWN 5
+
+// reStructuredText. Looks other than italic, bold, superscript and subscript
+// need a role that the document defines, such as `csl-small-caps`.
+#define CPX_FORMAT_RESTRUCTUREDTEXT 6
+
+// For programs that draw the text themselves. `cpx_runs_parse` takes it apart.
+#define CPX_FORMAT_RUNS 7
+
 // Size of a style or locale file in bytes.
 #define CPX_LIMIT_XML_BYTES 0
 
@@ -101,8 +127,19 @@
 // Part of a name: a suffix such as "Jr.".
 #define CPX_NAME_SUFFIX 2
 
+// What an update has changed. The positions come with the new texts, in the
+// same order.
+typedef struct cpx_changes cpx_changes;
+
 // One or more references that are cited at the same place.
 typedef struct cpx_citation cpx_citation;
+
+// The citations and the bibliography of a document. Only one thread at a time
+// can use it, but not always the same one.
+//
+// Edits only take effect with `cpx_document_update`, which renders everything
+// that they change.
+typedef struct cpx_document cpx_document;
 
 // Explains why a function failed.
 typedef struct cpx_error cpx_error;
@@ -166,6 +203,54 @@ uint32_t cpx_abi_version(void);
 // Returns the version of the library as `major << 16 | minor << 8 | patch`.
 uint32_t cpx_version(void);
 
+// Returns the indices of all citations with a new text. They belong to the
+// changes.
+//
+// # Safety
+//
+// `changes` must be null or changes that were not freed, and `count` null or
+// valid for writing.
+const size_t *cpx_changes_citations(const cpx_changes *changes, size_t *count);
+
+// Returns the new texts of these citations. The list belongs to the changes, so
+// do not free it.
+//
+// # Safety
+//
+// `changes` must be null or changes that were not freed.
+const cpx_texts *cpx_changes_citation_texts(const cpx_changes *changes);
+
+// Returns the positions of all bibliography entries with a new text. They
+// belong to the changes.
+//
+// # Safety
+//
+// As for `cpx_changes_citations`.
+const size_t *cpx_changes_entries(const cpx_changes *changes, size_t *count);
+
+// Returns the new texts of these entries. The list belongs to the changes, so
+// do not free it.
+//
+// # Safety
+//
+// `changes` must be null or changes that were not freed.
+const cpx_texts *cpx_changes_entry_texts(const cpx_changes *changes);
+
+// Whether entries of the bibliography were added, removed or moved. Then
+// `cpx_document_bibliography` has the new order.
+//
+// # Safety
+//
+// `changes` must be null or changes that were not freed.
+bool cpx_changes_order(const cpx_changes *changes);
+
+// Frees changes. Null is ignored.
+//
+// # Safety
+//
+// `changes` must be null or changes that were not freed before.
+void cpx_changes_free(cpx_changes *changes);
+
 // Starts a citation without any cites. `note` is the number of its footnote or
 // endnote, or zero in the text. Free it with `cpx_citation_free`.
 cpx_citation *cpx_citation_new(uint32_t note);
@@ -200,6 +285,153 @@ cpx_status cpx_citation_set(cpx_citation *citation,
 //
 // `citation` must be null or a citation that was not freed before.
 void cpx_citation_free(cpx_citation *citation);
+
+// Starts a document.
+//
+// `lang` is its language, such as `de-AT`. If it is null, that of the style is
+// used. `locales` are the files that `cpx_style_locales` lists, in any order.
+// `format` is a `CPX_FORMAT_...`. `limits` can be null for the defaults. The
+// document keeps what it needs of the style, the locales and the limits, so
+// they can be freed.
+//
+// # Safety
+//
+// `style` must be a style that was not freed, `lang` null or point to
+// `lang_length` bytes, `locales` point to `locale_count` locales that were not
+// freed, `limits` be null or limits that were not freed, `document` be valid
+// for writing, and `error` null or valid for writing.
+cpx_status cpx_document_new(const cpx_style *style,
+                            const char *lang,
+                            size_t lang_length,
+                            const cpx_locale *const *locales,
+                            size_t locale_count,
+                            int32_t format,
+                            const cpx_limits *limits,
+                            cpx_document **document,
+                            cpx_error **error);
+
+// Changes the style and the language, but keeps everything else. The next
+// update renders everything again.
+//
+// # Safety
+//
+// `document` must be a document that was not freed. For the others, see
+// `cpx_document_new`.
+cpx_status cpx_document_set_style(cpx_document *document,
+                                  const cpx_style *style,
+                                  const char *lang,
+                                  size_t lang_length,
+                                  const cpx_locale *const *locales,
+                                  size_t locale_count,
+                                  cpx_error **error);
+
+// Adds the references of a list. One with a known `id` replaces the old one.
+// They only appear in the bibliography if they are cited or listed as uncited.
+//
+// # Safety
+//
+// `document` must be a document and `references` a list that were not freed,
+// and `error` null or valid for writing.
+cpx_status cpx_document_add_references(cpx_document *document,
+                                       const cpx_references *references,
+                                       cpx_error **error);
+
+// The same for CSL-JSON, without a list. The limits of the document apply.
+//
+// # Safety
+//
+// `document` must be a document that was not freed, `json` must point to
+// `length` bytes, and `error` must be null or valid for writing.
+cpx_status cpx_document_add_json(cpx_document *document,
+                                 const char *json,
+                                 size_t length,
+                                 cpx_error **error);
+
+// Sets the references that stand in the bibliography without a citation. They
+// replace those from an earlier call.
+//
+// # Safety
+//
+// `document` must be a document that was not freed, `ids` must point to `count`
+// texts and `lengths` to their `count` lengths in bytes, and `error` must be
+// null or valid for writing.
+cpx_status cpx_document_set_uncited(cpx_document *document,
+                                    const char *const *ids,
+                                    const size_t *lengths,
+                                    size_t count,
+                                    cpx_error **error);
+
+// Returns how many citations the document has.
+//
+// # Safety
+//
+// `document` must be null or a document that was not freed.
+size_t cpx_document_citation_count(const cpx_document *document);
+
+// Adds a citation at the end.
+//
+// # Safety
+//
+// As for `cpx_document_insert_citation`.
+cpx_status cpx_document_push_citation(cpx_document *document,
+                                      const cpx_citation *citation,
+                                      cpx_error **error);
+
+// Renders everything that has changed since the last update. `changes` says
+// what has a new text, and can be null.
+//
+// If one citation or entry exceeds a limit, the error names it, and all texts
+// stay as they were. The document can be used again after the cause is
+// corrected.
+//
+// # Safety
+//
+// `document` must be a document that was not freed, and `changes` and `error`
+// null or valid for writing.
+cpx_status cpx_document_update(cpx_document *document,
+                               cpx_changes **changes,
+                               cpx_error **error);
+
+// Returns the text of a citation as of the last update, or null if it has none
+// yet. It belongs to the document and stays valid until the next change.
+//
+// # Safety
+//
+// `document` must be null or a document that was not freed, and `length` null
+// or valid for writing.
+const char *cpx_document_citation(const cpx_document *document,
+                                  size_t index,
+                                  size_t *length);
+
+// Lists the texts of all citations as of the last update.
+//
+// # Safety
+//
+// `document` must be a document that was not freed, `texts` valid for writing,
+// and `error` null or valid for writing.
+cpx_status cpx_document_citations(const cpx_document *document,
+                                  cpx_texts **texts,
+                                  cpx_error **error);
+
+// Lists the entries of the bibliography as of the last update. There are none
+// if the style has no bibliography. `ids` gets the `id` of the reference for
+// each entry. Either list can be null.
+//
+// # Safety
+//
+// `document` must be a document that was not freed, and `ids`, `texts` and
+// `error` null or valid for writing.
+cpx_status cpx_document_bibliography(const cpx_document *document,
+                                     cpx_texts **ids,
+                                     cpx_texts **texts,
+                                     cpx_error **error);
+
+// Frees a document. Null is ignored.
+//
+// # Safety
+//
+// `document` must be null or a document that was not freed before.
+void cpx_document_free(cpx_document *document);
 
 // Returns the status with which the function failed.
 //

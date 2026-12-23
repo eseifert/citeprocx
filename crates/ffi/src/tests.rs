@@ -16,6 +16,8 @@ const DEPENDENT: &str = r#"<style xmlns="http://purl.org/net/xbiblio/csl" versio
 
 const LOCALE: &str = r#"<locale xmlns="http://purl.org/net/xbiblio/csl" version="1.0" xml:lang="de-DE"><date form="numeric"><date-part name="day" suffix="."/><date-part name="month" form="numeric" suffix="."/><date-part name="year"/></date><terms><term name="open-quote">„</term><term name="close-quote">“</term></terms></locale>"#;
 
+const DATA: &str = r#"[{"id":"x","type":"book","title":"Zwei","author":[{"family":"Doe"}]},{"id":"y","type":"book","title":"Eins"}]"#;
+
 fn c(text: &str) -> (*const c_char, usize) {
     (text.as_ptr().cast(), text.len())
 }
@@ -77,6 +79,62 @@ fn locale() -> *mut cpx_locale {
     locale
 }
 
+/// Frees the style and the locale before it returns.
+fn document(format: i32) -> *mut cpx_document {
+    let (style, locale) = (style(STYLE), locale());
+    let (mut document, locales) = (null_mut(), [locale.cast_const()]);
+    ok(|e| unsafe {
+        let locales = locales.as_ptr();
+        cpx_document_new(
+            style,
+            null(),
+            0,
+            locales,
+            1,
+            format,
+            null(),
+            &raw mut document,
+            e,
+        )
+    });
+    unsafe { cpx_style_free(style) };
+    unsafe { cpx_locale_free(locale) };
+    document
+}
+
+fn cite(id: &str, note: u32) -> *mut cpx_citation {
+    let (citation, (id, length)) = (cpx_citation_new(note), c(id));
+    ok(|e| unsafe { cpx_citation_add(citation, id, length, e) });
+    citation
+}
+
+fn push(document: *mut cpx_document, id: &str, note: u32) {
+    let citation = cite(id, note);
+    ok(|e| unsafe { cpx_document_push_citation(document, citation, e) });
+    unsafe { cpx_citation_free(citation) };
+}
+
+fn add_data(document: *mut cpx_document, json: &str) {
+    let (data, length) = c(json);
+    ok(|e| unsafe { cpx_document_add_json(document, data, length, e) });
+}
+
+fn update(document: *mut cpx_document) {
+    ok(|e| unsafe { cpx_document_update(document, null_mut(), e) });
+}
+
+fn citations(document: *const cpx_document) -> Vec<String> {
+    let mut texts = null_mut();
+    ok(|e| unsafe { cpx_document_citations(document, &raw mut texts, e) });
+    owned(texts)
+}
+
+fn entries(document: *const cpx_document) -> [Vec<String>; 2] {
+    let (mut ids, mut texts) = (null_mut(), null_mut());
+    ok(|e| unsafe { cpx_document_bibliography(document, &raw mut ids, &raw mut texts, e) });
+    [owned(ids), owned(texts)]
+}
+
 #[test]
 fn versions() {
     assert_eq!(cpx_abi_version(), CPX_ABI_VERSION);
@@ -91,14 +149,17 @@ fn versions() {
 #[test]
 fn threads() {
     fn shared<T: Send + Sync>() {}
+    fn movable<T: Send>() {}
     shared::<cpx_style>();
     shared::<cpx_locale>();
     shared::<cpx_references>();
     shared::<cpx_reference>();
     shared::<cpx_citation>();
     shared::<cpx_limits>();
+    shared::<cpx_changes>();
     shared::<cpx_texts>();
     shared::<cpx_error>();
+    movable::<cpx_document>();
 }
 
 #[test]
@@ -189,9 +250,126 @@ fn accepts_null_handles() {
         cpx_references_free(null_mut());
         cpx_reference_free(null_mut());
         cpx_citation_free(null_mut());
+        cpx_document_free(null_mut());
+        cpx_changes_free(null_mut());
         cpx_texts_free(null_mut());
         assert!(cpx_texts_offsets(null()).is_null());
+        assert!(cpx_changes_citation_texts(null()).is_null());
+        assert!(cpx_changes_entry_texts(null()).is_null());
+        assert_eq!(cpx_document_citation_count(null()), 0);
     }
+}
+
+#[test]
+fn renders_a_document() {
+    let document = document(CPX_FORMAT_HTML);
+    add_data(document, DATA);
+    push(document, "x", 1);
+    let y = c("y");
+    let (ids, lengths) = ([y.0], [y.1]);
+    ok(|e| unsafe { cpx_document_set_uncited(document, ids.as_ptr(), lengths.as_ptr(), 1, e) });
+    assert_eq!(
+        read(|l| unsafe { cpx_document_citation(document, 0, l) }),
+        None
+    );
+
+    let mut changes = null_mut();
+    ok(|e| unsafe { cpx_document_update(document, &raw mut changes, e) });
+    let positions = |get: unsafe extern "C" fn(*const cpx_changes, *mut usize) -> *const usize| {
+        let mut count = 0;
+        let data = unsafe { get(changes, &raw mut count) };
+        unsafe { std::slice::from_raw_parts(data, count) }.to_vec()
+    };
+    assert_eq!(positions(cpx_changes_citations), [0]);
+    assert_eq!(positions(cpx_changes_entries), [0, 1]);
+    assert_eq!(
+        list(unsafe { cpx_changes_citation_texts(changes) }),
+        ["Doe <i>Zwei</i>"]
+    );
+    assert_eq!(
+        list(unsafe { cpx_changes_entry_texts(changes) }),
+        [" Eins", "Doe Zwei"]
+    );
+    assert!(unsafe { cpx_changes_order(changes) });
+    unsafe { cpx_changes_free(changes) };
+
+    assert_eq!(entries(document), [["y", "x"], [" Eins", "Doe Zwei"]]);
+    let first = read(|l| unsafe { cpx_document_citation(document, 0, l) });
+    assert_eq!(first.as_deref(), Some("Doe <i>Zwei</i>"));
+    unsafe { cpx_document_free(document) };
+}
+
+#[test]
+fn changes_the_style() {
+    let document = document(CPX_FORMAT_PLAIN);
+    add_data(document, DATA);
+    push(document, "x", 1);
+    update(document);
+    let other = style(&STYLE.replace("prefix=\" \" font-style", "prefix=\": \" font-style"));
+    ok(|e| unsafe { cpx_document_set_style(document, other, null(), 0, null(), 0, e) });
+    unsafe { cpx_style_free(other) };
+    // The texts are those of the last update until the next one.
+    update(document);
+    assert_eq!(citations(document), ["Doe: Zwei"]);
+    unsafe { cpx_document_free(document) };
+}
+
+#[test]
+fn builds_references() {
+    let (mut reference, id, kind) = (null_mut(), c("x\"\n\\"), c("book"));
+    ok(|e| unsafe { cpx_reference_new(id.0, id.1, kind.0, kind.1, &raw mut reference, e) });
+    let (title, author, issued) = (c("title"), c("author"), c("issued"));
+    let value = c("Ein \"Titel\"\u{1}");
+    ok(|e| unsafe { cpx_reference_set(reference, title.0, title.1, value.0, value.1, e) });
+    let (family, given) = (c("Kooning"), c("Willem"));
+    let error = CPX_ERROR_ARGUMENT;
+    fails(error, |e| unsafe {
+        cpx_reference_set_name_part(reference, 0, given.0, given.1, e)
+    });
+    ok(|e| unsafe {
+        let (family, given) = ((family.0, family.1), (given.0, given.1));
+        cpx_reference_add_name(
+            reference, author.0, author.1, family.0, family.1, given.0, given.1, e,
+        )
+    });
+    let part = c("de");
+    ok(|e| unsafe {
+        let which = CPX_NAME_NON_DROPPING_PARTICLE;
+        cpx_reference_set_name_part(reference, which, part.0, part.1, e)
+    });
+    fails(error, |e| unsafe {
+        cpx_reference_set_name_part(reference, 9, part.0, part.1, e)
+    });
+    let name = c("ACME");
+    ok(|e| unsafe {
+        cpx_reference_add_literal_name(reference, author.0, author.1, name.0, name.1, e)
+    });
+    let (i, l) = issued;
+    fails(error, |e| unsafe {
+        cpx_reference_set_date_end(reference, i, l, 2021, 0, 0, e)
+    });
+    ok(|e| unsafe { cpx_reference_set_date(reference, i, l, 2020, 5, 17, e) });
+
+    let references = unsafe { cpx_references_new(null()) };
+    ok(|e| unsafe { cpx_references_add(references, reference, e) });
+    unsafe { cpx_reference_free(reference) };
+    let mut ids = null_mut();
+    ok(|e| unsafe { cpx_references_ids(references, &raw mut ids, e) });
+    assert_eq!(owned(ids), ["x\"\n\\"]);
+
+    let document = document(CPX_FORMAT_PLAIN);
+    ok(|e| unsafe { cpx_document_add_references(document, references, e) });
+    unsafe { cpx_references_free(references) };
+    push(document, "x\"\n\\", 0);
+    update(document);
+    let [_, texts] = entries(document);
+    assert_eq!(texts.len(), 1);
+    assert!(
+        texts[0].starts_with("Willem de Kooning, ACME Ein „Titel“"),
+        "{texts:?}"
+    );
+    assert!(texts[0].ends_with(" 17.5.2020"), "{texts:?}");
+    unsafe { cpx_document_free(document) };
 }
 
 #[test]

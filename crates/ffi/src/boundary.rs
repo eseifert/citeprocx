@@ -78,6 +78,27 @@ pub unsafe fn optional<'a>(data: *const c_char, length: usize) -> Result<Option<
     unsafe { text(data, length) }.map(Some)
 }
 
+/// Reads an array. The pointer may be null if it is empty.
+///
+/// # Safety
+///
+/// `data` must point to `count` values that do not change during `'a`.
+pub unsafe fn array<'a, T>(data: *const T, count: usize) -> Result<&'a [T], Failure> {
+    if count == 0 {
+        return Ok(&[]);
+    }
+    if data.is_null() {
+        return Err(Failure::Null);
+    }
+    let size = count.checked_mul(size_of::<T>());
+    if size.is_none_or(|size| isize::try_from(size).is_err()) {
+        return Err(Failure::argument("a count is larger than the memory"));
+    }
+    // SAFETY: it is not null, the size was checked, and the caller guarantees
+    // the rest.
+    Ok(unsafe { std::slice::from_raw_parts(data, count) })
+}
+
 /// Reads a handle.
 ///
 /// # Safety

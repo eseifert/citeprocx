@@ -2,14 +2,30 @@ use std::ffi::c_char;
 
 use citeprocx::Locale;
 
-use crate::boundary::{Out, bytes, free, give, guard};
-use crate::error::{cpx_error, cpx_status};
+use crate::boundary::{Out, array, bytes, free, give, guard, handle};
+use crate::error::{Failure, cpx_error, cpx_status};
 use crate::limits::{cpx_limits, limits_of};
 
 /// The terms, dates and punctuation of a language. It never changes, so any
 /// number of threads can use one at the same time.
 pub struct cpx_locale {
     pub(crate) locale: Locale,
+}
+
+/// Reads an array of locales.
+///
+/// # Safety
+///
+/// `locales` must point to `count` locales that are not freed during `'a`.
+pub(crate) unsafe fn locales_of<'a>(
+    locales: *const *const cpx_locale,
+    count: usize,
+) -> Result<Vec<&'a Locale>, Failure> {
+    // SAFETY: the caller guarantees it for the array and all of its items.
+    unsafe {
+        let locales = array(locales, count)?.iter();
+        locales.map(|locale| Ok(&handle(*locale)?.locale)).collect()
+    }
 }
 
 /// Reads a locale file. `limits` can be null for the defaults.

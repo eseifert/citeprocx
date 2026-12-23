@@ -7,7 +7,9 @@
 #![allow(non_camel_case_types)]
 
 mod boundary;
+mod changes;
 mod citation;
+mod document;
 mod error;
 mod limits;
 mod locale;
@@ -15,7 +17,9 @@ mod reference;
 mod style;
 mod texts;
 
+pub use changes::*;
 pub use citation::*;
+pub use document::*;
 pub use error::*;
 pub use limits::*;
 pub use locale::*;
