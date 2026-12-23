@@ -86,6 +86,9 @@ pub struct Locale {
     strings: Strings,
     /// Sorted by term and form, without duplicates.
     terms: Vec<TermEntry>,
+    /// Where the entries of each term begin, and the end of the last ones.
+    /// Terms are looked up far more often than anything else.
+    term_starts: Box<[u16]>,
     /// Sorted by the text of the name and by form, without duplicates.
     own_terms: Vec<OwnTerm>,
     ordinals: Vec<Ordinal>,
@@ -179,8 +182,7 @@ impl Locale {
         for source in sources {
             merged.add_missing(source, &mut strings);
         }
-        merged.terms.sort_by_key(|t| (t.term, t.form));
-        merged.terms.dedup_by_key(|t| (t.term, t.form));
+        merged.sort_terms();
         merged.strings = strings.finish();
         merged.sort_own_terms();
         merged
@@ -265,15 +267,12 @@ impl Locale {
     /// Finds a term. A form that is not defined falls back to another one,
     /// and an unknown term is empty.
     pub(crate) fn term(&self, term: Term, form: TermForm, plural: bool) -> &str {
+        let entries = self.entries(term);
         let mut form = Some(form);
         while let Some(wanted) = form {
-            if let Ok(i) = self
-                .terms
-                .binary_search_by_key(&(term, wanted), |t| (t.term, t.form))
-            {
-                let entry = self.terms.get(i);
-                let sym = entry.map(|t| if plural { t.multiple } else { t.single });
-                return self.strings.get(sym.unwrap_or_default());
+            if let Some(entry) = entries.iter().find(|t| t.form == wanted) {
+                let sym = if plural { entry.multiple } else { entry.single };
+                return self.strings.get(sym);
             }
             form = wanted.fallback();
         }
@@ -333,9 +332,8 @@ impl Locale {
 
     /// The gender of the noun that a term stands for.
     pub(crate) fn gender(&self, term: Term) -> Option<Gender> {
-        let key = (term, TermForm::Long);
-        let i = self.terms.binary_search_by_key(&key, |t| (t.term, t.form));
-        i.ok().and_then(|i| self.terms.get(i)?.gender)
+        let mut entries = self.entries(term).iter();
+        entries.find(|t| t.form == TermForm::Long)?.gender
     }
 
     /// The suffix that makes a number an ordinal.
@@ -401,6 +399,7 @@ impl Locale {
                 Event::End | Event::Eof => break,
             }
         }
+        locale.terms.reverse();
         locale.sort_terms();
         locale.strings = strings.finish();
         locale.own_terms.reverse();
@@ -408,12 +407,23 @@ impl Locale {
         Ok(locale)
     }
 
-    /// Sorts for binary search. The last of several equal definitions counts.
+    /// The first of several equal definitions counts.
     fn sort_terms(&mut self) {
-        self.terms.reverse();
         self.terms.sort_by_key(|t| (t.term, t.form));
         self.terms.dedup_by_key(|t| (t.term, t.form));
         self.terms.shrink_to_fit();
+        // Each term has a handful of forms at most, so the numbers are small.
+        let start = |term: usize| self.terms.partition_point(|t| (t.term as usize) < term) as u16;
+        self.term_starts = (0..=Term::ALL.len()).map(start).collect();
+    }
+
+    /// All forms of a term.
+    fn entries(&self, term: Term) -> &[TermEntry] {
+        let term = term as usize;
+        let start = |term: usize| self.term_starts.get(term).map(|&start| usize::from(start));
+        let range = start(term).zip(start(term + 1));
+        let entries = range.and_then(|(start, end)| self.terms.get(start..end));
+        entries.unwrap_or_default()
     }
 
     /// The first of several equal definitions counts.
