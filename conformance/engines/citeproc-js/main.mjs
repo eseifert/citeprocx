@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { serve } from "./serve.mjs";
 
-const [enginePath, locales] = Deno.args;
+const [enginePath, locales, modules] = Deno.args;
 // Its fork citeproc-ts has the same interface, but comes as a module.
 const CSL = enginePath.endsWith(".mjs")
   ? (await import(enginePath)).CSL
@@ -26,9 +26,44 @@ function retrieveLocale(lang) {
   return localeCache.get(lang);
 }
 
+// CSL-M: `us:c9` with the variant `x` is in the file `juris-us+c9-x.csl`.
+function retrieveStyleModule(jurisdiction, variant) {
+  const name = jurisdiction.replaceAll(":", "+") + (variant ? `-${variant}` : "");
+  if (!/^[A-Za-z0-9.+-]+$/.test(name)) return false;
+  try {
+    return readFileSync(`${modules}/juris-${name}.csl`, "utf8");
+  } catch {
+    return false;
+  }
+}
+
+// CSL-M: finds an abbreviation in the list for a jurisdiction, for the larger
+// ones that contain it, or in the general one. citeproc-js expects the entry
+// in its own lists and the name of the list that has it.
+function abbreviations(lists) {
+  return (_style, known, jurisdiction, category, key) => {
+    const chain = [];
+    for (let rest = jurisdiction; rest && rest !== "default"; rest = rest.replace(/:?[^:]*$/, "")) {
+      chain.push(rest);
+    }
+    const found = [...chain, "default"].find((name) => lists[name]?.[category]?.[key]) ?? "default";
+    known[found] ??= new CSL.AbbreviationSegments();
+    known[found][category] ??= {};
+    const text = lists[found]?.[category]?.[key];
+    if (text) known[found][category][key] = text;
+    return found;
+  };
+}
+
 function render(job) {
   const items = new Map(job.items.map((i) => [String(i.id), i]));
-  const engine = new CSL.Engine({ retrieveLocale, retrieveItem: (id) => items.get(String(id)) }, job.style);
+  const sys = { retrieveLocale, retrieveItem: (id) => items.get(String(id)), ...job.options };
+  if (modules && job.modules) sys.retrieveStyleModule = retrieveStyleModule;
+  if (job.abbreviations) sys.getAbbreviation = abbreviations(job.abbreviations);
+  const engine = new CSL.Engine(sys, job.style);
+  Object.assign(engine.opt.development_extensions, job.options);
+  if (job.languages) engine.setLangPrefsForCites(job.languages);
+  if (job.affixes) engine.setLangPrefsForCiteAffixes(job.affixes);
   const ids = [...items.keys()];
   const out = { citations: [], updated: null, bibliography: null, append_us: [] };
   let wantBibliography = job.bibliography;

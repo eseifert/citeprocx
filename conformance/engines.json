@@ -8,7 +8,7 @@
   "citeproc-js": {
     "language": "JavaScript",
     "version": "2.5.0",
-    "command": ["deno", "run", "--quiet", "--no-prompt", "--no-remote", "--allow-read={root}", "{root}/conformance/engines/citeproc-js/main.mjs", "{upstream}/citeproc-js/citeproc_commonjs.js", "{upstream}/locales"]
+    "command": ["deno", "run", "--quiet", "--no-prompt", "--no-remote", "--allow-read={root}", "{root}/conformance/engines/citeproc-js/main.mjs", "{upstream}/citeproc-js/citeproc_commonjs.js", "{upstream}/locales", "{upstream}/csl-m-modules"]
   },
   "hayagriva": {
     "language": "Rust",

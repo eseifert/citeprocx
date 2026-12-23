@@ -25,6 +25,7 @@ const USAGE: &str = "usage: conformance COMMAND
   build                        build the Rust engine adapters
   check [--warnings]           compile all styles and locales with citeprocx
   suite ENGINE [FILTER]        run the test suite; with FILTER, show differences
+  csl-m ENGINE [FILTER]        run the tests of CSL-M in the same way
   styles ENGINE...             compare with citeproc-js over the styles repository
   bench ENGINE STYLE COUNT [document|append]
                                measure speed and memory
@@ -40,8 +41,10 @@ fn main() -> ExitCode {
         ["build"] => build(&paths),
         ["check"] => check::run(&paths, false),
         ["check", "--warnings"] => check::run(&paths, true),
-        ["suite", engine] => suite(&paths, engine, None),
-        ["suite", engine, filter] => suite(&paths, engine, Some(filter)),
+        ["suite", engine] => suite(&paths, Suite::Official, engine, None),
+        ["suite", engine, filter] => suite(&paths, Suite::Official, engine, Some(filter)),
+        ["csl-m", engine] => suite(&paths, Suite::CslM, engine, None),
+        ["csl-m", engine, filter] => suite(&paths, Suite::CslM, engine, Some(filter)),
         ["styles", ref engines @ ..] if !engines.is_empty() => styles(&paths, engines),
         ["bench", engine, style, count] => bench(&paths, engine, style, count, Work::Document),
         ["bench", engine, style, count, "document"] => {
@@ -166,14 +169,31 @@ fn save(paths: &Paths, kind: &str, engine: &str, report: &Value) -> Result<(), S
     Ok(())
 }
 
-/// Runs all fixtures of the test suite with `filter` in their name.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Suite {
+    /// The test suite of the CSL project.
+    Official,
+    /// The tests for CSL-M in the repository of citeproc-js.
+    CslM,
+}
+
+/// Runs all fixtures of a test suite with `filter` in their name.
 fn answers(
     paths: &Paths,
+    suite: Suite,
     engine: &str,
     filter: Option<&str>,
 ) -> Result<Vec<(fixture::Fixture, Value)>, String> {
-    let dir = paths.upstream.join("test-suite/processor-tests/humans");
-    let mut fixtures = fixture::read_all(&dir)?;
+    let mut fixtures = match suite {
+        Suite::Official => {
+            let dir = paths.upstream.join("test-suite/processor-tests/humans");
+            fixture::read_all(&dir, |_| true)?
+        }
+        Suite::CslM => {
+            let dir = paths.upstream.join("citeproc-js/fixtures/local");
+            fixture::read_all(&dir, |source| source.contains("version=\"1.1mlz1\""))?
+        }
+    };
     if let Some(filter) = filter {
         fixtures.retain(|f| f.name.contains(filter));
     }
@@ -196,15 +216,15 @@ fn verdict(fixture: &fixture::Fixture, answer: &Value) -> Verdict {
 
 /// How many tests of the suite an engine passes, and how many there are.
 fn rating(paths: &Paths, engine: &str) -> Result<(usize, usize), String> {
-    let answers = answers(paths, engine, None)?;
+    let answers = answers(paths, Suite::Official, engine, None)?;
     let passed = answers
         .iter()
         .filter(|(f, a)| verdict(f, a) != Verdict::Different);
     Ok((passed.count(), answers.len()))
 }
 
-fn suite(paths: &Paths, engine: &str, filter: Option<&str>) -> Result<(), String> {
-    let answers = answers(paths, engine, filter)?;
+fn suite(paths: &Paths, suite: Suite, engine: &str, filter: Option<&str>) -> Result<(), String> {
+    let answers = answers(paths, suite, engine, filter)?;
     let mut groups: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
     let mut report = serde_json::Map::new();
     let mut failed: BTreeSet<&str> = answers.iter().map(|(f, _)| f.name.as_str()).collect();
@@ -256,8 +276,12 @@ fn suite(paths: &Paths, engine: &str, filter: Option<&str>) -> Result<(), String
         .map(|(name, (p, t))| format!("{name} {p}/{t}"))
         .collect();
     println!("groups with failures: {}", weak.join(", "));
-    save(paths, "suite", engine, &Value::Object(report))?;
-    if engine != "citeprocx" {
+    let kind = match suite {
+        Suite::Official => "suite",
+        Suite::CslM => "csl-m",
+    };
+    save(paths, kind, engine, &Value::Object(report))?;
+    if engine != "citeprocx" || suite == Suite::CslM {
         return Ok(());
     }
     known::check(

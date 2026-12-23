@@ -45,6 +45,14 @@ fn sections(source: &str) -> HashMap<String, String> {
     found
 }
 
+/// Sections that only tests of CSL-M have, and their names in a job.
+const CONTEXT: [(&str, &str); 4] = [
+    ("ABBREVIATIONS", "abbreviations"),
+    ("OPTIONS", "options"),
+    ("LANGPARAMS", "languages"),
+    ("MULTIAFFIX", "affixes"),
+];
+
 pub fn parse(name: &str, source: &str) -> Result<Fixture, String> {
     let sections = sections(source);
     let get = |key: &str| sections.get(key).ok_or(format!("{name}: no section {key}"));
@@ -54,20 +62,21 @@ pub fn parse(name: &str, source: &str) -> Result<Fixture, String> {
             .map(|s| serde_json::from_str(s).map_err(|e| format!("{name}: {key}: {e}")))
             .transpose()
     };
-    let bibliography = match get("MODE")?.as_str() {
-        "citation" => false,
+    let mode = get("MODE")?.as_str();
+    let bibliography = match mode {
+        "citation" | "citation-nojuris" => false,
         "bibliography" => true,
         other => return Err(format!("{name}: unknown mode {other}")),
     };
-    for key in [
-        "BIBENTRIES",
-        "BIBSECTION",
-        "ABBREVIATIONS",
-        "OPTIONS",
-        "LANGPARAMS",
-    ] {
+    for key in ["BIBENTRIES", "BIBSECTION"] {
         if sections.contains_key(key) {
             return Err(format!("{name}: section {key} is not supported yet"));
+        }
+    }
+    let mut job = json!({ "modules": mode != "citation-nojuris" });
+    for (section, key) in CONTEXT {
+        if let Some(value) = json(section)? {
+            job[key] = value;
         }
     }
     let mut items = json("INPUT")?.ok_or(format!("{name}: no section INPUT"))?;
@@ -96,23 +105,22 @@ pub fn parse(name: &str, source: &str) -> Result<Fixture, String> {
     let work = if steps.is_some() { "steps" } else { "clusters" };
     let is_steps = steps.is_some();
     let citations = steps.or(clusters).unwrap_or_else(all);
+    job["work"] = json!(work);
+    job["style"] = json!(get("CSL")?);
+    job["items"] = items;
+    job["citations"] = citations;
+    job["bibliography"] = json!(bibliography);
     Ok(Fixture {
         name: name.to_owned(),
         bibliography,
         expected: get("RESULT")?.clone(),
         steps: is_steps && !bibliography,
-        job: json!({
-            "work": work,
-            "style": get("CSL")?,
-            "items": items,
-            "citations": citations,
-            "bibliography": bibliography,
-        }),
+        job,
     })
 }
 
-/// Reads every fixture of a directory, sorted by name.
-pub fn read_all(dir: &Path) -> Result<Vec<Fixture>, String> {
+/// Reads every fixture of a directory whose source is wanted, sorted by name.
+pub fn read_all(dir: &Path, is_wanted: fn(&str) -> bool) -> Result<Vec<Fixture>, String> {
     let entries = std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let mut fixtures = Vec::new();
     for entry in entries.flatten() {
@@ -124,7 +132,9 @@ pub fn read_all(dir: &Path) -> Result<Vec<Fixture>, String> {
                 .to_string_lossy()
                 .into_owned();
             let source = std::fs::read_to_string(&path).map_err(|e| format!("{name}: {e}"))?;
-            fixtures.push(parse(&name, &source)?);
+            if is_wanted(&source) {
+                fixtures.push(parse(&name, &source)?);
+            }
         }
     }
     fixtures.sort_by(|a, b| a.name.cmp(&b.name));
@@ -172,7 +182,20 @@ mod tests {
 
     #[test]
     fn rejects_sections_it_would_have_to_ignore() {
-        let source = format!("{SAMPLE}>>== OPTIONS ==>>\n{{}}\n<<== OPTIONS ==<<\n");
+        let source = format!("{SAMPLE}>>== BIBSECTION ==>>\n{{}}\n<<== BIBSECTION ==<<\n");
         assert!(parse("sample", &source).is_err());
+    }
+
+    #[test]
+    fn passes_on_what_belongs_to_csl_m() {
+        let source = format!("{SAMPLE}>>== OPTIONS ==>>\n{{\"a\": true}}\n<<== OPTIONS ==<<\n");
+        let job = parse("sample", &source).unwrap().job;
+        assert_eq!(job["options"], json!({ "a": true }));
+        assert_eq!(job["modules"], json!(true));
+        let source = source.replace("\ncitation\n", "\ncitation-nojuris\n");
+        assert_eq!(
+            parse("sample", &source).unwrap().job["modules"],
+            json!(false)
+        );
     }
 }

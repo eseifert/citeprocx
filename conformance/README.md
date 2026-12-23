@@ -14,6 +14,7 @@ cargo run --release -p conformance -- build                    # build the Rust 
 cargo run --release -p conformance -- check --warnings         # read all styles, locales and test data with citeprocx
 cargo run --release -p conformance -- suite citeprocx          # run the official test suite
 cargo run --release -p conformance -- suite weavon sort_       # show the differences of some tests
+cargo run --release -p conformance -- csl-m citeprocx          # run the tests of CSL-M
 cargo run --release -p conformance -- styles weavon hayagriva  # compare with citeproc-js over all styles
 cargo run --release -p conformance -- bench weavon apa 1000    # measure time and memory
 cargo run --release -p conformance -- prepare                  # install the engines for other languages
@@ -33,6 +34,12 @@ The adapters for engines in other languages render whole documents and single ci
 `upstream.json` pins the exact commits of the test suite, locales, styles, CSL-M styles and modules, and citeproc-js. Update the test suite and the locales together, because locale changes alter expected results. All engines use the same pinned locale files.
 
 A test passes if the text is identical after ignoring white space around block tags, the spelling of character entities (`&#38;` or `&amp;`), and for engines without live editing the marks for changed citations.
+
+## Tests of CSL-M
+
+`csl-m` runs the 309 tests in the repository of citeproc-js whose styles are written in CSL-M. They come with more than the official tests: abbreviation lists, preferred languages, affixes for translated texts, and options of citeproc-js. The jobs contain them as `abbreviations`, `languages`, `affixes` and `options`. Unless `modules` is false, the adapters may read the style modules for jurisdictions from `target/upstream/csl-m-modules`.
+
+citeproc-js itself passes 290 of them. Of the other 19, at least two need the abbreviation lists of Jurism, which are not part of the tests, and several expect older versions of the locale files, such as "tran." instead of "trans.".
 
 ## Known failures
 

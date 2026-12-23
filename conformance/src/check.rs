@@ -105,7 +105,7 @@ pub fn run(paths: &Paths, verbose: bool) -> Result<(), String> {
     ] {
         failed += check(kind, &read(&dir(name), "", ".csl")?, verbose, style);
     }
-    let fixtures = crate::fixture::read_all(&dir("test-suite/processor-tests/humans"))?;
+    let fixtures = crate::fixture::read_all(&dir("test-suite/processor-tests/humans"), |_| true)?;
     let part = |key: &str| -> Vec<_> {
         let bytes = |value: &serde_json::Value| match value.as_str() {
             Some(text) => text.as_bytes().to_vec(),
