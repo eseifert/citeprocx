@@ -11,6 +11,7 @@ Changes of the rendered text have a section of their own, because applications m
 - Output as LaTeX, Typst, RTF, Markdown and reStructuredText.
 - Output in runs of text with the same look, for programs that draw text themselves.
 - A C library, `libciteprocx`, with a header that describes all functions.
+- A C++17 header for this library with exceptions, standard types, and objects that free themselves.
 
 ### Rendered text
 

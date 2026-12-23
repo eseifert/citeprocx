@@ -1,8 +1,9 @@
 #!/bin/sh
-# Builds the example with sanitizers against an installed library and runs it:
+# Builds the examples and the test of the C++ header with
+# sanitizers against an installed library and runs them:
 #   cargo cinstall -p citeprocx-ffi --prefix "$PWD/target/prefix" --libdir lib
 #   crates/ffi/tests/run.sh "$PWD/target/prefix"
-# The files of `conformance fetch` serve as input.
+# The files of `conformance fetch` serve as input for the examples.
 set -eu
 prefix=$1
 root=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -18,7 +19,13 @@ export PKG_CONFIG_PATH="$prefix/lib/pkgconfig"
 flags="-Wall -Wextra -Wpedantic -Werror -g -fsanitize=address,undefined -fno-sanitize-recover=all"
 libs="$(pkg-config --cflags --libs citeprocx) -Wl,-rpath,$prefix/lib"
 # shellcheck disable=SC2086 # The variables hold several arguments.
-${CC:-cc} -std=c99 $flags "$root/examples/c/cite.c" $libs -o "$out/cite_c"
+{
+  ${CC:-cc} -std=c99 $flags "$root/examples/c/cite.c" $libs -o "$out/cite_c" &
+  ${CXX:-c++} -std=c++17 $flags "$root/examples/cpp/cite.cpp" $libs -o "$out/cite_cpp" &
+  ${CXX:-c++} -std=c++17 $flags "$root/crates/ffi/tests/wrapper.cpp" $libs -pthread -o "$out/wrapper" &
+  wait
+}
+"$out/wrapper"
 
 expect() {
   if [ "$1" != "$2" ]; then
@@ -28,5 +35,11 @@ expect() {
 }
 c="(Doe, 2020)
 Doe, J. (2020). A book."
+cpp="0: (see Beethoven, 1810, p. 12)
+1: (“On Citations,” 2020)
+Beethoven, L. van. (1810). *Letters*.
+On citations. (2020). *Journal of Examples*, 1–9."
 expect "$("$out/cite_c" "$style" "$locale" "$out/references.json")" "$c"
-echo "The C program works."
+expect "$("$out/cite_cpp" "$style" "$locale")" "$cpp"
+
+echo "The C and C++ programs work."

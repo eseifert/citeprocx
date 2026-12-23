@@ -30,7 +30,7 @@ subdirectory = false
 generation = false
 
 [package.metadata.capi.install.include]
-asset = [{ from = "include/citeprocx.h" }]
+asset = [{ from = "include/citeprocx.h" }, { from = "include/citeprocx.hpp" }]
 
 [package.metadata.capi.pkg_config]
 name = "citeprocx"

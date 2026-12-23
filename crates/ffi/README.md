@@ -1,6 +1,6 @@
-# C library
+# C and C++ library
 
-`libciteprocx` gives C programs, and bindings for other languages, the [citeprocx](../../README.md) processor. [`citeprocx.h`](include/citeprocx.h) describes every function and starts with the rules that all of them follow.
+`libciteprocx` gives C and C++ programs, and bindings for other languages, the whole [citeprocx](../../README.md) processor. [`citeprocx.h`](include/citeprocx.h) describes every function and starts with the rules that all of them follow. [`citeprocx.hpp`](include/citeprocx.hpp) wraps them for C++17 with objects that free themselves, exceptions and standard types.
 
 ## Installation
 
@@ -20,7 +20,7 @@ Before 1.0.0, a new minor version can be incompatible, so the name that the dyna
 
 ## Use
 
-[`examples/c/cite.c`](../../examples/c/cite.c) is a complete program. The steps are always the same:
+[`examples/c/cite.c`](../../examples/c/cite.c) and [`examples/cpp/cite.cpp`](../../examples/cpp/cite.cpp) are complete programs. The steps are the same in all of them:
 
 1. Read a style. If it only names a parent, load that one instead.
 2. Read the locale files that the style lists. The library never opens files itself.
@@ -36,15 +36,10 @@ This is the only crate with `unsafe` code. The header is made by [cbindgen](http
 cbindgen --config crates/ffi/cbindgen.toml --crate citeprocx-ffi --output crates/ffi/include/citeprocx.h
 ```
 
-The Rust tests call the functions as a C program would and also run under Miri, which finds memory errors, leaks and data races:
+The Rust tests call the functions as a C program would and also run under Miri, which finds memory errors, leaks and data races. A script builds the examples and the test of the C++ header with sanitizers:
 
 ```sh
 cargo +nightly miri test -p citeprocx-ffi
-```
-
-A script builds the example with sanitizers and runs it:
-
-```sh
 cargo cinstall -p citeprocx-ffi --prefix "$PWD/target/prefix" --libdir lib
 crates/ffi/tests/run.sh "$PWD/target/prefix"
 ```
