@@ -31,6 +31,8 @@ impl Paths {
 #[derive(Clone)]
 pub struct Spec {
     command: Vec<String>,
+    /// The adapter accepts single edits, not only whole documents.
+    pub steps: bool,
 }
 
 pub fn registry(paths: &Paths) -> Result<Value, String> {
@@ -52,6 +54,7 @@ impl Spec {
         };
         Ok(Spec {
             command: command.iter().filter_map(Value::as_str).map(fill).collect(),
+            steps: registry[name]["steps"] != false,
         })
     }
 }

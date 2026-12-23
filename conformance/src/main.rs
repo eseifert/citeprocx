@@ -7,6 +7,7 @@ mod engine;
 mod fixture;
 mod known;
 mod ranking;
+mod whole;
 mod workload;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -170,8 +171,12 @@ fn suite(paths: &Paths, engine: &str, filter: Option<&str>) -> Result<(), String
     if let Some(filter) = filter {
         fixtures.retain(|f| f.name.contains(filter));
     }
-    let jobs: Vec<Value> = fixtures.iter().map(|f| f.job.clone()).collect();
     let spec = Spec::find(engine, paths)?;
+    let job = |f: &fixture::Fixture| match spec.steps {
+        true => f.job.clone(),
+        false => whole::job(&f.job),
+    };
+    let jobs: Vec<Value> = fixtures.iter().map(job).collect();
     let answers = ask_all(&spec, &jobs, workers(), Duration::from_secs(20));
 
     let mut groups: BTreeMap<&str, (usize, usize)> = BTreeMap::new();

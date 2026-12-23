@@ -38,36 +38,42 @@
     "language": "JavaScript (WASM)",
     "version": "0.2.0",
     "prepare": true,
+    "steps": false,
     "command": ["deno", "run", "--quiet", "--no-prompt", "--no-remote", "--allow-read={root}", "{root}/conformance/engines/citeproc-rs-wasm/main.mjs", "{engines}/citeproc-rs-wasm/package/_cjs/citeproc_rs_wasm.js", "{upstream}/locales"]
   },
   "citeproc-py": {
     "language": "Python",
     "version": "0.13.2",
     "prepare": true,
+    "steps": false,
     "command": ["{engines}/citeproc-py/venv/bin/python", "{root}/conformance/engines/citeproc-py/main.py"]
   },
   "citeproc-ruby": {
     "language": "Ruby",
     "version": "2.3.0",
     "prepare": true,
+    "steps": false,
     "command": ["env", "GEM_PATH={engines}/citeproc-ruby/gems", "ruby", "{root}/conformance/engines/citeproc-ruby/main.rb", "{upstream}/locales"]
   },
   "citeproc-php": {
     "language": "PHP",
     "version": "2.7.1",
     "prepare": true,
+    "steps": false,
     "command": ["{engines}/citeproc-php/php", "{root}/conformance/engines/citeproc-php/main.php", "{engines}/citeproc-php/app/vendor/autoload.php"]
   },
   "citeproc-java": {
     "language": "Java",
     "version": "3.3.0",
     "prepare": true,
+    "steps": false,
     "command": ["java", "-cp", "{engines}/citeproc-java/*:{engines}/citeproc-java/classes", "Main", "{upstream}/locales"]
   },
   "citeproc-go": {
     "language": "Go",
     "version": "cb70ebc",
     "prepare": true,
+    "steps": false,
     "command": ["{engines}/citeproc-go/engine-citeproc-go", "{upstream}/locales"]
   }
 }
