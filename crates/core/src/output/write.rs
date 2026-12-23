@@ -6,6 +6,7 @@ use crate::format::{Display, FontStyle, FontVariant, FontWeight, TextDecoration,
 
 mod html;
 mod latex;
+pub mod runs;
 mod typst;
 
 /// A format for the rendered text.
@@ -26,6 +27,9 @@ pub enum OutputFormat {
     Latex,
     /// Typst markup. Text is escaped, so it cannot run any code.
     Typst,
+    /// For programs that draw the text themselves. [`runs`](crate::runs) takes
+    /// it apart. Its form can change with every version, so do not store it.
+    Runs,
 }
 
 /// What a format must be able to write. Everything that is opened is closed
@@ -174,6 +178,7 @@ pub fn write<'q>(
         OutputFormat::Html => run(html::Html, buffer, quotes, scratch, out),
         OutputFormat::Plain => run(Plain, buffer, quotes, scratch, out),
         OutputFormat::Typst => run(typst::Typst, buffer, quotes, scratch, out),
+        OutputFormat::Runs => run(runs::Runs, buffer, quotes, scratch, out),
         OutputFormat::Latex => run(latex::Latex, buffer, quotes, scratch, out),
     }
 }

@@ -46,5 +46,6 @@ pub use error::{Error, ErrorKind, Limits};
 pub use locale::Locale;
 pub use multilingual::{Multilingual, Version, Versions};
 pub use output::write::OutputFormat;
+pub use output::write::runs::{Block, Run, Script, Slant, Weight, runs};
 pub use reference::Reference;
 pub use style::{DependentStyle, Style, StyleFile};
