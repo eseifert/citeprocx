@@ -13,6 +13,7 @@ mod csl_m;
 mod date_format;
 mod error;
 mod format;
+mod json;
 mod lang;
 mod locale;
 mod names;
