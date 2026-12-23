@@ -4,7 +4,6 @@ use super::Walker;
 use crate::condition::{Condition, Match, Position, Test};
 use crate::document::Standing;
 use crate::error::Result;
-use crate::number;
 use crate::reference::Field;
 use crate::vocab::Variable;
 
@@ -65,7 +64,7 @@ impl Walker<'_> {
             }
             Test::Type(types) => item.reference.item_type.is_some_and(|t| types.contains(t)),
             Test::Variable(variable) => self.has(variable),
-            Test::IsNumeric(variable) => number::is_numeric(item.text(variable), self.setup.and()),
+            Test::IsNumeric(variable) => self.is_numeric(variable),
             Test::IsUncertainDate(variable) => {
                 let field = item.reference.date(variable);
                 field.is_some_and(|field| field.date.uncertain)
@@ -75,7 +74,15 @@ impl Walker<'_> {
                 let standing = item.standing;
                 standing.is_some_and(|standing| is_at(standing, position))
             }
-            Test::IsMultiple(variable) => number::is_plural(item.text(variable), self.setup.and()),
+            Test::IsMultiple(variable) => {
+                let (_, text) = self.labeled(variable);
+                text.trim().contains(char::is_whitespace)
+            }
+            Test::PageLabel(label) => {
+                self.memory.knows_page_label = true;
+                self.labeled(Variable::Page).0 == Some(label)
+            }
+            Test::NumberLabel(label) => self.labeled(Variable::Number).0 == Some(label),
             Test::IsPlural(variable) => matches!(
                 item.reference.field(variable),
                 Some(Field::Names { count: 2.., .. })

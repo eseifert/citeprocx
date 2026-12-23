@@ -132,9 +132,7 @@ impl<'a> Item<'a> {
             // A suffix in the data was made for another document.
             Variable::YearSuffix => self.year_suffix(),
             Variable::PageFirst if field(variable).is_empty() => {
-                let page = field(Variable::Page).trim_start();
-                let end = page.find(|c: char| !c.is_alphanumeric());
-                page.get(..end.unwrap_or(page.len())).unwrap_or_default()
+                number::first_page(field(Variable::Page))
             }
             _ => field(variable),
         }
@@ -226,6 +224,11 @@ pub struct Memory {
     pub conditions: usize,
     /// Names were counted instead of shown.
     counts_names: bool,
+    /// CSL-M: the label that was rendered last.
+    near_label: Option<number::NearLabel>,
+    /// CSL-M: the style has asked for the label of the pages, so it takes care
+    /// of this label itself.
+    knows_page_label: bool,
     /// The work that was needed.
     pub work: usize,
     frames: Vec<Frame>,
@@ -290,6 +293,8 @@ impl<'a> Walker<'a> {
         memory.lists.clear();
         memory.conditions = 0;
         memory.counts_names = false;
+        memory.near_label = None;
+        memory.knows_page_label = false;
         memory.entry_names = EntryNames::default();
         let has_suffix = !item.year_suffix().is_empty() && item.sort.is_none();
         Walker {
@@ -401,8 +406,9 @@ impl<'a> Walker<'a> {
             Kind::Label {
                 variable,
                 form,
+                has_form,
                 plural,
-            } => self.label(node, variable, form, plural),
+            } => self.label(node, variable, (form, has_form), plural),
             Kind::Term { term, form, plural } => {
                 self.term(node, self.setup.locale.term(term, form, plural))
             }

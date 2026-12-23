@@ -1,0 +1,83 @@
+//! Labels within numbers, which only CSL-M knows.
+
+use super::*;
+
+const LOCALE: &str = "<locale xmlns='http://purl.org/net/xbiblio/csl' xml:lang='en-US'><terms>\
+    <term name='page'><single>page</single><multiple>pages</multiple></term>\
+    <term name='chapter'><single>chapter</single><multiple>chapters</multiple></term>\
+    <term name='chapter' form='short'><single>ch.</single><multiple>chs.</multiple></term>\
+    <term name='chapter' form='symbol'>[%s]</term>\
+    <term name='note' form='short'><single>n.</single><multiple>nn.</multiple></term>\
+    <term name='note' form='symbol'>*</term>\
+    <term name='ordinal'>th</term></terms></locale>";
+
+/// Renders a cite of a reference that has `number` as its pages, too.
+fn cite(version: &str, number: &str, layout: &str) -> Result<String> {
+    let item =
+        format!(r#"{{"id": "1", "type": "book", "page": "{number}", "volume": "{number}"}}"#);
+    let locator = (number, Term::Chapter);
+    let limits = Limits::default();
+    render_cite(version, LOCALE, &item, locator, "", layout, &limits)
+}
+
+fn show(number: &str, layout: &str) -> String {
+    cite("1.1mlz1", number, layout).unwrap()
+}
+
+#[test]
+fn numbers_have_labels_inside() {
+    let layout = "<label variable='locator' suffix=' '/><number variable='locator'/>";
+    for (number, expected) in [
+        ("5", "chapter 5"),
+        ("5-7 n. 3", "chapters 5–7 n. 3"),
+        ("5, n. 3, 4", "chapter 5, nn. 3, 4"),
+        ("5 pos. 3", "chapter 5 pos. 3"),
+        ("5 ch. 6", "chapters 5 6"),
+        ("5(a) n. 3, 4", "chapter 5(a) n. 3, 4"),
+    ] {
+        assert_eq!(show(number, layout), expected, "{number}");
+    }
+    let ordinal = "<number variable='locator' form='ordinal'/>";
+    assert_eq!(show("5-7 n. 3", ordinal), "5th–7th n. 3");
+    assert_eq!(cite("1.0", "5-7 n. 3", ordinal).unwrap(), "5-7 n. 3");
+}
+
+#[test]
+fn labels_inside_have_the_form_of_the_label_outside() {
+    let number = "<number variable='locator'/>";
+    let label = "<label variable='locator' form='symbol'/>";
+    // The label can stand on either side of the number.
+    assert_eq!(
+        show("5 & 7 n. 3", &format!("{label}{number}")),
+        "[5] &#38; [7] * 3"
+    );
+    assert_eq!(
+        show("5 & 7 n. 3", &format!("{number}{label}")),
+        "[5] &#38; [7] * 3"
+    );
+    assert_eq!(show("5 & 7 n. 3", number), "5 &#38; 7 n. 3");
+}
+
+#[test]
+fn pages_show_their_own_label() {
+    let number = "<number variable='page'/>";
+    assert_eq!(show("ch. 5-7 n. 3", number), "chs. 5–7 n. 3");
+    assert_eq!(show("5-7", number), "5–7");
+    // Not if the style takes care of it.
+    let tested = "<choose><if page='chapter'><text value='C'/></if></choose>";
+    assert_eq!(show("ch. 5", &format!("{tested}{number}")), "C5");
+    // Other variables have no labels.
+    assert_eq!(show("ch. 5", "<number variable='volume'/>"), "ch. 5");
+}
+
+#[test]
+fn many_labels_take_little_time() {
+    let layout = "<label variable='locator'/><number variable='locator'/>".repeat(3);
+    let start = std::time::Instant::now();
+    for label in ["n. 1 ", "n. ", "x. 1 ", "ch. 1 ", "a", "1-", ". "] {
+        // Reaching a limit is fine as well.
+        let result = cite("1.1mlz1", &label.repeat(100_000), &layout);
+        assert!(result.is_ok() || result.is_err_and(|e| e.kind() == ErrorKind::Limit));
+    }
+    assert!(start.elapsed().as_secs() < 20);
+}

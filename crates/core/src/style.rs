@@ -215,6 +215,8 @@ pub enum Kind {
     Label {
         variable: Variable,
         form: TermForm,
+        /// The form is written in the style and not just the default.
+        has_form: bool,
         plural: Plural,
     },
     /// `cs:date`, with an index into the dates.

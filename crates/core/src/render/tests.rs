@@ -1,3 +1,5 @@
+mod labels;
+
 use super::*;
 use crate::error::ErrorKind;
 use crate::output::write::{OutputFormat, write};
@@ -42,8 +44,28 @@ fn render_in(
     layout: &str,
     limits: &Limits,
 ) -> Result<String> {
+    render_cite(
+        "1.0",
+        locale,
+        item,
+        ("", Term::Page),
+        macros,
+        layout,
+        limits,
+    )
+}
+
+fn render_cite(
+    version: &str,
+    locale: &str,
+    item: &str,
+    (locator, label): (&str, Term),
+    macros: &str,
+    layout: &str,
+    limits: &Limits,
+) -> Result<String> {
     let style = format!(
-        "<style xmlns='http://purl.org/net/xbiblio/csl' class='in-text' version='1.0'>\
+        "<style xmlns='http://purl.org/net/xbiblio/csl' class='in-text' version='{version}'>\
          <info><title>T</title><id>i</id></info>{macros}\
          <citation><layout>{layout}</layout></citation></style>"
     );
@@ -55,6 +77,8 @@ fn render_in(
     let references = Reference::parse_all(item.as_bytes(), limits)?;
     let item = Item {
         standing: Some(Standing::FIRST),
+        locator,
+        label,
         ..Item::new(&references[0])
     };
     let mut out = Buffer::default();

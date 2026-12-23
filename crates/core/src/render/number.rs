@@ -4,9 +4,10 @@ use std::fmt::Write;
 
 use super::{BYTES_PER_STEP, Walker};
 use crate::error::Result;
+use crate::number::labels::{self, Label, Section};
 use crate::number::{self, Joiner};
 use crate::options::PageRangeFormat;
-use crate::style::{Node, NumberForm, Plural};
+use crate::style::{Kind, Node, NumberForm, Plural};
 use crate::vocab::{Term, TermForm, Variable, VariableKind};
 
 /// Whether hyphens in a variable stand for ranges, unlike in a version or in
@@ -19,7 +20,27 @@ pub(super) fn can_have_ranges(variable: Variable) -> bool {
         )
 }
 
-impl Walker<'_> {
+/// CSL-M: whether the text of a variable can contain labels.
+fn can_have_labels(variable: Variable) -> bool {
+    matches!(
+        variable,
+        Variable::Locator | Variable::Number | Variable::Page | Variable::PageFirst
+    )
+}
+
+fn or<'t>(text: &'t str, term: &'t str) -> &'t str {
+    if term.is_empty() { text } else { term }
+}
+
+/// The form of a label next to a number, and whether the style mentions it.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct NearLabel {
+    variable: Variable,
+    form: TermForm,
+    has_form: bool,
+}
+
+impl<'a> Walker<'a> {
     /// Renders a number variable for `cs:number`, or for `cs:text` if there is
     /// no form.
     pub(super) fn number(
@@ -30,53 +51,21 @@ impl Walker<'_> {
     ) -> Result<()> {
         let is_text = form.is_none();
         let form = form.unwrap_or(NumberForm::Numeric);
-        let text = self.item.text(variable);
+        let (label, text) = self.labeled(variable);
         if !self.call(variable, !text.is_empty()) {
             return Ok(());
         }
+        let csl_m = self.setup.style.csl_m;
         self.charge(text.len() / BYTES_PER_STEP)?;
-        let locale = &self.setup.locale;
-        let term = |term, form| locale.term(term, form, false);
-        let is_page = variable == Variable::Page
-            || (variable == Variable::Locator && self.item.label == Term::Page);
-        let format = match self.setup.style.options.page_range_format {
-            _ if !is_page || form != NumberForm::Numeric => None,
-            // The test suite completes the pages of locators in any case.
-            None if variable == Variable::Locator => Some(PageRangeFormat::Expanded),
-            format => format,
-        };
-        let or = |text: &'static str, term| if str::is_empty(term) { text } else { term };
-        let joiner = Joiner {
-            and: self.setup.and(),
-            ampersand: or("&", term(Term::And, TermForm::Symbol)),
-            dash: if is_page {
-                or("–", term(Term::PageRangeDelimiter, TermForm::Long))
-            } else {
-                "–"
-            },
-            format,
-        };
-        let gender = self.label_term(variable).and_then(|t| locale.gender(t));
-        let write = |text: &str, out: &mut String| {
-            let start = out.len();
-            match (number::value(text), form) {
-                (Some(value), NumberForm::Ordinal) => {
-                    // Writing to a string cannot fail.
-                    _ = write!(out, "{value}{}", locale.ordinal(value, gender));
-                }
-                (Some(value), NumberForm::LongOrdinal) => {
-                    out.push_str(locale.long_ordinal(value, gender));
-                    if out.len() == start {
-                        _ = write!(out, "{value}{}", locale.ordinal(value, gender));
-                    }
-                }
-                (Some(value), NumberForm::Roman) if number::write_roman(value, out) => {}
-                _ => out.push_str(text),
-            }
-        };
         let mut buffer = std::mem::take(&mut self.memory.text);
         buffer.clear();
-        joiner.write(text, write, &mut buffer);
+        if csl_m && can_have_labels(variable) {
+            self.labeled_number(variable, form, label, text, &mut buffer)?;
+        } else {
+            let joiner = self.joiner(variable, form, label);
+            let write = |text: &str, out: &mut String| self.write_number(form, label, text, out);
+            joiner.write(text, write, &mut buffer);
+        }
         let is_first_number =
             variable == Variable::CitationNumber && !self.out.has_content_since(self.first_word);
         // Only `cs:text` reads markup, as the test suite expects.
@@ -92,11 +81,201 @@ impl Walker<'_> {
         result
     }
 
-    /// The term that names a number variable.
-    fn label_term(&self, variable: Variable) -> Option<Term> {
-        match variable {
+    fn joiner(&self, variable: Variable, form: NumberForm, label: Option<Term>) -> Joiner<'a> {
+        let locale = &self.setup.locale;
+        let term = |term, form| locale.term(term, form, false);
+        let is_page =
+            label == Some(Term::Page) && matches!(variable, Variable::Page | Variable::Locator);
+        let format = match self.setup.style.options.page_range_format {
+            _ if !is_page || form != NumberForm::Numeric => None,
+            // The test suite completes the pages of locators in any case.
+            None if variable == Variable::Locator => Some(PageRangeFormat::Expanded),
+            format => format,
+        };
+        Joiner {
+            and: self.setup.and(),
+            ampersand: or("&", term(Term::And, TermForm::Symbol)),
+            dash: if is_page {
+                or("–", term(Term::PageRangeDelimiter, TermForm::Long))
+            } else {
+                "–"
+            },
+            format,
+            affixes: ("", ""),
+        }
+    }
+
+    /// Writes one number in a form, if it has only digits.
+    fn write_number(&self, form: NumberForm, label: Option<Term>, text: &str, out: &mut String) {
+        let locale = &self.setup.locale;
+        let gender = || label.and_then(|term| locale.gender(term));
+        let start = out.len();
+        match (number::value(text), form) {
+            (Some(value), NumberForm::Ordinal) => {
+                // Writing to a string cannot fail.
+                _ = write!(out, "{value}{}", locale.ordinal(value, gender()));
+            }
+            (Some(value), NumberForm::LongOrdinal) => {
+                out.push_str(locale.long_ordinal(value, gender()));
+                if out.len() == start {
+                    _ = write!(out, "{value}{}", locale.ordinal(value, gender()));
+                }
+            }
+            (Some(value), NumberForm::Roman) if number::write_roman(value, out) => {}
+            _ => out.push_str(text),
+        }
+    }
+
+    /// CSL-M: writes numbers together with the labels between them, as in
+    /// "10 paras. 1–6". A label with "%s" stands around each number instead.
+    fn labeled_number(
+        &mut self,
+        variable: Variable,
+        form: NumberForm,
+        main: Option<Term>,
+        text: &str,
+        out: &mut String,
+    ) -> Result<()> {
+        // The labels of pages always have their short form.
+        let near = match variable {
+            Variable::Page => None,
+            _ => self.near_label(variable)?,
+        };
+        let main_form = near.map(|near| near.form);
+        let other_form = near.filter(|near| near.has_form);
+        let other_form = other_form.map_or(TermForm::Short, |near| near.form);
+        let joiner = self.joiner(variable, form, main);
+        let and = joiner.and;
+        let locale = &self.setup.locale;
+        // Nothing else would tell that these are no pages.
+        let shows_first =
+            variable == Variable::Page && main != Some(Term::Page) && !self.memory.knows_page_label;
+        if !labels::is_labeled_numeric(text, and) {
+            if let (true, Some(term)) = (shows_first, main) {
+                out.push_str(locale.term(term, other_form, false));
+                out.push(' ');
+            }
+            joiner.write(text, |text, out| out.push_str(text), out);
+            return Ok(());
+        }
+        let mut before = None;
+        let mut rest = labels::sections(text);
+        loop {
+            let all = rest.clone();
+            let Some(section) = rest.next() else {
+                return Ok(());
+            };
+            self.charge(1)?;
+            let own = section.label.or(main);
+            let is_new = before != Some(own);
+            let is_first = before.is_none();
+            if !is_first {
+                match section.gap {
+                    "," => out.push_str(", "),
+                    "&" => {
+                        out.push(' ');
+                        out.push_str(joiner.ampersand);
+                        out.push(' ');
+                    }
+                    "and" => out.push_str(" and "),
+                    dash if !dash.is_empty() => out.push_str(joiner.dash),
+                    _ => out.push(' '),
+                }
+            }
+            before = Some(own);
+            let is_main = main.is_some_and(|main| own == Label::Known(main));
+            let form_here = match main_form {
+                Some(form) if is_main => Some(form),
+                // A bare number has no label that could stand around it.
+                None if is_main && is_first && !shows_first => None,
+                _ => Some(other_form),
+            };
+            let mut affixes = ("", "");
+            if let (Label::Known(term), Some(form)) = (own, form_here) {
+                let same = all.take_while(|section| section.label.or(main) == own);
+                let term = locale.term(term, form, labels::is_plural(same, and));
+                if let Some(around) = term.split_once("%s") {
+                    affixes = around;
+                } else if is_new && (!is_first || shows_first) && !term.is_empty() {
+                    out.push_str(term);
+                    out.push(' ');
+                }
+            } else if let (Label::Other(word), true) = (own, is_new) {
+                out.push_str(word);
+                out.push_str(". ");
+            }
+            let joiner = Joiner { affixes, ..joiner };
+            // Only the numbers of the variable itself have its form.
+            let form = if is_main { form } else { NumberForm::Numeric };
+            let write = |text: &str, out: &mut String| self.write_number(form, main, text, out);
+            joiner.write(section.text, write, out);
+            self.check_size(out.len())?;
+        }
+    }
+
+    /// The label that was rendered last for a variable, or the one that
+    /// follows next to the number.
+    fn near_label(&mut self, variable: Variable) -> Result<Option<NearLabel>> {
+        let known = self
+            .memory
+            .near_label
+            .filter(|near| near.variable == variable);
+        let Some(frame) = self.memory.frames.last().copied() else {
+            return Ok(known);
+        };
+        let mut index = frame.next;
+        while let Some(node) = self.setup.style.nodes.get(index as usize)
+            && index < frame.end
+            && known.is_none()
+        {
+            self.charge(1)?;
+            match node.kind {
+                Kind::Label {
+                    variable: other,
+                    form,
+                    has_form,
+                    ..
+                } if other == variable => {
+                    return Ok(Some(NearLabel {
+                        variable,
+                        form,
+                        has_form,
+                    }));
+                }
+                _ => index = node.end.max(index + 1),
+            }
+        }
+        Ok(known)
+    }
+
+    /// The label of a number variable and its text without this label.
+    pub(super) fn labeled(&self, variable: Variable) -> (Option<Term>, &'a str) {
+        let default = match variable {
             Variable::Locator => Some(self.item.label),
             _ => variable.term(),
+        };
+        let text = self.item.text(variable);
+        if !self.setup.style.csl_m || !can_have_labels(variable) || variable == Variable::Locator {
+            return (default, text);
+        }
+        if variable == Variable::PageFirst
+            && let (own @ Some(_), pages) =
+                labels::split_first(self.item.text(Variable::Page), true)
+        {
+            return (own, first_page(pages));
+        }
+        let (own, text) = labels::split_first(text, true);
+        (own.or(default), text)
+    }
+
+    /// Whether a variable consists of numbers.
+    pub(super) fn is_numeric(&self, variable: Variable) -> bool {
+        let and = self.setup.and();
+        let (_, text) = self.labeled(variable);
+        if self.setup.style.csl_m && can_have_labels(variable) {
+            labels::is_labeled_numeric(text, and)
+        } else {
+            number::is_numeric(text, and)
         }
     }
 
@@ -104,26 +283,52 @@ impl Walker<'_> {
         &mut self,
         node: &Node,
         variable: Variable,
-        form: TermForm,
+        (form, has_form): (TermForm, bool),
         plural: Plural,
     ) -> Result<()> {
-        let text = self.item.text(variable);
-        let Some(term) = self.label_term(variable).filter(|_| !text.is_empty()) else {
+        let (term, text) = self.labeled(variable);
+        let Some(term) = term.filter(|_| !text.is_empty()) else {
             return Ok(());
         };
         self.charge(text.len() / BYTES_PER_STEP)?;
+        let and = self.setup.and();
+        let csl_m = self.setup.style.csl_m;
         let is_count = matches!(
             variable,
             Variable::NumberOfPages | Variable::NumberOfVolumes
         );
-        let plural = match plural {
+        let is_plural = match plural {
             Plural::Always => true,
             Plural::Never => false,
+            Plural::Contextual if csl_m && can_have_labels(variable) => {
+                let mut sections = labels::sections(text);
+                let first = sections.next();
+                let is_first = |section: &Section| section.label == Label::Known(term);
+                let same = first.into_iter().chain(sections.take_while(is_first));
+                labels::is_labeled_numeric(text, and) && labels::is_plural(same, and)
+            }
             Plural::Contextual => {
-                number::is_plural(text, self.setup.and())
-                    || (is_count && number::is_more_than_one(text))
+                number::is_plural(text, and) || (is_count && number::is_more_than_one(text))
             }
         };
-        self.leaf(node, self.setup.locale.term(term, form, plural))
+        if csl_m {
+            self.memory.near_label = Some(NearLabel {
+                variable,
+                form,
+                has_form,
+            });
+        }
+        match self.setup.locale.term(term, form, is_plural) {
+            // It stands around the numbers instead.
+            term if csl_m && term.contains("%s") => Ok(()),
+            term => self.leaf(node, term),
+        }
     }
+}
+
+/// The start of a range of pages.
+pub(super) fn first_page(pages: &str) -> &str {
+    let pages = pages.trim_start();
+    let end = pages.find(|c: char| !c.is_alphanumeric());
+    pages.get(..end.unwrap_or(pages.len())).unwrap_or_default()
 }

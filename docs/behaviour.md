@@ -74,7 +74,7 @@ Rendering one cite or bibliography entry stops with an error if it exceeds the l
 
 A space is added between a cite and its prefix or suffix where a word would otherwise touch it. The delimiter of the style is left out in front of a prefix that starts with punctuation, as in `, and `. In note styles, a term at the start of a citation or behind a prefix that ends a sentence gets a capital, as in `Ibid.`. So does a term at the start of a bibliography entry, as in `Anonymous`. Affixes of the style and the citation number may stand in front of it, and a `text-case` of its own turns this off. A prefix of one word, such as `cf.`, does not end a sentence. All of this follows citeproc-js, because the specification does not mention it.
 
-A locator can start with one of the abbreviated labels `app.`, `art.`, `bk.`, `ch.`, `col.`, `fig.`, `fol.`, `l.`, `n.`, `no.`, `op.`, `p.`, `pp.`, `para.`, `pt.`, `r.`, `sec.`, `supp.`, `sv.`, `tbl.`, `tit.`, `vol.` and `vrs.`, which then replaces the given label. In a CSL-M style, it can also start with `rn.`, `sch.`, `subch.`, `subpara.` or `subsec.`, as the specification of CSL-M says, although citeproc-js does not know these. Labels further inside are ordinary text.
+A locator can start with one of the abbreviated labels `app.`, `art.`, `bk.`, `ch.`, `col.`, `fig.`, `fol.`, `l.`, `n.`, `no.`, `op.`, `p.`, `pp.`, `para.`, `pt.`, `r.`, `sec.`, `supp.`, `sv.`, `tbl.`, `tit.`, `vol.` and `vrs.`, which then replaces the given label. In a CSL-M style, it can also start with `rn.`, `sch.`, `subch.`, `subpara.` or `subsec.`, as the specification of CSL-M says, although citeproc-js does not know these. In a plain style, labels further inside are ordinary text.
 
 With `second-field-align`, the first element of the layout goes into the left margin (`csl-left-margin`) and the rest next to it (`csl-right-inline`). An element counts even if it is a `cs:group` or a macro that contains more than one field, but `cs:choose` does not. If an affix behind it starts with a punctuation mark, this mark stays in the margin, as in `[8],`. If an entry ends with a block, whether from this option or from `display`, the suffix of the layout belongs to this block. This follows citeproc-js.
 
@@ -180,7 +180,7 @@ Only the parts between the first and the last one that differ are written twice 
 | Is `2,3` without a space numeric? | no | yes, as the specification says |
 | Is a number with a dash at its start or end numeric, such as `-5` or `1-`? | yes, and the first dash is lost | no, it is shown as it is |
 | Is `1-B` numeric? | yes, and becomes `1st-B` as an ordinal | no |
-| Labels inside of a number, such as `7, p. 3-8` | are recognized, which gives `7th, pp. 3–8` as an ordinal | are ordinary text, so the number is not numeric and stays as it is |
+| Labels inside of a number in a plain style, such as `7, p. 3-8` | are recognized, which gives `7th, pp. 3–8` as an ordinal | are ordinary text, so the number is not numeric and stays as it is |
 | Roman numerals from 4000 on | `mmmm` | Arabic digits |
 | A label for an empty variable, such as `page` in front of a locator | shown, except in a group without any other text | not shown, as the specification says |
 | Ordinals in a style that defines only some of the `ordinal` terms | uses those of the locale file, or the plain `ordinal` of the style for every number | only uses those of the style, because the specification says that they replace all others |
@@ -189,6 +189,25 @@ Only the parts between the first and the last one that differ are written twice 
 A dash between single letters behind digits is part of the number, as in `12a-c`, and so is a colon in front of letters, as in `12:xx`. This follows the test suite.
 
 Hyphens in ranges become dashes even if the style does not set `page-range-format`. The specification asks for this only with that option, but the test suite and citeproc-js do it always.
+
+### Labels in numbers of CSL-M
+
+In a CSL-M style, `locator`, `number`, `page` and `page-first` can contain labels, as in `ch. 10 para. 1-6`. The abbreviations are those of locators and `rn.`, `sch.`, `subch.`, `subpara.` and `subsec.`. A space must follow the period.
+
+- A label at the start replaces the one of the variable, so `cs:label` shows it. Only `page` shows it together with the number, because nothing else would tell that these are no pages, unless the style asks for this label with the condition `page`.
+- Labels further inside are written with the terms of the style, in the plural if several numbers follow: `10 para. 1-6` becomes `10 paras. 1–6`. They have the form of the `cs:label` for the same variable if it mentions one, and the short form otherwise and always for `page`.
+- An abbreviation that is not known stays as it is, as in `10 pos. 1-6`.
+- Such a text is numeric if all its parts are. A `form` such as `ordinal` only applies to the numbers of the first label, and only these decide about the plural of `cs:label`.
+- A term that contains `%s` stands around each number, as in `[1]–[6]` for `[%s]`. Then `cs:label` shows nothing.
+
+The specification of CSL-M gives only a part of these rules. The others follow its tests and citeproc-js, except for these cases:
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| `subpara. 4` | is ordinary text | has a label, as the specification of CSL-M says |
+| `page-first` for the pages `ch. 5` | has the label "page" and is not numeric | has the label "chapter" and is numeric |
+| `ch. 5 n. 3 & 4` in other variables, such as `volume` | `ch. 5 nn. 3 & 4` with `cs:number` | stays as it is |
+| `is-multiple` for `5 vols.` | false | true, because it contains a space, as the specification of CSL-M says |
 
 ## Names
 

@@ -379,11 +379,11 @@ impl<'a> Compiler<'a> {
     }
 
     fn label(&mut self, attributes: &[Attribute<'a>], offset: usize) -> Result<Kind> {
-        let mut form = TermForm::Long;
+        let mut form = None;
         let mut plural = Plural::Contextual;
         for a in attributes {
             match a.name {
-                "form" => form = word(a, TermForm::parse)?,
+                "form" => form = Some(word(a, TermForm::parse)?),
                 "plural" => plural = word(a, Plural::parse)?,
                 _ => {}
             }
@@ -391,7 +391,8 @@ impl<'a> Compiler<'a> {
         let variable = self.required_variable(attributes, offset)?;
         Ok(variable.map_or(Kind::Unknown, |variable| Kind::Label {
             variable,
-            form,
+            form: form.unwrap_or(TermForm::Long),
+            has_form: form.is_some(),
             plural,
         }))
     }

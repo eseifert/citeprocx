@@ -187,6 +187,8 @@ pub struct Joiner<'a> {
     pub dash: &'a str,
     /// Shortens or completes the ends of ranges.
     pub format: Option<PageRangeFormat>,
+    /// Stand around each number if the whole text is numeric.
+    pub affixes: (&'a str, &'a str),
 }
 
 impl Joiner<'_> {
@@ -194,6 +196,7 @@ impl Joiner<'_> {
     /// single number if the whole text is numeric.
     pub fn write(&self, text: &str, number: impl Fn(&str, &mut String), out: &mut String) {
         let numeric = is_numeric(text, self.and);
+        let (prefix, suffix) = if numeric { self.affixes } else { ("", "") };
         let mut parts = parts(text, self.and).peekable();
         let mut before: Option<Part> = None;
         while let Some(part) = parts.next() {
@@ -208,11 +211,13 @@ impl Joiner<'_> {
             if let Some(first) = range_with {
                 out.truncate(out.trim_end().len());
                 out.push_str(self.dash);
+                out.push_str(prefix);
                 match self.format {
                     Some(format) => write_end(first.text, part.text, format, out),
                     None if numeric => number(part.text, out),
                     None => out.push_str(part.text),
                 }
+                out.push_str(suffix);
                 if !numeric {
                     let end = part.raw.trim_end().len();
                     out.push_str(part.raw.get(end..).unwrap_or_default());
@@ -220,7 +225,9 @@ impl Joiner<'_> {
             } else {
                 self.write_separator(part.separator, numeric, out);
                 if numeric {
+                    out.push_str(prefix);
                     number(part.text, out);
+                    out.push_str(suffix);
                 } else {
                     // The backslash only protects the hyphen.
                     let mut pieces = part.raw.split("\\-");
@@ -393,6 +400,7 @@ mod tests {
             ampersand: "und",
             dash: "–",
             format,
+            affixes: ("", ""),
         };
         joiner.write(text, |number, out| out.push_str(number), &mut out);
         out

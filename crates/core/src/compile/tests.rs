@@ -92,6 +92,7 @@ fn compiles_elements_in_document_order() {
             Kind::Label {
                 variable: Variable::Page,
                 form: TermForm::Long,
+                has_form: false,
                 plural: Plural::Never
             },
         ]
