@@ -76,6 +76,18 @@ A locator can start with one of the abbreviated labels `app.`, `art.`, `bk.`, `c
 
 Sentence case changes all other words to lower case. The specification only does this for texts in capitals, but the test suite and citeproc-js do it for every text.
 
+## Rendering dates
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| A range from BC to AD | the first year without its era | both years with their era |
+| `form="short"` for years before 1000 | `undefined` | the full year |
+| An open range, or one whose ends are not equally exact, given in `date-parts` | an error | is rendered, an open one as in `2000–` |
+| A season given as month 13 to 16 in a numeric format | left out | the name of the season, as for `season` |
+| Affixes of `cs:date-part` in a localized format | replace those of the locale | are ignored, because the specification forbids them |
+
+Only the parts between the first and the last one that differ are written twice in a range, as in `March 5–April 8, 2000`.
+
 ## Numbers
 
 | Input | citeproc-js | citeprocx |

@@ -1,0 +1,357 @@
+//! `cs:date`.
+
+use std::fmt::Write;
+use std::ops::Range;
+
+use super::Walker;
+use crate::date::{Date as Value, DatePoint, RangeEnd};
+use crate::date_format::{Date, DatePart, DatePartForm, DatePartName, DateParts};
+use crate::error::Result;
+use crate::format::Format;
+use crate::locale::{DateFormat, Locale};
+use crate::reference::Field;
+use crate::strings::{Strings, Sym};
+use crate::style::{Node, Style};
+use crate::vocab::{Term, TermForm, Variable};
+
+const MONTHS: [Term; 12] = [
+    Term::Month01,
+    Term::Month02,
+    Term::Month03,
+    Term::Month04,
+    Term::Month05,
+    Term::Month06,
+    Term::Month07,
+    Term::Month08,
+    Term::Month09,
+    Term::Month10,
+    Term::Month11,
+    Term::Month12,
+];
+
+const SEASONS: [Term; 4] = [
+    Term::Season01,
+    Term::Season02,
+    Term::Season03,
+    Term::Season04,
+];
+
+/// The format of a date, either from the style alone or from the locale with
+/// changes by the style.
+#[derive(Clone, Copy)]
+struct Pattern<'a> {
+    parts: &'a [DatePart],
+    /// The strings of the parts and the delimiter.
+    strings: &'a Strings,
+    delimiter: Sym,
+    shown: DateParts,
+    /// Changes to the look of the parts, with the strings of the style.
+    changes: &'a [DatePart],
+    style_strings: &'a Strings,
+}
+
+/// One end of a range, of which an outer affix is left out.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Side {
+    /// The suffix of the last part would stand in front of the delimiter.
+    Start,
+    /// The prefix of the first part would stand behind the delimiter.
+    End,
+    Both,
+}
+
+impl<'a> Pattern<'a> {
+    fn new(style: &'a Style, locale: &'a Locale, date: &Date) -> Option<(Self, Format)> {
+        let first = date.first_part as usize;
+        let own = style
+            .date_parts
+            .get(first..first + date.part_count as usize);
+        let own = own.unwrap_or_default();
+        let mut pattern = Pattern {
+            parts: own,
+            strings: &style.strings,
+            delimiter: date.delimiter,
+            shown: DateParts::YearMonthDay,
+            changes: &[],
+            style_strings: &style.strings,
+        };
+        let Some(form) = date.form else {
+            return Some((pattern, Format::default()));
+        };
+        let (
+            DateFormat {
+                parts,
+                delimiter,
+                format,
+            },
+            strings,
+        ) = locale.date(form)?;
+        pattern.parts = parts;
+        pattern.strings = strings;
+        pattern.delimiter = *delimiter;
+        pattern.shown = date.shown;
+        pattern.changes = own;
+        Some((pattern, *format))
+    }
+
+    /// Whether a part is shown for this date.
+    fn has(&self, part: &DatePart, date: &DatePoint) -> bool {
+        self.shows(part.name)
+            && match part.name {
+                DatePartName::Year => date.year != 0,
+                DatePartName::Month => date.month != 0 || date.season != 0,
+                DatePartName::Day => date.day != 0,
+            }
+    }
+
+    fn shows(&self, name: DatePartName) -> bool {
+        match self.shown {
+            DateParts::YearMonthDay => true,
+            DateParts::YearMonth => name != DatePartName::Day,
+            DateParts::Year => name == DatePartName::Year,
+            DateParts::MonthDay => name != DatePartName::Year,
+        }
+    }
+
+    /// The largest part that differs between two dates and is shown.
+    fn difference(&self, a: &DatePoint, b: &DatePoint) -> Option<DatePartName> {
+        let candidates = [
+            (DatePartName::Year, a.year != b.year),
+            (
+                DatePartName::Month,
+                (a.month, a.season) != (b.month, b.season),
+            ),
+            (DatePartName::Day, a.day != b.day),
+        ];
+        let is_shown = |name| {
+            let mut parts = self.parts.iter().filter(|p| p.name == name);
+            parts.any(|p| self.has(p, a) || self.has(p, b))
+        };
+        let mut differing = candidates.into_iter().filter(|(_, differs)| *differs);
+        differing
+            .find(|(name, _)| is_shown(*name))
+            .map(|(name, _)| name)
+    }
+
+    fn change(&self, name: DatePartName) -> Option<&'a DatePart> {
+        self.changes.iter().find(|change| change.name == name)
+    }
+
+    /// The delimiter of a range whose largest different part is this one.
+    fn range_delimiter(&self, name: DatePartName) -> &'a str {
+        let changed = self.change(name).and_then(|c| c.range_delimiter);
+        let own = self.parts.iter().find(|part| part.name == name);
+        let own = own.and_then(|part| part.range_delimiter);
+        match (changed, own) {
+            (Some(sym), _) => self.style_strings.get(sym),
+            (None, Some(sym)) => self.strings.get(sym),
+            (None, None) => "–",
+        }
+    }
+}
+
+/// Larger parts come first.
+fn rank(name: DatePartName) -> u8 {
+    match name {
+        DatePartName::Year => 0,
+        DatePartName::Month => 1,
+        DatePartName::Day => 2,
+    }
+}
+
+impl Walker<'_> {
+    pub(super) fn date(&mut self, node: &Node, variable: Variable, date: u32) -> Result<()> {
+        let reference = self.item.reference;
+        let Some(Field::Date {
+            date: value,
+            literal,
+        }) = reference.field(variable)
+        else {
+            self.call(variable, false);
+            return Ok(());
+        };
+        if value.start.is_empty() {
+            let text = reference.get(*literal);
+            return if self.call(variable, !text.is_empty()) {
+                self.leaf(node, text)
+            } else {
+                Ok(())
+            };
+        }
+        let setup = self.setup;
+        let date = setup.style.dates.get(date as usize);
+        let pattern = date.and_then(|date| Pattern::new(setup.style, &setup.locale, date));
+        let Some((pattern, format)) = pattern.filter(|_| !self.memory.used.contains(&variable))
+        else {
+            self.call(variable, false);
+            return Ok(());
+        };
+        let node = Node {
+            format: node.format.or(&format),
+            ..*node
+        };
+        let piece = self.begin(&node);
+        self.date_or_range(&pattern, value)?;
+        // A date without any of the parts that the style shows is empty.
+        let has_value = self.end(&node, piece);
+        self.call(variable, has_value);
+        Ok(())
+    }
+
+    fn date_or_range(&mut self, pattern: &Pattern, value: &Value) -> Result<()> {
+        let start = &value.start;
+        let count = pattern.parts.len();
+        let end = match &value.end {
+            RangeEnd::Date(end) => end,
+            RangeEnd::None => return self.date_parts(pattern, start, 0..count, Side::Both),
+            RangeEnd::Open => {
+                self.date_parts(pattern, start, 0..count, Side::Start)?;
+                let delimiter = pattern.range_delimiter(DatePartName::Year);
+                self.out.affix(delimiter);
+                return Ok(());
+            }
+        };
+        let Some(largest) = pattern.difference(start, end) else {
+            return self.date_parts(pattern, start, 0..count, Side::Both);
+        };
+        // Only the parts between the first and the last different one are
+        // written for both dates.
+        let differs = |part: &DatePart| rank(part.name) >= rank(largest);
+        let first = pattern.parts.iter().position(differs).unwrap_or(0);
+        let last = pattern.parts.iter().rposition(differs).unwrap_or(0);
+        self.date_parts(pattern, start, 0..first, Side::Both)?;
+        let before = self.out.place();
+        self.delimit(pattern, first > 0)?;
+        let content = self.out.place();
+        self.date_parts(pattern, start, first..last + 1, Side::Start)?;
+        if self.out.has_text_since(content) {
+            self.out.affix(pattern.range_delimiter(largest));
+        } else {
+            self.out.cut(before);
+        }
+        self.date_parts(pattern, end, first..last + 1, Side::End)?;
+        if last + 1 < count {
+            let before = self.out.place();
+            self.delimit(pattern, true)?;
+            let content = self.out.place();
+            self.date_parts(pattern, start, last + 1..count, Side::Both)?;
+            if !self.out.has_text_since(content) {
+                self.out.cut(before);
+            }
+        }
+        Ok(())
+    }
+
+    fn delimit(&mut self, pattern: &Pattern, wanted: bool) -> Result<()> {
+        if wanted {
+            self.out.affix(pattern.strings.get(pattern.delimiter));
+        }
+        self.charge(1)
+    }
+
+    /// Writes some parts of a date.
+    fn date_parts(
+        &mut self,
+        pattern: &Pattern,
+        date: &DatePoint,
+        range: Range<usize>,
+        side: Side,
+    ) -> Result<()> {
+        let parts = pattern.parts.get(range).unwrap_or_default();
+        let last = parts.iter().rposition(|part| pattern.has(part, date));
+        let mut is_first = true;
+        for (i, part) in parts.iter().enumerate() {
+            self.charge(1)?;
+            if !pattern.has(part, date) {
+                continue;
+            }
+            self.delimit(pattern, !is_first)?;
+            let affix = |sym, wanted: bool| {
+                if wanted { pattern.strings.get(sym) } else { "" }
+            };
+            let prefix = affix(part.prefix, side != Side::End || !is_first);
+            let suffix = affix(part.suffix, side != Side::Start || Some(i) != last);
+            is_first = false;
+            let change = pattern.change(part.name);
+            let form = change.and_then(|c| c.form).or(part.form);
+            let format = change.map_or(part.format, |c| c.format.or(&part.format));
+            self.out.open(&format, prefix);
+            let content = self.out.place();
+            self.date_part(part.name, form, date);
+            self.change(&format, content);
+            self.out.close(&format, suffix);
+        }
+        Ok(())
+    }
+
+    fn date_part(&mut self, name: DatePartName, form: Option<DatePartForm>, date: &DatePoint) {
+        let mut text = std::mem::take(&mut self.memory.text);
+        text.clear();
+        let locale = &self.setup.locale;
+        match name {
+            DatePartName::Year => write_year(&mut text, date.year, form, locale),
+            DatePartName::Month => write_month(&mut text, date, form, locale),
+            DatePartName::Day => write_day(&mut text, date, form, locale),
+        }
+        self.out.content(&text);
+        self.memory.text = text;
+    }
+}
+
+/// The term for a month or season.
+fn month(date: &DatePoint) -> Option<Term> {
+    let of = |terms: &[Term], number: u8| {
+        let index = usize::from(number).checked_sub(1)?;
+        terms.get(index).copied()
+    };
+    of(&MONTHS, date.month).or_else(|| of(&SEASONS, date.season))
+}
+
+// Writing to a string cannot fail, so the results below are ignored.
+
+fn write_year(out: &mut String, year: i32, form: Option<DatePartForm>, locale: &Locale) {
+    if form == Some(DatePartForm::Short) && year >= 1000 {
+        _ = write!(out, "{:02}", year % 100);
+        return;
+    }
+    _ = write!(out, "{}", year.unsigned_abs());
+    let era = match year {
+        ..0 => Term::Bc,
+        0..1000 => Term::Ad,
+        _ => return,
+    };
+    out.push_str(locale.term(era, TermForm::Long, false));
+}
+
+fn write_month(out: &mut String, date: &DatePoint, form: Option<DatePartForm>, locale: &Locale) {
+    match form {
+        // Readers would not understand the number of a season.
+        Some(DatePartForm::Numeric) if date.month != 0 => _ = write!(out, "{}", date.month),
+        Some(DatePartForm::NumericLeadingZeros) if date.month != 0 => {
+            _ = write!(out, "{:02}", date.month);
+        }
+        _ => {
+            let form = match form {
+                Some(DatePartForm::Short) => TermForm::Short,
+                _ => TermForm::Long,
+            };
+            out.push_str(month(date).map_or("", |month| locale.term(month, form, false)));
+        }
+    }
+}
+
+fn write_day(out: &mut String, date: &DatePoint, form: Option<DatePartForm>, locale: &Locale) {
+    match form {
+        Some(DatePartForm::NumericLeadingZeros) => _ = write!(out, "{:02}", date.day),
+        Some(DatePartForm::Ordinal) if date.day == 1 || !locale.limits_day_ordinals() => {
+            let gender = month(date).and_then(|month| locale.gender(month));
+            _ = write!(
+                out,
+                "{}{}",
+                date.day,
+                locale.ordinal(date.day.into(), gender)
+            );
+        }
+        _ => _ = write!(out, "{}", date.day),
+    }
+}

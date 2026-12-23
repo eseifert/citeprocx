@@ -230,6 +230,17 @@ impl Locale {
         ""
     }
 
+    /// A localized date format, with the strings that belong to it.
+    pub(crate) fn date(&self, form: DateForm) -> Option<(&DateFormat, &Strings)> {
+        let date = self.dates.get(form as usize)?.as_ref()?;
+        Some((date, &self.strings))
+    }
+
+    /// Whether only the first day of a month is an ordinal, as in French.
+    pub(crate) fn limits_day_ordinals(&self) -> bool {
+        self.options.limit_day_ordinals_to_day_1.unwrap_or(false)
+    }
+
     /// Whether periods and commas move into quotation marks.
     pub(crate) fn punctuation_in_quote(&self) -> bool {
         self.options.punctuation_in_quote.unwrap_or(false)

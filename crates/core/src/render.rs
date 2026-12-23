@@ -6,6 +6,7 @@
 //! while it is done and not estimated from the size of the style.
 
 mod condition;
+mod date;
 mod number;
 
 use std::ops::Range;
@@ -290,7 +291,8 @@ impl<'a> Walker<'a> {
                 }
                 Ok(())
             }
-            // Dates and names follow.
+            Kind::Date { variable, date } => self.date(node, variable, date),
+            // Names follow.
             _ => Ok(()),
         }
     }

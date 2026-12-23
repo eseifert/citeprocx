@@ -95,6 +95,21 @@ impl Format {
         }
         Ok(true)
     }
+
+    /// Fills the gaps from another format.
+    pub fn or(&self, other: &Self) -> Self {
+        Format {
+            font_style: self.font_style.or(other.font_style),
+            font_variant: self.font_variant.or(other.font_variant),
+            font_weight: self.font_weight.or(other.font_weight),
+            text_decoration: self.text_decoration.or(other.text_decoration),
+            vertical_align: self.vertical_align.or(other.vertical_align),
+            text_case: self.text_case.or(other.text_case),
+            display: self.display.or(other.display),
+            quotes: self.quotes || other.quotes,
+            strip_periods: self.strip_periods || other.strip_periods,
+        }
+    }
 }
 
 fn invalid(a: &Attribute) -> Error {

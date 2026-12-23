@@ -10,8 +10,13 @@ const LOCALE: &str = "<locale xmlns='http://purl.org/net/xbiblio/csl' xml:lang='
     <term name='and'>and</term><term name='and' form='symbol'>+</term>\
     <term name='page'><single>page</single><multiple>pages</multiple></term>\
     <term name='number-of-pages'><single>page</single><multiple>pages</multiple></term>\
+    <term name='month-03'>March</term><term name='month-03' form='short'>Mar.</term>\
+    <term name='month-04'>April</term><term name='season-02'>Summer</term>\
+    <term name='bc'> BC</term><term name='ad'> AD</term>\
     <term name='ordinal'>th</term><term name='ordinal-03'>rd</term>\
-    <term name='long-ordinal-03'>third</term></terms></locale>";
+    <term name='long-ordinal-03'>third</term></terms>\
+    <date form='text'><date-part name='month' suffix=' '/><date-part name='day' suffix=', '/>\
+    <date-part name='year'/></date></locale>";
 
 const ITEM: &str = r#"{"id": "1", "type": "book", "title": "On <i>A.</i>",
     "title-short": "A", "volume": "3", "page": "12-15", "number-of-pages": 200, "number": "3,4 & 27",
@@ -21,6 +26,10 @@ const ITEM: &str = r#"{"id": "1", "type": "book", "title": "On <i>A.</i>",
     "issued": {"raw": "2000?"}}"#;
 
 fn try_render(macros: &str, layout: &str, limits: &Limits) -> Result<String> {
+    render_item(ITEM, macros, layout, limits)
+}
+
+fn render_item(item: &str, macros: &str, layout: &str, limits: &Limits) -> Result<String> {
     let style = format!(
         "<style xmlns='http://purl.org/net/xbiblio/csl' class='in-text' version='1.0'>\
          <info><title>T</title><id>i</id></info>{macros}\
@@ -31,7 +40,7 @@ fn try_render(macros: &str, layout: &str, limits: &Limits) -> Result<String> {
     };
     let locale = Locale::parse(LOCALE.as_bytes(), limits)?;
     let setup = Setup::new(&style, locale, limits.clone());
-    let references = Reference::parse_all(ITEM.as_bytes(), limits)?;
+    let references = Reference::parse_all(item.as_bytes(), limits)?;
     let item = Item {
         reference: &references[0],
         locator: "",
@@ -95,6 +104,60 @@ fn renders_numbers_and_labels() {
     ] {
         assert_eq!(show("", layout), expected, "{layout}");
     }
+}
+
+/// Renders the date of issue, given as JSON.
+fn date(issued: &str, layout: &str) -> String {
+    let item = format!(r#"{{"id": "1", "issued": {issued}}}"#);
+    render_item(&item, "", layout, &Limits::default()).unwrap()
+}
+
+#[test]
+fn renders_localized_dates() {
+    let text = "<date variable='issued' form='text'/>";
+    for (issued, expected) in [
+        ("[2000, 3, 5]", "March 5, 2000"),
+        ("[2000, 3]", "March 2000"),
+        ("[2000, 3, 5], [2000, 3, 8]", "March 5–8, 2000"),
+        ("[2000, 3, 5], [2000, 4, 8]", "March 5–April 8, 2000"),
+        ("[2000, 3, 5], [2001, 3, 5]", "March 5, 2000–March 5, 2001"),
+        ("[2000, 3], [2000, 3]", "March 2000"),
+        ("[2000], [0]", "2000–"),
+        ("[2000, 14]", "Summer 2000"),
+        ("[-44, 3]", "March 44 BC"),
+        ("[79]", "79 AD"),
+    ] {
+        let issued = format!(r#"{{"date-parts": [{issued}]}}"#);
+        assert_eq!(date(&issued, text), expected, "{issued}");
+    }
+    assert_eq!(
+        date(r#"{"literal": "in <i>spring</i>"}"#, text),
+        "in <i>spring</i>"
+    );
+    let changed = "<date variable='issued' form='text' date-parts='year-month' prefix='('>\
+        <date-part name='month' form='short' strip-periods='true' font-style='italic'/></date>";
+    let range = r#"{"date-parts": [[2000, 3, 5], [2000, 3, 8]]}"#;
+    assert_eq!(date(range, changed), "(<i>Mar</i> 2000");
+}
+
+#[test]
+fn renders_dates_of_the_style() {
+    let own = "<date variable='issued' delimiter='/'>\
+        <date-part name='year' form='short' range-delimiter=' to '/>\
+        <date-part name='month' form='numeric-leading-zeros'/>\
+        <date-part name='day' form='ordinal' range-delimiter='-'/></date>";
+    for (issued, expected) in [
+        ("[2009, 3, 5]", "09/03/5th"),
+        ("[2009, 3, 5], [2009, 3, 8]", "09/03/5th-8th"),
+        ("[2009, 3, 5], [2009, 4, 8]", "09/03/5th–04/8th"),
+        ("[2009, 3], [2010]", "09/03 to 10"),
+    ] {
+        let issued = format!(r#"{{"date-parts": [{issued}]}}"#);
+        assert_eq!(date(&issued, own), expected, "{issued}");
+    }
+    let only_day =
+        "<group><text value='on '/><date variable='issued'><date-part name='day'/></date></group>";
+    assert_eq!(date(r#"{"date-parts": [[2009, 3]]}"#, only_day), "");
 }
 
 #[test]

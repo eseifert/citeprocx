@@ -4,7 +4,7 @@
 //! file, network or environment access. Broken input leads to an [`Error`],
 //! never to a panic, and input beyond the [`Limits`] is refused, never cut off.
 
-// Dates, names and whole documents follow.
+// Names and whole documents follow.
 #![allow(dead_code)]
 
 mod compile;
