@@ -6,6 +6,7 @@ mod compare;
 mod engine;
 mod fixture;
 mod known;
+mod ranking;
 mod workload;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -24,7 +25,9 @@ const USAGE: &str = "usage: conformance COMMAND
   suite ENGINE [FILTER]        run the test suite; with FILTER, show differences
   styles ENGINE...             compare with citeproc-js over the styles repository
   bench ENGINE STYLE COUNT [document|append]
-                               measure speed and memory";
+                               measure speed and memory
+  prepare                      install the engines for other languages
+  ranking [COUNT]              compare the speed and memory of all engines";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -38,8 +41,16 @@ fn main() -> ExitCode {
         ["suite", engine] => suite(&paths, engine, None),
         ["suite", engine, filter] => suite(&paths, engine, Some(filter)),
         ["styles", ref engines @ ..] if !engines.is_empty() => styles(&paths, engines),
-        ["bench", engine, style, count] => bench(&paths, engine, style, count, "document"),
-        ["bench", engine, style, count, work] => bench(&paths, engine, style, count, work),
+        ["bench", engine, style, count] => bench(&paths, engine, style, count, Work::Document),
+        ["bench", engine, style, count, "document"] => {
+            bench(&paths, engine, style, count, Work::Document)
+        }
+        ["bench", engine, style, count, "append"] => {
+            bench(&paths, engine, style, count, Work::Append)
+        }
+        ["prepare"] => ranking::prepare(&paths),
+        ["ranking"] => ranking::print(&paths, 200),
+        ["ranking", count] => number(count).and_then(|count| ranking::print(&paths, count)),
         _ => Err(USAGE.to_owned()),
     };
     match result {
@@ -330,13 +341,48 @@ fn compare_styles(
     save(paths, "styles", engine, &Value::Object(report))
 }
 
-fn bench(paths: &Paths, engine: &str, style: &str, count: &str, work: &str) -> Result<(), String> {
-    let count: usize = count.parse().map_err(|_| "COUNT is not a number")?;
+fn number(count: &str) -> Result<usize, String> {
+    count
+        .parse()
+        .map_err(|_| "COUNT is not a number".to_owned())
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Work {
+    /// A whole document at once.
+    Document,
+    /// One citation after the other.
+    Append,
+}
+
+#[derive(Debug)]
+struct Measured {
+    fastest_ms: f64,
+    peak_mb: f64,
+    rounds: usize,
+    /// The median time of the last citations if they were added one by one,
+    /// which is the cost of an edit in a long document.
+    edit_ms: Option<f64>,
+}
+
+/// Renders a synthetic document in several rounds. The inner error is one of
+/// the engine.
+fn measure(
+    paths: &Paths,
+    engine: &str,
+    style: &str,
+    count: usize,
+    work: Work,
+) -> Result<Result<Measured, String>, String> {
     let path = paths.upstream.join(format!("styles/{style}.csl"));
     let xml = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     let items = workload::items(count);
     let citations = workload::citations(&items);
-    let job = json!({ "work": work, "style": xml, "items": items, "citations": citations });
+    let kind = match work {
+        Work::Document => "document",
+        Work::Append => "append",
+    };
+    let job = json!({ "work": kind, "style": xml, "items": items, "citations": citations });
     let spec = Spec::find(engine, paths)?;
 
     // A new process per round, so that memory and warm-up are comparable.
@@ -345,11 +391,15 @@ fn bench(paths: &Paths, engine: &str, style: &str, count: &str, work: &str) -> R
     while rounds.is_empty() || (rounds.len() < 5 && started.elapsed().as_secs() < 5) {
         let answer = Process::new(spec.clone()).ask(&job, Duration::from_secs(60));
         if let Some(e) = answer["error"].as_str() {
-            println!(
-                "{engine:18} {style:28} {count:6} {work:9} error: {}",
-                cause(e)
-            );
-            return Ok(());
+            return Ok(Err(cause(e)));
+        }
+        // An engine that leaves something out would look too fast.
+        let is_text = |text: &Value| text.as_str().is_some_and(|text| !text.is_empty());
+        let texts = answer["citations"]
+            .as_array()
+            .map_or(&[][..], Vec::as_slice);
+        if texts.len() != count || !texts.iter().all(is_text) || !is_text(&answer["bibliography"]) {
+            return Ok(Err("incomplete output".to_owned()));
         }
         rounds.push(answer);
     }
@@ -366,25 +416,41 @@ fn bench(paths: &Paths, engine: &str, style: &str, count: &str, work: &str) -> R
             .filter_map(|r| r[key].as_f64())
             .collect::<Vec<_>>()
     };
-    let mut line = format!(
-        "{engine:18} {style:28} {count:6} {work:9} {:10.1} ms {:6.0} MB  {} rounds",
-        fastest(field("elapsed_us")) / 1000.0,
-        median(field("peak_kb")) / 1024.0,
-        rounds.len(),
-    );
-    if work == "append" {
-        // The last citations show the cost of an edit in a long document.
-        let last = |r: &Value| {
-            let all: Vec<f64> = r["append_us"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_f64)
-                .collect();
-            median(all[all.len().saturating_sub(50)..].to_vec())
-        };
-        let edit = fastest(rounds.iter().map(last).collect());
-        line += &format!("  last edits {:.2} ms", edit / 1000.0);
+    let last = |r: &Value| {
+        let all: Vec<f64> = r["append_us"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_f64)
+            .collect();
+        median(all[all.len().saturating_sub(50)..].to_vec())
+    };
+    Ok(Ok(Measured {
+        fastest_ms: fastest(field("elapsed_us")) / 1000.0,
+        peak_mb: median(field("peak_kb")) / 1024.0,
+        rounds: rounds.len(),
+        edit_ms: (work == Work::Append)
+            .then(|| fastest(rounds.iter().map(last).collect()) / 1000.0),
+    }))
+}
+
+fn bench(paths: &Paths, engine: &str, style: &str, count: &str, work: Work) -> Result<(), String> {
+    let count = number(count)?;
+    let mut line = format!("{engine:18} {style:28} {count:6} ");
+    match measure(paths, engine, style, count, work)? {
+        Err(e) => line += &format!("error: {e}"),
+        Ok(m) => {
+            let Measured {
+                fastest_ms,
+                peak_mb,
+                rounds,
+                ..
+            } = m;
+            line += &format!("{fastest_ms:10.1} ms {peak_mb:6.0} MB  {rounds} rounds");
+            if let Some(edit) = m.edit_ms {
+                line += &format!("  last edits {edit:.2} ms");
+            }
+        }
     }
     println!("{line}");
     Ok(())

@@ -16,6 +16,8 @@ cargo run --release -p conformance -- suite citeprocx          # run the officia
 cargo run --release -p conformance -- suite weavon sort_       # show the differences of some tests
 cargo run --release -p conformance -- styles weavon hayagriva  # compare with citeproc-js over all styles
 cargo run --release -p conformance -- bench weavon apa 1000    # measure time and memory
+cargo run --release -p conformance -- prepare                  # install the engines for other languages
+cargo run --release -p conformance -- ranking                  # compare the speed and memory of all engines
 ```
 
 Details of each run are written to `target/conformance`.
@@ -23,6 +25,10 @@ Details of each run are written to `target/conformance`.
 ## How it works
 
 Each engine has a small adapter in `engines` that reads one JSON job per line and writes one JSON answer per line. `engines.json` lists the commands. The Rust adapters are separate workspaces, so that the dependencies of other engines never enter our own dependency graph. Only the adapter of citeprocx belongs to the workspace. After a change to the processor, `CARGO_TARGET_DIR=target/engines/citeprocx cargo build --release -p engine-citeprocx` builds it alone.
+
+The engines for other languages take part in `ranking` only, so their adapters just render whole documents. `prepare` runs the `prepare.sh` of each, which installs a pinned version below `target/engines` and does not touch the system. This needs uv, RubyGems, a JDK, Go, Podman and curl. If only one is of interest, `sh prepare.sh DIRECTORY` in its directory installs it alone.
+
+`ranking` runs one engine after the other and prints a Markdown table. The machine should be idle. Time covers everything from the style as XML and the references as JSON to the finished texts, but not the start of the process. Peak memory is that of the whole process including its runtime, read from outside in the same way for all engines. An engine that fails or leaves out a text gets no time.
 
 `upstream.json` pins the exact commits of the test suite, locales, styles, CSL-M styles and modules, and citeproc-js. Update the test suite and the locales together, because locale changes alter expected results. All engines use the same pinned locale files.
 
