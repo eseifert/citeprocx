@@ -51,9 +51,6 @@
     "name_MixedFormatsWithDecorationsPlusEtAlDecorations",
     "name_VietnameseHungarianSimple"
   ],
-  "not supported yet: the attribute gender of numbers": [
-    "number_ForceGender"
-  ],
   "not examined yet": [
     "affix_SuppressDelimiterCharsWhenFullStopInSuffix",
     "bugreports_BillLocator2",

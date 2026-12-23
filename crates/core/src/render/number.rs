@@ -134,7 +134,10 @@ impl<'a> Walker<'a> {
     /// Writes one number in a form, if it has only digits.
     fn write_number(&self, form: NumberForm, label: Option<Term>, text: &str, out: &mut String) {
         let locale = self.locale;
-        let gender = || label.and_then(|term| locale.gender(term));
+        let gender = || {
+            let own = self.memory.gender;
+            own.or_else(|| locale.gender(label?))
+        };
         let start = out.len();
         match (number::value(text), form) {
             (Some(value), NumberForm::Ordinal) => {

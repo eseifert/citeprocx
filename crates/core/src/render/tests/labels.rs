@@ -138,3 +138,21 @@ fn docket_numbers_are_no_ranges() {
         }
     }
 }
+
+#[test]
+fn a_number_can_have_a_gender() {
+    let locale = "<locale xmlns='http://purl.org/net/xbiblio/csl' xml:lang='fr-FR'><terms>\
+        <term name='ordinal'>e</term>\
+        <term name='ordinal-01' gender-form='masculine' match='whole-number'>er</term>\
+        <term name='ordinal-01' gender-form='feminine' match='whole-number'>re</term>\
+        <term name='volume' gender='masculine'>volume</term></terms></locale>";
+    let layout = "<number variable='volume' form='ordinal'/>\
+        <number variable='volume' form='ordinal' gender='feminine'/>\
+        <number variable='volume' form='ordinal'/>";
+    let item = r#"{"id": "1", "type": "book", "volume": "1"}"#;
+    for (version, expected) in [("1.1mlz1", "1er1re1er"), ("1.0", "1er1er1er")] {
+        let (locator, limits) = (("", Term::Page), Limits::default());
+        let text = render_cite(version, locale, item, locator, "", layout, &limits);
+        assert_eq!(text.unwrap(), expected);
+    }
+}

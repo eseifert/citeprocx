@@ -3,6 +3,7 @@
 use crate::date_format::add;
 use crate::error::{Error, Result};
 use crate::format::{count, flag, word};
+use crate::locale::Gender;
 use crate::names::{Affixed, And, DelimiterPrecedes};
 use crate::options::PageRangeFormat;
 use crate::strings::{Interner, Sym};
@@ -65,6 +66,8 @@ pub enum Extra {
     // On other elements.
     LabelForm(TermForm),
     LabelCapitalizeIfFirst,
+    /// Replaces the gender of the noun that a number belongs to.
+    Gender(Gender),
     CapitalizeIfFirst,
     /// Take the term from the default locale of the style.
     DefaultLocale,
@@ -109,6 +112,7 @@ impl Extra {
             "reject" => Self::Reject(word(a, GroupTest::parse)?),
             "require" => Self::Require(word(a, GroupTest::parse)?),
             "label-form" => Self::LabelForm(word(a, TermForm::parse)?),
+            "gender" => Self::Gender(word(a, Gender::parse)?),
             "label-capitalize-if-first" => return switch(a, Self::LabelCapitalizeIfFirst),
             "capitalize-if-first" => return switch(a, Self::CapitalizeIfFirst),
             "default-locale" => return switch(a, Self::DefaultLocale),

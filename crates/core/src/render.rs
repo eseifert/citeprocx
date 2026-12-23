@@ -33,7 +33,7 @@ use crate::document::{InContainer, Standing};
 use crate::error::{Error, Limits, Result};
 use crate::format::{Format, TextCase};
 use crate::lang::Lang;
-use crate::locale::Locale;
+use crate::locale::{Gender, Locale};
 use crate::modules::Module;
 use crate::needs::Needs;
 use crate::options::SortKey;
@@ -391,6 +391,8 @@ pub struct Memory {
     near_label: Option<number::NearLabel>,
     /// CSL-M: the form that `cs:number` asks for in the labels within it.
     form_in_number: Option<TermForm>,
+    /// CSL-M: the gender that `cs:number` asks for.
+    gender: Option<Gender>,
     /// CSL-M: the groups on trial, and the length of the output up to the last
     /// number.
     trials: Vec<trial::Trial>,
@@ -616,11 +618,15 @@ impl<'a> Walker<'a> {
                 self.leaf(node, text)
             }
             Kind::Number { variable, form } => {
-                let form_of_labels = |(_, extra): &(u32, Extra)| match extra {
-                    Extra::LabelForm(form) => Some(*form),
-                    _ => None,
-                };
-                self.memory.form_in_number = style.extras(index).iter().find_map(form_of_labels);
+                self.memory.form_in_number = None;
+                self.memory.gender = None;
+                for (_, extra) in style.extras(index) {
+                    match *extra {
+                        Extra::LabelForm(form) => self.memory.form_in_number = Some(form),
+                        Extra::Gender(gender) => self.memory.gender = Some(gender),
+                        _ => {}
+                    }
+                }
                 self.number(node, variable, Some(form))
             }
             Kind::Label {

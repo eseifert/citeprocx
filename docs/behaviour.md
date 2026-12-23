@@ -309,6 +309,7 @@ In a CSL-M style, `locator`, `number`, `page` and `page-first` can contain label
 - A term that contains `%s` stands around each number, as in `[1]–[6]` for `[%s]`. Then `cs:label` shows nothing.
 
 - `label-form` changes the form of all `cs:label` within a macro or a group, also in `cs:names`, and with them the form of the labels inside of their numbers. If several elements have it, the outermost one wins. A label with `form="static"` keeps this form. On `cs:number` it changes the labels inside of the number. Terms of `cs:text` keep their own form.
+- `gender` on `cs:number` replaces the gender of the noun in ordinals, as in `1er` and `1re`. The specification of CSL-M does not mention it, but its test suite does.
 - `label-capitalize-if-first` on a macro or a group gives every label within it a capital, whatever its place.
 
 The specification of CSL-M gives only a part of these rules. The others follow its tests and citeproc-js, except for these cases:
