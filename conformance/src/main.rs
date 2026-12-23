@@ -1,4 +1,5 @@
-//! Scores CSL engines against the test suite. See `conformance/README.md`.
+//! Scores CSL engines against the test suite and compares them with
+//! citeproc-js. See `conformance/README.md`.
 
 mod compare;
 mod engine;
@@ -16,7 +17,8 @@ use serde_json::{Value, json};
 const USAGE: &str = "usage: conformance COMMAND
   fetch                        download the pinned test data
   build                        build the Rust engine adapters
-  suite ENGINE [FILTER]        run the test suite; with FILTER, show differences";
+  suite ENGINE [FILTER]        run the test suite; with FILTER, show differences
+  styles ENGINE...             compare with citeproc-js over the styles repository";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -27,6 +29,7 @@ fn main() -> ExitCode {
         ["build"] => build(&paths),
         ["suite", engine] => suite(&paths, engine, None),
         ["suite", engine, filter] => suite(&paths, engine, Some(filter)),
+        ["styles", ref engines @ ..] if !engines.is_empty() => styles(&paths, engines),
         _ => Err(USAGE.to_owned()),
     };
     match result {
@@ -119,6 +122,17 @@ fn workers() -> usize {
     std::thread::available_parallelism().map_or(4, |n| (n.get() / 2).max(1))
 }
 
+/// Shortens a message so that equal causes count as one.
+fn cause(error: &str) -> String {
+    error
+        .lines()
+        .next()
+        .unwrap_or_default()
+        .chars()
+        .take(70)
+        .collect()
+}
+
 fn save(paths: &Paths, kind: &str, engine: &str, report: &Value) -> Result<(), String> {
     let dir = paths.root.join("target/conformance");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -193,4 +207,106 @@ fn suite(paths: &Paths, engine: &str, filter: Option<&str>) -> Result<(), String
         .collect();
     println!("groups with failures: {}", weak.join(", "));
     save(paths, "suite", engine, &Value::Object(report))
+}
+
+/// Renders one document in every independent style and compares the result
+/// with citeproc-js. The reference is computed once for all engines.
+fn styles(paths: &Paths, engines: &[&str]) -> Result<(), String> {
+    let sample = read_json(&paths.root.join("conformance/data/sample.json"))?;
+    let dir = paths.upstream.join("styles");
+    let mut names = Vec::new();
+    for entry in std::fs::read_dir(&dir)
+        .map_err(|e| format!("{}: {e}", dir.display()))?
+        .flatten()
+    {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if let Some(name) = name.strip_suffix(".csl") {
+            names.push(name.to_owned());
+        }
+    }
+    names.sort();
+    let mut jobs = Vec::new();
+    for name in &names {
+        let style = std::fs::read_to_string(dir.join(format!("{name}.csl")))
+            .map_err(|e| format!("{name}: {e}"))?;
+        jobs.push(json!({
+            "work": "document",
+            "style": style,
+            "items": sample["items"],
+            "citations": sample["citations"],
+        }));
+    }
+    let ask = |engine: &str| -> Result<Vec<Value>, String> {
+        Ok(ask_all(
+            &Spec::find(engine, paths)?,
+            &jobs,
+            workers(),
+            Duration::from_secs(20),
+        ))
+    };
+    let reference = ask("citeproc-js")?;
+    engines
+        .iter()
+        .try_for_each(|engine| compare_styles(paths, engine, &names, &reference, &ask(engine)?))
+}
+
+fn compare_styles(
+    paths: &Paths,
+    engine: &str,
+    names: &[String],
+    reference: &[Value],
+    answers: &[Value],
+) -> Result<(), String> {
+    let mut causes: BTreeMap<String, usize> = BTreeMap::new();
+    let mut report = serde_json::Map::new();
+    let (mut both, mut errors, mut unusable) = (0, 0, 0);
+    // Matching and total numbers of single citations and bibliography entries.
+    let (mut cites, mut entries) = ((0, 0), (0, 0));
+    let text = |a: &Value| {
+        let lines: Vec<&str> = a["citations"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .collect();
+        (
+            lines.join("\n"),
+            a["bibliography"].as_str().unwrap_or_default().to_owned(),
+        )
+    };
+    for ((name, want), got) in names.iter().zip(reference).zip(answers) {
+        if want["error"].is_string() {
+            unusable += 1;
+            report.insert(name.clone(), json!({ "reference": want["error"] }));
+            continue;
+        }
+        if let Some(e) = got["error"].as_str() {
+            errors += 1;
+            *causes.entry(cause(e)).or_default() += 1;
+            report.insert(name.clone(), json!({ "error": e }));
+            continue;
+        }
+        let (same, total) = compare::lines(&want["citations"], &got["citations"]);
+        cites = (cites.0 + same, cites.1 + total);
+        let (same, total) = compare::entries(&want["bibliography"], &got["bibliography"]);
+        entries = (entries.0 + same, entries.1 + total);
+        let ((want_cites, want_bib), (got_cites, got_bib)) = (text(want), text(got));
+        let same_cites = compare::texts(&want_cites, &got_cites, false) != Verdict::Different;
+        let same_bib = compare::texts(&want_bib, &got_bib, true) != Verdict::Different;
+        both += usize::from(same_cites && same_bib);
+        if !(same_cites && same_bib) {
+            report.insert(name.clone(), json!({ "expected": want_cites + "\n" + &want_bib, "actual": got_cites + "\n" + &got_bib }));
+        }
+    }
+    let compared = names.len() - unusable;
+    println!(
+        "{engine} and citeproc-js agree on {both} of {compared} whole styles, \
+         {} of {} citations, {} of {} entries; {errors} errors; \
+         citeproc-js fails on {unusable}",
+        cites.0, cites.1, entries.0, entries.1
+    );
+    for (cause, count) in causes {
+        println!("  {count} x {cause}");
+    }
+    save(paths, "styles", engine, &Value::Object(report))
 }

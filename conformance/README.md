@@ -13,6 +13,7 @@ cargo run --release -p conformance -- fetch                    # download the pi
 cargo run --release -p conformance -- build                    # build the Rust engine adapters
 cargo run --release -p conformance -- suite citeproc-js        # run the official test suite
 cargo run --release -p conformance -- suite weavon sort_       # show the differences of some tests
+cargo run --release -p conformance -- styles weavon hayagriva  # compare with citeproc-js over all styles
 ```
 
 Details of each run are written to `target/conformance`.
@@ -27,4 +28,4 @@ A test passes if the text is identical after ignoring white space around block t
 
 ## Licences of the test data
 
-The test suite states no licence, citeproc-js is CPAL or AGPL, and the styles and locales are CC BY-SA 3.0. They are downloaded to `target/upstream` and must not be committed.
+The test suite states no licence, citeproc-js is CPAL or AGPL, and the styles and locales are CC BY-SA 3.0. They are downloaded to `target/upstream` and must not be committed. `data/sample.json` was written for this project.

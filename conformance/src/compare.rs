@@ -121,9 +121,60 @@ pub fn fixture(fixture: &Fixture, answer: &Value) -> Verdict {
     texts(&fixture.expected, &actual, fixture.bibliography)
 }
 
+/// Counts the citations that agree, and all expected citations.
+pub fn lines(expected: &Value, actual: &Value) -> (usize, usize) {
+    let (expected, actual) = (strings(expected), strings(actual));
+    let same = |(e, a): &(&&str, &&str)| texts(e, a, false) != Verdict::Different;
+    (
+        expected.iter().zip(&actual).filter(same).count(),
+        expected.len(),
+    )
+}
+
+/// Counts the bibliography entries that agree in any position, and all
+/// expected entries. The order of entries shows in whole-style agreement.
+pub fn entries(expected: &Value, actual: &Value) -> (usize, usize) {
+    let split = |v: &Value| -> Vec<String> {
+        let html = unify_entities(&join_blocks(v.as_str().unwrap_or_default()));
+        let html = html.trim_end_matches("</div>");
+        html.split("<div class=\"csl-entry\">")
+            .skip(1)
+            .map(|e| e.trim_end_matches("</div>").trim().to_owned())
+            .collect()
+    };
+    let (expected, mut actual) = (split(expected), split(actual));
+    let total = expected.len();
+    let same = expected
+        .iter()
+        .filter(|e| {
+            actual
+                .iter()
+                .position(|a| a == *e)
+                .map(|i| actual.swap_remove(i))
+                .is_some()
+        })
+        .count();
+    (same, total)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn counts_entries_in_any_order_but_only_once() {
+        let bib = |entries: &[&str]| {
+            let inner: String = entries
+                .iter()
+                .map(|e| format!("<div class=\"csl-entry\">{e}</div>\n"))
+                .collect();
+            Value::from(format!("<div class=\"csl-bib-body\">\n{inner}</div>"))
+        };
+        assert_eq!(
+            entries(&bib(&["A", "B", "B"]), &bib(&["B", "A", "C"])),
+            (2, 3)
+        );
+    }
 
     #[test]
     fn ignores_layout_white_space_but_not_text() {

@@ -1,0 +1,510 @@
+{
+ "items": [
+  {
+   "id": "article",
+   "type": "article-journal",
+   "title": "Rapid ice loss observed in coastal glaciers",
+   "author": [
+    {
+     "family": "Lindqvist",
+     "given": "Maja K."
+    },
+    {
+     "family": "Okoro",
+     "given": "Chidi"
+    },
+    {
+     "family": "Berger",
+     "given": "Tom"
+    }
+   ],
+   "issued": {
+    "date-parts": [
+     [
+      2014,
+      3,
+      7
+     ]
+    ]
+   },
+   "volume": "12",
+   "issue": "4",
+   "page": "1021-1034",
+   "DOI": "10.5555/ice.2014.12",
+   "container-title": "Journal of Coastal Research Letters"
+  },
+  {
+   "id": "article-many",
+   "type": "article-journal",
+   "title": "A shared catalogue of variable stars",
+   "author": [
+    {
+     "family": "Abel",
+     "given": "Rita"
+    },
+    {
+     "family": "Baum",
+     "given": "Jon"
+    },
+    {
+     "family": "Costa",
+     "given": "Lia"
+    },
+    {
+     "family": "Dunn",
+     "given": "Ian"
+    },
+    {
+     "family": "Evers",
+     "given": "Pia"
+    },
+    {
+     "family": "Fuchs",
+     "given": "Udo"
+    },
+    {
+     "family": "Gallo",
+     "given": "Eva"
+    },
+    {
+     "family": "Hume",
+     "given": "Ron"
+    },
+    {
+     "family": "Iyer",
+     "given": "Asha"
+    }
+   ],
+   "issued": {
+    "date-parts": [
+     [
+      2019
+     ]
+    ]
+   },
+   "volume": "88",
+   "page": "5-9",
+   "container-title": "Annals of Astronomy"
+  },
+  {
+   "id": "same-a",
+   "type": "article-journal",
+   "title": "First notes on tides",
+   "author": [
+    {
+     "family": "Lindqvist",
+     "given": "Maja K."
+    }
+   ],
+   "issued": {
+    "date-parts": [
+     [
+      2014
+     ]
+    ]
+   },
+   "volume": "3",
+   "page": "11-19",
+   "container-title": "Tidal Studies"
+  },
+  {
+   "id": "same-b",
+   "type": "article-journal",
+   "title": "Second notes on tides",
+   "author": [
+    {
+     "family": "Lindqvist",
+     "given": "Maja K."
+    }
+   ],
+   "issued": {
+    "date-parts": [
+     [
+      2014
+     ]
+    ]
+   },
+   "volume": "3",
+   "page": "20-31",
+   "container-title": "Tidal Studies"
+  },
+  {
+   "id": "namesake",
+   "type": "book",
+   "title": "Harbours of the north",
+   "author": [
+    {
+     "family": "Lindqvist",
+     "given": "Per"
+    }
+   ],
+   "issued": {
+    "date-parts": [
+     [
+      2014
+     ]
+    ]
+   },
+   "publisher": "Example Press",
+   "publisher-place": "Uppsala"
+  },
+  {
+   "id": "book",
+   "type": "book",
+   "title": "The grammar of maps: An introduction",
+   "author": [
+    {
+     "family": "Beek",
+     "given": "Anna",
+     "non-dropping-particle": "van"
+    }
+   ],
+   "issued": {
+    "date-parts": [
+     [
+      1998
+     ]
+    ]
+   },
+   "edition": "2",
+   "publisher": "Example University Press",
+   "ISBN": "978-0-00-000000-2",
+   "publisher-place": "Uppsala"
+  },
+  {
+   "id": "edited",
+   "type": "book",
+   "title": "Handbook of small rivers",
+   "editor": [
+    {
+     "family": "Moreau",
+     "given": "Luc"
+    },
+    {
+     "family": "Sato",
+     "given": "Yui"
+    }
+   ],
+   "issued": {
+    "date-parts": [
+     [
+      2005
+     ]
+    ]
+   },
+   "volume": "2",
+   "publisher": "River House",
+   "publisher-place": "Uppsala"
+  },
+  {
+   "id": "chapter",
+   "type": "chapter",
+   "title": "Measuring flow without instruments",
+   "author": [
+    {
+     "family": "Quist",
+     "given": "Nora"
+    }
+   ],
+   "editor": [
+    {
+     "family": "Moreau",
+     "given": "Luc"
+    },
+    {
+     "family": "Sato",
+     "given": "Yui"
+    }
+   ],
+   "issued": {
+    "date-parts": [
+     [
+      2005
+     ]
+    ]
+   },
+   "page": "77-91",
+   "publisher": "River House",
+   "container-title": "Handbook of small rivers",
+   "publisher-place": "Uppsala"
+  },
+  {
+   "id": "thesis",
+   "type": "thesis",
+   "title": "On the drift of sand",
+   "author": [
+    {
+     "family": "Novák",
+     "given": "Jiří",
+     "suffix": "Jr."
+    }
+   ],
+   "issued": {
+    "date-parts": [
+     [
+      2011
+     ]
+    ]
+   },
+   "genre": "PhD thesis",
+   "publisher": "Example Institute of Technology"
+  },
+  {
+   "id": "web",
+   "type": "webpage",
+   "title": "Tide tables & forecasts",
+   "author": [
+    {
+     "literal": "Harbour Office"
+    }
+   ],
+   "issued": {
+    "date-parts": [
+     [
+      2020,
+      11
+     ]
+    ]
+   },
+   "accessed": {
+    "date-parts": [
+     [
+      2021,
+      2,
+      3
+     ]
+    ]
+   },
+   "URL": "https://example.org/tides?year=2020&area=5",
+   "container-title": "Harbour Office"
+  },
+  {
+   "id": "undated",
+   "type": "report",
+   "title": "Survey of <i>Zostera marina</i> beds",
+   "author": [
+    {
+     "literal": "Coastal Survey Group"
+    }
+   ],
+   "number": "R-17",
+   "publisher": "Coastal Survey Group"
+  },
+  {
+   "id": "paper",
+   "type": "paper-conference",
+   "title": "Sorting pebbles by sound",
+   "author": [
+    {
+     "family": "Iyer",
+     "given": "Asha"
+    },
+    {
+     "family": "Dunn",
+     "given": "Ian"
+    }
+   ],
+   "issued": {
+    "date-parts": [
+     [
+      2016,
+      6,
+      1
+     ]
+    ]
+   },
+   "page": "301-8",
+   "container-title": "Proceedings of the 9th Workshop on Acoustics"
+  },
+  {
+   "id": "news",
+   "type": "article-newspaper",
+   "title": "Ferry returns after storm",
+   "issued": {
+    "date-parts": [
+     [
+      1987,
+      1,
+      15
+     ]
+    ]
+   },
+   "page": "B4",
+   "container-title": "The Daily Example"
+  },
+  {
+   "id": "ancient",
+   "type": "book",
+   "title": "On harbours",
+   "author": [
+    {
+     "literal": "Pytheas"
+    }
+   ],
+   "issued": {
+    "date-parts": [
+     [
+      -320
+     ]
+    ]
+   }
+  }
+ ],
+ "citations": [
+  {
+   "citationID": "c0",
+   "citationItems": [
+    {
+     "id": "article"
+    }
+   ],
+   "properties": {
+    "noteIndex": 1
+   }
+  },
+  {
+   "citationID": "c1",
+   "citationItems": [
+    {
+     "id": "article-many"
+    },
+    {
+     "id": "book"
+    }
+   ],
+   "properties": {
+    "noteIndex": 2
+   }
+  },
+  {
+   "citationID": "c2",
+   "citationItems": [
+    {
+     "id": "article",
+     "locator": "1025",
+     "label": "page"
+    }
+   ],
+   "properties": {
+    "noteIndex": 3
+   }
+  },
+  {
+   "citationID": "c3",
+   "citationItems": [
+    {
+     "id": "article",
+     "locator": "1025",
+     "label": "page"
+    }
+   ],
+   "properties": {
+    "noteIndex": 4
+   }
+  },
+  {
+   "citationID": "c4",
+   "citationItems": [
+    {
+     "id": "same-a"
+    },
+    {
+     "id": "same-b"
+    },
+    {
+     "id": "namesake"
+    }
+   ],
+   "properties": {
+    "noteIndex": 5
+   }
+  },
+  {
+   "citationID": "c5",
+   "citationItems": [
+    {
+     "id": "chapter",
+     "locator": "3",
+     "label": "chapter"
+    },
+    {
+     "id": "edited"
+    }
+   ],
+   "properties": {
+    "noteIndex": 6
+   }
+  },
+  {
+   "citationID": "c6",
+   "citationItems": [
+    {
+     "id": "thesis"
+    },
+    {
+     "id": "web"
+    },
+    {
+     "id": "undated"
+    }
+   ],
+   "properties": {
+    "noteIndex": 7
+   }
+  },
+  {
+   "citationID": "c7",
+   "citationItems": [
+    {
+     "id": "book",
+     "locator": "12-15",
+     "label": "page"
+    }
+   ],
+   "properties": {
+    "noteIndex": 8
+   }
+  },
+  {
+   "citationID": "c8",
+   "citationItems": [
+    {
+     "id": "paper"
+    },
+    {
+     "id": "news"
+    },
+    {
+     "id": "ancient"
+    }
+   ],
+   "properties": {
+    "noteIndex": 9
+   }
+  },
+  {
+   "citationID": "c9",
+   "citationItems": [
+    {
+     "id": "article",
+     "prefix": "see ",
+     "suffix": " for details"
+    }
+   ],
+   "properties": {
+    "noteIndex": 10
+   }
+  },
+  {
+   "citationID": "c10",
+   "citationItems": [
+    {
+     "id": "same-b"
+    }
+   ],
+   "properties": {
+    "noteIndex": 11
+   }
+  }
+ ]
+}
