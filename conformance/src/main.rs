@@ -1,9 +1,10 @@
-//! Scores CSL engines against the test suite and compares them with
-//! citeproc-js. See `conformance/README.md`.
+//! Scores CSL engines against the test suite, compares them with citeproc-js
+//! and measures their speed. See `conformance/README.md`.
 
 mod compare;
 mod engine;
 mod fixture;
+mod workload;
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -11,14 +12,16 @@ use std::process::{Command, ExitCode};
 use std::time::Duration;
 
 use compare::Verdict;
-use engine::{Paths, Spec, ask_all};
+use engine::{Paths, Process, Spec, ask_all};
 use serde_json::{Value, json};
 
 const USAGE: &str = "usage: conformance COMMAND
   fetch                        download the pinned test data
   build                        build the Rust engine adapters
   suite ENGINE [FILTER]        run the test suite; with FILTER, show differences
-  styles ENGINE...             compare with citeproc-js over the styles repository";
+  styles ENGINE...             compare with citeproc-js over the styles repository
+  bench ENGINE STYLE COUNT [document|append]
+                               measure speed and memory";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -30,6 +33,8 @@ fn main() -> ExitCode {
         ["suite", engine] => suite(&paths, engine, None),
         ["suite", engine, filter] => suite(&paths, engine, Some(filter)),
         ["styles", ref engines @ ..] if !engines.is_empty() => styles(&paths, engines),
+        ["bench", engine, style, count] => bench(&paths, engine, style, count, "document"),
+        ["bench", engine, style, count, work] => bench(&paths, engine, style, count, work),
         _ => Err(USAGE.to_owned()),
     };
     match result {
@@ -309,4 +314,64 @@ fn compare_styles(
         println!("  {count} x {cause}");
     }
     save(paths, "styles", engine, &Value::Object(report))
+}
+
+fn bench(paths: &Paths, engine: &str, style: &str, count: &str, work: &str) -> Result<(), String> {
+    let count: usize = count.parse().map_err(|_| "COUNT is not a number")?;
+    let path = paths.upstream.join(format!("styles/{style}.csl"));
+    let xml = std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let items = workload::items(count);
+    let citations = workload::citations(&items);
+    let job = json!({ "work": work, "style": xml, "items": items, "citations": citations });
+    let spec = Spec::find(engine, paths)?;
+
+    // A new process per round, so that memory and warm-up are comparable.
+    let mut rounds = Vec::new();
+    let started = std::time::Instant::now();
+    while rounds.is_empty() || (rounds.len() < 5 && started.elapsed().as_secs() < 5) {
+        let answer = Process::new(spec.clone()).ask(&job, Duration::from_secs(60));
+        if let Some(e) = answer["error"].as_str() {
+            println!(
+                "{engine:18} {style:28} {count:6} {work:9} error: {}",
+                cause(e)
+            );
+            return Ok(());
+        }
+        rounds.push(answer);
+    }
+    let median = |mut v: Vec<f64>| {
+        v.sort_by(f64::total_cmp);
+        v.get(v.len() / 2).copied().unwrap_or(f64::NAN)
+    };
+    // Other programs can only slow a round down, so the fastest one is the best
+    // estimate on a busy machine.
+    let fastest = |v: Vec<f64>| v.into_iter().fold(f64::INFINITY, f64::min);
+    let field = |key: &str| {
+        rounds
+            .iter()
+            .filter_map(|r| r[key].as_f64())
+            .collect::<Vec<_>>()
+    };
+    let mut line = format!(
+        "{engine:18} {style:28} {count:6} {work:9} {:10.1} ms {:6.0} MB  {} rounds",
+        fastest(field("elapsed_us")) / 1000.0,
+        median(field("peak_kb")) / 1024.0,
+        rounds.len(),
+    );
+    if work == "append" {
+        // The last citations show the cost of an edit in a long document.
+        let last = |r: &Value| {
+            let all: Vec<f64> = r["append_us"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_f64)
+                .collect();
+            median(all[all.len().saturating_sub(50)..].to_vec())
+        };
+        let edit = fastest(rounds.iter().map(last).collect());
+        line += &format!("  last edits {:.2} ms", edit / 1000.0);
+    }
+    println!("{line}");
+    Ok(())
 }

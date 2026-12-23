@@ -14,6 +14,7 @@ cargo run --release -p conformance -- build                    # build the Rust 
 cargo run --release -p conformance -- suite citeproc-js        # run the official test suite
 cargo run --release -p conformance -- suite weavon sort_       # show the differences of some tests
 cargo run --release -p conformance -- styles weavon hayagriva  # compare with citeproc-js over all styles
+cargo run --release -p conformance -- bench weavon apa 1000    # measure time and memory
 ```
 
 Details of each run are written to `target/conformance`.
