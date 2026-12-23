@@ -4,7 +4,7 @@
 mod given;
 mod texts;
 
-use given::WrittenName;
+use given::{Names, WrittenName};
 pub(super) use texts::Texts;
 
 use std::collections::BTreeMap;
@@ -106,17 +106,17 @@ impl Document<'_> {
             rules,
         };
         let mut members = members(&self.sources, order);
+        let mut names = Names::default();
         if rules.expands_all {
-            splitter.expand_all(&mut members)?;
+            splitter.expand_all(&mut members, &mut names)?;
         }
         let mut done = Vec::with_capacity(members.len());
         for set in sets(members, splitter.texts, &mut done) {
             splitter.by_names(set, &mut done)?;
         }
-        let mut names = done.iter().flat_map(|member| &member.detail.names);
-        if rules.expands_all && names.any(|names| names.shown > 0) {
+        if rules.expands_all && rules.adds_names {
             // Names were added that can be ambiguous as well.
-            splitter.expand_all(&mut done)?;
+            splitter.expand_all(&mut done, &mut names)?;
         }
         if has_conditions {
             let members = mem::take(&mut done);

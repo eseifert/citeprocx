@@ -58,44 +58,91 @@ pub(super) fn written_names(
 }
 
 /// A name in a cite.
+#[derive(Clone, Copy, Debug)]
 struct Shown<'s> {
     written: WrittenName,
     list: &'s NameList,
-    member: u32,
+    /// The place of the reference.
+    place: u32,
     name: u32,
+}
+
+/// All names that the cites of a document show.
+#[derive(Debug, Default)]
+pub(super) struct Names<'s> {
+    all: Vec<Shown<'s>>,
+    /// The first person that each short form stands for, by its number, and
+    /// whether it stands for others as well.
+    persons: Vec<(Option<u32>, bool)>,
 }
 
 impl Splitter<'_, '_> {
     /// Expands the names that stand for different persons although they look
     /// the same. Names for which this does not help stay as they are.
-    pub(super) fn expand_all(&mut self, members: &mut [Member]) -> Result<()> {
-        let count = |member: &Member| member.names.iter().map(|names| names.len()).sum::<usize>();
-        let mut names = Vec::with_capacity(members.iter().map(count).sum());
-        for (index, member) in (0..).zip(members.iter()) {
-            self.shown_names(index, member, &mut names)?;
+    ///
+    /// If names were added to the cites, this has to be done again with the
+    /// same `names`. It then only looks at what the new ones can change.
+    pub(super) fn expand_all<'s>(
+        &mut self,
+        members: &mut [Member<'s>],
+        names: &mut Names<'s>,
+    ) -> Result<()> {
+        let known = names.all.len();
+        for member in &*members {
+            self.shown_names(member, known > 0, &mut names.all)?;
         }
-        self.keep_ambiguous(&mut names);
-        names.sort_unstable_by_key(|shown| (shown.written.short, shown.written.initials));
+        let new = names.all.get(known..).unwrap_or_default();
+        if new.is_empty() {
+            return Ok(());
+        }
+        names.persons.resize(self.texts.count(), (None, false));
+        for WrittenName { short, full, .. } in new.iter().map(|shown| shown.written) {
+            if let Some((first, is_ambiguous)) = names.persons.get_mut(short as usize) {
+                *is_ambiguous |= *first.get_or_insert(full) != full;
+            }
+        }
+        let mut is_affected = vec![false; names.persons.len()];
+        for short in new.iter().map(|shown| shown.written.short as usize) {
+            if let (Some(affected), Some(person)) =
+                (is_affected.get_mut(short), names.persons.get(short))
+            {
+                *affected = person.1;
+            }
+        }
+        let is_affected =
+            |shown: &&Shown| is_affected.get(shown.written.short as usize) == Some(&true);
+        let affected = names.all.iter().filter(is_affected).copied().collect();
+        self.expand(members, affected)
+    }
+
+    /// Expands these names, all of which are ambiguous.
+    fn expand(&mut self, members: &mut [Member], mut names: Vec<Shown>) -> Result<()> {
+        let mut indices = vec![usize::MAX; self.forms.len()];
+        for (index, member) in members.iter().enumerate() {
+            if let Some(known) = indices.get_mut(member.place as usize) {
+                *known = index;
+            }
+        }
+        let key = |shown: &Shown| (shown.written.short, shown.written.initials);
+        names.sort_unstable_by_key(key);
         let mut is_changed = vec![false; members.len()];
-        let same = names.chunk_by(|a, b| {
-            (a.written.short, a.written.initials) == (b.written.short, b.written.initials)
-        });
-        for initials in same {
-            let is_clear = is_one_person(initials);
-            for shown in initials {
+        for same in names.chunk_by(|a, b| key(a) == key(b)) {
+            let is_clear = is_one_person(same);
+            for shown in same {
                 let steps = shown.list.steps().iter();
                 let mut steps = steps.filter(|&&given| given == Given::Full || is_clear);
                 let given = steps.next().filter(|&&given| given <= self.rules.most);
-                let (Some(&given), Some(member)) = (given, members.get_mut(shown.member as usize))
+                let index = indices.get(shown.place as usize).copied();
+                let index = index.unwrap_or(usize::MAX);
+                let (Some(&given), Some(member), Some(is_changed)) =
+                    (given, members.get_mut(index), is_changed.get_mut(index))
                 else {
                     continue;
                 };
                 let known = member.detail.names_mut(shown.list.variable);
                 if known.given.get(shown.name as usize) < given {
                     known.given.set(shown.name as usize, given);
-                    if let Some(is_changed) = is_changed.get_mut(shown.member as usize) {
-                        *is_changed = true;
-                    }
+                    *is_changed = true;
                 }
             }
         }
@@ -105,26 +152,12 @@ impl Splitter<'_, '_> {
         Ok(())
     }
 
-    /// Only keeps names whose short form stands for several persons.
-    fn keep_ambiguous(&self, names: &mut Vec<Shown>) {
-        // The first person of each short form, and whether there are others.
-        let mut persons = vec![(None, false); self.texts.count()];
-        for WrittenName { short, full, .. } in names.iter().map(|shown| shown.written) {
-            if let Some((first, is_ambiguous)) = persons.get_mut(short as usize) {
-                *is_ambiguous |= *first.get_or_insert(full) != full;
-            }
-        }
-        names.retain(|shown| {
-            let person = persons.get(shown.written.short as usize);
-            person.is_some_and(|(_, is_ambiguous)| *is_ambiguous)
-        });
-    }
-
-    /// Adds the names of a cite that are not hidden behind "et al.".
+    /// Adds the names of a cite that are not hidden behind "et al.", or only
+    /// those that the short form hides.
     fn shown_names<'s>(
         &mut self,
-        index: u32,
         member: &Member<'s>,
+        only_added: bool,
         names: &mut Vec<Shown<'s>>,
     ) -> Result<()> {
         for (number, list) in member.lists.iter().enumerate() {
@@ -135,7 +168,7 @@ impl Splitter<'_, '_> {
             let count = list.shown.max(detail.map_or(0, |detail| detail.shown));
             let count = if self.rules.is_primary { 1 } else { count };
             let known = member.names.get(number).map_or(&[][..], |names| names);
-            // The others were hidden in the short form. Most often there are none.
+            // Most often none of the others are shown.
             let hidden = match count > known.len() {
                 true => names_of(&member.source.reference, list.variable),
                 false => &[],
@@ -144,12 +177,14 @@ impl Splitter<'_, '_> {
                 let person = Person::new(&member.source.reference, name);
                 WrittenName::new(&person, list.is_short, self.texts)
             });
-            let written = known.iter().take(count).copied().chain(hidden);
+            let known = known.iter().take(count).copied();
+            let first = if only_added { known.len() } else { 0 };
             let before = names.len();
-            names.extend((0..).zip(written).map(|(name, written)| Shown {
+            let written = (0..).zip(known.chain(hidden)).skip(first);
+            names.extend(written.map(|(name, written)| Shown {
                 written,
                 list,
-                member: index,
+                place: member.place,
                 name,
             }));
             self.work.charge(names.len() - before)?;
