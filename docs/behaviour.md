@@ -101,3 +101,12 @@ Only the parts between the first and the last one that differ are written twice 
 | Several hyphens, such as `1-2-3` | `1-2–3` | `1-2-3`, because it is not a range |
 
 Hyphens in ranges become dashes even if the style does not set `page-range-format`. The specification asks for this only with that option, but the test suite and citeproc-js do it always.
+
+## Names
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| `et-al-use-last="true"` if only one name is left in front of the ellipsis | `A Aa … E Ee` | `A Aa, … E Ee`, because the specification asks for the delimiter |
+| `et-al-use-last="true"` with `et-al-min="3"` and `et-al-use-first="2"` | shows only the first name in front of the ellipsis | shows both |
+
+Particles in lower case at the start of a family name or at the end of a given name are recognized, as in `van Gogh` and `Alexander von`, and so is a suffix behind a comma in the given name, as in `Martin Luther, Jr.`. A family name in straight quotation marks, such as `"van Gogh"`, is not split. `parse-names` set to `false` turns all of this off. Names in Chinese, Japanese and Korean script are written with the family name first and without a space.

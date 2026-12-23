@@ -7,6 +7,7 @@
 
 mod condition;
 mod date;
+mod names;
 mod number;
 
 use std::ops::Range;
@@ -60,6 +61,8 @@ pub struct Item<'a> {
     pub label: Term,
     /// Empty if the references are not numbered.
     pub citation_number: &'a str,
+    /// Name options can differ between citations and the bibliography.
+    pub in_bibliography: bool,
     /// Starts with a capital if the first text is a term, as in "Ibid.".
     pub capitalize: bool,
 }
@@ -147,6 +150,7 @@ pub struct Memory {
     rendered: Vec<Variable>,
     /// Text that is put together before it is added to the output.
     text: String,
+    given: String,
 }
 
 /// Renders the elements `nodes` for a cite and adds the result to `out`.
@@ -292,7 +296,7 @@ impl<'a> Walker<'a> {
                 Ok(())
             }
             Kind::Date { variable, date } => self.date(node, variable, date),
-            // Names follow.
+            Kind::Names(names) => self.names(node, names),
             _ => Ok(()),
         }
     }

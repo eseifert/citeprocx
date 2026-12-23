@@ -102,7 +102,7 @@ impl<'a> Processor<'a> {
                 // A single word is more likely an abbreviation such as "cf.".
                 prefix.ends_with(['.', '!', '?']) && prefix.contains(' ')
             };
-            self.item(cite, layout, starts_sentence && style.uses_notes())?;
+            self.item(cite, layout, false, starts_sentence && style.uses_notes())?;
             if needs_space_before(cite.suffix) {
                 self.buffer.affix(" ");
             }
@@ -136,7 +136,7 @@ impl<'a> Processor<'a> {
             number,
             ..Cite::new(reference)
         };
-        self.item(&cite, layout, false)?;
+        self.item(&cite, layout, true, false)?;
         if !self.buffer.has_text_since(first) {
             return Ok(String::new());
         }
@@ -161,7 +161,13 @@ impl<'a> Processor<'a> {
         out
     }
 
-    fn item(&mut self, cite: &Cite, layout: &Layout, capitalize: bool) -> Result<()> {
+    fn item(
+        &mut self,
+        cite: &Cite,
+        layout: &Layout,
+        in_bibliography: bool,
+        capitalize: bool,
+    ) -> Result<()> {
         let (label, locator) = split_locator(cite.locator.trim());
         let label = label.or_else(|| Term::locator(cite.label.trim()));
         let number = cite.number.map(|n| n.to_string()).unwrap_or_default();
@@ -170,6 +176,7 @@ impl<'a> Processor<'a> {
             locator,
             label: label.unwrap_or(Term::Page),
             citation_number: &number,
+            in_bibliography,
             capitalize,
         };
         let nodes = layout.nodes.clone();

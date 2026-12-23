@@ -13,6 +13,7 @@ const LOCALE: &str = "<locale xmlns='http://purl.org/net/xbiblio/csl' xml:lang='
     <term name='month-03'>March</term><term name='month-03' form='short'>Mar.</term>\
     <term name='month-04'>April</term><term name='season-02'>Summer</term>\
     <term name='bc'> BC</term><term name='ad'> AD</term>\
+    <term name='et-al'>et al.</term>\
     <term name='ordinal'>th</term><term name='ordinal-03'>rd</term>\
     <term name='long-ordinal-03'>third</term></terms>\
     <date form='text'><date-part name='month' suffix=' '/><date-part name='day' suffix=', '/>\
@@ -46,6 +47,7 @@ fn render_item(item: &str, macros: &str, layout: &str, limits: &Limits) -> Resul
         locator: "",
         label: Term::Page,
         citation_number: "",
+        in_bibliography: false,
         capitalize: false,
     };
     let mut out = Buffer::default();
@@ -160,6 +162,88 @@ fn renders_dates_of_the_style() {
     assert_eq!(date(r#"{"date-parts": [[2009, 3]]}"#, only_day), "");
 }
 
+/// Renders names. Each is given as family name, given name and suffix.
+fn names(fields: &[(&str, &[[&str; 3]])], layout: &str) -> String {
+    let mut item = String::from(r#"{"id": "1", "title": "T""#);
+    for (variable, names) in fields {
+        let name = |[family, given, suffix]: &[&str; 3]| {
+            format!(r#"{{"family": "{family}", "given": "{given}", "suffix": "{suffix}"}}"#)
+        };
+        let names: Vec<String> = names.iter().map(name).collect();
+        item += &format!(r#", "{variable}": [{}]"#, names.join(","));
+    }
+    render_item(&(item + "}"), "", layout, &Limits::default()).unwrap()
+}
+
+const JO: [&str; 3] = ["Doe", "Jo Ann", ""];
+const VAN: [&str; 3] = ["van Gogh", "Vincent", "III"];
+const XI: [&str; 3] = ["Roe", "Xi", ""];
+const MAO: [&str; 3] = ["毛", "泽东", ""];
+
+#[test]
+fn renders_lists_of_names() {
+    let list = [JO, VAN, XI, MAO];
+    for (count, options, expected) in [
+        (1, "and='text'", "Jo Ann Doe"),
+        (2, "", "Jo Ann Doe, Vincent van Gogh III"),
+        (2, "and='text' form='short'", "Doe and van Gogh"),
+        (3, "and='symbol' form='short'", "Doe, van Gogh, + Roe"),
+        (
+            3,
+            "and='text' form='short' delimiter-precedes-last='never'",
+            "Doe, van Gogh and Roe",
+        ),
+        (
+            2,
+            "and='text' form='short' delimiter-precedes-last='always'",
+            "Doe, and van Gogh",
+        ),
+        (
+            2,
+            "initialize-with='. ' name-as-sort-order='all'",
+            "Doe, J. A., Gogh, V. van, III",
+        ),
+        (
+            4,
+            "name-as-sort-order='all'",
+            "Doe, Jo Ann, Gogh, Vincent van, III, Roe, Xi, 毛泽东",
+        ),
+        (
+            3,
+            "form='short' et-al-min='3' et-al-use-first='1'",
+            "Doe et al.",
+        ),
+        (
+            3,
+            "form='short' et-al-min='3' et-al-use-first='2'",
+            "Doe, van Gogh, et al.",
+        ),
+        (
+            4,
+            "form='short' et-al-min='3' et-al-use-first='2' et-al-use-last='true'",
+            "Doe, van Gogh, … 毛",
+        ),
+    ] {
+        let layout = format!("<names variable='author'><name {options}/></names>");
+        let shown = names(&[("author", &list[..count])], &layout);
+        assert_eq!(shown, expected, "{options}");
+    }
+}
+
+#[test]
+fn formats_parts_of_names() {
+    let parts = "<name-part name='family' text-case='uppercase' prefix='{' suffix='}'/>\
+                 <name-part name='given' font-style='italic' prefix='(' suffix=')'/>";
+    let own = format!("<names variable='author'><name>{parts}</name></names>");
+    let inverted = own.replace("<name>", "<name name-as-sort-order='all'>");
+    let author: [(&str, &[[&str; 3]]); 1] = [("author", &[VAN])];
+    assert_eq!(names(&author, &own), "(<i>Vincent</i>) {VAN GOGH III}");
+    assert_eq!(
+        names(&author, &inverted),
+        "{GOGH}, (<i>Vincent</i> VAN), III"
+    );
+}
+
 #[test]
 fn blocks_contain_the_affixes() {
     assert_eq!(
@@ -261,4 +345,14 @@ fn limits_work_and_size() {
         ..limits
     };
     assert_eq!(limited(&limits), "more than 1000 bytes of output");
+}
+
+#[test]
+fn limits_long_lists_of_names() {
+    let author = vec![r#"{"family": "a"}"#; 9000].join(",");
+    let item = format!(r#"{{"id": "1", "author": [{author}]}}"#);
+    let delimiter = "-".repeat(9000);
+    let layout = format!("<names variable='author'><name delimiter='{delimiter}'/></names>");
+    let error = render_item(&item, "", &layout, &Limits::default()).unwrap_err();
+    assert_eq!(error.kind(), ErrorKind::Limit);
 }
