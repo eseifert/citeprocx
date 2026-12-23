@@ -1,5 +1,7 @@
 //! Numbers and sorts the references of a document.
 
+use std::mem;
+
 use super::position::split_locator;
 use super::{Document, Placed, Source, source_at};
 use crate::error::Result;
@@ -59,13 +61,34 @@ impl Document<'_> {
                     source.add_keys(&mut self.renderer, section, 1)?;
                 }
             }
+            // Most edits leave the order as it was, and it takes few
+            // comparisons to sort a list that is almost sorted already.
+            let mut is_new = vec![false; self.sources.len()];
+            let set = |is_new: &mut Vec<bool>, place: u32, value| {
+                is_new
+                    .get_mut(place as usize)
+                    .map(|known| mem::replace(known, value))
+            };
+            for &place in &order {
+                set(&mut is_new, place, true);
+            }
+            let mut sorted: Vec<u32> = self.order.clone();
+            sorted.retain(|&place| set(&mut is_new, place, false) == Some(true));
+            order.retain(|&place| set(&mut is_new, place, false) == Some(true));
+            sorted.append(&mut order);
+            order = sorted;
+
             let (sources, sorter) = (&self.sources, &self.sorter);
             let key = |place: u32| {
                 let source = source_at(sources, place)?;
                 Some((source.keys[1].as_ref()?, source.number))
             };
             order.sort_by(|&a, &b| match (key(a), key(b)) {
-                (Some(a), Some(b)) => sorter.compare(&section.sort, a, b),
+                // The number is the position of the first citation.
+                (Some(a), Some(b)) => {
+                    let by_keys = sorter.compare(&section.sort, a, b);
+                    by_keys.then(a.1.cmp(&b.1))
+                }
                 _ => std::cmp::Ordering::Equal,
             });
         }
