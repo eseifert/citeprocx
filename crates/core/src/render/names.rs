@@ -474,7 +474,7 @@ impl<'a> Walker<'a> {
     }
 
     /// Writes what stands in front of the last name of a list.
-    fn delimit_last(
+    pub(super) fn delimit_last(
         &mut self,
         options: &NameOptions,
         delimiter: &str,

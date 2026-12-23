@@ -61,6 +61,8 @@ pub enum Extra {
     LayoutDelimiterOverride(Sym),
     SubgroupDelimiter(Sym),
     SubgroupDelimiterPrecedesLast(DelimiterPrecedes),
+    /// The word in front of the last subgroup.
+    SubgroupAnd(And),
     Reject(GroupTest),
     Require(GroupTest),
     // On other elements.

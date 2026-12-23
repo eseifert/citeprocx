@@ -5,7 +5,7 @@ use crate::csl_m::{Extra, Institution};
 use crate::date_format::{Date, DateForm, DatePart, DateParts, add};
 use crate::error::{Error, Result, quote};
 use crate::format::{Format, flag, word};
-use crate::names::{Affixed, NameLabel, Names};
+use crate::names::{Affixed, And, NameLabel, Names};
 use crate::strings::Sym;
 use crate::style::{Kind, Node, NumberForm, Plural};
 use crate::vocab::{Term, TermForm, Variable, VariableKind};
@@ -227,6 +227,10 @@ impl<'a> Compiler<'a> {
             match a.name {
                 "prefix" => node.prefix = add(a, &mut self.strings),
                 "suffix" => node.suffix = add(a, &mut self.strings),
+                "and" if self.style.csl_m && matches!(node.kind, Kind::Group { .. }) => {
+                    let and = Extra::SubgroupAnd(word(a, And::parse)?);
+                    self.style.extras.push((self.style.nodes.len() as u32, and));
+                }
                 _ if node.format.read(a)? => {}
                 _ => {
                     if let Some(extra) = self.extra(a)? {

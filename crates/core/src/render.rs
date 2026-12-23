@@ -16,6 +16,7 @@ mod names;
 mod number;
 pub mod parallel;
 pub mod sort;
+mod subgroup;
 pub mod substitute;
 mod title;
 mod trial;
@@ -701,7 +702,9 @@ impl<'a> Walker<'a> {
                 self.leaf(node, style.strings.get(text))
             }
             Kind::Group { delimiter } => {
-                if !style.extras.is_empty() && !self.enter_group(index)? {
+                if !style.extras.is_empty()
+                    && (!self.enter_group(index)? || self.subgroups(index, node, &children)?)
+                {
                     return Ok(());
                 }
                 self.group(index, node, children, delimiter);

@@ -4,6 +4,7 @@ mod dates;
 mod institutions;
 mod labels;
 mod name_order;
+mod subgroup;
 mod titles;
 mod trial;
 

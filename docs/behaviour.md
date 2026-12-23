@@ -376,6 +376,10 @@ The specification of CSL-M gives only a part of these rules. The others follow i
 | A label behind a macro with `label-form` | keeps the form of the macro | has its own form |
 | `label-capitalize-if-first="false"` | is the same as `true` | has no effect |
 
+### Several publishers in CSL-M
+
+`subgroup-delimiter` on a `cs:group` that contains nothing but `cs:text` for `publisher` and `publisher-place` joins every publisher with its own place, as in `New York: Knopf; London: Faber` for `Knopf; Faber` and `New York; London`. Both fields must have the same number of parts, separated by semicolons. `subgroup-delimiter-precedes-last` and `and` work as in a list of names. This follows the specification of CSL-M; citeproc-js fails with an error.
+
 ### Groups with a test in CSL-M
 
 `require` and `reject` on a `cs:group` look at what stands in front of the group and at the first term or `cs:text value` in it. The specification of CSL-M describes `comma-safe` and `comma-safe-numbers-only`, and citeprocx follows it. It leaves some cases open, which are treated like in citeproc-js:
