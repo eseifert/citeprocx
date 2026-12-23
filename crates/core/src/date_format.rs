@@ -35,6 +35,31 @@ DateForm {
 }
 }
 
+words! {
+/// The parts of a localized date that are shown.
+DateParts {
+    YearMonthDay = "year-month-day",
+    YearMonth = "year-month",
+    Year = "year",
+    /// CSL-M
+    MonthDay = "month-day",
+}
+}
+
+/// `cs:date` in a style.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Date {
+    /// The localized format to use, or `None` if `parts` is the whole format.
+    pub form: Option<DateForm>,
+    /// Which parts of a localized format to show.
+    pub shown: DateParts,
+    pub delimiter: Sym,
+    /// Index of the first `DatePart` and their number. In a localized format
+    /// they only change how the parts look.
+    pub first_part: u32,
+    pub part_count: u32,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DatePart {
     pub name: DatePartName,

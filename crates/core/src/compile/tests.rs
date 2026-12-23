@@ -1,6 +1,7 @@
 use super::*;
 use crate::ErrorKind;
 use crate::condition::Match;
+use crate::names::{And, NameForm};
 
 /// A style with the given root children in front of the citation.
 fn file(version: &str, before: &str, layout: &str) -> String {
@@ -232,11 +233,122 @@ fn compiles_branches() {
 }
 
 #[test]
+fn compiles_names() {
+    let style = layout(
+        "<names variable='author editor' delimiter=' / ' prefix='['><label form='short'/><name form='short' and='text' suffix='!'>\
+         <name-part name='family' font-variant='small-caps'/></name><et-al term='and others' font-style='italic'/><label form='verb'/></names>",
+    )
+    .unwrap();
+    let names = &style.names[0];
+    assert_eq!(style.nodes[0].kind, Kind::Names(0));
+    assert_eq!(style.strings.get(style.nodes[0].prefix), "[");
+    assert_eq!(style.name_variables, [Variable::Author, Variable::Editor]);
+    assert_eq!((names.first_variable, names.variable_count), (0, 2));
+    assert_eq!(
+        style.strings.get(names.options[0].names_delimiter.unwrap()),
+        " / "
+    );
+    assert_eq!(names.options[0].form, Some(NameForm::Short));
+    assert_eq!(style.strings.get(names.name.suffix), "!");
+    assert!(names.family.format.font_variant.is_some() && names.given == Affixed::default());
+    assert_eq!(names.et_al.term, Term::AndOthers);
+    assert_eq!(names.label_before.map(|l| l.form), Some(TermForm::Short));
+    assert_eq!(names.label_after.map(|l| l.form), Some(TermForm::Verb));
+}
+
+#[test]
+fn short_substitutes_look_like_the_names_around_them() {
+    let style = layout(
+        "<names variable='author'><name form='short'/><label form='verb'/><substitute><names variable='editor'/>\
+         <names variable='translator'><name and='symbol'/></names><group><names variable='director'/></group></substitute></names>",
+    )
+    .unwrap();
+    let forms: Vec<_> = style.names.iter().map(|n| n.options[0].form).collect();
+    assert_eq!(
+        forms,
+        [Some(NameForm::Short), Some(NameForm::Short), None, None]
+    );
+    assert!(style.names[1].label_after.is_some() && style.names[2].label_after.is_none());
+    assert_eq!(
+        (style.names[1].first_variable, style.names[1].variable_count),
+        (1, 1)
+    );
+    let ends: Vec<_> = style.nodes.iter().map(|n| (n.kind, n.end)).collect();
+    assert_eq!(
+        ends[..3],
+        [
+            (Kind::Names(0), 6),
+            (Kind::Substitute, 6),
+            (Kind::Names(1), 3)
+        ]
+    );
+}
+
+#[test]
+fn names_inherit_options_for_citations_and_bibliography() {
+    let xml = file(
+        "1.0",
+        "<macro name='m'><names variable='author'><name et-al-min='9'/></names></macro>",
+        "<text macro='m'/>",
+    )
+    .replace(
+        "class='note'",
+        "class='note' and='text' et-al-min='2' name-form='short'",
+    )
+    .replace("<citation>", "<citation and='symbol'>")
+    .replace(
+        "</style>",
+        "<bibliography name-form='long'><layout/></bibliography></style>",
+    );
+    let options = compile_file(&xml).unwrap().names[0].options;
+    assert_eq!(options.map(|o| o.and), [Some(And::Symbol), Some(And::Text)]);
+    assert_eq!(
+        options.map(|o| o.form),
+        [Some(NameForm::Short), Some(NameForm::Long)]
+    );
+    assert_eq!(options.map(|o| o.et_al_min), [Some(9); 2]);
+}
+
+#[test]
+fn compiles_dates() {
+    let style = layout(
+        "<date variable='issued' form='text' date-parts='year' suffix='.'/><date variable='accessed' delimiter='-'>\
+         <date-part name='year' form='short'/><date-part name='day'/></date><date variable='title'><date-part name='day'/></date>",
+    )
+    .unwrap();
+    assert_eq!(
+        style.nodes[1].kind,
+        Kind::Date {
+            variable: Variable::Accessed,
+            date: 1
+        }
+    );
+    assert_eq!(
+        (style.dates[0].form, style.dates[0].shown),
+        (Some(DateForm::Text), DateParts::Year)
+    );
+    assert_eq!(
+        (style.dates[1].first_part, style.dates[1].part_count),
+        (0, 2)
+    );
+    assert_eq!(
+        (style.nodes[2].kind, style.warnings().len()),
+        (Kind::Unknown, 1)
+    );
+}
+
+#[test]
 fn refuses_broken_structure() {
     for bad in [
         "<text/>",
         "<text value='a' variable='title'/>",
         "<text value='a' font-style='slanted'/>",
+        "<names/>",
+        "<names variable='author'><text value='a'/></names>",
+        "<names variable='author'><name><name-part/></name></names>",
+        "<names variable='author'><et-al term='page'/></names>",
+        "<date form='text'/>",
+        "<date variable='issued'><date-part/></date>",
         "<number/>",
         "<layout/>",
         "<if type='book'/>",

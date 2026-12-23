@@ -2,9 +2,10 @@
 
 use crate::date_format::add;
 use crate::error::Result;
-use crate::format::{count, flag, word};
+use crate::format::{Format, count, flag, word};
 use crate::strings::{Interner, Sym};
-use crate::vocab::words;
+use crate::style::Plural;
+use crate::vocab::{Term, TermForm, words};
 use crate::xml::Attribute;
 
 words! {
@@ -154,6 +155,88 @@ impl NameOptions {
             suppress_min: self.suppress_min.or(outer.suppress_min),
             suppress_max: self.suppress_max.or(outer.suppress_max),
         }
+    }
+}
+
+/// The look of one part of `cs:names`.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Affixed {
+    pub format: Format,
+    pub prefix: Sym,
+    pub suffix: Sym,
+}
+
+impl Affixed {
+    /// Reads one attribute. Returns whether it was one of these.
+    pub fn read<'a>(&mut self, a: &mut Attribute<'a>, strings: &mut Interner<'a>) -> Result<bool> {
+        match a.name {
+            "prefix" => self.prefix = add(a, strings),
+            "suffix" => self.suffix = add(a, strings),
+            _ => return self.format.read(a),
+        }
+        Ok(true)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct NameLabel {
+    pub form: TermForm,
+    pub plural: Plural,
+    pub look: Affixed,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct EtAl {
+    pub term: Term,
+    pub format: Format,
+}
+
+/// `cs:names` without its substitutes, which are nodes of their own.
+#[derive(Clone, Copy, Debug)]
+pub struct Names {
+    /// Index of the first variable and their number.
+    pub first_variable: u32,
+    pub variable_count: u32,
+    /// The options within citations and within the bibliography. While the
+    /// style is read, the first entry has the options of the element itself.
+    pub options: [NameOptions; 2],
+    pub name: Affixed,
+    pub family: Affixed,
+    pub given: Affixed,
+    pub et_al: EtAl,
+    pub label_before: Option<NameLabel>,
+    pub label_after: Option<NameLabel>,
+}
+
+impl Names {
+    pub fn new(first_variable: u32, variable_count: u32) -> Self {
+        Names {
+            first_variable,
+            variable_count,
+            options: Default::default(),
+            name: Affixed::default(),
+            family: Affixed::default(),
+            given: Affixed::default(),
+            et_al: EtAl {
+                term: Term::EtAl,
+                format: Format::default(),
+            },
+            label_before: None,
+            label_after: None,
+        }
+    }
+
+    /// Takes over what the children of `other` say. A `cs:names` without
+    /// children inside `cs:substitute` looks like the one around it.
+    pub fn inherit(&mut self, other: &Self) {
+        let [own, _] = self.options;
+        let [others, _] = &other.options;
+        *self = Names {
+            first_variable: self.first_variable,
+            variable_count: self.variable_count,
+            options: [own.or(others), NameOptions::default()],
+            ..*other
+        };
     }
 }
 

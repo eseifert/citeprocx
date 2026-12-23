@@ -4,12 +4,12 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use crate::condition::{self, Condition};
-use crate::date_format::add;
+use crate::date_format::{Date, DateForm, DatePart, DateParts, add};
 use crate::error::{Error, Limits, Result, quote};
 use crate::format::{Format, flag, word};
 use crate::lang::Lang;
 use crate::locale::Locale;
-use crate::names::NameOptions;
+use crate::names::{Affixed, NameLabel, NameOptions, Names};
 use crate::strings::{Interner, Strings, Sym};
 use crate::style::{
     DependentStyle, Kind, Layout, Macro, Node, NumberForm, Plural, Section, Style, StyleClass,
@@ -37,6 +37,10 @@ pub fn compile(xml: &[u8], limits: &Limits) -> Result<StyleFile> {
         nodes: Vec::new(),
         macros: Vec::new(),
         tests: Vec::new(),
+        dates: Vec::new(),
+        date_parts: Vec::new(),
+        names: Vec::new(),
+        name_variables: Vec::new(),
         citation: Section::default(),
         bibliography: None,
         locales: Vec::new(),
@@ -85,6 +89,25 @@ enum Content {
     Elements,
     /// The branches of `cs:choose`.
     Branches { first: bool, closed: bool },
+    /// The parts of `cs:names`.
+    Names {
+        index: u32,
+        /// The names around the `cs:substitute` that this element stands in.
+        outer: Option<u32>,
+        bare: bool,
+    },
+    /// Rendering elements that can replace the names with this index.
+    Substitute(u32),
+}
+
+/// What is left to do after the start of an element was read.
+enum Step {
+    /// Read the content.
+    Open(Content),
+    /// Skip the content.
+    Skip,
+    /// Nothing, the content was read as well.
+    Done,
 }
 
 struct Open {
@@ -164,10 +187,26 @@ impl<'a> Compiler<'a> {
     fn finish(mut self) -> Result<StyleFile> {
         self.check_macros()?;
         let mut style = self.style;
+        let inherited = |section: Option<&Section>| {
+            section.map_or(style.name_options, |s| {
+                s.name_options.or(&style.name_options)
+            })
+        };
+        let levels = [
+            inherited(Some(&style.citation)),
+            inherited(style.bibliography.as_ref()),
+        ];
+        for names in &mut style.names {
+            let [own, _] = names.options;
+            names.options = levels.map(|level| own.or(&level));
+        }
         style.strings = self.strings.finish();
         style.nodes.shrink_to_fit();
         style.macros.shrink_to_fit();
         style.tests.shrink_to_fit();
+        style.names.shrink_to_fit();
+        style.dates.shrink_to_fit();
+        style.date_parts.shrink_to_fit();
         Ok(StyleFile::Independent(Box::new(style)))
     }
 
@@ -201,6 +240,11 @@ impl<'a> Compiler<'a> {
     fn section(&mut self) -> Result<Section> {
         let mut section = Section::default();
         let start = self.reader.offset();
+        let mut attributes = self.reader.take_attributes();
+        for a in &mut attributes {
+            section.name_options.read_inherited(a, &mut self.strings)?;
+        }
+        self.reader.recycle(attributes);
         loop {
             match self.reader.next()? {
                 Event::Start("layout") if section.layouts.is_empty() => {
@@ -380,13 +424,22 @@ impl<'a> Compiler<'a> {
                 Event::Start(name) => name,
                 Event::Text(_) => return Err(Error::invalid(offset, "unexpected text")),
                 Event::End | Event::Eof => {
-                    if top.content
-                        == (Content::Branches {
-                            first: true,
-                            closed: false,
-                        })
-                    {
-                        return Err(Error::invalid(offset, "cs:choose has no branch"));
+                    match top.content {
+                        Content::Branches { first: true, .. } => {
+                            return Err(Error::invalid(offset, "cs:choose has no branch"));
+                        }
+                        Content::Names {
+                            index,
+                            outer: Some(outer),
+                            bare: true,
+                        } => {
+                            let outer = self.style.names.get(outer as usize).copied();
+                            let names = self.style.names.get_mut(index as usize);
+                            if let (Some(names), Some(outer)) = (names, outer) {
+                                names.inherit(&outer);
+                            }
+                        }
+                        _ => {}
                     }
                     let end = self.style.nodes.len() as u32;
                     if let Some(node) = top.node.and_then(|i| self.style.nodes.get_mut(i as usize))
@@ -397,8 +450,17 @@ impl<'a> Compiler<'a> {
                     continue;
                 }
             };
-            let content = match &mut top.content {
-                Content::Elements => self.element(name)?,
+            let step = match &mut top.content {
+                Content::Elements => self.element(name, None)?,
+                Content::Substitute(names) => {
+                    let names = *names;
+                    self.element(name, Some(names))?
+                }
+                Content::Names { index, bare, .. } => {
+                    *bare = false;
+                    let index = *index;
+                    self.names_child(name, index)?
+                }
                 Content::Branches { first, closed } => {
                     let allowed = match name {
                         "if" => *first,
@@ -416,15 +478,16 @@ impl<'a> Compiler<'a> {
                         Some(self.condition()?)
                     };
                     self.push(Kind::Branch(condition), Format::default());
-                    Some(Content::Elements)
+                    Step::Open(Content::Elements)
                 }
             };
-            match content {
-                Some(content) => {
+            match step {
+                Step::Open(content) => {
                     let node = (self.style.nodes.len() as u32).checked_sub(1);
                     open.push(Open { content, node });
                 }
-                None => self.reader.skip()?,
+                Step::Skip => self.reader.skip()?,
+                Step::Done => {}
             }
         }
         Ok(start..self.style.nodes.len() as u32)
@@ -461,9 +524,9 @@ impl<'a> Compiler<'a> {
         self.style.nodes.push(node);
     }
 
-    /// Reads the start tag of a rendering element and adds its node. Returns
-    /// what the element may contain, or `None` if it has no content.
-    fn element(&mut self, name: &'a str) -> Result<Option<Content>> {
+    /// Reads the start tag of a rendering element and adds its node. `outer`
+    /// is set for the direct children of `cs:substitute`.
+    fn element(&mut self, name: &'a str, outer: Option<u32>) -> Result<Step> {
         let offset = self.reader.offset();
         let mut attributes = self.reader.take_attributes();
         let mut node = Node {
@@ -473,13 +536,13 @@ impl<'a> Compiler<'a> {
             prefix: Sym::default(),
             suffix: Sym::default(),
         };
-        let mut content = None;
+        let mut step = Step::Skip;
         node.kind = match name {
             "text" => self.text(&mut attributes, offset)?,
             "number" => self.number(&attributes, offset)?,
             "label" => self.label(&attributes, offset)?,
             "group" => {
-                content = Some(Content::Elements);
+                step = Step::Open(Content::Elements);
                 let delimiter = attributes.iter_mut().find(|a| a.name == "delimiter");
                 Kind::Group {
                     delimiter: delimiter
@@ -488,11 +551,24 @@ impl<'a> Compiler<'a> {
                 }
             }
             "choose" => {
-                content = Some(Content::Branches {
+                step = Step::Open(Content::Branches {
                     first: true,
                     closed: false,
                 });
                 Kind::Choose
+            }
+            "names" => {
+                let index = self.names(&mut attributes, offset)?;
+                step = Step::Open(Content::Names {
+                    index,
+                    outer,
+                    bare: true,
+                });
+                Kind::Names(index)
+            }
+            "date" => {
+                step = Step::Done;
+                self.date(&mut attributes, offset)?
             }
             _ => return Err(self.reader.unexpected(name)),
         };
@@ -505,7 +581,10 @@ impl<'a> Compiler<'a> {
         }
         self.reader.recycle(attributes);
         self.push_node(node);
-        Ok(content)
+        if matches!(step, Step::Done) {
+            self.date_parts()?;
+        }
+        Ok(step)
     }
 
     /// Finds a variable. Unknown ones may come from a newer version of CSL
@@ -595,6 +674,182 @@ impl<'a> Compiler<'a> {
             form,
             plural,
         }))
+    }
+
+    /// Reads the attributes of `cs:names`.
+    fn names(&mut self, attributes: &mut [Attribute<'a>], offset: usize) -> Result<u32> {
+        let first = self.style.name_variables.len() as u32;
+        let Some(a) = attributes.iter().find(|a| a.name == "variable") else {
+            return Err(Error::invalid(offset, "cs:names has no variable"));
+        };
+        for name in a.value.split_ascii_whitespace() {
+            if let Some(variable) = self.variable(name, a.offset) {
+                if variable.kind() == VariableKind::Names {
+                    self.style.name_variables.push(variable);
+                } else {
+                    self.warn(a.offset, format!("cs:names cannot render {}", quote(name)));
+                }
+            }
+        }
+        let count = self.style.name_variables.len() as u32 - first;
+        let mut names = Names::new(first, count);
+        if let Some(a) = attributes.iter_mut().find(|a| a.name == "delimiter") {
+            let [own, _] = &mut names.options;
+            own.names_delimiter = Some(add(a, &mut self.strings));
+        }
+        self.style.names.push(names);
+        Ok(self.style.names.len() as u32 - 1)
+    }
+
+    /// Reads a child of the `cs:names` with this index.
+    fn names_child(&mut self, name: &str, index: u32) -> Result<Step> {
+        let mut attributes = self.reader.take_attributes();
+        let Some(names) = self.style.names.get_mut(index as usize) else {
+            return Ok(Step::Skip);
+        };
+        match name {
+            "name" => {
+                let [own, _] = &mut names.options;
+                for a in &mut attributes {
+                    if !names.name.read(a, &mut self.strings)? {
+                        own.read_own(a, &mut self.strings)?;
+                    }
+                }
+                self.reader.recycle(attributes);
+                // A label that was read before the name also stands before it.
+                names.label_before = names.label_after.take();
+                self.name_parts(index)?;
+                return Ok(Step::Done);
+            }
+            "et-al" => {
+                for a in &attributes {
+                    if a.name == "term" {
+                        names.et_al.term = word(a, |term| match term {
+                            "et-al" => Some(Term::EtAl),
+                            "and others" => Some(Term::AndOthers),
+                            _ => None,
+                        })?;
+                    } else {
+                        names.et_al.format.read(a)?;
+                    }
+                }
+            }
+            "label" => {
+                let mut label = NameLabel {
+                    form: TermForm::Long,
+                    plural: Plural::Contextual,
+                    look: Affixed::default(),
+                };
+                for a in &mut attributes {
+                    match a.name {
+                        "form" => label.form = word(a, TermForm::parse)?,
+                        "plural" => label.plural = word(a, Plural::parse)?,
+                        _ => _ = label.look.read(a, &mut self.strings)?,
+                    }
+                }
+                names.label_after = Some(label);
+            }
+            "substitute" => {
+                self.reader.recycle(attributes);
+                self.push(Kind::Substitute, Format::default());
+                return Ok(Step::Open(Content::Substitute(index)));
+            }
+            _ => return Err(self.reader.unexpected(name)),
+        }
+        self.reader.recycle(attributes);
+        Ok(Step::Skip)
+    }
+
+    /// Reads the content of `cs:name` including its end.
+    fn name_parts(&mut self, index: u32) -> Result<()> {
+        loop {
+            match self.reader.next()? {
+                Event::Start("name-part") => {}
+                Event::Start(name) => return Err(self.reader.unexpected(name)),
+                Event::Text(_) => {
+                    return Err(Error::invalid(self.reader.offset(), "unexpected text"));
+                }
+                Event::End | Event::Eof => return Ok(()),
+            }
+            let offset = self.reader.offset();
+            let mut attributes = self.reader.take_attributes();
+            let mut look = Affixed::default();
+            let mut name = None;
+            for a in &mut attributes {
+                if a.name == "name" {
+                    name = Some(word(a, |value| {
+                        ["family", "given"].iter().position(|n| *n == value)
+                    })?);
+                } else {
+                    look.read(a, &mut self.strings)?;
+                }
+            }
+            self.reader.recycle(attributes);
+            if let Some(names) = self.style.names.get_mut(index as usize) {
+                match name {
+                    Some(0) => names.family = look,
+                    Some(_) => names.given = look,
+                    None => return Err(Error::invalid(offset, "a name-part has no name")),
+                }
+            }
+            self.reader.skip()?;
+        }
+    }
+
+    /// Reads the attributes of `cs:date`.
+    fn date(&mut self, attributes: &mut [Attribute<'a>], offset: usize) -> Result<Kind> {
+        let first_part = self.style.date_parts.len() as u32;
+        let mut date = Date {
+            form: None,
+            shown: DateParts::YearMonthDay,
+            delimiter: Sym::default(),
+            first_part,
+            part_count: 0,
+        };
+        for a in attributes.iter_mut() {
+            match a.name {
+                "form" => date.form = Some(word(a, DateForm::parse)?),
+                "date-parts" => date.shown = word(a, DateParts::parse)?,
+                "delimiter" => date.delimiter = add(a, &mut self.strings),
+                _ => {}
+            }
+        }
+        let variable = self.required_variable(attributes, offset)?;
+        self.style.dates.push(date);
+        let date = self.style.dates.len() as u32 - 1;
+        Ok(match variable {
+            Some(variable) if variable.kind() == VariableKind::Date => {
+                Kind::Date { variable, date }
+            }
+            Some(variable) => {
+                self.warn(
+                    offset,
+                    format!("cs:date cannot render {}", quote(variable.as_str())),
+                );
+                Kind::Unknown
+            }
+            None => Kind::Unknown,
+        })
+    }
+
+    /// Reads the content of the last `cs:date` including its end.
+    fn date_parts(&mut self) -> Result<()> {
+        loop {
+            match self.reader.next()? {
+                Event::Start("date-part") => {
+                    let part = DatePart::read(&mut self.reader, &mut self.strings)?;
+                    self.style.date_parts.push(part);
+                    if let Some(date) = self.style.dates.last_mut() {
+                        date.part_count += 1;
+                    }
+                }
+                Event::Start(name) => return Err(self.reader.unexpected(name)),
+                Event::Text(_) => {
+                    return Err(Error::invalid(self.reader.offset(), "unexpected text"));
+                }
+                Event::End | Event::Eof => return Ok(()),
+            }
+        }
     }
 
     fn required_variable(

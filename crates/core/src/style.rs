@@ -8,11 +8,12 @@
 use std::ops::Range;
 
 use crate::condition::{Condition, Test};
+use crate::date_format::{Date, DatePart};
 use crate::error::{Error, Limits, Result};
 use crate::format::Format;
 use crate::lang::Lang;
 use crate::locale::Locale;
-use crate::names::NameOptions;
+use crate::names::{NameOptions, Names};
 use crate::strings::{Strings, Sym};
 use crate::vocab::{Term, TermForm, Variable, words};
 
@@ -83,6 +84,10 @@ pub struct Style {
     pub(crate) nodes: Vec<Node>,
     pub(crate) macros: Vec<Macro>,
     pub(crate) tests: Vec<Test>,
+    pub(crate) dates: Vec<Date>,
+    pub(crate) date_parts: Vec<DatePart>,
+    pub(crate) names: Vec<Names>,
+    pub(crate) name_variables: Vec<Variable>,
     pub(crate) citation: Section,
     pub(crate) bibliography: Option<Section>,
     pub(crate) locales: Vec<Locale>,
@@ -121,6 +126,7 @@ impl Style {
 /// `cs:citation` or `cs:bibliography`.
 #[derive(Debug, Default)]
 pub struct Section {
+    pub name_options: NameOptions,
     pub layouts: Vec<Layout>,
 }
 
@@ -177,6 +183,16 @@ pub enum Kind {
         form: TermForm,
         plural: Plural,
     },
+    /// `cs:date`, with an index into the dates.
+    Date {
+        variable: Variable,
+        date: u32,
+    },
+    /// `cs:names`, as an index into the names. The only child it can have is
+    /// `Substitute`.
+    Names(u32),
+    /// Its first child that is not empty replaces empty names.
+    Substitute,
     Group {
         delimiter: Sym,
     },
