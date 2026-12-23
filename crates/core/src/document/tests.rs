@@ -578,3 +578,23 @@ fn cites_follow_numbers_that_are_not_shown() {
     assert_eq!(document.update().unwrap().citations, [0, 1]);
     assert_eq!(show(&document), "b; b,a / b a");
 }
+
+#[test]
+fn the_spaces_of_a_term_merge_with_the_delimiter() {
+    let xml = format!(
+        "<style xmlns='http://purl.org/net/xbiblio/csl' class='note' version='1.1mlz1'>\
+         <info><title>T</title><id>i</id></info>\
+         <locale><terms><term name='edition'> %s edn.</term></terms></locale>\
+         <citation><layout><group delimiter=' '>{TITLE}<number variable='edition'/></group>\
+         </layout></citation></style>"
+    );
+    let Ok(StyleFile::Independent(style)) = StyleFile::parse(xml.as_bytes(), &Limits::default())
+    else {
+        panic!("not a style: {xml}");
+    };
+    let mut document = Document::new(&style, None, &[], OutputFormat::Plain, Limits::default());
+    document.add_references(references(r#"[{"id": "a", "title": "T", "edition": "2"}]"#));
+    document.push_citation(cite("a")).unwrap();
+    document.update().unwrap();
+    assert_eq!(document.citation(0), Some("T 2 edn."));
+}

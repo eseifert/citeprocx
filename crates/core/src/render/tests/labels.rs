@@ -123,12 +123,27 @@ fn texts_that_are_no_numbers_have_markup() {
 #[test]
 fn a_label_can_stand_around_any_number() {
     let locale = "<locale xmlns='http://purl.org/net/xbiblio/csl' xml:lang='en-US'><terms>\
-        <term name='edition'>[%s]</term></terms></locale>";
-    let item = r#"{"id": "1", "edition": "3"}"#;
-    let layout = "<label variable='edition'/><number variable='edition'/>";
-    let (locator, limits) = (("", Term::Page), Limits::default());
-    let shown = render_cite("1.1mlz1", locale, item, locator, "", layout, &limits);
-    assert_eq!(shown.unwrap(), "[3]");
+        <term name='edition'> %s edn.</term><term name='volume'>[%s]</term></terms></locale>";
+    let item = r#"{"id": "1", "edition": "2-3", "volume": "2-3"}"#;
+    let limits = Limits::default();
+    let show = |version, layout: &str| {
+        let locator = ("", Term::Page);
+        render_cite(version, locale, item, locator, "", layout, &limits).unwrap()
+    };
+    let [edition, volume] = ["edition", "volume"].map(|name| {
+        let number = format!("<number variable='{name}'/>");
+        // It does not matter whether there is a label.
+        for label in ["", &format!("<label variable='{name}'/>")] {
+            let shown = show("1.1mlz1", &format!("{label}{number}"));
+            assert_eq!(shown, show("1.1mlz1", &number), "{name}");
+        }
+        number
+    });
+    assert_eq!(show("1.1mlz1", &volume), "[2]–[3]");
+    assert_eq!(show("1.1mlz1", &edition), " 2–3 edn.");
+    assert_eq!(show("1.0", &edition), "2–3");
+    // `cs:text` shows the edition alone.
+    assert_eq!(show("1.1mlz1", "<text variable='edition'/>"), "2-3");
 }
 
 #[test]

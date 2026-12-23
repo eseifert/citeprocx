@@ -370,7 +370,7 @@ In a CSL-M style, `issue`, `locator`, `number`, `page`, `page-first`, `section`,
 - Labels further inside are written with the terms of the style, in the plural if several numbers follow: `10 para. 1-6` becomes `10 paras. 1–6`. They have the form of the `cs:label` for the same variable if it mentions one, and the short form otherwise and always for `page`.
 - An abbreviation that is not known stays as it is, as in `10 pos. 1-6`.
 - Such a text is numeric if all its parts are. A `form` such as `ordinal` only applies to the numbers of the first label, and only these decide about the plural of `cs:label`.
-- A term that contains `%s` stands around each number, as in `[1]–[6]` for `[%s]`. Then `cs:label` shows nothing.
+- A term that contains `%s` stands around each number, as in `[1]–[6]` for `[%s]`, but around an edition as a whole, as in `2–3 edn.` for `%s edn.`. Then `cs:label` shows nothing, and the number does not need one. The specification of CSL-M does not mention `%s`, so this follows citeproc-js. In a plain CSL style `%s` has no meaning.
 
 - `label-form` changes the form of all `cs:label` within a macro or a group, also in `cs:names`, and with them the form of the labels inside of their numbers. If several elements have it, the outermost one wins. A label with `form="static"` keeps this form. On `cs:number` it changes the labels inside of the number. Terms of `cs:text` keep their own form.
 - `substring="-3"` on `cs:number` renders the last three characters, and `substring="3"` leaves out the first three. The rest of the number is not formatted. No specification mentions it, but published styles use it for patents, as in `the ’575 Patent`.
@@ -387,6 +387,8 @@ The specification of CSL-M gives only a part of these rules. The others follow i
 | `label-form` on `cs:number` | has no effect | changes the labels inside of the number, as the specification of CSL-M says |
 | A label behind a macro with `label-form` | keeps the form of the macro | has its own form |
 | `label-capitalize-if-first="false"` | is the same as `true` | has no effect |
+| `cs:text` with `supplement`, if its term contains `%s` | shows the number alone | puts the term around it, as for the other variables |
+| `%s` in a term of a plain CSL style | stands for the number | is shown as it is |
 
 ### Several publishers in CSL-M
 
@@ -490,6 +492,7 @@ This follows the output of citeproc-js, because no specification describes the l
 | `!publisher>>>Text` for a number | shown as it is | read as for other variables |
 | An institution whose short form is empty | ends the search in `cs:substitute` | the next element is tried |
 | `form="short"` together with `institution-parts="short-long"` | mixes both kinds of short forms | `form` has no effect |
+| `institution-parts="short-long"` for an institution without a short form | the same name twice, as in `(Pytheas) Pytheas` | the name once |
 
 ### Institutions in CSL-M
 

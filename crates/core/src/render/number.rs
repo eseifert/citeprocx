@@ -69,8 +69,6 @@ impl NearLabel {
 }
 
 impl<'a> Walker<'a> {
-    /// Renders a number variable for `cs:number`, or for `cs:text` if there is
-    /// no form.
     /// Notes the number of a volume of case reports, which can be its year.
     fn note_year(&mut self, number: &str) {
         let item = self.item;
@@ -111,6 +109,25 @@ impl<'a> Walker<'a> {
         Ok(())
     }
 
+    /// CSL-M: renders a number within its term. The two parts of the term are
+    /// affixes, so that their spaces merge with those around the element.
+    fn surrounded(
+        &mut self,
+        node: &Node,
+        (before, behind): (&str, &str),
+        text: &str,
+    ) -> Result<()> {
+        let piece = self.begin(node);
+        self.check_size(before.len() + behind.len())?;
+        self.out.affix(before);
+        self.text(text)?;
+        self.out.affix(behind);
+        self.end(node, piece);
+        Ok(())
+    }
+
+    /// Renders a number variable for `cs:number`, or for `cs:text` if there is
+    /// no form.
     pub(super) fn number(
         &mut self,
         node: &Node,
@@ -135,6 +152,7 @@ impl<'a> Walker<'a> {
         self.charge(text.len() / BYTES_PER_STEP)?;
         let mut buffer = std::mem::take(&mut self.memory.text);
         buffer.clear();
+        let mut around = ("", "");
         // Docket numbers such as "12-345" are no ranges.
         let is_docket = variable == Variable::Number
             && self.item.reference.item_type == Some(ItemType::LegalCase);
@@ -145,11 +163,19 @@ impl<'a> Walker<'a> {
         } else {
             let mut joiner = self.joiner(variable, form, label);
             if csl_m
-                && let Some(near) = self.near_label(variable)?
                 && let Some(term) = label
+                && let near = self.near_label(variable)?
+                && (near.is_some() || !is_text)
             {
-                let term = self.locale.term(term, near.form, false);
-                joiner.affixes = term.split_once("%s").unwrap_or_default();
+                // It also stands around a number without a label.
+                let form = near.map_or(TermForm::Long, |near| near.form);
+                let term = self.locale.term(term, form, false);
+                let affixes = term.split_once("%s").unwrap_or_default();
+                // "2–3 edn." names the editions as a whole.
+                match variable {
+                    Variable::Edition => around = affixes,
+                    _ => joiner.affixes = affixes,
+                }
             }
             let write = |text: &str, out: &mut String| self.write_number(form, label, text, out);
             joiner.write(text, write, &mut buffer);
@@ -158,7 +184,9 @@ impl<'a> Walker<'a> {
             variable == Variable::CitationNumber && !self.out.has_content_since(self.first_word);
         // Only `cs:text` reads markup, as the test suite expects. That of CSL-M
         // also expects it for texts that are no numbers.
-        let result = if is_text || (csl_m && !self.is_numeric(variable)) {
+        let result = if around != ("", "") {
+            self.surrounded(node, around, &buffer)
+        } else if is_text || (csl_m && !self.is_numeric(variable)) {
             self.leaf(node, &buffer)
         } else {
             self.plain(node, &buffer)
@@ -282,15 +310,14 @@ impl<'a> Walker<'a> {
             before = Some(own);
             let is_main = main.is_some_and(|main| own == Label::Known(main));
             let form_here = match main_form {
-                Some(form) if is_main => Some(form),
-                // A bare number has no label that could stand around it.
-                None if is_main && is_first && !shows_first => None,
-                _ => Some(other_form),
+                Some(form) if is_main => form,
+                None if is_main && is_first && !shows_first => TermForm::Long,
+                _ => other_form,
             };
             let mut affixes = ("", "");
-            if let (Label::Known(term), Some(form)) = (own, form_here) {
+            if let Label::Known(term) = own {
                 let same = all.take_while(|section| section.label.or(main) == own);
-                let term = locale.term(term, form, labels::is_plural(same, and));
+                let term = locale.term(term, form_here, labels::is_plural(same, and));
                 if let Some(around) = term.split_once("%s") {
                     affixes = around;
                 } else if is_new && (!is_first || shows_first) && !term.is_empty() {
