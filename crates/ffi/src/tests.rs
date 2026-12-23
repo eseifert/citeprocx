@@ -155,6 +155,7 @@ fn threads() {
     shared::<cpx_references>();
     shared::<cpx_reference>();
     shared::<cpx_citation>();
+    shared::<cpx_languages>();
     shared::<cpx_limits>();
     shared::<cpx_changes>();
     shared::<cpx_texts>();
@@ -301,9 +302,11 @@ fn accepts_null_handles() {
         cpx_references_free(null_mut());
         cpx_reference_free(null_mut());
         cpx_citation_free(null_mut());
+        cpx_languages_free(null_mut());
         cpx_document_free(null_mut());
         cpx_changes_free(null_mut());
         cpx_texts_free(null_mut());
+        assert!(cpx_style_copy(null()).is_null());
         assert!(cpx_texts_offsets(null()).is_null());
         assert!(cpx_changes_citation_texts(null()).is_null());
         assert!(cpx_changes_entry_texts(null()).is_null());
@@ -479,4 +482,82 @@ fn limits_the_number_of_references() {
     });
     unsafe { cpx_reference_free(reference) };
     unsafe { cpx_references_free(references) };
+}
+
+#[test]
+fn shows_other_languages() {
+    let document = document(CPX_FORMAT_PLAIN);
+    add_data(
+        document,
+        r#"[{"id":"x","type":"book","title":"Война","multi":{"_keys":{"title":{"en":"War"}}}}]"#,
+    );
+    push(document, "x", 0);
+    let (languages, (tag, length)) = (cpx_languages_new(), c("en"));
+    let (open, close) = (c(" ["), c("]"));
+    let (titles, translation) = (CPX_FIELDS_TITLES, CPX_VERSION_TRANSLATION);
+    ok(|e| unsafe { cpx_languages_add(languages, translation, tag, length, e) });
+    ok(|e| unsafe {
+        cpx_languages_show(
+            languages,
+            titles,
+            translation,
+            open.0,
+            open.1,
+            close.0,
+            close.1,
+            e,
+        )
+    });
+    let error = CPX_ERROR_ARGUMENT;
+    fails(error, |e| unsafe {
+        cpx_languages_set_main(languages, 9, translation, e)
+    });
+    fails(error, |e| unsafe {
+        cpx_languages_set_main(languages, titles, 3, e)
+    });
+    ok(|e| unsafe { cpx_document_set_languages(document, languages, e) });
+    update(document);
+    assert_eq!(citations(document), [" Война [War]"]);
+    ok(|e| unsafe { cpx_languages_set_main(languages, titles, translation, e) });
+    ok(|e| unsafe { cpx_document_set_languages(document, languages, e) });
+    unsafe { cpx_languages_free(languages) };
+    update(document);
+    assert!(citations(document)[0].starts_with(" War"));
+    unsafe { cpx_document_free(document) };
+}
+
+#[test]
+fn shares_a_style_between_threads() {
+    let style = style(STYLE);
+    let address = style.expose_provenance();
+    std::thread::scope(|scope| {
+        for _ in 0..3 {
+            scope.spawn(move || {
+                let style = std::ptr::with_exposed_provenance::<cpx_style>(address);
+                let copy = unsafe { cpx_style_copy(style) };
+                let mut document = null_mut();
+                let format = CPX_FORMAT_PLAIN;
+                ok(|e| unsafe {
+                    cpx_document_new(
+                        copy,
+                        null(),
+                        0,
+                        null(),
+                        0,
+                        format,
+                        null(),
+                        &raw mut document,
+                        e,
+                    )
+                });
+                unsafe { cpx_style_free(copy) };
+                add_data(document, DATA);
+                push(document, "x", 0);
+                update(document);
+                assert_eq!(citations(document), ["Doe Zwei"]);
+                unsafe { cpx_document_free(document) };
+            });
+        }
+    });
+    unsafe { cpx_style_free(style) };
 }

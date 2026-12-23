@@ -3,12 +3,13 @@ use std::ffi::c_char;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 
-use citeprocx::{Document, Limits, OutputFormat, Reference, Style};
+use citeprocx::{Abbreviations, Document, Limits, OutputFormat, Reference, Style};
 
 use crate::boundary::{Out, array, bytes, free, give, guard, handle, handle_mut, optional, text};
 use crate::changes::cpx_changes;
 use crate::citation::cpx_citation;
 use crate::error::{Failure, cpx_error, cpx_status};
+use crate::languages::cpx_languages;
 use crate::limits::{cpx_limits, limits_of};
 use crate::locale::{cpx_locale, locales_of};
 use crate::reference::cpx_references;
@@ -251,6 +252,53 @@ pub unsafe extern "C" fn cpx_document_add_json(
     unsafe {
         change(document, error, |document, limits| {
             document.add_references(Reference::parse_all(bytes(json, length)?, limits)?);
+            Ok(())
+        })
+    }
+}
+
+/// Sets short forms for titles, places, institutions and numbers. They replace
+/// those from an earlier call. The JSON has a list for each jurisdiction and one
+/// for all others:
+///
+/// `{"default": {"container-title": {"Journal of Biology": "J. Biol."}}}`
+///
+/// # Safety
+///
+/// As for `cpx_document_add_json`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cpx_document_set_abbreviations(
+    document: *mut cpx_document,
+    json: *const c_char,
+    length: usize,
+    error: *mut *mut cpx_error,
+) -> cpx_status {
+    // SAFETY: the caller guarantees it for all arguments.
+    unsafe {
+        change(document, error, |document, limits| {
+            document.set_abbreviations(Abbreviations::parse(bytes(json, length)?, limits)?);
+            Ok(())
+        })
+    }
+}
+
+/// Sets which versions are shown of fields that the data has in several
+/// languages.
+///
+/// # Safety
+///
+/// `document` must be a document and `languages` settings that were not freed,
+/// and `error` null or valid for writing.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cpx_document_set_languages(
+    document: *mut cpx_document,
+    languages: *const cpx_languages,
+    error: *mut *mut cpx_error,
+) -> cpx_status {
+    // SAFETY: the caller guarantees it for all arguments.
+    unsafe {
+        change(document, error, |document, _| {
+            document.set_multilingual(handle(languages)?.languages.clone());
             Ok(())
         })
     }

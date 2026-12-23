@@ -77,6 +77,37 @@
 // For programs that draw the text themselves. `cpx_runs_parse` takes it apart.
 #define CPX_FORMAT_RUNS 7
 
+// The field itself.
+#define CPX_VERSION_ORIGINAL 0
+
+// The first transliteration that was added and that the field has.
+#define CPX_VERSION_TRANSLITERATION 1
+
+// The first translation that was added and that the field has.
+#define CPX_VERSION_TRANSLATION 2
+
+// Only for `cpx_languages_add`: the version by which references are sorted
+// instead of the original.
+#define CPX_VERSION_SORTING 3
+
+// Names of persons.
+#define CPX_FIELDS_PERSONS 0
+
+// Names of institutions.
+#define CPX_FIELDS_INSTITUTIONS 1
+
+// Titles of works, series and events, and genres and media.
+#define CPX_FIELDS_TITLES 2
+
+// Titles of journals and other containers, and names of archives.
+#define CPX_FIELDS_JOURNALS 3
+
+// Names of publishers.
+#define CPX_FIELDS_PUBLISHERS 4
+
+// Places of publishers, events and archives, and jurisdictions.
+#define CPX_FIELDS_PLACES 5
+
 // Size of a style or locale file in bytes.
 #define CPX_LIMIT_XML_BYTES 0
 
@@ -143,6 +174,10 @@ typedef struct cpx_document cpx_document;
 
 // Explains why a function failed.
 typedef struct cpx_error cpx_error;
+
+// What a document shows of fields that the data has in several languages, as in
+// the `multi` objects of Jurism. By default this is the original.
+typedef struct cpx_languages cpx_languages;
 
 // Upper bounds for the input and the work it causes. They are counted in bytes
 // and items, not in time, so that the same input always gives the same result.
@@ -347,6 +382,31 @@ cpx_status cpx_document_add_json(cpx_document *document,
                                  size_t length,
                                  cpx_error **error);
 
+// Sets short forms for titles, places, institutions and numbers. They replace
+// those from an earlier call. The JSON has a list for each jurisdiction and one
+// for all others:
+//
+// `{"default": {"container-title": {"Journal of Biology": "J. Biol."}}}`
+//
+// # Safety
+//
+// As for `cpx_document_add_json`.
+cpx_status cpx_document_set_abbreviations(cpx_document *document,
+                                          const char *json,
+                                          size_t length,
+                                          cpx_error **error);
+
+// Sets which versions are shown of fields that the data has in several
+// languages.
+//
+// # Safety
+//
+// `document` must be a document and `languages` settings that were not freed,
+// and `error` null or valid for writing.
+cpx_status cpx_document_set_languages(cpx_document *document,
+                                      const cpx_languages *languages,
+                                      cpx_error **error);
+
 // Removes a reference that is no longer cited.
 //
 // # Safety
@@ -539,6 +599,61 @@ bool cpx_error_offset(const cpx_error *error, size_t *offset);
 //
 // `error` must be null or an error that was not freed before.
 void cpx_error_free(cpx_error *error);
+
+// Returns settings that only show the original. Free them with
+// `cpx_languages_free`.
+cpx_languages *cpx_languages_new(void);
+
+// Adds the tag of a language, such as `ja-alalc97` or `en`, for one of the
+// versions `CPX_VERSION_...` except the original. The preferred one comes
+// first.
+//
+// # Safety
+//
+// `languages` must be settings that were not freed, `tag` must point to
+// `length` bytes, and `error` must be null or valid for writing.
+cpx_status cpx_languages_add(cpx_languages *languages,
+                             int32_t version,
+                             const char *tag,
+                             size_t length,
+                             cpx_error **error);
+
+// Sets the main version for some fields, which are `CPX_FIELDS_...`. The
+// original takes its place if the data does not have it.
+//
+// # Safety
+//
+// `languages` must be settings that were not freed, and `error` null or valid
+// for writing.
+cpx_status cpx_languages_set_main(cpx_languages *languages,
+                                  int32_t fields,
+                                  int32_t version,
+                                  cpx_error **error);
+
+// Shows another version behind the main one, with a text in front of it and
+// one behind it, such as `" ["` and `"]"`.
+//
+// # Safety
+//
+// `languages` must be settings that were not freed, the texts must point to as
+// many bytes as their lengths say, and `error` must be null or valid for
+// writing.
+cpx_status cpx_languages_show(cpx_languages *languages,
+                              int32_t fields,
+                              int32_t version,
+                              const char *prefix,
+                              size_t prefix_length,
+                              const char *suffix,
+                              size_t suffix_length,
+                              cpx_error **error);
+
+// Frees settings. Documents with these settings do not need them any more. Null
+// is ignored.
+//
+// # Safety
+//
+// `languages` must be null or settings that were not freed before.
+void cpx_languages_free(cpx_languages *languages);
 
 // Returns the default limits, to change some of them. Free them with
 // `cpx_limits_free`.
@@ -853,6 +968,51 @@ cpx_status cpx_style_locales(const cpx_style *style,
 cpx_status cpx_style_warnings(const cpx_style *style,
                               cpx_texts **warnings,
                               cpx_error **error);
+
+// CSL-M: lists the names of the modules that could hold the rules for these
+// references and were not added yet, such as `us+ny`. The published ones are in
+// files such as `juris-us+ny.csl`. Load those that exist, pass them to
+// `cpx_style_add_module`, and ask again, because a module can refer to another
+// one. A missing module is no error. The names are safe to use in file names.
+//
+// # Safety
+//
+// `references` must be a list that was not freed, and `names` valid for
+// writing. For the others, see `cpx_style_locales`.
+cpx_status cpx_style_modules(const cpx_style *style,
+                             const char *lang,
+                             size_t lang_length,
+                             const cpx_references *references,
+                             cpx_texts **names,
+                             cpx_error **error);
+
+// CSL-M: adds the module with one of the names from `cpx_style_modules`. If
+// this fails, the style works as before. Documents only use it after
+// `cpx_document_set_style`.
+//
+// This changes the handle, so no other thread may use it meanwhile. Add modules
+// to a copy if the style is shared.
+//
+// # Safety
+//
+// `style` must be a style that was not freed, `name` and `xml` must point to as
+// many bytes as their lengths say, `limits` must be null or limits that were
+// not freed, and `error` null or valid for writing.
+cpx_status cpx_style_add_module(cpx_style *style,
+                                const char *name,
+                                size_t name_length,
+                                const char *xml,
+                                size_t xml_length,
+                                const cpx_limits *limits,
+                                cpx_error **error);
+
+// Returns another handle for the same style, or null for null. This takes no
+// time, because both share the content until one of them changes.
+//
+// # Safety
+//
+// `style` must be null or a style that was not freed.
+cpx_style *cpx_style_copy(const cpx_style *style);
 
 // Frees a style. Documents that use it keep what they need. Null is ignored.
 //

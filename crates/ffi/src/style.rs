@@ -3,9 +3,12 @@ use std::sync::Arc;
 
 use citeprocx::{DependentStyle, Style, StyleFile};
 
-use crate::boundary::{Out, bytes, free, give, guard, handle, optional};
+use crate::boundary::{
+    Out, bytes, free, give, guard, guard_value, handle, handle_mut, optional, text,
+};
 use crate::error::{Failure, cpx_error, cpx_status};
 use crate::limits::{cpx_limits, limits_of};
+use crate::reference::cpx_references;
 use crate::texts::cpx_texts;
 
 /// A compiled style. Any number of documents and threads can use one at the
@@ -229,6 +232,91 @@ pub unsafe extern "C" fn cpx_style_warnings(
             Ok(())
         })
     }
+}
+
+/// CSL-M: lists the names of the modules that could hold the rules for these
+/// references and were not added yet, such as `us+ny`. The published ones are in
+/// files such as `juris-us+ny.csl`. Load those that exist, pass them to
+/// `cpx_style_add_module`, and ask again, because a module can refer to another
+/// one. A missing module is no error. The names are safe to use in file names.
+///
+/// # Safety
+///
+/// `references` must be a list that was not freed, and `names` valid for
+/// writing. For the others, see `cpx_style_locales`.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cpx_style_modules(
+    style: *const cpx_style,
+    lang: *const c_char,
+    lang_length: usize,
+    references: *const cpx_references,
+    names: *mut *mut cpx_texts,
+    error: *mut *mut cpx_error,
+) -> cpx_status {
+    // SAFETY: the caller guarantees it for all arguments.
+    unsafe {
+        guard(error, || {
+            let out = Out::new(names)?;
+            let (style, references) = (handle(style)?.style()?, handle(references)?);
+            let names = style.modules(optional(lang, lang_length)?, &references.list);
+            out.set(names.iter().map(String::as_str).collect());
+            Ok(())
+        })
+    }
+}
+
+/// CSL-M: adds the module with one of the names from `cpx_style_modules`. If
+/// this fails, the style works as before. Documents only use it after
+/// `cpx_document_set_style`.
+///
+/// This changes the handle, so no other thread may use it meanwhile. Add modules
+/// to a copy if the style is shared.
+///
+/// # Safety
+///
+/// `style` must be a style that was not freed, `name` and `xml` must point to as
+/// many bytes as their lengths say, `limits` must be null or limits that were
+/// not freed, and `error` null or valid for writing.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cpx_style_add_module(
+    style: *mut cpx_style,
+    name: *const c_char,
+    name_length: usize,
+    xml: *const c_char,
+    xml_length: usize,
+    limits: *const cpx_limits,
+    error: *mut *mut cpx_error,
+) -> cpx_status {
+    // SAFETY: the caller guarantees it for all arguments.
+    unsafe {
+        guard(error, || {
+            let whole = handle_mut(style)?;
+            // A copy, because documents may still use this one, and because it
+            // must stay as it is if there is a bug.
+            let mut style = Style::clone(whole.style()?);
+            let xml = bytes(xml, xml_length)?;
+            style.add_module(text(name, name_length)?, xml, &limits_of(limits))?;
+            whole.content = Content::Independent(Arc::new(style));
+            Ok(())
+        })
+    }
+}
+
+/// Returns another handle for the same style, or null for null. This takes no
+/// time, because both share the content until one of them changes.
+///
+/// # Safety
+///
+/// `style` must be null or a style that was not freed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cpx_style_copy(style: *const cpx_style) -> *mut cpx_style {
+    guard_value(std::ptr::null_mut(), || {
+        // SAFETY: the caller guarantees it.
+        unsafe { style.as_ref() }.map_or(std::ptr::null_mut(), |style| {
+            let content = style.content.clone();
+            Box::into_raw(Box::new(cpx_style { content }))
+        })
+    })
 }
 
 /// Frees a style. Documents that use it keep what they need. Null is ignored.
