@@ -274,3 +274,31 @@ fn renders_only_what_an_edit_can_change() {
         assert_eq!(count(&mut document), moved);
     }
 }
+
+#[test]
+fn limits_everything_that_a_document_keeps() {
+    let layout = format!("<layout>{TITLE}</layout>");
+    let sort = "<sort><key variable='title'/></sort>";
+    let style = style(&layout, &format!("{sort}{layout}"));
+    let limits = Limits {
+        document_bytes: 100,
+        ..Limits::default()
+    };
+    let mut document = Document::new(&style, None, &[], OutputFormat::Plain, limits);
+    let title = "t".repeat(20);
+    document.add_references(references(&format!(
+        r#"[{{"id": "a", "title": "{title}"}}]"#
+    )));
+    // The sort key and the entry take 40 bytes, and every citation takes 20.
+    for _ in 0..3 {
+        document.push_citation(cite("a")).unwrap();
+        document.update().unwrap();
+    }
+    document.push_citation(cite("a")).unwrap();
+    assert_eq!(
+        document.update().unwrap_err().to_string(),
+        "the document has more than 100 bytes of output"
+    );
+    document.remove_citation(0).unwrap();
+    assert!(document.update().is_ok());
+}

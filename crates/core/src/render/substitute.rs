@@ -14,6 +14,11 @@ pub struct EntryNames {
 }
 
 impl EntryNames {
+    /// The size of the texts in bytes.
+    pub fn len(&self) -> usize {
+        self.text.len()
+    }
+
     fn new(text: &str, names: &[Range<Place>]) -> Self {
         let mut all = String::new();
         let mut ends = Vec::with_capacity(names.len());

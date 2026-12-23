@@ -173,6 +173,32 @@ impl Known {
     }
 }
 
+/// Counts the bytes that a document keeps.
+#[derive(Debug)]
+struct Room {
+    most: usize,
+    used: usize,
+}
+
+impl Room {
+    fn new(limits: &Limits) -> Self {
+        Room {
+            most: limits.document_bytes,
+            used: 0,
+        }
+    }
+
+    fn add(&mut self, bytes: usize) -> Result<()> {
+        self.used = self.used.saturating_add(bytes);
+        if self.used > self.most {
+            let most = self.most;
+            let message = format!("the document has more than {most} bytes of output");
+            return Err(Error::rendering(message));
+        }
+        Ok(())
+    }
+}
+
 /// A citation at its place.
 #[derive(Debug)]
 struct Placed {
@@ -360,10 +386,11 @@ impl<'a> Document<'a> {
     /// texts stay as they were. The document can be used again after the cause
     /// is corrected.
     pub fn update(&mut self) -> Result<Changes> {
-        let order = self.arrange()?;
+        let mut room = Room::new(&self.renderer.setup.limits);
+        let order = self.arrange(&mut room)?;
         self.disambiguate(&order)?;
-        let citations = self.new_citations()?;
-        let entries = self.new_entries(&order)?;
+        let citations = self.new_citations(&mut room)?;
+        let entries = self.new_entries(&order, &mut room)?;
 
         // Nothing below can fail.
         let mut changes = Changes {
@@ -396,7 +423,7 @@ impl<'a> Document<'a> {
     }
 
     /// Renders the citations of which some input has changed.
-    fn new_citations(&mut self) -> Result<Vec<(usize, String, Vec<CiteInput>)>> {
+    fn new_citations(&mut self, room: &mut Room) -> Result<Vec<(usize, String, Vec<CiteInput>)>> {
         let facts = self.renderer.setup.needs.citation;
         let near = self.style.citation_options.near_note_distance;
         let mut tracker = Tracker::new(self.sources.len(), near);
@@ -420,18 +447,20 @@ impl<'a> Document<'a> {
             });
             let made_from = placed.made_from.iter().flatten().copied();
             if placed.made_from.is_some() && input.clone().eq(made_from) {
+                room.add(placed.text.as_ref().map_or(0, String::len))?;
                 continue;
             }
             let input = input.collect();
             let text = self.renderer.citation(&cites);
             let text = text.map_err(|e| e.within("citation", &index.to_string()))?;
+            room.add(text.len())?;
             new.push((index, text, input));
         }
         Ok(new)
     }
 
     /// Renders the entries of which some input has changed.
-    fn new_entries(&mut self, order: &[u32]) -> Result<Vec<NewEntry>> {
+    fn new_entries(&mut self, order: &[u32], room: &mut Room) -> Result<Vec<NewEntry>> {
         let mut new: Vec<NewEntry> = Vec::new();
         if !self.style.has_bibliography() {
             return Ok(new);
@@ -462,12 +491,15 @@ impl<'a> Document<'a> {
                 let entry = self.renderer.entry(&source.cite(), names);
                 let (text, names) =
                     entry.map_err(|e| e.within("reference", source.reference.id()))?;
+                room.add(text.len() + names.len())?;
                 new.push(NewEntry {
                     index,
                     text,
                     names,
                     input,
                 });
+            } else {
+                room.add(source.text.as_ref().map_or(0, String::len) + source.names.len())?;
             }
             before = Some((place, source));
         }
@@ -494,7 +526,9 @@ impl<'a> Document<'a> {
             return Err(Error::request(message));
         }
         let section = &self.style.citation;
-        arrange::add_cite_keys(&mut self.sources, &mut self.renderer, section, &placed)?;
+        let mut room = Room::new(&self.renderer.setup.limits);
+        let keys = (&mut self.renderer, section);
+        arrange::add_cite_keys(&mut self.sources, keys, &placed, &mut room)?;
         let mut cites = Vec::new();
         arrange::cites(section, &self.sources, &self.sorter, &placed, &mut cites);
         let near = self.style.citation_options.near_note_distance;

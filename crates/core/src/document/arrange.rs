@@ -2,10 +2,10 @@
 
 use std::cmp::Ordering;
 
-use super::{Document, Placed, Source, source_at};
+use super::{Document, Placed, Room, Source, source_at};
 use crate::error::Result;
 use crate::options::SortKey;
-use crate::render::sort::Sorter;
+use crate::render::sort::{Keys, Sorter};
 use crate::renderer::{self, Renderer};
 use crate::style::Section;
 
@@ -20,12 +20,18 @@ impl Source {
 
     /// Renders sort keys that are missing. `index` tells whether they are for
     /// citations (0) or for the bibliography (1).
-    fn add_keys(&mut self, renderer: &mut Renderer, section: &Section, index: usize) -> Result<()> {
+    fn add_keys(
+        &mut self,
+        (renderer, section): (&mut Renderer, &Section),
+        index: usize,
+        room: &mut Room,
+    ) -> Result<()> {
         if section.sort.is_empty() || self.keys.get(index).is_none_or(Option::is_some) {
             return Ok(());
         }
         let keys = renderer.keys(section, &self.cite(), index == 1);
         let keys = keys.map_err(|e| e.within("reference", self.reference.id()))?;
+        room.add(keys.len())?;
         if let Some(known) = self.keys.get_mut(index) {
             *known = Some(keys);
         }
@@ -36,9 +42,10 @@ impl Source {
 impl Document<'_> {
     /// Finds the references that belong to the bibliography, numbers them and
     /// returns them in order.
-    pub(super) fn arrange(&mut self) -> Result<Vec<u32>> {
+    pub(super) fn arrange(&mut self, room: &mut Room) -> Result<Vec<u32>> {
         for source in self.sources.iter_mut().flatten() {
             source.number = 0;
+            room.add(source.keys.iter().flatten().map(Keys::len).sum())?;
         }
         let mut order = Vec::with_capacity(self.order.len());
         let cited = self.citations.iter().flat_map(|c| &c.cites);
@@ -64,7 +71,7 @@ impl Document<'_> {
             }
             for &place in &order {
                 if let Some(Some(source)) = self.sources.get_mut(place as usize) {
-                    source.add_keys(&mut self.renderer, section, 1)?;
+                    source.add_keys((&mut self.renderer, section), 1, room)?;
                 }
             }
             self.sort(&mut order, &section.sort);
@@ -80,9 +87,9 @@ impl Document<'_> {
         for placed in &self.citations {
             add_cite_keys(
                 &mut self.sources,
-                &mut self.renderer,
-                &self.style.citation,
+                (&mut self.renderer, &self.style.citation),
                 placed,
+                room,
             )?;
         }
         Ok(order)
@@ -155,14 +162,14 @@ impl Document<'_> {
 /// none, and most citations are of this kind.
 pub(super) fn add_cite_keys(
     sources: &mut [Option<Source>],
-    renderer: &mut Renderer,
-    section: &Section,
+    (renderer, section): (&mut Renderer, &Section),
     placed: &Placed,
+    room: &mut Room,
 ) -> Result<()> {
     if let [_, _, ..] = placed.cites[..] {
         for cite in &placed.cites {
             if let Some(Some(source)) = sources.get_mut(cite.source as usize) {
-                source.add_keys(renderer, section, 0)?;
+                source.add_keys((renderer, section), 0, room)?;
             }
         }
     }

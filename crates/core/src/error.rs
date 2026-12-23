@@ -132,6 +132,10 @@ pub struct Limits {
     pub disambiguation_steps: usize,
     /// Size of one citation or bibliography entry in bytes, without markup.
     pub output_bytes: usize,
+    /// Size of everything that a document keeps to show or to sort it, in
+    /// bytes. A long title that is cited often makes this much larger than the
+    /// input.
+    pub document_bytes: usize,
 }
 
 impl Default for Limits {
@@ -149,6 +153,7 @@ impl Default for Limits {
             render_steps: 250_000,
             disambiguation_steps: 5_000_000,
             output_bytes: 1 << 20,
+            document_bytes: 256 << 20,
         }
     }
 }

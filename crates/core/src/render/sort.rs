@@ -30,6 +30,11 @@ pub struct Keys {
 }
 
 impl Keys {
+    /// The size of the texts in bytes.
+    pub fn len(&self) -> usize {
+        self.text.len()
+    }
+
     /// Renders all keys of a section.
     pub fn new(
         setup: &Setup,
