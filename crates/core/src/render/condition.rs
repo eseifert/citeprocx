@@ -66,10 +66,10 @@ impl Walker<'_> {
             Test::Type(types) => item.reference.item_type.is_some_and(|t| types.contains(t)),
             Test::Variable(variable) => self.has(variable),
             Test::IsNumeric(variable) => number::is_numeric(item.text(variable), self.setup.and()),
-            Test::IsUncertainDate(variable) => matches!(
-                item.reference.field(variable),
-                Some(Field::Date { date, .. }) if date.uncertain
-            ),
+            Test::IsUncertainDate(variable) => {
+                let field = item.reference.date(variable);
+                field.is_some_and(|field| field.date.uncertain)
+            }
             Test::Locator(label) => item.label == label,
             Test::Position(position) => {
                 let standing = item.standing;
@@ -88,7 +88,10 @@ impl Walker<'_> {
     fn has(&self, variable: Variable) -> bool {
         match self.item.reference.field(variable) {
             Some(Field::Names { count, .. }) => *count > 0,
-            Some(Field::Date { date, literal }) => !date.start.is_empty() || !literal.is_empty(),
+            Some(Field::Date(_)) => {
+                let field = self.item.reference.date(variable);
+                field.is_some_and(|f| !f.date.start.is_empty() || !f.literal.is_empty())
+            }
             _ => !self.item.text(variable).is_empty(),
         }
     }

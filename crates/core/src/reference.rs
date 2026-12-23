@@ -33,9 +33,10 @@ pub struct Reference {
     /// `None` for types that this version does not know.
     pub(crate) item_type: Option<ItemType>,
     known: Known,
-    /// Sorted by variable, without duplicates.
-    fields: Box<[(Variable, Field)]>,
+    /// The values of the known variables, in the order of the variables.
+    fields: Box<[Field]>,
     names: Box<[Name]>,
+    dates: Box<[DateField]>,
     /// Few references have any, so the others only pay for a pointer.
     variants: Option<Box<Variants>>,
 }
@@ -106,10 +107,14 @@ pub enum Field {
         first: u32,
         count: u32,
     },
-    Date {
-        date: Date,
-        literal: Span,
-    },
+    /// Index of the date, which is much larger than the other fields.
+    Date(u32),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DateField {
+    pub date: Date,
+    pub literal: Span,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -179,7 +184,7 @@ impl Reference {
     pub(crate) fn field(&self, variable: Variable) -> Option<&Field> {
         let find = |variable| {
             let index = self.known.index(variable)?;
-            self.fields.get(index).map(|(_, field)| field)
+            self.fields.get(index)
         };
         find(variable).or_else(|| {
             find(match variable {
@@ -190,6 +195,13 @@ impl Reference {
                 _ => return None,
             })
         })
+    }
+
+    pub(crate) fn date(&self, variable: Variable) -> Option<&DateField> {
+        match self.field(variable) {
+            Some(Field::Date(index)) => self.dates.get(*index as usize),
+            _ => None,
+        }
     }
 
     pub(crate) fn variants(&self) -> Option<&Variants> {
@@ -223,10 +235,16 @@ struct Builder {
     text: String,
     fields: Vec<(Variable, Field)>,
     names: Vec<Name>,
+    dates: Vec<DateField>,
     variants: Variants,
 }
 
 impl Builder {
+    fn add_date(&mut self, date: Date, literal: Span) -> Field {
+        self.dates.push(DateField { date, literal });
+        Field::Date(self.dates.len() as u32 - 1)
+    }
+
     fn add(&mut self, text: &str) -> Span {
         // The input is smaller than 4 GiB, and escapes only become shorter.
         let start = self.text.len() as u32;
@@ -242,6 +260,7 @@ impl Builder {
         self.text.clear();
         self.fields.clear();
         self.names.clear();
+        self.dates.clear();
         self.variants = Variants::default();
         let offset = reader.offset();
         let mut id = None;
@@ -279,8 +298,9 @@ impl Builder {
             text: self.text.as_str().into(),
             id,
             item_type,
-            fields: self.fields.as_slice().into(),
+            fields: self.fields.iter().map(|(_, field)| *field).collect(),
             names: self.names.as_slice().into(),
+            dates: self.dates.as_slice().into(),
             variants,
         })
     }
@@ -385,15 +405,12 @@ impl Builder {
 
     fn date_from_text(&mut self, text: &str) -> Option<Field> {
         match Date::parse(text) {
-            Some(date) => Some(Field::Date {
-                date,
-                literal: Span::default(),
-            }),
+            Some(date) => Some(self.add_date(date, Span::default())),
             None if text.trim().is_empty() => None,
-            None => Some(Field::Date {
-                date: Date::default(),
-                literal: self.add(text),
-            }),
+            None => {
+                let literal = self.add(text);
+                Some(self.add_date(Date::default(), literal))
+            }
         }
     }
 
@@ -422,7 +439,7 @@ impl Builder {
         if date.start.is_empty() && literal.is_empty() {
             return Ok(raw.and_then(|raw| self.date_from_text(&raw)));
         }
-        Ok(Some(Field::Date { date, literal }))
+        Ok(Some(self.add_date(date, literal)))
     }
 
     /// Reads a list of names whose start was just read.

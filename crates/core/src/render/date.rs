@@ -9,7 +9,7 @@ use crate::date_format::{Date, DatePart, DatePartForm, DatePartName, DateParts};
 use crate::error::Result;
 use crate::format::Format;
 use crate::locale::{DateFormat, Locale};
-use crate::reference::Field;
+use crate::reference::DateField;
 use crate::strings::{Strings, Sym};
 use crate::style::{Node, Style};
 use crate::vocab::{Term, TermForm, Variable};
@@ -166,10 +166,10 @@ impl Walker<'_> {
             return Ok(());
         }
         let reference = self.item.reference;
-        let Some(Field::Date {
+        let Some(DateField {
             date: value,
             literal,
-        }) = reference.field(variable)
+        }) = reference.date(variable)
         else {
             self.call(variable, false);
             return Ok(());

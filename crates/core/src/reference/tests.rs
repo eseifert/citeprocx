@@ -94,10 +94,8 @@ fn reads_names() {
 fn reads_dates() {
     let date = |value: &str| {
         let r = with(&format!("\"issued\":{value}"));
-        r.field(Variable::Issued).map(|f| match f {
-            Field::Date { date, literal } => (*date, r.get(*literal).to_owned()),
-            other => panic!("{other:?}"),
-        })
+        r.date(Variable::Issued)
+            .map(|field| (field.date, r.get(field.literal).to_owned()))
     };
     let (range, _) = date(r#"{"date-parts":[[1999,2],[2000]],"circa":"1"}"#).unwrap();
     assert_eq!(
@@ -218,7 +216,7 @@ fn refuses_unusable_input() {
 
 #[test]
 fn stays_small() {
-    assert!(size_of::<(Variable, Field)>() <= 40);
+    assert!(size_of::<Field>() <= 12);
     assert!(size_of::<Name>() <= 52);
 }
 
@@ -233,10 +231,7 @@ fn reads_fields_of_notes() {
     assert_eq!(text(&r, Variable::Genre), Some("G"));
     let rest = "A text\ntranslator: Y\ntitle: U\ngenre: H";
     assert_eq!(text(&r, Variable::Note), Some(rest));
-    assert!(matches!(
-        r.field(Variable::EventDate),
-        Some(Field::Date { .. })
-    ));
+    assert!(r.date(Variable::EventDate).is_some());
     let names = |variable| match r.field(variable) {
         Some(&Field::Names { first, count }) => r.names(first, count),
         _ => &[],

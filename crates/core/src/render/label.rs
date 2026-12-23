@@ -2,7 +2,6 @@
 
 use std::fmt::Write;
 
-use crate::date::Date;
 use crate::person::Person;
 use crate::reference::{Field, Reference};
 use crate::vocab::Variable;
@@ -32,14 +31,10 @@ pub fn write(reference: &Reference, out: &mut String) {
     {
         write_letters(reference.get(*title), 4, out);
     }
-    if let Some(Field::Date {
-        date: Date { start, .. },
-        ..
-    }) = reference.field(Variable::Issued)
-        && start.year != 0
-    {
+    let year = reference.date(Variable::Issued).map(|d| d.date.start.year);
+    if let Some(year) = year.filter(|&year| year != 0) {
         // Writing to a string cannot fail.
-        _ = write!(out, "{:02}", start.year.unsigned_abs() % 100);
+        _ = write!(out, "{:02}", year.unsigned_abs() % 100);
     }
 }
 
