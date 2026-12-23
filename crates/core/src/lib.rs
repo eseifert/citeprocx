@@ -7,11 +7,14 @@
 // The style compiler that uses these modules follows.
 #![allow(dead_code)]
 
+mod date_format;
 mod error;
 mod format;
 mod lang;
+mod locale;
 mod strings;
 mod vocab;
 mod xml;
 
 pub use error::{Error, ErrorKind, Limits};
+pub use locale::Locale;
