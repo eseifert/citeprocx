@@ -1,0 +1,140 @@
+use super::*;
+use crate::error::Limits;
+use crate::locale::Locale;
+use crate::reference::Reference;
+use crate::style::StyleFile;
+
+/// Sorts references by keys and returns their ids.
+fn sort(options: &str, macros: &str, keys: &str, references: &str) -> String {
+    let limits = Limits::default();
+    let style = format!(
+        "<style xmlns='http://purl.org/net/xbiblio/csl' class='note' version='1.0' {options}>\
+         <info><title>T</title><id>i</id></info>{macros}\
+         <citation><layout/></citation>\
+         <bibliography><sort>{keys}</sort><layout/></bibliography></style>"
+    );
+    let Ok(StyleFile::Independent(style)) = StyleFile::parse(style.as_bytes(), &limits) else {
+        panic!("bad style");
+    };
+    let setup = Setup::new(&style, Locale::default(), limits.clone());
+    let references = Reference::parse_all(references.as_bytes(), &limits).unwrap();
+    let section = style.bibliography.as_ref().unwrap();
+    let (mut memory, mut out) = (Memory::default(), Buffer::default());
+    let mut keyed: Vec<_> = (1..)
+        .zip(&references)
+        .map(|(number, reference)| {
+            let item = Item::new(reference);
+            let keys = Keys::new(&setup, section, &item, &mut memory, &mut out).unwrap();
+            (keys, number, reference.id())
+        })
+        .collect();
+    let sorter = Sorter::new("en-US");
+    keyed.sort_by(|a, b| sorter.compare(&section.sort, (&a.0, a.1), (&b.0, b.1)));
+    let ids: Vec<&str> = keyed.iter().map(|(_, _, id)| *id).collect();
+    ids.join(" ")
+}
+
+fn by_title(titles: &[&str]) -> String {
+    let items: Vec<String> = (0..)
+        .zip(titles)
+        .map(|(i, title)| format!(r#"{{"id": {i}, "title": {title:?}}}"#))
+        .collect();
+    let json = format!("[{}]", items.join(","));
+    sort("", "", "<key variable='title'/>", &json)
+}
+
+#[test]
+fn ignores_case_accents_markup_and_punctuation() {
+    assert_eq!(by_title(&["b", "B", "á", "A", "ab"]), "2 3 4 0 1");
+    assert_eq!(by_title(&["<b>c</b>", "\"B\"", "(a)"]), "2 1 0");
+    assert_eq!(by_title(&["ab", "a b", "a, b", "a.b"]), "1 2 0 3");
+    assert_eq!(by_title(&["b", "...", "", "a"]), "1 3 0 2");
+}
+
+#[test]
+fn compares_digits_as_numbers() {
+    assert_eq!(by_title(&["A 10", "A 9", "A 1-3", "A 2"]), "2 3 1 0");
+}
+
+#[test]
+fn uses_the_order_of_the_language() {
+    let limits = Limits::default();
+    let json = r#"[{"id": 1, "title": "Ö"}, {"id": 2, "title": "Z"}]"#;
+    let references = Reference::parse_all(json.as_bytes(), &limits).unwrap();
+    let keys = |i: usize| Keys {
+        text: references[i]
+            .get(match references[i].field(Variable::Title) {
+                Some(Field::Text(span)) => *span,
+                _ => panic!("no title"),
+            })
+            .into(),
+        ends: [2 - i as u32].into(),
+    };
+    let key = SortKey {
+        by: SortBy::Variable(Variable::Title),
+        descending: false,
+        names_min: None,
+        names_use_first: None,
+        names_use_last: None,
+    };
+    let compare = |lang| Sorter::new(lang).compare(&[key], (&keys(0), 0), (&keys(1), 0));
+    assert_eq!(compare("de-DE"), Ordering::Less);
+    assert_eq!(compare("sv-SE"), Ordering::Greater);
+    assert_eq!(compare("?"), Ordering::Less);
+}
+
+#[test]
+fn references_without_a_value_come_last() {
+    let json = r#"[{"id": 1}, {"id": 2, "title": "a"}, {"id": 3, "title": "b"}]"#;
+    assert_eq!(sort("", "", "<key variable='title'/>", json), "2 3 1");
+    let descending = "<key variable='title' sort='descending'/>";
+    assert_eq!(sort("", "", descending, json), "3 2 1");
+    let number = "<key variable='citation-number' sort='descending'/>";
+    assert_eq!(sort("", "", number, json), "3 2 1");
+}
+
+#[test]
+fn sorts_dates() {
+    let json = r#"[
+        {"id": "ad", "issued": {"date-parts": [[50]]}},
+        {"id": "day", "issued": {"date-parts": [[2000, 5, 3]]}},
+        {"id": "range", "issued": {"date-parts": [[2000, 5], [2001, 5]]}},
+        {"id": "month", "issued": {"date-parts": [[2000, 5]]}},
+        {"id": "open", "issued": {"date-parts": [[2000, 5], [0]]}},
+        {"id": "bc", "issued": {"date-parts": [[-100]]}},
+        {"id": "none"}]"#;
+    let sorted = "bc ad month range open day none";
+    assert_eq!(sort("", "", "<key variable='issued'/>", json), sorted);
+    // The macro shows no days, and its affixes do not matter.
+    let date = "<macro name='m'><date variable='issued'><date-part name='month' suffix='/'/>\
+                <date-part name='year'/></date></macro>";
+    let sorted = "bc ad day month range open none";
+    assert_eq!(sort("", date, "<key macro='m'/>", json), sorted);
+}
+
+#[test]
+fn sorts_names() {
+    let json = r#"[
+        {"id": "zorn", "author": [{"family": "Zorn", "given": "A"}]},
+        {"id": "gogh", "author": [{"family": "van Gogh", "given": "V"}]},
+        {"id": "three", "author": [{"family": "Hals"}, {"family": "B"}, {"family": "C"}]},
+        {"id": "two", "author": [{"family": "Hals"}, {"family": "A"}]},
+        {"id": "editor", "editor": [{"family": "Hals"}]}]"#;
+    let author = "<key variable='author'/>";
+    assert_eq!(sort("", "", author, json), "gogh two three zorn editor");
+    let never = "demote-non-dropping-particle='never'";
+    assert_eq!(sort(never, "", author, json), "two three gogh zorn editor");
+
+    let names = "<macro name='m'><names variable='author'><name FORM and='text'/>\
+                 <label prefix='A'/><substitute><names variable='editor'/></substitute>\
+                 </names></macro>";
+    let long = names.replace("FORM", "");
+    let key = "<key macro='m'/>";
+    assert_eq!(sort("", &long, key, json), "gogh editor two three zorn");
+    // Without the other names, three of them are equal.
+    let first = "<key macro='m' names-min='1' names-use-first='1'/>";
+    let short = names.replace("FORM", "form='short'");
+    assert_eq!(sort("", &short, first, json), "gogh three two editor zorn");
+    let count = names.replace("FORM", "form='count'");
+    assert_eq!(sort("", &count, key, json), "zorn gogh editor two three");
+}

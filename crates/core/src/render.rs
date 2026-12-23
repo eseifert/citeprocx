@@ -9,12 +9,14 @@ mod condition;
 mod date;
 mod names;
 mod number;
+pub mod sort;
 
 use std::ops::Range;
 
 use crate::error::{Error, Limits, Result};
 use crate::format::{Format, TextCase};
 use crate::locale::Locale;
+use crate::options::SortKey;
 use crate::output::rich::Quotes;
 use crate::output::{Buffer, Place};
 use crate::reference::{Field, Reference};
@@ -65,9 +67,23 @@ pub struct Item<'a> {
     pub in_bibliography: bool,
     /// Starts with a capital if the first text is a term, as in "Ibid.".
     pub capitalize: bool,
+    /// The result is not shown but compared, see [`sort`].
+    pub sort: Option<&'a SortKey>,
 }
 
 impl<'a> Item<'a> {
+    pub fn new(reference: &'a Reference) -> Self {
+        Item {
+            reference,
+            locator: "",
+            label: Term::Page,
+            citation_number: "",
+            in_bibliography: false,
+            capitalize: false,
+            sort: None,
+        }
+    }
+
     /// The text of a variable, or an empty one if it has none.
     fn text(&self, variable: Variable) -> &'a str {
         let field = |variable| match self.reference.field(variable) {
@@ -157,18 +173,7 @@ pub fn render(
     memory: &mut Memory,
     out: &mut Buffer,
 ) -> Result<Place> {
-    memory.frames.clear();
-    memory.used.clear();
-    let mut walker = Walker {
-        setup,
-        item,
-        case_rules: item.case_rules(setup),
-        memory,
-        out,
-        work: 0,
-        substitutes: 0,
-    };
-    walker.run(nodes)
+    Walker::new(setup, item, memory, out).run(nodes)
 }
 
 struct Walker<'a> {
@@ -183,6 +188,25 @@ struct Walker<'a> {
 }
 
 impl<'a> Walker<'a> {
+    fn new(
+        setup: &'a Setup<'a>,
+        item: &'a Item<'a>,
+        memory: &'a mut Memory,
+        out: &'a mut Buffer,
+    ) -> Self {
+        memory.frames.clear();
+        memory.used.clear();
+        Walker {
+            setup,
+            item,
+            case_rules: item.case_rules(setup),
+            memory,
+            out,
+            work: 0,
+            substitutes: 0,
+        }
+    }
+
     fn run(&mut self, nodes: Range<u32>) -> Result<Place> {
         let place = self.out.place();
         let (mut first_depth, mut first_end) = (None, None);

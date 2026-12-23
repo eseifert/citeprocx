@@ -184,12 +184,12 @@ impl<'a> Processor<'a> {
         let label = label.or_else(|| Term::locator(cite.label.trim()));
         let number = cite.number.map(|n| n.to_string()).unwrap_or_default();
         let item = Item {
-            reference: cite.reference,
             locator,
             label: label.unwrap_or(Term::Page),
             citation_number: &number,
             in_bibliography,
             capitalize,
+            ..Item::new(cite.reference)
         };
         let nodes = layout.nodes.clone();
         render(

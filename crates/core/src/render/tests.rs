@@ -43,14 +43,7 @@ fn render_item(item: &str, macros: &str, layout: &str, limits: &Limits) -> Resul
     let locale = Locale::parse(LOCALE.as_bytes(), limits)?;
     let setup = Setup::new(&style, locale, limits.clone());
     let references = Reference::parse_all(item.as_bytes(), limits)?;
-    let item = Item {
-        reference: &references[0],
-        locator: "",
-        label: Term::Page,
-        citation_number: "",
-        in_bibliography: false,
-        capitalize: false,
-    };
+    let item = Item::new(&references[0]);
     let mut out = Buffer::default();
     let nodes = style.citation.layouts[0].nodes.clone();
     render(&setup, &item, nodes, &mut Memory::default(), &mut out)?;

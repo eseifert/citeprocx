@@ -66,7 +66,7 @@ impl<'a> Walker<'a> {
         let Some(names) = style.names.get(names as usize) else {
             return Ok(());
         };
-        let options = &names.options[usize::from(self.item.in_bibliography)];
+        let options = &self.name_options(&names.options);
         // Names that stand in for others also get the look of these.
         let around = self.memory.frames.iter().rev();
         let around = around.take_while(|f| f.kind == FrameKind::Substitute);
@@ -101,14 +101,37 @@ impl<'a> Walker<'a> {
         Ok(())
     }
 
+    /// The options for this item, out of those for citations and those for the
+    /// bibliography.
+    pub(super) fn name_options(&self, options: &[NameOptions; 2]) -> NameOptions {
+        let mut options = options[usize::from(self.item.in_bibliography)];
+        if let Some(key) = self.item.sort {
+            options.et_al_min = key.names_min.or(options.et_al_min);
+            options.et_al_use_first = key.names_use_first.or(options.et_al_use_first);
+            options.et_al_use_last = key.names_use_last.or(options.et_al_use_last);
+            options.sort_order = Some(SortOrder::All);
+            // The word would stand between names that belong together.
+            options.and = None;
+        }
+        options
+    }
+
     /// Renders all variables of a `cs:names`.
     fn lists(&mut self, names: &Names, options: &NameOptions) -> Result<()> {
+        let first = names.first_variable as usize;
+        let variables = self.setup.style.name_variables.get(first..);
+        let variables = variables.and_then(|v| v.get(..names.variable_count as usize));
+        self.name_variables(names, options, variables.unwrap_or_default())
+    }
+
+    pub(super) fn name_variables(
+        &mut self,
+        names: &Names,
+        options: &NameOptions,
+        variables: &[Variable],
+    ) -> Result<()> {
         let style = self.setup.style;
         let reference = self.item.reference;
-        let first = names.first_variable as usize;
-        let variables = style.name_variables.get(first..);
-        let variables = variables.and_then(|v| v.get(..names.variable_count as usize));
-        let variables = variables.unwrap_or_default();
         let list = |variable: Variable| List {
             variable,
             names: match reference.field(variable) {
@@ -198,7 +221,7 @@ impl<'a> Walker<'a> {
     }
 
     fn name_label(&mut self, label: Option<&NameLabel>, list: &List) -> Result<()> {
-        let (Some(label), Some(term)) = (label, list.term) else {
+        let (Some(label), Some(term), None) = (label, list.term, self.item.sort) else {
             return Ok(());
         };
         let plural = match label.plural {
@@ -254,7 +277,7 @@ impl<'a> Walker<'a> {
             return Ok(());
         }
         let term = setup.locale.term(names.et_al.term, TermForm::Long, false);
-        if term.is_empty() {
+        if term.is_empty() || self.item.sort.is_some() {
             return Ok(());
         }
         let has_delimiter = match options.delimiter_precedes_et_al {
@@ -340,12 +363,11 @@ impl<'a> Walker<'a> {
             return Ok(false);
         }
         if is_short {
+            let is_demoted = self.item.sort.is_some() && self.demotes_particle();
+            let particle = if is_demoted { "" } else { person.non_dropping };
             self.name_parts(
                 &names.family,
-                &[
-                    (person.non_dropping, &names.family),
-                    (person.family, &names.family),
-                ],
+                &[(particle, &names.family), (person.family, &names.family)],
             )?;
             return Ok(false);
         }
@@ -421,9 +443,8 @@ impl<'a> Walker<'a> {
         let separator = options
             .sort_separator
             .map_or(", ", |s| style.strings.get(s));
-        let demote = style.options.demote_non_dropping_particle == DemoteParticle::DisplayAndSort;
         let particle = person.non_dropping;
-        let (before, behind) = if demote {
+        let (before, behind) = if self.demotes_particle() {
             ("", particle)
         } else {
             (particle, "")
@@ -448,6 +469,15 @@ impl<'a> Walker<'a> {
             self.text(person.suffix)?;
         }
         Ok(())
+    }
+
+    /// Whether "van Gogh" stands under G.
+    fn demotes_particle(&self) -> bool {
+        match self.setup.style.options.demote_non_dropping_particle {
+            DemoteParticle::Never => false,
+            DemoteParticle::SortOnly => self.item.sort.is_some(),
+            DemoteParticle::DisplayAndSort => true,
+        }
     }
 
     /// Writes parts of a name with the affixes of `around` and the formats

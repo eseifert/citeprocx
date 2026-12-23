@@ -191,7 +191,12 @@ impl Walker<'_> {
             ..*node
         };
         let piece = self.begin(&node);
-        self.date_or_range(&pattern, value)?;
+        if self.item.sort.is_some() {
+            let has = |name| pattern.parts.iter().any(|p| p.name == name) && pattern.shows(name);
+            self.date_key(value, has);
+        } else {
+            self.date_or_range(&pattern, value)?;
+        }
         // A date without any of the parts that the style shows is empty.
         let has_value = self.end(&node, piece);
         self.call(variable, has_value);

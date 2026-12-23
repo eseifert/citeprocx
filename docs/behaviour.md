@@ -71,6 +71,12 @@ With `second-field-align`, the first element of the layout goes into the left ma
 
 Spaces at the end are left out in citations and in entries with `second-field-align`, but kept in other entries.
 
+## Sorting
+
+Sort keys are compared by the collation rules of the language of the document. The specification leaves the details open, so they follow citeproc-js: case, accents, markup and punctuation do not count, digits are compared as numbers, and keys that only differ in these points are equal, so that the next key decides. References without a value come last in both directions.
+
+Names in a key are written with the family name first, without labels, the word for "and" and "et al.". A key for a name variable follows the options for "et al." and initials of its `cs:citation` or `cs:bibliography`. All dates in a key become numbers with the parts that the style shows, so affixes and the order of the parts do not matter.
+
 ## Text case
 
 | Input | citeproc-js | citeprocx |
