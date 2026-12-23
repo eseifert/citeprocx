@@ -133,17 +133,17 @@ impl Document<'_> {
                 done.append(&mut set);
             }
         }
-        let details = done.into_iter().map(|member| (member.place, member.detail));
-        let mut details: Vec<_> = details.filter(|(_, d)| *d != Detail::default()).collect();
+        let mut details = vec![Detail::default(); self.sources.len()];
+        for member in done {
+            if let Some(detail) = details.get_mut(member.place as usize) {
+                *detail = member.detail;
+            }
+        }
 
         for forms in &mut self.forms {
             forms.retain_mut(|form| mem::take(&mut form.is_used));
         }
-        details.sort_unstable_by_key(|(place, _)| *place);
-        let mut details = details.into_iter().peekable();
-        for (place, source) in (0..).zip(&mut self.sources) {
-            let detail = details.next_if(|(next, _)| *next == place);
-            let detail = detail.map_or(Detail::default(), |(_, detail)| detail);
+        for (source, detail) in self.sources.iter_mut().zip(details) {
             if let Some(source) = source.as_mut().filter(|source| source.detail != detail) {
                 source.detail = detail;
                 self.revision += 1;
@@ -248,6 +248,7 @@ fn sets<'s>(
         }
     }
     let is_unique = |member: &mut Member| counts.get(member.text as usize) == Some(&1);
+    unique.reserve(members.len());
     unique.extend(members.extract_if(.., is_unique));
     members.sort_unstable_by_key(|member| (member.text, member.rank));
     let mut rest = members.into_iter().peekable();
