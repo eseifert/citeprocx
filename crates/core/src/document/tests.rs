@@ -256,6 +256,44 @@ fn sorts_cites_that_never_stood_together() {
     assert_eq!(document.citation(2), Some("ab"));
 }
 
+#[test]
+fn renders_only_the_sort_keys_that_make_a_difference() {
+    let keys = "<sort><key variable='title'/><key variable='genre'/><key variable='note'/></sort>";
+    let layout = format!("<layout>{TITLE}</layout>");
+    let style = style(&layout, &format!("{keys}{layout}"));
+    let mut document = document(&style);
+    document.add_references(references(
+        r#"[{"id": "a", "title": "x", "genre": "2"}, {"id": "b", "title": "x", "genre": "1"},
+            {"id": "c", "title": "y"}, {"id": "d", "title": "y"}, {"id": "e", "title": "z"}]"#,
+    ));
+    let state = |document: &Document| -> Vec<(String, usize)> {
+        let entries = document.bibliography();
+        let entries = entries.map(|entry| {
+            let place = document.ids[entry.id] as usize;
+            let keys = &document.sources[place].as_ref().unwrap().keys[1];
+            let count = keys.as_ref().map_or(0, |keys| keys.count());
+            (entry.id.to_owned(), count)
+        });
+        entries.collect()
+    };
+    let expect = |entries: &[(&str, usize)]| -> Vec<(String, usize)> {
+        let entries = entries.iter();
+        entries.map(|(id, n)| ((*id).to_owned(), *n)).collect()
+    };
+    document.set_uncited(["a"]).unwrap();
+    document.update().unwrap();
+    assert_eq!(state(&document), expect(&[("a", 0)]));
+    document.set_uncited(["a", "d", "c", "e"]).unwrap();
+    document.update().unwrap();
+    let first = [("a", 1), ("d", 3), ("c", 3), ("e", 1)];
+    assert_eq!(state(&document), expect(&first));
+    // Another reference has the same first key as one that is known.
+    document.set_uncited(["a", "d", "c", "e", "b"]).unwrap();
+    document.update().unwrap();
+    let second = [("b", 2), ("a", 2), ("d", 3), ("c", 3), ("e", 1)];
+    assert_eq!(state(&document), expect(&second));
+}
+
 /// Updates the document and counts the cites and entries that are rendered.
 fn count(document: &mut Document) -> usize {
     document.renderer.count = 0;
@@ -295,15 +333,16 @@ fn limits_everything_that_a_document_keeps() {
     let sort = "<sort><key variable='title'/></sort>";
     let style = style(&layout, &format!("{sort}{layout}"));
     let limits = Limits {
-        document_bytes: 100,
+        document_bytes: 102,
         ..Limits::default()
     };
     let mut document = Document::new(&style, None, &[], OutputFormat::Plain, limits);
     let title = "t".repeat(20);
     document.add_references(references(&format!(
-        r#"[{{"id": "a", "title": "{title}"}}]"#
+        r#"[{{"id": "a", "title": "{title}"}}, {{"id": "b", "title": "b"}}]"#
     )));
-    // The sort key and the entry take 40 bytes, and every citation takes 20.
+    document.set_uncited(["b"]).unwrap();
+    // The sort keys and entries take 42 bytes, and every citation takes 20.
     for _ in 0..3 {
         document.push_citation(cite("a")).unwrap();
         document.update().unwrap();
@@ -311,7 +350,7 @@ fn limits_everything_that_a_document_keeps() {
     document.push_citation(cite("a")).unwrap();
     assert_eq!(
         document.update().unwrap_err().to_string(),
-        "the document has more than 100 bytes of output"
+        "the document has more than 102 bytes of output"
     );
     document.remove_citation(0).unwrap();
     assert!(document.update().is_ok());

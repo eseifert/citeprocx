@@ -30,7 +30,13 @@ fn sort(options: &str, macros: &str, keys: &str, references: &str) -> String {
         .zip(&references)
         .map(|(number, reference)| {
             let item = Item::new(reference);
-            let keys = Keys::new(&setup, section, &item, &mut memory, &mut out).unwrap();
+            // One after the other, as if each were only needed later.
+            let mut keys = Keys::default();
+            for count in 1..=section.sort.len() {
+                keys.add(count, &setup, section, &item, &mut memory, &mut out)
+                    .unwrap();
+                assert_eq!(keys.count(), count);
+            }
             (keys, number, reference.id())
         })
         .collect();

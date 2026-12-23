@@ -30,22 +30,26 @@ impl Source {
         }
     }
 
-    /// Renders sort keys that are missing. `index` tells whether they are for
-    /// citations (0) or for the bibliography (1).
+    /// Renders the first sort keys as far as they are missing. `index` tells
+    /// whether they are for citations (0) or for the bibliography (1).
     fn add_keys(
         &mut self,
         (renderer, section): (&mut Renderer, &Section),
-        index: usize,
+        (index, count): (usize, usize),
         room: &mut Room,
     ) -> Result<()> {
-        if section.sort.is_empty() || self.keys.get(index).is_none_or(Option::is_some) {
+        let known = self.keys.get(index).and_then(Option::as_ref);
+        if known.map_or(0, |keys| keys.count()) >= count {
             return Ok(());
         }
-        let keys = renderer.keys(section, &self.cite(), index == 1);
-        let keys = keys.map_err(|e| e.within("reference", self.reference.id()))?;
-        room.add(keys.len())?;
-        if let Some(known) = self.keys.get_mut(index) {
-            *known = Some(Box::new(keys));
+        let mut keys = self.keys.get_mut(index).and_then(Option::take);
+        let own = keys.get_or_insert_default();
+        let size = own.len();
+        let added = renderer.add_keys(own, count, (section, index == 1), &self.cite());
+        added.map_err(|e| e.within("reference", self.reference.id()))?;
+        room.add(own.len() - size)?;
+        if let Some(slot) = self.keys.get_mut(index) {
+            *slot = keys;
         }
         Ok(())
     }
@@ -94,12 +98,7 @@ impl Document<'_> {
                     source.keys[1] = None;
                 }
             }
-            for &place in &order {
-                if let Some(Some(source)) = self.sources.get_mut(place as usize) {
-                    source.add_keys((&mut self.renderer, section), 1, room)?;
-                }
-            }
-            self.sort(&mut order, &section.sort);
+            self.sort(&mut order, section, room)?;
         }
         let entries = self.style.csl_m.then(|| self.entries(&order));
         match &entries {
@@ -171,29 +170,16 @@ impl Document<'_> {
 }
 
 impl Document<'_> {
-    /// Sorts the bibliography. Comparing texts by the rules of a language is
-    /// slow, so it is only done for references that have no rank yet.
-    fn sort(&mut self, order: &mut Vec<u32>, by: &[SortKey]) {
-        let (sources, sorter) = (&self.sources, &self.sorter);
-        let source = |place: u32| source_at(sources, place);
-        let rank = |place: u32| source(place).and_then(|source| source.rank);
-        let number = |place: u32| source(place).map_or(0, |source| source.number);
-        let by_keys = |a: u32, b: u32| match (rank(a), rank(b)) {
-            (Some(a), Some(b)) => a.cmp(&b),
-            _ => {
-                let keys = |place| Some((source(place)?.keys[1].as_deref()?, number(place)));
-                let both = keys(a).zip(keys(b));
-                both.map_or(Ordering::Equal, |(a, b)| sorter.compare(by, a, b))
-            }
-        };
-        // The number is the position of the first citation.
-        let compare = |a: u32, b: u32| by_keys(a, b).then(number(a).cmp(&number(b)));
-
+    /// Sorts the bibliography. Rendering keys and comparing them by the rules of
+    /// a language are slow. So a key is only rendered where all keys before it
+    /// are equal, and references that have a rank from the last time are not
+    /// compared again.
+    fn sort(&mut self, order: &mut Vec<u32>, section: &Section, room: &mut Room) -> Result<()> {
         // The rank and the position of the first citation, as one number.
         let mut known: Vec<u64> = Vec::with_capacity(order.len());
         let mut new = Vec::new();
         for (index, &place) in (0..).zip(&*order) {
-            match rank(place) {
+            match self.rank(place) {
                 Some(rank) => known.push(u64::from(rank) << 32 | index),
                 None => new.push(place),
             }
@@ -201,12 +187,24 @@ impl Document<'_> {
         known.sort_unstable();
         let place = |key: u64| order.get(key as u32 as usize).copied();
         let known: Vec<u32> = known.into_iter().filter_map(place).collect();
-        new.sort_by(|&a, &b| compare(a, b));
+        self.sort_new(&mut new, section, room)?;
 
         order.clear();
         let mut rest = known.as_slice();
         for place in new {
-            let count = rest.partition_point(|&other| compare(other, place).is_lt());
+            let mut result = Ok(());
+            let count = rest.partition_point(|&other| {
+                match self.compare((other, place), section, room) {
+                    // The number is the position of the first citation.
+                    Ok(Ordering::Equal) => self.number(other) < self.number(place),
+                    Ok(order) => order.is_lt(),
+                    Err(e) => {
+                        result = Err(e);
+                        false
+                    }
+                }
+            });
+            result?;
             let (before, behind) = rest.split_at_checked(count).unwrap_or_default();
             order.extend_from_slice(before);
             order.push(place);
@@ -218,7 +216,9 @@ impl Document<'_> {
         let mut rank = 0;
         let mut before = None;
         for &place in &*order {
-            if before.is_some_and(|before| by_keys(before, place).is_ne()) {
+            if let Some(before) = before
+                && self.compare((before, place), section, room)?.is_ne()
+            {
                 rank += 1;
             }
             ranks.push(rank);
@@ -229,6 +229,90 @@ impl Document<'_> {
                 source.rank = Some(rank);
             }
         }
+        Ok(())
+    }
+
+    /// Sorts references without a rank, which are in the order of their first
+    /// citations, by one key after the other.
+    fn sort_new(&mut self, new: &mut [u32], section: &Section, room: &mut Room) -> Result<()> {
+        // References that are equal in so many keys.
+        let mut open = vec![(0..new.len(), 0)];
+        while let Some((range, index)) = open.pop() {
+            let Some(equal) = new.get_mut(range.clone()).filter(|equal| equal.len() > 1) else {
+                continue;
+            };
+            if index >= section.sort.len() {
+                continue;
+            }
+            for &place in &*equal {
+                self.add_keys(place, index + 1, section, room)?;
+            }
+            let compare = |a: u32, b: u32| self.compare_by(a, b, section, index);
+            equal.sort_by(|&a, &b| compare(a, b));
+            let mut start = range.start;
+            for part in equal.chunk_by(|&a, &b| compare(a, b).is_eq()) {
+                let end = start + part.len();
+                if part.len() > 1 {
+                    open.push((start..end, index + 1));
+                }
+                start = end;
+            }
+        }
+        Ok(())
+    }
+
+    /// Compares two references by their ranks or else by their keys.
+    fn compare(
+        &mut self,
+        (a, b): (u32, u32),
+        section: &Section,
+        room: &mut Room,
+    ) -> Result<Ordering> {
+        if let (Some(a), Some(b)) = (self.rank(a), self.rank(b)) {
+            return Ok(a.cmp(&b));
+        }
+        for index in 0..section.sort.len() {
+            self.add_keys(a, index + 1, section, room)?;
+            self.add_keys(b, index + 1, section, room)?;
+            let order = self.compare_by(a, b, section, index);
+            if order.is_ne() {
+                return Ok(order);
+            }
+        }
+        Ok(Ordering::Equal)
+    }
+
+    /// Compares two references by the key with this index.
+    fn compare_by(&self, a: u32, b: u32, section: &Section, index: usize) -> Ordering {
+        let keys = |place| {
+            let source = source_at(&self.sources, place)?;
+            Some((source.keys[1].as_deref()?, source.number))
+        };
+        let both = keys(a).zip(keys(b));
+        both.map_or(Ordering::Equal, |(a, b)| {
+            self.sorter.compare_by(&section.sort, index, a, b)
+        })
+    }
+
+    fn add_keys(
+        &mut self,
+        place: u32,
+        count: usize,
+        section: &Section,
+        room: &mut Room,
+    ) -> Result<()> {
+        match self.sources.get_mut(place as usize) {
+            Some(Some(source)) => source.add_keys((&mut self.renderer, section), (1, count), room),
+            _ => Ok(()),
+        }
+    }
+
+    fn rank(&self, place: u32) -> Option<u32> {
+        source_at(&self.sources, place)?.rank
+    }
+
+    fn number(&self, place: u32) -> u32 {
+        source_at(&self.sources, place).map_or(0, |source| source.number)
     }
 }
 
@@ -243,7 +327,7 @@ pub(super) fn add_cite_keys(
     if let [_, _, ..] = placed.cites[..] {
         for cite in &placed.cites {
             if let Some(Some(source)) = sources.get_mut(cite.source as usize) {
-                source.add_keys((renderer, section), 0, room)?;
+                source.add_keys((renderer, section), (0, section.sort.len()), room)?;
             }
         }
     }

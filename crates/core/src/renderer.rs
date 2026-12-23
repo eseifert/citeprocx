@@ -257,16 +257,24 @@ impl<'a> Renderer<'a> {
         })
     }
 
-    /// Renders the sort keys that a section of the style has for a reference.
-    /// They do not depend on the detail, which is only known after sorting.
-    pub fn keys(&mut self, section: &Section, cite: &Cite, in_bibliography: bool) -> Result<Keys> {
+    /// Adds the first `count` sort keys that a section of the style has for a
+    /// reference to those that are known. They do not depend on the detail,
+    /// which is only known after sorting.
+    pub fn add_keys(
+        &mut self,
+        keys: &mut Keys,
+        count: usize,
+        (section, in_bibliography): (&Section, bool),
+        cite: &Cite,
+    ) -> Result<()> {
         let number = cite.number.to_string();
         let item = Item {
             citation_number: &number,
             in_bibliography,
             ..Item::new(cite.reference)
         };
-        Keys::new(
+        keys.add(
+            count,
             &self.setup,
             section,
             &item,

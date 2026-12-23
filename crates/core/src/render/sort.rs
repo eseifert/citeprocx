@@ -22,7 +22,8 @@ use crate::reference::Field;
 use crate::style::Section;
 use crate::vocab::{Variable, VariableKind};
 
-/// The texts that a reference is sorted by, one for each `cs:key`.
+/// The texts that a reference is sorted by, one for each `cs:key`. Those that
+/// nothing has asked for yet are missing at the end.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Keys {
     text: Box<str>,
@@ -35,17 +36,24 @@ impl Keys {
         self.text.len()
     }
 
-    /// Renders all keys of a section.
-    pub fn new(
+    /// How many keys are known.
+    pub fn count(&self) -> usize {
+        self.ends.len()
+    }
+
+    /// Renders the missing ones of the first `count` keys of a section.
+    pub fn add(
+        &mut self,
+        count: usize,
         setup: &Setup,
         section: &Section,
         item: &Item,
         memory: &mut Memory,
         out: &mut Buffer,
-    ) -> Result<Self> {
-        let mut text = String::new();
-        let mut ends = Vec::with_capacity(section.sort.len());
-        for key in &section.sort {
+    ) -> Result<()> {
+        let mut text = String::from(std::mem::take(&mut self.text));
+        let mut ends = Vec::from(std::mem::take(&mut self.ends));
+        for key in section.sort.iter().take(count).skip(ends.len()) {
             out.clear();
             let item = Item {
                 sort: Some(key),
@@ -69,10 +77,11 @@ impl Keys {
             // The limit on the size of the output is far below 4 GiB.
             ends.push(text.len() as u32);
         }
-        Ok(Keys {
+        *self = Keys {
             text: text.into(),
             ends: ends.into(),
-        })
+        };
+        Ok(())
     }
 
     fn get(&self, index: usize) -> &str {
@@ -139,29 +148,42 @@ impl Sorter {
         Sorter(Collator::try_new(preferences, options).ok())
     }
 
-    /// Compares two references. Each comes with its number, which is the key
-    /// for `citation-number`. References without a key come last.
+    /// Compares two references by all keys.
     pub fn compare(&self, by: &[SortKey], a: (&Keys, u32), b: (&Keys, u32)) -> Ordering {
-        for (i, key) in by.iter().enumerate() {
-            let order = if key.by == SortBy::Variable(Variable::CitationNumber) {
-                a.1.cmp(&b.1)
-            } else {
-                match (a.0.get(i), b.0.get(i)) {
-                    (a, b) if a == b => continue,
-                    ("", _) => return Ordering::Greater,
-                    (_, "") => return Ordering::Less,
-                    (a, b) => self.0.as_ref().map_or(a.cmp(b), |c| c.compare(a, b)),
-                }
-            };
-            if order.is_ne() {
-                return if key.descending {
-                    order.reverse()
-                } else {
-                    order
-                };
+        let mut orders = (0..by.len()).map(|index| self.compare_by(by, index, a, b));
+        orders
+            .find(|order| order.is_ne())
+            .unwrap_or(Ordering::Equal)
+    }
+
+    /// Compares two references by the key with this index, which must be known.
+    /// Each comes with its number, which is the key for `citation-number`.
+    /// References without a key come last.
+    pub fn compare_by(
+        &self,
+        by: &[SortKey],
+        index: usize,
+        a: (&Keys, u32),
+        b: (&Keys, u32),
+    ) -> Ordering {
+        let Some(key) = by.get(index) else {
+            return Ordering::Equal;
+        };
+        let order = if key.by == SortBy::Variable(Variable::CitationNumber) {
+            a.1.cmp(&b.1)
+        } else {
+            match (a.0.get(index), b.0.get(index)) {
+                (a, b) if a == b => return Ordering::Equal,
+                ("", _) => return Ordering::Greater,
+                (_, "") => return Ordering::Less,
+                (a, b) => self.0.as_ref().map_or(a.cmp(b), |c| c.compare(a, b)),
             }
+        };
+        if key.descending {
+            order.reverse()
+        } else {
+            order
         }
-        Ordering::Equal
     }
 }
 
