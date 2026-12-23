@@ -4,6 +4,7 @@ mod ambiguity;
 mod arrange;
 mod container;
 mod position;
+mod series;
 
 use std::collections::BTreeMap;
 
@@ -90,6 +91,7 @@ pub struct Document<'a> {
     /// Places in this list never change. Removed references leave a gap.
     sources: Vec<Option<Source>>,
     gaps: Vec<u32>,
+    series: series::AllSeries,
     /// The numbers of all short forms and of the names in them.
     texts: ambiguity::Texts,
     /// The known forms of the reference at each place.
@@ -271,6 +273,7 @@ impl<'a> Document<'a> {
             sorter: Sorter::new(lang.as_str()),
             sources: Vec::new(),
             gaps: Vec::new(),
+            series: series::AllSeries::default(),
             texts: ambiguity::Texts::default(),
             forms: Vec::new(),
             ids: BTreeMap::new(),
@@ -403,6 +406,7 @@ impl<'a> Document<'a> {
         self.ids.remove(id);
         self.uncited.retain(|&p| p != place);
         self.order.retain(|&p| p != place);
+        self.series.set_made_from(place, Vec::new());
         if let Some(source) = self.sources.get_mut(place as usize) {
             *source = None;
             self.gaps.push(place);
@@ -534,6 +538,9 @@ impl<'a> Document<'a> {
         }
         for entry in entries {
             let place = self.order.get(entry.index).copied();
+            if let Some(place) = place {
+                self.series.set_made_from(place, entry.others);
+            }
             let source = place.and_then(|place| self.sources.get_mut(place as usize));
             if let Some(Some(source)) = source {
                 source.made_from = Some(entry.input);
@@ -623,24 +630,43 @@ impl<'a> Document<'a> {
             };
             let number = |source: &Source| used(facts.citation_number, source.number);
             let compared = before.filter(|_| compares_names);
-            let input = EntryInput {
+            let input_of = |source: &Source, before| EntryInput {
                 revision: source.revision,
                 number: number(source),
-                before: compared.map(|(place, source)| (place, source.revision, number(source))),
+                before,
                 in_container: if facts.container {
                     source.in_container
                 } else {
                     InContainer::default()
                 },
             };
-            if source.made_from != Some(input) {
+            let before_it =
+                compared.map(|(place, source)| (place, source.revision, number(source)));
+            let input = input_of(source, before_it);
+            let others = self.series.others(place);
+            let input_of_others = others.iter().filter_map(|&place| {
+                let source = source_at(&self.sources, place)?;
+                Some((place, input_of(source, None)))
+            });
+            let input_of_others: Vec<_> = input_of_others.collect();
+            let is_same = source.made_from == Some(input)
+                && self.series.is_made_from(place, &input_of_others);
+            if !is_same {
                 let last = new.last().filter(|last| last.index + 1 == index);
                 let names = match (last, before) {
                     (Some(last), _) => &last.names,
                     (None, Some((_, before))) => &before.names,
                     (None, None) => &nothing,
                 };
-                let entry = self.renderer.entry(&source.cite(), names);
+                let entry = if others.is_empty() {
+                    self.renderer.entry(&source.cite(), &[], names)
+                } else {
+                    let cites = series::cites(&self.sources, place, others);
+                    let Some((first, others)) = cites.split_first() else {
+                        continue;
+                    };
+                    self.renderer.entry(first, others, names)
+                };
                 let (text, names) =
                     entry.map_err(|e| e.within("reference", source.reference.id()))?;
                 room.add(text.len() + names.len())?;
@@ -649,6 +675,7 @@ impl<'a> Document<'a> {
                     text,
                     names,
                     input,
+                    others: input_of_others,
                 });
             } else {
                 room.add(source.text.as_ref().map_or(0, |text| text.len()) + source.names.len())?;
@@ -719,6 +746,8 @@ struct NewEntry {
     text: String,
     names: EntryNames,
     input: EntryInput,
+    /// CSL-M: the other members of the series.
+    others: Vec<(u32, EntryInput)>,
 }
 
 /// A number that only counts as input if the style can show it.

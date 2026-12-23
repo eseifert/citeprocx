@@ -108,6 +108,8 @@ enum Part<'p> {
     },
     Entry {
         substitute: Option<Substitute<'p>>,
+        /// CSL-M: something stands in front of it.
+        continues: bool,
     },
     /// See [`Renderer::short_form`].
     ShortForm,
@@ -162,7 +164,14 @@ impl<'a> Renderer<'a> {
     ///
     /// Names that `before` has as well are replaced if the style wants that.
     /// Pass the names that come with the text to the next entry.
-    pub fn entry(&mut self, cite: &Cite, before: &EntryNames) -> Result<(String, EntryNames)> {
+    ///
+    /// In CSL-M, `others` belong to the same series and share the entry.
+    pub fn entry(
+        &mut self,
+        cite: &Cite,
+        others: &[Cite],
+        before: &EntryNames,
+    ) -> Result<(String, EntryNames)> {
         let section = self.setup.style.bibliography.as_ref();
         let layout = section.and_then(|section| self.setup.layout(section, cite.reference));
         let Some((layout, language)) = layout else {
@@ -176,8 +185,17 @@ impl<'a> Renderer<'a> {
             rule: options.substitute_rule,
             before,
         });
-        let first_field_end = self.item(cite, (layout, language), Part::Entry { substitute })?;
+        self.memory.start_cite(&cite.near);
+        let part = Part::Entry {
+            substitute,
+            continues: false,
+        };
+        let first_field_end = self.item(cite, (layout, language), part)?;
         let names = std::mem::take(&mut self.memory.entry_names);
+        self.cites.clear();
+        for other in others {
+            self.add_to_entry(other, first)?;
+        }
         if !self.buffer.has_text_since(first) {
             return Ok((String::new(), names));
         }
@@ -190,6 +208,37 @@ impl<'a> Renderer<'a> {
             self.buffer.align_second_field(start, first_field_end);
         }
         Ok((self.finish(layout, layout.suffix, is_aligned), names))
+    }
+
+    /// CSL-M: adds another member of a series to an entry that began at `first`.
+    fn add_to_entry(&mut self, cite: &Cite, first: Place) -> Result<()> {
+        let section = self.setup.style.bibliography.as_ref();
+        let Some(layout) = section.and_then(|section| self.setup.layout(section, cite.reference))
+        else {
+            return Ok(());
+        };
+        // The delimiter depends on what the cite leaves out. The other buffer
+        // keeps the texts of all members, so that their sum is limited.
+        std::mem::swap(&mut self.cites, &mut self.buffer);
+        let start = self.buffer.place();
+        self.memory.start_cite(&cite.near);
+        let part = Part::Entry {
+            substitute: None,
+            continues: true,
+        };
+        let result = self.item(cite, layout, part);
+        std::mem::swap(&mut self.cites, &mut self.buffer);
+        result?;
+        if self.cites.has_text_since(start) {
+            if self.buffer.has_text_since(first) {
+                let own = self.memory.series.delimiter;
+                let delimiter = own.map_or(", ", |own| self.setup.style.strings.get(own));
+                self.buffer.affix(delimiter);
+            }
+            let end = self.cites.place();
+            self.buffer.append(&self.cites, start..end);
+        }
+        Ok(())
     }
 
     /// Renders a cite in its shortest form, which shows whether it can be
@@ -306,9 +355,13 @@ impl<'a> Renderer<'a> {
                 is_compared: true,
                 ..item
             },
-            Part::Entry { substitute } => Item {
+            Part::Entry {
+                substitute,
+                continues,
+            } => Item {
+                near: cite.near,
                 in_bibliography: true,
-                capitalize: true,
+                capitalize: !continues,
                 substitute,
                 ..item
             },
@@ -394,7 +447,7 @@ mod tests {
             number: 2,
             ..Cite::new(&references[1])
         };
-        let entry = renderer.entry(&cite, &EntryNames::default());
+        let entry = renderer.entry(&cite, &[], &EntryNames::default());
         (renderer.citation(&cites).unwrap(), entry.unwrap().0)
     }
 

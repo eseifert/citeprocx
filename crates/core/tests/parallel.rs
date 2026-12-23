@@ -14,10 +14,15 @@ const CASES: &str = r#"[
 
 /// Renders citations, each one given by its ids. An id can have a locator.
 fn show(layout: &str, citations: &[&str]) -> String {
+    render(layout, "", citations).0
+}
+
+/// Returns the citations and the entries of the bibliography.
+fn render(layout: &str, bibliography: &str, citations: &[&str]) -> (String, String) {
     let xml = format!(
         "<style xmlns='http://purl.org/net/xbiblio/csl' class='note' version='1.1mlz1'>\
          <info><title>T</title><id>i</id></info><citation><layout delimiter='; '>\
-         <group delimiter=' '>{layout}</group></layout></citation></style>"
+         <group delimiter=' '>{layout}</group></layout></citation>{bibliography}</style>"
     );
     let limits = Limits::default();
     let Ok(StyleFile::Independent(style)) = StyleFile::parse(xml.as_bytes(), &limits) else {
@@ -39,7 +44,9 @@ fn show(layout: &str, citations: &[&str]) -> String {
     }
     document.update().unwrap();
     let shown = (0..citations.len()).map(|i| document.citation(i).unwrap());
-    shown.collect::<Vec<_>>().join(" | ")
+    let entries = document.bibliography().map(|entry| entry.text);
+    let entries = entries.collect::<Vec<_>>().join(" | ");
+    (shown.collect::<Vec<_>>().join(" | "), entries)
 }
 
 fn group(attributes: &str, variable: &str) -> String {
@@ -129,4 +136,28 @@ fn a_series_counts_as_one_cite_for_ibid() {
     assert_eq!(show(layout, &["1@5 2@6 1@7 2@8"]), "1 .; 2; ibid+ .; 2");
     assert_eq!(show(layout, &["1 2 1"]), "1 .; 2; ibid .");
     assert_eq!(show(layout, &["1 4 1"]), "1 .; 4 .; 1 .");
+}
+
+#[test]
+fn a_series_has_one_entry() {
+    let group = group("parallel-first='title'", "title");
+    let number = "<text variable='citation-number' suffix='.'/>";
+    let entry = format!("<group delimiter=' '>{number}{group}{VOLUME}</group>");
+    let bibliography = format!("<bibliography><layout suffix='!'>{entry}</layout></bibliography>");
+    let entries = |citations: &[&str]| render(&group, &bibliography, citations).1;
+    assert_eq!(entries(&["1 2 3", "4"]), "1. T 1, 1. 2, 1. 3! | 2. T 4!");
+    // It does not matter how they are cited elsewhere.
+    assert_eq!(entries(&["2", "1 2", "1"]), "1. T 1, 1. 2!");
+    assert_eq!(entries(&["1 2", "1 3"]), "1. T 1, 1. 2, 1. 3!");
+    // The first one of a series keeps its entry.
+    assert_eq!(entries(&["2 3", "1 2"]), "1. T 2, 1. 3! | 2. T 1!");
+    assert_eq!(entries(&["1", "2"]), "1. T 1! | 2. T 2!");
+    assert_eq!(entries(&["1 4 2"]), "1. T 1! | 2. T 4! | 3. T 2!");
+    // The style has nothing for a series.
+    let plain = bibliography.replace("parallel-first='title'", "");
+    let entries = render(VOLUME, &plain, &["1 2"]).1;
+    assert_eq!(entries, "1. T 1! | 2. T 2!");
+    let delimiter = "parallel-first='title' parallel-delimiter-override=' ='";
+    let other = bibliography.replace("parallel-first='title'", delimiter);
+    assert_eq!(render(VOLUME, &other, &["1 2"]).1, "1. T 1 =1. 2!");
 }

@@ -92,6 +92,11 @@ impl Extra {
         )
     }
 
+    /// Whether it is meant for cites of one series.
+    pub fn is_about_series(&self) -> bool {
+        self.is_about_near() && !matches!(self, Self::NoRepeat(_))
+    }
+
     /// Reads one attribute of a rendering element. `None` stands for other
     /// attributes and for those that are switched off.
     pub fn read<'a>(a: &mut Attribute<'a>, strings: &mut Interner<'a>) -> Result<Option<Self>> {

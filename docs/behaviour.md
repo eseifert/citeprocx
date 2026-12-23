@@ -154,11 +154,14 @@ A series is a run of cites in one citation whose references belong together, suc
 - `no-repeat` compares with the cite in front if the cite does not belong to a series.
 - `parallel-delimiter-override` stands in front of every cite of a series except the first one, and in front of a cite that leaves out a group with `no-repeat`. `parallel-delimiter-override-on-suppress` replaces it if the group is left out.
 - Directly behind a series, a cite of its first reference is an "ibid.".
+- If the style has one of the `parallel-` attributes, the references of a series share an entry of the bibliography at the place of the first one, with its number. Between them stands `parallel-delimiter-override` or a comma. The specification of CSL-M does not mention this. A reference that belongs to several series joins the entry of the first one, and one that begins a series keeps its own entry.
 
 | Input | citeproc-js | citeprocx |
 |---|---|---|
 | Left-out groups without a delimiter for this case | often no delimiter at all | the delimiter of the layout |
 | `parallel-first` and `parallel-last` without a series | often still leave out groups | no effect, as the specification of CSL-M says |
+| Entry for a series if one of its references is also cited alone or in another series | some references have two entries, and entries behind it lose groups with `parallel-last` | every reference has one entry, and all entries are complete |
+| `citation-number` for a series | each reference has its own | all have that of the entry |
 | `no-repeat` within a series | leaves out groups | no effect, as the specification of CSL-M says |
 | `parallel-first` with several variables, one of which neither reference has | no effect | the others decide |
 | `no-repeat="issued"` for dates that only share the year | leaves out the group | shows it |

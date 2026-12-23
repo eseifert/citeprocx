@@ -48,10 +48,10 @@ impl Source {
 
 /// CSL-M: how references are divided among the entries of the bibliography.
 #[derive(Default)]
-struct Entries {
-    listed: Vec<u32>,
+pub(super) struct Entries {
+    pub listed: Vec<u32>,
     /// References that share the entry of another one, which comes second.
-    shared: Vec<(u32, u32)>,
+    pub shared: Vec<(u32, u32)>,
     excluded: Vec<u32>,
 }
 
@@ -157,6 +157,7 @@ impl Document<'_> {
                 None => entries.listed.push(place),
             }
         }
+        self.find_series(&mut entries);
         entries
     }
 }
@@ -283,7 +284,7 @@ pub(super) fn cites<'s>(
 
 /// CSL-M: finds the cites that belong to a series. The first one names the
 /// others. If a reference comes again, another series begins.
-fn add_near(cites: &mut [renderer::Cite]) {
+pub(super) fn add_near(cites: &mut [renderer::Cite]) {
     let mut first: Option<renderer::Cite> = None;
     let mut before: Option<&mut renderer::Cite> = None;
     for cite in cites {

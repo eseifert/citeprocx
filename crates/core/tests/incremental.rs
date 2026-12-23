@@ -115,7 +115,9 @@ const STYLES: [(&str, &str); 7] = [
         </layout></citation>
         <bibliography consolidate-containers='chapter'><layout>
           <choose><if container-multiple='true'><text variable='container-title'/></if>
-          <else><text variable='citation-number'/><text variable='title'/></else></choose>
+          <else><text variable='citation-number'/>
+            <group parallel-first='title'><text variable='title'/></group></else></choose>
+          <names variable='author'/>
         </layout></bibliography></style>",
     ),
 ];
