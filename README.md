@@ -21,6 +21,8 @@ The [README of the crate](crates/core/README.md#quick-start) shows how to render
 - [`conformance`](conformance/README.md): tools that compare CSL engines, for development only
 - [`fuzz`](fuzz/README.md): fuzzers for the parsers and for rendering, for development only
 
+How a release is made is described in [docs/releasing.md](docs/releasing.md).
+
 Differences from citeproc-js are listed in [docs/behaviour.md](docs/behaviour.md), and all changes in the [changelog](CHANGELOG.md).
 
 ## Security
