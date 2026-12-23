@@ -4,7 +4,7 @@ use std::cmp::Ordering;
 
 use super::{Document, Placed, Room, Source, Standing, source_at};
 use crate::error::Result;
-use crate::options::SortKey;
+use crate::options::{SortBy, SortKey};
 use crate::render::sort::Sorter;
 use crate::renderer::{self, Renderer};
 use crate::style::Section;
@@ -83,12 +83,15 @@ impl Document<'_> {
             && !section.sort.is_empty()
         {
             let has_number = self.renderer.setup.needs.bibliography_keys.citation_number;
+            // Compared without a text, so the keys stay valid but not the ranks.
+            let is_number = |key: &SortKey| key.by == SortBy::Variable(Variable::CitationNumber);
+            let is_by_number = has_number || section.sort.iter().any(is_number);
             for source in self.sources.iter_mut().flatten() {
-                if source.number == 0 {
+                if source.number == 0 || is_by_number {
                     source.rank = None;
-                } else if has_number {
+                }
+                if source.number != 0 && has_number {
                     source.keys[1] = None;
-                    source.rank = None;
                 }
             }
             for &place in &order {
