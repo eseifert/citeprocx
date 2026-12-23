@@ -28,6 +28,37 @@ pub struct Reference {
     /// Sorted by variable, without duplicates.
     fields: Box<[(Variable, Field)]>,
     names: Box<[Name]>,
+    /// Few references have any, so the others only pay for a pointer.
+    variants: Option<Box<Variants>>,
+}
+
+/// Translations and transliterations, an extension of Juris-M. Each list is
+/// sorted by what it belongs to.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Variants {
+    pub texts: Vec<Variant<Variable, Span>>,
+    /// Variants of names, by the index of the name.
+    pub names: Vec<Variant<u32, Name>>,
+    /// The languages of the fields themselves.
+    pub text_languages: Vec<(Variable, Span)>,
+    pub name_languages: Vec<(u32, Span)>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Variant<K, V> {
+    pub of: K,
+    /// A language code as it stands in the data.
+    pub language: Span,
+    pub value: V,
+}
+
+impl Variants {
+    fn is_empty(&self) -> bool {
+        self.texts.is_empty()
+            && self.names.is_empty()
+            && self.text_languages.is_empty()
+            && self.name_languages.is_empty()
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -60,6 +91,12 @@ pub struct Name {
     /// Whether to look for particles in the names. Unset if the data does not
     /// say so.
     pub parse_names: Option<bool>,
+}
+
+impl Name {
+    fn is_empty(&self) -> bool {
+        self.family.is_empty() && self.given.is_empty() && self.literal.is_empty()
+    }
 }
 
 impl Reference {
@@ -124,6 +161,10 @@ impl Reference {
         })
     }
 
+    pub(crate) fn variants(&self) -> Option<&Variants> {
+        self.variants.as_deref()
+    }
+
     pub(crate) fn names(&self, first: u32, count: u32) -> &[Name] {
         let first = first as usize;
         self.names
@@ -151,6 +192,7 @@ struct Builder {
     text: String,
     fields: Vec<(Variable, Field)>,
     names: Vec<Name>,
+    variants: Variants,
 }
 
 impl Builder {
@@ -169,6 +211,7 @@ impl Builder {
         self.text.clear();
         self.fields.clear();
         self.names.clear();
+        self.variants = Variants::default();
         let offset = reader.offset();
         let mut id = None;
         let mut item_type = None;
@@ -178,6 +221,7 @@ impl Builder {
                 ("id", Value::String(text)) => id = Some(self.add(text)),
                 ("id", Value::Number(text)) => id = Some(self.add(text)),
                 ("type", Value::String(text)) => item_type = ItemType::parse(text),
+                ("multi", Value::Object) => self.text_variants(reader)?,
                 (key, _) => match variable(key) {
                     Some(variable) => self.field(reader, variable, value)?,
                     None => reader.skip(&value)?,
@@ -189,12 +233,22 @@ impl Builder {
         self.fields.reverse();
         self.fields.sort_by_key(|(variable, _)| *variable);
         self.fields.dedup_by_key(|(variable, _)| *variable);
+        let variants = std::mem::take(&mut self.variants);
+        let variants = (!variants.is_empty()).then(|| {
+            let mut variants = Box::new(variants);
+            variants.texts.sort_by_key(|v| v.of);
+            variants
+                .text_languages
+                .sort_by_key(|(variable, _)| *variable);
+            variants
+        });
         Ok(Reference {
             text: self.text.as_str().into(),
             id,
             item_type,
             fields: self.fields.as_slice().into(),
             names: self.names.as_slice().into(),
+            variants,
         })
     }
 
@@ -275,44 +329,142 @@ impl Builder {
 
     /// Reads a name whose start was just read. Empty names count as missing.
     fn name(&mut self, reader: &mut Reader) -> Result<Option<Name>> {
+        let known = (
+            self.variants.names.len(),
+            self.variants.name_languages.len(),
+        );
         let mut name = Name::default();
         while let Some(key) = reader.key()? {
             let value = reader.value()?;
-            let part = match &*key {
-                "family" => &mut name.family,
-                "given" => &mut name.given,
-                "dropping-particle" => &mut name.dropping_particle,
-                "non-dropping-particle" => &mut name.non_dropping_particle,
-                "suffix" => &mut name.suffix,
-                "literal" => &mut name.literal,
-                "isInstitution" => {
-                    name.is_institution = truth(reader, &value)?;
-                    continue;
+            if key == "multi" && value == Value::Object {
+                self.name_variants(reader)?;
+            } else {
+                self.name_part(reader, &mut name, &key, value)?;
+            }
+        }
+        if name.is_empty() {
+            self.variants.names.truncate(known.0);
+            self.variants.name_languages.truncate(known.1);
+            return Ok(None);
+        }
+        Ok(Some(name))
+    }
+
+    fn name_part(
+        &mut self,
+        reader: &mut Reader,
+        name: &mut Name,
+        key: &str,
+        value: Value,
+    ) -> Result<()> {
+        let part = match key {
+            "family" => &mut name.family,
+            "given" => &mut name.given,
+            "dropping-particle" => &mut name.dropping_particle,
+            "non-dropping-particle" => &mut name.non_dropping_particle,
+            "suffix" => &mut name.suffix,
+            "literal" => &mut name.literal,
+            _ => {
+                let on = truth(reader, &value)?;
+                match key {
+                    "isInstitution" => name.is_institution = on,
+                    "comma-suffix" => name.comma_suffix = on,
+                    "static-ordering" => name.static_ordering = on,
+                    "parse-names" => name.parse_names = Some(on),
+                    _ => {}
                 }
-                "comma-suffix" => {
-                    name.comma_suffix = truth(reader, &value)?;
-                    continue;
+                return Ok(());
+            }
+        };
+        match value {
+            Value::String(text) => *part = self.add(&text),
+            other => reader.skip(&other)?,
+        }
+        Ok(())
+    }
+
+    /// Reads the `multi` entry of a reference, whose start was just read:
+    /// `{"_keys": {"title": {"en": "…"}}, "main": {"title": "ja"}}`.
+    fn text_variants(&mut self, reader: &mut Reader) -> Result<()> {
+        while let Some(key) = reader.key()? {
+            let is_main = key == "main";
+            let value = reader.value()?;
+            if value != Value::Object || !(is_main || key == "_keys") {
+                reader.skip(&value)?;
+                continue;
+            }
+            while let Some(key) = reader.key()? {
+                match (variable(&key), reader.value()?) {
+                    (Some(variable), Value::String(language)) if is_main => {
+                        let language = self.add(&language);
+                        self.variants.text_languages.push((variable, language));
+                    }
+                    (Some(variable), Value::Object) if !is_main => {
+                        self.texts_of(reader, variable)?
+                    }
+                    (_, other) => reader.skip(&other)?,
                 }
-                "static-ordering" => {
-                    name.static_ordering = truth(reader, &value)?;
-                    continue;
+            }
+        }
+        Ok(())
+    }
+
+    /// Reads the variants of one field: `{"en": "…", "ja-Latn": "…"}`.
+    fn texts_of(&mut self, reader: &mut Reader, of: Variable) -> Result<()> {
+        while let Some(language) = reader.key()? {
+            match reader.value()? {
+                Value::String(text) if !text.is_empty() => {
+                    let language = self.add(&language);
+                    let value = self.add(&text);
+                    self.variants.texts.push(Variant {
+                        of,
+                        language,
+                        value,
+                    });
                 }
-                "parse-names" => {
-                    name.parse_names = Some(truth(reader, &value)?);
-                    continue;
-                }
-                _ => {
-                    reader.skip(&value)?;
-                    continue;
-                }
-            };
-            match value {
-                Value::String(text) => *part = self.add(&text),
                 other => reader.skip(&other)?,
             }
         }
-        let parts = [name.family, name.given, name.literal];
-        Ok(parts.iter().any(|p| !p.is_empty()).then_some(name))
+        Ok(())
+    }
+
+    /// Reads the `multi` entry of the name that is stored next:
+    /// `{"_key": {"en": {"family": "…"}}, "main": "ja"}`.
+    fn name_variants(&mut self, reader: &mut Reader) -> Result<()> {
+        let of = self.names.len() as u32;
+        while let Some(key) = reader.key()? {
+            match (&*key, reader.value()?) {
+                ("main", Value::String(language)) => {
+                    let language = self.add(&language);
+                    self.variants.name_languages.push((of, language));
+                }
+                ("_key", Value::Object) => {
+                    while let Some(language) = reader.key()? {
+                        let value = reader.value()?;
+                        if value != Value::Object {
+                            reader.skip(&value)?;
+                            continue;
+                        }
+                        let language = self.add(&language);
+                        let mut value = Name::default();
+                        // A variant has no variants, so this does not recurse.
+                        while let Some(key) = reader.key()? {
+                            let part = reader.value()?;
+                            self.name_part(reader, &mut value, &key, part)?;
+                        }
+                        if !value.is_empty() {
+                            self.variants.names.push(Variant {
+                                of,
+                                language,
+                                value,
+                            });
+                        }
+                    }
+                }
+                (_, other) => reader.skip(&other)?,
+            }
+        }
+        Ok(())
     }
 }
 

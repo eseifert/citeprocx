@@ -147,6 +147,47 @@ fn reads_dates() {
 }
 
 #[test]
+fn reads_translations_and_transliterations() {
+    let r = with(
+        r#""title":"民法","multi":{"main":{"title":"ja","volume":1},"_keys":{"title":{"ja-Latn":"Minpō","en":"Civil Code","fr":""},"x":{"en":"y"}},"_lsts":{"title":["en"]}},
+        "author":[{"multi":{"main":"xx","_key":{"en":{"family":"Dropped"}}}},
+                  {"family":"我妻","multi":{"main":"ja","_lst":["en"],"_key":{"en":{"family":"Wagatsuma","multi":{"_key":{}}},"fr":{},"de":3}}}]"#,
+    );
+    let variants = r.variants().unwrap();
+    let texts: Vec<_> = variants
+        .texts
+        .iter()
+        .map(|v| (v.of, r.get(v.language), r.get(v.value)))
+        .collect();
+    assert_eq!(
+        texts,
+        [
+            (Variable::Title, "ja-Latn", "Minpō"),
+            (Variable::Title, "en", "Civil Code")
+        ]
+    );
+    let [(Variable::Title, language)] = variants.text_languages[..] else {
+        panic!()
+    };
+    assert_eq!(r.get(language), "ja");
+    let names: Vec<_> = variants
+        .names
+        .iter()
+        .map(|v| (v.of, r.get(v.language), r.get(v.value.family)))
+        .collect();
+    assert_eq!(names, [(0, "en", "Wagatsuma")]);
+    let [(0, language)] = variants.name_languages[..] else {
+        panic!()
+    };
+    assert_eq!(r.get(language), "ja");
+    assert!(
+        with(r#""title":"x","multi":{"_keys":{}}"#)
+            .variants()
+            .is_none()
+    );
+}
+
+#[test]
 fn accepts_one_reference_or_a_list() {
     assert_eq!(parse(r#"{"id":"a"}"#).unwrap().len(), 1);
     assert_eq!(parse("[]").unwrap().len(), 0);
