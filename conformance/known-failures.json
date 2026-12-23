@@ -1,6 +1,5 @@
 {
   "need whole documents: positions, disambiguation, year suffixes, collapsing, grouping, author substitution or labels made from the data": [
-    "bugreports_NoCaseEscape",
     "bugreports_UndefinedNotString",
     "collapse_ChicagoAfterCollapse",
     "disambiguate_CitationLabelDefault",
@@ -18,7 +17,8 @@
     "punctuation_FrenchOrthography",
     "substitute_SubstituteOnlyOnceTermEmpty",
     "sort_OmittedBibRefMixedNumericStyle",
-    "bugreports_EnvAndUrb"
+    "bugreports_EnvAndUrb",
+    "bugreports_NoCaseEscape"
   ],
   "have two references with the same id, of which the expected result shows only one; citeproc-js fails as well": [
     "number_PlainHyphenOrEnDashAlwaysPlural"

@@ -125,6 +125,10 @@ impl<'a> Renderer<'a> {
         if !self.buffer.has_text_since(first) {
             return Ok((String::new(), names));
         }
+        if substitute.is_some_and(|substitute| substitute.with.is_empty()) {
+            // What separated the names from the rest would stand alone.
+            self.buffer.trim_start();
+        }
         let is_aligned = options.second_field_align.is_some();
         if is_aligned {
             self.buffer.align_second_field(start, first_field_end);

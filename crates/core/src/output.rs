@@ -220,6 +220,17 @@ impl Buffer {
         }
     }
 
+    /// Removes spaces at the start.
+    pub fn trim_start(&mut self) {
+        let count = self.text.len() - self.text.trim_start_matches(' ').len();
+        if count > 0 {
+            self.text.replace_range(..count, "");
+            for mark in &mut self.marks {
+                mark.at = mark.at.saturating_sub(count as u32);
+            }
+        }
+    }
+
     pub fn mark(&mut self, kind: MarkKind) {
         // The limit on the size of the output is far below 4 GiB.
         let at = self.text.len() as u32;

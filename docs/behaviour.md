@@ -73,6 +73,8 @@ Spaces at the end are left out in citations and in entries with `second-field-al
 
 If the names of an entry repeat those of the entry before, `subsequent-author-substitute` takes their place. Only the names count, not a label such as "ed.", which stays, or "et al.", which is replaced as well. Another element that stands in for missing names is treated like one name.
 
+An empty `subsequent-author-substitute` turns the first entry of an author into a heading. The space between the names and the rest is left out of the other entries, while citeproc-js keeps it in front of their first block.
+
 ## Groups of cites
 
 | Input | citeproc-js | citeprocx |

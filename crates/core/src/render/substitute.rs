@@ -99,9 +99,17 @@ mod tests {
         let style = format!(
             "<style xmlns='http://purl.org/net/xbiblio/csl' class='note' version='1.0'>\
              <info><title>T</title><id>i</id></info><citation><layout/></citation>\
-             <bibliography subsequent-author-substitute='-' {rule}><layout>{content}</layout>\
+             <bibliography {rule}><layout>{content}</layout>\
              </bibliography></style>"
         );
+        let style = if rule.contains("substitute=") {
+            style
+        } else {
+            style.replace(
+                "<bibliography",
+                "<bibliography subsequent-author-substitute='-'",
+            )
+        };
         let limits = Limits::default();
         let Ok(StyleFile::Independent(style)) = StyleFile::parse(style.as_bytes(), &limits) else {
             panic!("bad style");
@@ -159,6 +167,13 @@ mod tests {
                      <text variable='title' prefix='[' suffix=']'/></substitute></names>";
         let shown = entries("", title, &["", "", "A", ""]);
         assert_eq!(shown, ["[T]", "[-]", "A", "[T]"]);
+    }
+
+    #[test]
+    fn nothing_can_stand_for_names() {
+        let names = "<names variable='author'><name/></names><text variable='title' prefix=' '/>";
+        let shown = entries("subsequent-author-substitute=''", names, &["A", "A"]);
+        assert_eq!(shown, ["A T", "T"]);
     }
 
     #[test]
