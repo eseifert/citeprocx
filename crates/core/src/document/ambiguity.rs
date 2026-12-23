@@ -3,6 +3,8 @@
 
 mod given;
 
+use given::WrittenName;
+
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::mem;
@@ -23,6 +25,9 @@ pub(super) struct ShortForm {
     lists: Box<[NameList]>,
     /// The number of tests for `disambiguate`.
     conditions: usize,
+    /// The names that the cite shows, for each list. Empty if the style does
+    /// not compare names in the whole document.
+    names: Box<[Box<[WrittenName]>]>,
 }
 
 /// So many forms are kept for each reference. Real ones need two or three, but
@@ -45,6 +50,8 @@ pub(super) struct Form {
 struct Member<'s> {
     source: &'s Source,
     lists: &'s [NameList],
+    /// See `ShortForm::names`.
+    names: &'s [Box<[WrittenName]>],
     /// The short form with the detail.
     text: Cow<'s, str>,
     place: u32,
@@ -73,7 +80,7 @@ impl Document<'_> {
         if !(has_suffix || has_conditions || rules.adds_names || rules.adds_given) {
             return Ok(());
         }
-        self.add_short_forms(order)?;
+        self.add_short_forms(order, rules)?;
         self.forms.resize_with(self.sources.len(), Vec::new);
         if self.renderer.setup.needs.citation.citation_number {
             self.forms.iter_mut().for_each(Vec::clear);
@@ -136,7 +143,7 @@ impl Document<'_> {
     }
 
     /// Renders short forms that are missing.
-    fn add_short_forms(&mut self, order: &[u32]) -> Result<()> {
+    fn add_short_forms(&mut self, order: &[u32], rules: Rules) -> Result<()> {
         let has_number = self.renderer.setup.needs.citation.citation_number;
         for &place in order {
             let Some(Some(source)) = self.sources.get_mut(place as usize) else {
@@ -146,7 +153,13 @@ impl Document<'_> {
                 continue;
             }
             let form = render(&mut self.renderer, source, None)?;
+            let names = |list: &NameList| given::written_names(&source.reference, list);
+            let names = match rules.expands_all {
+                true => form.lists.iter().map(names).collect(),
+                false => Box::default(),
+            };
             source.short_form = Some(ShortForm {
+                names,
                 text: form.text.into(),
                 lists: form.lists.into(),
                 conditions: form.conditions,
@@ -177,6 +190,7 @@ fn members<'s>(sources: &'s [Option<Source>], order: &[u32]) -> Vec<Member<'s>> 
         Some(Member {
             source,
             lists: &form.lists,
+            names: &form.names,
             text: Cow::Borrowed(&form.text),
             place,
             rank,
