@@ -319,3 +319,40 @@ fn new_abbreviations_change_the_whole_document() {
     assert!(changes.order);
     assert_eq!(texts(&document), ["ZB", "B", "Z"]);
 }
+
+#[test]
+fn a_document_can_change_its_style() {
+    let limits = Limits::default();
+    let parse = |version: &str, layout: &str| -> Box<Style> {
+        let style = format!(
+            "<style xmlns='http://purl.org/net/xbiblio/csl' class='note' version='{version}'>
+             <info><title>T</title><id>i</id></info>
+             <citation><layout delimiter=','>{layout}</layout></citation></style>"
+        );
+        match StyleFile::parse(style.as_bytes(), &limits) {
+            Ok(StyleFile::Independent(style)) => style,
+            other => panic!("{other:?}"),
+        }
+    };
+    let plain = parse(
+        "1.0",
+        "<text variable='title'/><number variable='locator'/>",
+    );
+    // Only CSL-M splits the locator at the bar.
+    let csl_m = parse(
+        "1.1mlz1",
+        "<number variable='locator'/><text variable='title'/>",
+    );
+    let json = br#"[{"id": "1", "title": "A"}, {"id": "2", "title": "B"}]"#;
+    let mut document = Document::new(&plain, None, &[], OutputFormat::Plain, limits.clone());
+    document.add_references(Reference::parse_all(json, &limits).unwrap());
+    let mut cites = ["1", "2"].map(Cite::new);
+    cites[1].locator = "5|x".to_owned();
+    let cites = cites.into();
+    document.push_citation(Citation { note: 1, cites }).unwrap();
+    for (style, expected) in [(&plain, "A,B5|x"), (&csl_m, "A,5B"), (&plain, "A,B5|x")] {
+        document.set_style(style, None, &[]);
+        document.update().unwrap();
+        assert_eq!(document.citation(0), Some(expected));
+    }
+}

@@ -118,6 +118,17 @@ impl<'a> Renderer<'a> {
         }
     }
 
+    /// Changes the style, but keeps the output format, the limits and the short
+    /// forms.
+    pub fn set_style(&mut self, style: &'a Style, lang: &Lang, locales: &[&Locale]) {
+        let merge = |lang: &Lang| Locale::merge(lang, &style.locales, locales);
+        let abbreviations = self.setup.abbreviations.take();
+        self.setup = Setup {
+            abbreviations,
+            ..Setup::new(style, lang, merge, self.setup.limits.clone())
+        };
+    }
+
     /// Renders one entry of the bibliography. The result is empty if the style
     /// has no bibliography or nothing to show for the reference.
     ///

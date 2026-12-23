@@ -250,10 +250,7 @@ impl<'a> Document<'a> {
         format: OutputFormat,
         limits: Limits,
     ) -> Self {
-        let lang = lang
-            .and_then(Lang::parse)
-            .or_else(|| style.default_locale.clone())
-            .unwrap_or_default();
+        let lang = language(style, lang);
         Document {
             style,
             renderer: Renderer::new(style, &lang, locales, format, limits),
@@ -270,10 +267,35 @@ impl<'a> Document<'a> {
         }
     }
 
+    /// Changes the style and the language, but keeps the references, the
+    /// citations, the short forms and the other settings. The next update
+    /// renders everything again.
+    pub fn set_style(&mut self, style: &'a Style, lang: Option<&str>, locales: &[&Locale]) {
+        let lang = language(style, lang);
+        let csl_m = style.csl_m;
+        if csl_m != self.style.csl_m {
+            // The locators have another form.
+            for known in self.citations.iter_mut().flat_map(|c| &mut c.cites) {
+                if let Some(written) = known.written.take() {
+                    *known = Known::new(known.source, &written.cite, csl_m);
+                }
+            }
+        }
+        self.style = style;
+        self.renderer.set_style(style, &lang, locales);
+        self.sorter = Sorter::new(lang.as_str());
+        self.forget();
+    }
+
     /// Sets the short forms that the user has chosen. They replace those from
     /// an earlier call.
     pub fn set_abbreviations(&mut self, abbreviations: Abbreviations) {
         self.renderer.setup.abbreviations = Some(abbreviations);
+        self.forget();
+    }
+
+    /// Lets the next update render everything again.
+    fn forget(&mut self) {
         for source in self.sources.iter_mut().flatten() {
             self.revision += 1;
             source.revision = self.revision;
@@ -284,6 +306,9 @@ impl<'a> Document<'a> {
             source.made_from = None;
         }
         self.forms.iter_mut().for_each(Vec::clear);
+        for citation in &mut self.citations {
+            citation.made_from = None;
+        }
     }
 
     /// Adds references. One with a known `id` replaces the old one. They only
@@ -613,6 +638,13 @@ impl<'a> Document<'a> {
         let placed = self.citations.get_mut(index);
         placed.ok_or_else(|| no_citation(index))
     }
+}
+
+/// The language of a document, which can be another one than that of its style.
+fn language(style: &Style, lang: Option<&str>) -> Lang {
+    let lang = lang.and_then(Lang::parse);
+    let lang = lang.or_else(|| style.default_locale.clone());
+    lang.unwrap_or_default()
 }
 
 /// An entry that has to replace the one at this position.
