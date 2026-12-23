@@ -21,6 +21,9 @@ fn join_blocks(html: &str) -> String {
         let line = line.trim_end_matches('\r');
         let text = line.trim_start();
         let block = text.starts_with("<div") || text.starts_with("</div");
+        if block {
+            out.truncate(out.trim_end_matches('\n').len());
+        }
         if out.is_empty() || block || out.ends_with("</div>") {
             out.push_str(text);
         } else {
@@ -178,7 +181,7 @@ mod tests {
 
     #[test]
     fn ignores_layout_white_space_but_not_text() {
-        let wrapped = "<div class=\"a\">\n  <div>One\n  two</div>\n</div>";
+        let wrapped = "<div class=\"a\">\n\n  <div>One\n  two</div>\n</div>";
         assert_eq!(
             texts(
                 wrapped,

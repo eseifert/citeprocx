@@ -10,7 +10,7 @@ Measured on 2026-12-23 with the tools in [conformance](../conformance/README.md)
 |---|---|---:|---:|---:|---:|
 | citeproc-js 2.5.0 | CPAL or AGPL | 841 | reference | reference | reference |
 | citeproc-rs fork `be06f97` | MPL-2.0 | 813 | 2,652 (92.5%) | 99.2% | 99.5% |
-| weavon-citeproc 0.3.2 | MIT or Apache-2.0 | 754 | 674 (23.5%) | 87.0% | 84.8% |
+| weavon-citeproc 0.3.2 | MIT or Apache-2.0 | 756 | 674 (23.5%) | 87.0% | 84.8% |
 | hayagriva `5e8b918` | MIT or Apache-2.0 | 624 | 0 | 61.4% | 57.5% |
 
 The style comparison renders one document with 14 references and 11 citations in every independent style. citeproc-js itself fails on two styles, which are left out. One citation has a prefix and a suffix, which hayagriva cannot express, so none of its whole documents can match; the counts of single citations and entries are the fairer figures for it.
