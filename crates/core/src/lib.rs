@@ -19,6 +19,7 @@ mod lang;
 mod locale;
 mod names;
 mod options;
+mod output;
 mod reference;
 mod strings;
 mod style;

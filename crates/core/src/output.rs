@@ -1,0 +1,170 @@
+//! The output of rendering before it is written in some format.
+//!
+//! All text stands in one string. A flat list of marks says where formatting
+//! starts and ends and where pieces from different sources meet. An element
+//! that turns out to be empty is removed by cutting both back to an earlier
+//! place, so rendering needs no tree and hardly ever allocates.
+
+mod join;
+
+use crate::format::{
+    Display, FontStyle, FontVariant, FontWeight, Format, TextDecoration, VerticalAlign,
+};
+
+/// One property of the look of text.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Look {
+    Display(Display),
+    Align(VerticalAlign),
+    Decoration(TextDecoration),
+    Weight(FontWeight),
+    Variant(FontVariant),
+    Style(FontStyle),
+}
+
+/// Quotation marks. Which character they become depends on the quotation
+/// marks around them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Quote {
+    /// The input uses the inner quotation marks of the language, or straight
+    /// ones of the kind that comes second in its text.
+    pub inner: bool,
+    /// The same, but within other quotation marks.
+    pub nested_inner: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MarkKind {
+    /// The start of a piece of text. Punctuation that this piece shares with
+    /// the one before it is merged.
+    Seam {
+        /// The piece is an affix or a delimiter.
+        affix: bool,
+    },
+    Open(Look),
+    /// Markup in a reference. Within text that already has this look it does
+    /// the opposite, so that the text still stands out.
+    Toggle(Look),
+    /// Markup in a reference that asks for no formatting at all.
+    Plain,
+    /// Text whose case must stay as it is.
+    KeepCase,
+    Quote(Quote),
+    /// The end of the last mark that is still open, except a quote.
+    Close,
+    CloseQuote,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Mark {
+    /// Position in the text.
+    pub at: u32,
+    pub kind: MarkKind,
+}
+
+#[derive(Debug, Default)]
+pub struct Buffer {
+    pub text: String,
+    /// Sorted by position.
+    pub marks: Vec<Mark>,
+}
+
+/// A state of the buffer to which it can be cut back.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Place {
+    pub text: usize,
+    pub marks: usize,
+}
+
+impl Buffer {
+    pub fn clear(&mut self) {
+        self.text.clear();
+        self.marks.clear();
+    }
+
+    pub fn place(&self) -> Place {
+        Place {
+            text: self.text.len(),
+            marks: self.marks.len(),
+        }
+    }
+
+    pub fn cut(&mut self, to: Place) {
+        self.text.truncate(to.text);
+        self.marks.truncate(to.marks);
+    }
+
+    pub fn has_text_since(&self, place: Place) -> bool {
+        self.text.len() > place.text
+    }
+
+    pub fn mark(&mut self, kind: MarkKind) {
+        // The limit on the size of the output is far below 4 GiB.
+        let at = self.text.len() as u32;
+        self.marks.push(Mark { at, kind });
+    }
+
+    /// Adds a prefix, suffix or delimiter of a style. It is plain text.
+    pub fn affix(&mut self, text: &str) {
+        if !text.is_empty() {
+            self.mark(MarkKind::Seam { affix: true });
+            self.text.push_str(text);
+        }
+    }
+
+    /// Adds text as it is.
+    pub fn content(&mut self, text: &str) {
+        if !text.is_empty() {
+            self.mark(MarkKind::Seam { affix: false });
+            self.text.push_str(text);
+        }
+    }
+
+    /// Opens everything that an element asks for, the outermost first.
+    pub fn open(&mut self, format: &Format) {
+        for look in looks(format).into_iter().flatten() {
+            if let Look::Display(_) = look {
+                self.mark(MarkKind::Open(look));
+            }
+        }
+        if format.quotes {
+            self.mark(MarkKind::Quote(Quote {
+                inner: false,
+                nested_inner: false,
+            }));
+        }
+        for look in looks(format).into_iter().flatten() {
+            if !matches!(look, Look::Display(_)) {
+                self.mark(MarkKind::Open(look));
+            }
+        }
+    }
+
+    pub fn close(&mut self, format: &Format) {
+        let mut has_display = false;
+        for look in looks(format).into_iter().flatten() {
+            if let Look::Display(_) = look {
+                has_display = true;
+            } else {
+                self.mark(MarkKind::Close);
+            }
+        }
+        if format.quotes {
+            self.mark(MarkKind::CloseQuote);
+        }
+        if has_display {
+            self.mark(MarkKind::Close);
+        }
+    }
+}
+
+fn looks(format: &Format) -> [Option<Look>; 6] {
+    [
+        format.display.map(Look::Display),
+        format.vertical_align.map(Look::Align),
+        format.text_decoration.map(Look::Decoration),
+        format.font_weight.map(Look::Weight),
+        format.font_variant.map(Look::Variant),
+        format.font_style.map(Look::Style),
+    ]
+}
