@@ -8,7 +8,7 @@
 
 A processor for the [Citation Style Language](https://citationstyles.org/) in Rust. It turns bibliographic data and a citation style into formatted citations and bibliographies.
 
-**Status:** version 0.1, whose interface can still change. It can be used from Rust, C and C++; packages for other languages are planned. It supports CSL 1.0.2 and the CSL-M extensions, renders whole documents, and after an edit only what has changed. The [output](docs/output-formats.md) is HTML, plain text, LaTeX, Typst, RTF, Markdown or reStructuredText.
+**Status:** version 0.1, whose interface can still change. It can be used from Rust, C and C++; [packages for other languages](docs/bindings.md) are planned. It supports CSL 1.0.2 and the CSL-M extensions, renders whole documents, and after an edit only what has changed. The [output](docs/output-formats.md) is HTML, plain text, LaTeX, Typst, RTF, Markdown or reStructuredText.
 
 ## How it compares
 
