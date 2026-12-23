@@ -48,3 +48,14 @@ Fields whose value makes no sense for their variable, such as a list where a tex
 | Sentence case for a text that starts with a word in capitals | keeps the capitals of the first word | only the first letter stays a capital |
 
 Sentence case changes all other words to lower case. The specification only does this for texts in capitals, but the test suite and citeproc-js do it for every text.
+
+## Numbers
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| Is `2,3` without a space numeric? | no | yes, as the specification says |
+| Is a number with a dash at its start or end numeric, such as `-5` or `1-`? | yes, and the first dash is lost | no, it is shown as it is |
+| Is `1-B` numeric? | yes, and becomes `1st-B` as an ordinal | no |
+| Several hyphens, such as `1-2-3` | `1-2–3` | `1-2-3`, because it is not a range |
+
+Hyphens in ranges become dashes even if the style does not set `page-range-format`. The specification asks for this only with that option, but the test suite and citeproc-js do it always.
