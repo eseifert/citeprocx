@@ -277,18 +277,15 @@ fn suite(paths: &Paths, suite: Suite, engine: &str, filter: Option<&str>) -> Res
         .map(|(name, (p, t))| format!("{name} {p}/{t}"))
         .collect();
     println!("groups with failures: {}", weak.join(", "));
-    let kind = match suite {
-        Suite::Official => "suite",
-        Suite::CslM => "csl-m",
+    let (kind, known) = match suite {
+        Suite::Official => ("suite", "conformance/known-failures.json"),
+        Suite::CslM => ("csl-m", "conformance/known-failures-csl-m.json"),
     };
     save(paths, kind, engine, &Value::Object(report))?;
-    if engine != "citeprocx" || suite == Suite::CslM {
+    if engine != "citeprocx" {
         return Ok(());
     }
-    known::check(
-        &read_json(&paths.root.join("conformance/known-failures.json"))?,
-        &failed,
-    )
+    known::check(&read_json(&paths.root.join(known))?, &failed)
 }
 
 /// Renders one document in every independent style and compares the result

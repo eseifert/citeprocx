@@ -1,0 +1,121 @@
+{
+  "accepted: need persons to be grouped with their institutions, which citeproc-js only does with an option that is off by default": [
+    "institutions_AffiliationSpoofingItalicInstitutionHarvard",
+    "institutions_AffiliationSpoofingItalicInstitutionHarvardBib",
+    "institutions_AffiliationSpoofingMixedPeopleAndOrganizationsAlwaysUseFirst",
+    "institutions_AffiliationSpoofingMixedPeopleAndOrganizationsInTextImplicitChop",
+    "institutions_AffiliationSpoofingMixedPeopleAndOrganizationsMaybeUseFirst",
+    "institutions_AffiliationSpoofingSimplePersonalInstitution",
+    "multilingual_AffiliationSpoofingLocalisedNameDelimiters",
+    "name_AffiliationSpoofingSortOrderOnFirstOnly",
+    "name_AffiliationSpoofingSuppressInstitutions",
+    "name_AffiliationSpoofingSuppressPersons",
+    "plural_AffiliationSpoofingIsPluralWithNames"
+  ],
+  "accepted: need the abbreviation lists of Jurism, which are not part of the tests; citeproc-js fails as well": [
+    "locale_SelectAbbrevs",
+    "locale_abbrevEntireToPartFallback"
+  ],
+  "accepted: citeproc-js fails as well": [
+    "bugreports_PluralIssue",
+    "citeprocjs_AuthorListing",
+    "condition_Locale",
+    "condition_Locale2",
+    "eclac_BookWithUnSalesNumber",
+    "institutions_ItalicInstitutionHarvard",
+    "language_Condition",
+    "magic_cslReverseLookupOnSys",
+    "multilingual_NameFormatOverride",
+    "multilingual_NameTransliteration",
+    "name_EditorTranslatorRequireMatch",
+    "name_TranslatorInMultiLayout",
+    "parallel_MultiTough"
+  ],
+  "not supported yet: style modules for jurisdictions": [
+    "juris_EarlyBabyBlue",
+    "juris_EarlyOSCOLA",
+    "juris_SimpleJurisdiction",
+    "locale_AbbrevLangAndJurisModule"
+  ],
+  "not supported yet: fields in several languages": [
+    "bugreports_AllDecorCrash",
+    "jasoc_example07",
+    "multilingual_DisableItalic",
+    "multilingual_InstitutionalAuthors",
+    "multilingual_ShortFormTitleVariant",
+    "multilingual_ShortTitleVariant",
+    "name_AsianEtAl"
+  ],
+  "not supported yet: names in the order of their language": [
+    "name_Asian",
+    "name_MixedFormatsInitialSortOrderAllWithDecorationsEtAl",
+    "name_MixedFormatsInitialSortOrderFirstWithDecorationsEtAl",
+    "name_MixedFormatsInitialsWithDecorationsEtAl",
+    "name_MixedFormatsPrimaryDecorations",
+    "name_MixedFormatsWithDecorationsEtAl",
+    "name_MixedFormatsWithDecorationsPlusAlternateEtAlDecorations",
+    "name_MixedFormatsWithDecorationsPlusEtAlDecorations",
+    "name_VietnameseHungarianSimple"
+  ],
+  "not supported yet: parallel citations and parts that are not repeated": [
+    "name_CourtCollapse",
+    "parallel_FrenchCaseAndComments",
+    "parallel_LastToFirstOverride",
+    "parallel_LongParallel",
+    "parallel_MatchAll",
+    "parallel_NewZealand",
+    "parallel_NoRepeat",
+    "parallel_ProceduralHistory",
+    "parallel_SubsequentDiffers",
+    "parallel_TrailingIbid",
+    "parallel_TreatiesMcGill",
+    "parallel_VendorNeutralSuppression"
+  ],
+  "not supported yet: references that share a container": [
+    "consolidation_ChapterItemBibliographySubsequent",
+    "consolidation_ChapterItemConsolidation",
+    "consolidation_ChapterItemCount",
+    "consolidation_LegalItemConsolidation",
+    "consolidation_TwoStageChapterSubsequent",
+    "consolidation_TwoStateFirstRef"
+  ],
+  "not supported yet: the condition cite-form": [
+    "abbrevs_CiteFormFlag",
+    "abbrevs_CiteFormFlagDisambig"
+  ],
+  "not supported yet: main title and subtitle as variables": [
+    "abbrevs_TitleMainTitleSub"
+  ],
+  "not supported yet: leading words that are ignored or moved in titles": [
+    "magic_TitleLeadingNoiseWords"
+  ],
+  "not supported yet: the attribute gender of numbers": [
+    "number_ForceGender"
+  ],
+  "not examined yet": [
+    "affix_SuppressDelimiterCharsWhenFullStopInSuffix",
+    "bibsection_StyleControl",
+    "bugreports_BillLocator2",
+    "bugreports_TitleCaseFail2",
+    "bugreports_TitleCaseFail3",
+    "date_MonthDay",
+    "disambiguate_BasedOnSubsequentFormWithBackref3",
+    "eclac_BookFromImf",
+    "eclac_BookWithUnSalesNumberSpanishStyle",
+    "group_RequireWithMacro",
+    "initials_CorrectSpacingWithNameAsSortOrder",
+    "label_FromLocator",
+    "label_SectionFormPageOverride",
+    "label_TestSmartEdition",
+    "label_TestSmartLocator",
+    "label_TestSmartTrimmer",
+    "language_BaseLocale",
+    "magic_SectionVariable",
+    "multilingual_LocalisedNameDelimiters",
+    "name_CountAuthors",
+    "number_AffixesWithMultiple",
+    "position_SubsequentInTextWithNote1",
+    "statute_Backref",
+    "style-hhkk_Style"
+  ]
+}

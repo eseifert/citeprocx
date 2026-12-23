@@ -43,7 +43,7 @@ citeproc-js itself passes 290 of them. Of the other 19, at least two need the ab
 
 ## Known failures
 
-`known-failures.json` lists the tests that citeprocx fails, under the reason for each. `suite citeprocx` ends with an error if any other test fails, and also if a listed test passes, so the list can only be right or be noticed. A commit that makes tests pass removes them from the list. The number of failures must not grow, unless a deviation is on purpose and stands in [docs/behaviour.md](../docs/behaviour.md).
+`known-failures.json` lists the tests of the CSL project that citeprocx fails, under the reason for each, and `known-failures-csl-m.json` does the same for those of CSL-M. There, "accepted" marks the tests that are not meant to pass. `suite citeprocx` and `csl-m citeprocx` end with an error if any other test fails, and also if a listed test passes, so the list can only be right or be noticed. A commit that makes tests pass removes them from the list. The number of failures must not grow, unless a deviation is on purpose and stands in [docs/behaviour.md](../docs/behaviour.md).
 
 ## Licences of the test data
 

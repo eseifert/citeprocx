@@ -28,7 +28,7 @@ pub fn check(known: &Value, failed: &BTreeSet<&str>) -> Result<(), String> {
     if problems.is_empty() {
         return Ok(());
     }
-    problems.push("Fix the cause or update conformance/known-failures.json.".to_owned());
+    problems.push("Fix the cause or update the list of known failures.".to_owned());
     Err(problems.join("\n"))
 }
 
