@@ -12,7 +12,7 @@ Linux, Rust, git, [Deno](https://deno.com/) for citeproc-js, and [bubblewrap](ht
 cargo run --release -p conformance -- fetch                    # download the pinned test data
 cargo run --release -p conformance -- build                    # build the Rust engine adapters
 cargo run --release -p conformance -- suite citeproc-js        # run the official test suite
-cargo run --release -p conformance -- suite citeproc-js sort_  # show the differences of some tests
+cargo run --release -p conformance -- suite weavon sort_       # show the differences of some tests
 ```
 
 Details of each run are written to `target/conformance`.

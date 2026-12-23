@@ -1,0 +1,20 @@
+# Test-only adapter. Not part of the main workspace, never published:
+# its dependencies must not enter citeprocx's own dependency graph.
+[package]
+name = "engine-weavon"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[workspace]
+
+[dependencies]
+conformance-adapter = { path = "../../adapter" }
+serde_json = "1"
+weavon-citeproc = "=0.3.2"
+weavon-ast = "=0.3.2"
+weavon-core = "=0.3.2"
+
+[profile.release]
+debug = 1
