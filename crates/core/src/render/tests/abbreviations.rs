@@ -5,7 +5,7 @@ use crate::abbreviations::Abbreviations;
 
 const LISTS: &str = r##"{
     "default": {
-        "container-title": {"Long Journal": "L. J.", "Reports": "!genre,publisher>>>Rep."},
+        "container-title": {"Long Journal": "L. J.", "Reports": "!genre,publisher>>>Rep.", "Series": "#2>>>S."},
         "title": {"Long Title": "Long"},
         "number": {"2nd volume": "2"},
         "place": {"US": "United States"},
@@ -91,6 +91,19 @@ fn a_short_form_can_make_variables_superfluous() {
     let journal = "<text variable='container-title' form='short'/>";
     let layout = format!("{genre}{journal}{genre}<text variable='publisher'/>");
     assert_eq!(shorten("1.0", item, &layout), "GRep.");
+}
+
+#[test]
+fn conditions_can_ask_for_the_number_of_a_short_form() {
+    let journal = "<text variable='container-title' form='short'/>";
+    for (title, expected) in [("Series", "2 S."), ("Long Journal", "1 L. J.")] {
+        let item = format!(r#""container-title": "{title}""#);
+        let layout = format!(
+            "<choose><if cite-form='2'><text value='2 '/></if>\
+             <else><text value='1 '/></else></choose>{journal}"
+        );
+        assert_eq!(shorten("1.1mlz1", &item, &layout), expected);
+    }
 }
 
 #[test]

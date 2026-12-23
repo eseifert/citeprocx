@@ -370,7 +370,7 @@ If the names of `editor` and `translator` are the same but the term `editortrans
 | `hereinafter` | the variable `hereinafter`, by the `id` of the reference |
 | `classic` | the authors and the title of a reference with the type `classic`, written as `Ann Doe, Ben Roe, Title` |
 
-An entry comes before `title-short` and `container-title-short` of the reference, and stands in for them if they are missing. `!publisher,genre>>>Text` as the short form leaves out these variables in the rest of the cite. The number in `#1>>>Text`, which the condition `cite-form` reads in citeproc-js, has no effect. No published style uses it.
+An entry comes before `title-short` and `container-title-short` of the reference, and stands in for them if they are missing. `!publisher,genre>>>Text` as the short form leaves out these variables in the rest of the cite. The condition `cite-form="1"` is true if the short form of `container-title`, `title` or `collection-title` has this number, as in `#1>>>Text`. Both can stand together, as in `#1!publisher>>>Text`. citeproc-js only knows the number after the style has shown the short form.
 
 This follows the output of citeproc-js, because no specification describes the lists. The differences are:
 

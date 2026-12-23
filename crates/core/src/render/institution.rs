@@ -2,7 +2,7 @@
 //! as a ministry and one of its departments.
 
 use super::{BYTES_PER_STEP, Walker};
-use crate::abbreviations::{Category, split};
+use crate::abbreviations::{Category, Command, split};
 use crate::csl_m::{Institution, InstitutionParts};
 use crate::error::Result;
 use crate::names::{Affixed, NameOptions, Names};
@@ -140,11 +140,11 @@ impl<'a> Walker<'a> {
     ) -> Result<()> {
         let mut is_first = true;
         for part in parts {
-            let (superfluous, part) = match self.setup.abbreviations {
+            let (command, part) = match self.setup.abbreviations {
                 Some(_) => split(part),
-                None => ("", part),
+                None => (Command::default(), part),
             };
-            self.leave_out(superfluous);
+            self.leave_out(command.superfluous);
             if !part.is_empty() && !std::mem::take(&mut is_first) {
                 self.out.affix(separator);
             }

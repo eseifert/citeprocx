@@ -141,7 +141,7 @@ impl Walker<'_> {
             }
             Test::ContainerMultiple(expected) => item.in_container.is_one_of_many == expected,
             Test::ContainerSubsequent(expected) => item.in_container.follows == expected,
-            // The rest of CSL-M follows.
+            Test::CiteForm(number) => self.cite_form() == Some(number),
             _ => false,
         }
     }

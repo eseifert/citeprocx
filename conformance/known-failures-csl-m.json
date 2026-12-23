@@ -51,10 +51,6 @@
     "name_MixedFormatsWithDecorationsPlusEtAlDecorations",
     "name_VietnameseHungarianSimple"
   ],
-  "not supported yet: the condition cite-form": [
-    "abbrevs_CiteFormFlag",
-    "abbrevs_CiteFormFlagDisambig"
-  ],
   "not supported yet: main title and subtitle as variables": [
     "abbrevs_TitleMainTitleSub"
   ],

@@ -184,14 +184,29 @@ impl Abbreviations {
     }
 }
 
-/// Splits a short form such as `!publisher,volume>>>J. Biol.` into the names of
-/// the variables that it makes superfluous and the text.
-pub fn split(short: &str) -> (&str, &str) {
+/// What the user wants to happen together with a short form.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Command<'a> {
+    /// The number that the condition `cite-form` reads.
+    pub cite_form: Option<u16>,
+    /// Variables that the short form makes superfluous, separated by commas.
+    pub superfluous: &'a str,
+}
+
+/// Splits a short form such as `#1!publisher,volume>>>J. Biol.` into the command
+/// and the text.
+pub fn split(short: &str) -> (Command<'_>, &str) {
     let is_command = short.starts_with(['!', '#']);
-    match short.split_once(">>>").filter(|_| is_command) {
-        Some((command, text)) => (command.strip_prefix('!').unwrap_or_default(), text),
-        None => ("", short),
-    }
+    let Some((command, text)) = short.split_once(">>>").filter(|_| is_command) else {
+        return (Command::default(), short);
+    };
+    let (number, superfluous) = command.split_once('!').unwrap_or((command, ""));
+    let number = number.strip_prefix('#').and_then(|n| n.parse().ok());
+    let command = Command {
+        cite_form: number,
+        superfluous,
+    };
+    (command, text)
 }
 
 #[cfg(test)]
@@ -247,9 +262,19 @@ mod tests {
 
     #[test]
     fn splits_commands() {
-        assert_eq!(split("!genre,title>>>x"), ("genre,title", "x"));
-        assert_eq!(split("#1>>>x"), ("", "x"));
-        assert_eq!(split("a>>>x"), ("", "a>>>x"));
-        assert_eq!(split("!x"), ("", "!x"));
+        for (short, cite_form, superfluous, text) in [
+            ("!genre,title>>>x", None, "genre,title", "x"),
+            ("#1>>>x", Some(1), "", "x"),
+            ("#20!genre>>>x", Some(20), "genre", "x"),
+            ("#99999>>>x", None, "", "x"),
+            ("a>>>x", None, "", "a>>>x"),
+            ("!x", None, "", "!x"),
+        ] {
+            let command = Command {
+                cite_form,
+                superfluous,
+            };
+            assert_eq!(split(short), (command, text), "{short}");
+        }
     }
 }

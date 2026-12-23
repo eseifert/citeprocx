@@ -1,7 +1,7 @@
 //! Short forms of variables.
 
 use super::Walker;
-use crate::abbreviations::Category;
+use crate::abbreviations::{Category, split};
 use crate::vocab::Variable;
 
 impl<'a> Walker<'a> {
@@ -61,6 +61,21 @@ impl<'a> Walker<'a> {
         } else {
             short
         }
+    }
+
+    /// The number that the user has given to the short form of the title or of
+    /// what contains it.
+    pub(super) fn cite_form(&self) -> Option<u16> {
+        [
+            (Category::ContainerTitle, Variable::ContainerTitle),
+            (Category::Title, Variable::Title),
+            (Category::CollectionTitle, Variable::CollectionTitle),
+        ]
+        .into_iter()
+        .find_map(|(category, variable)| {
+            let short = self.abbreviation(category, self.item.text(variable))?;
+            split(short).0.cite_form
+        })
     }
 
     /// Leaves out these variables from now on. Their names are separated by

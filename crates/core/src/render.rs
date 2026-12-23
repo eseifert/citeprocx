@@ -988,9 +988,9 @@ impl<'a> Walker<'a> {
     /// Follows the commands in a short form.
     #[inline(never)]
     fn abbreviated(&mut self, variable: Variable, text: &'a str) -> &'a str {
-        let (superfluous, text) = split(text);
+        let (command, text) = split(text);
         let is_shown = self.call(variable, !text.is_empty());
-        self.leave_out(superfluous);
+        self.leave_out(command.superfluous);
         if is_shown { text } else { "" }
     }
 }
