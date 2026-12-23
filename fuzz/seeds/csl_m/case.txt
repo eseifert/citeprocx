@@ -1,0 +1,21 @@
+<style xmlns="http://purl.org/net/xbiblio/csl" class="note" version="1.1mlz1" default-locale="en-US-x-translit-ja-alalc97">
+<info><title>T</title><id>i</id></info>
+<locale xml:lang="de"><style-options skip-words="of,the" name-as-sort-order="ja" jurisdiction-preference="x"/><date form="imperial"><date-part name="year"/></date></locale>
+<macro name="juris-main"><text variable="title"/></macro>
+<macro name="juris-tail"><text variable="number"/></macro>
+<citation><layout delimiter="; ">
+<group delimiter=", "><group parallel-first="title"><text macro="juris-main"/></group><text macro="juris-tail"/>
+<names variable="authority"><name/><institution institution-parts="short" delimiter=" "/></names>
+<text variable="container-title" form="short"/><number variable="collection-number"/><date variable="issued" form="text" date-parts="year"/>
+<group delimiter=": " subgroup-delimiter="; " and="text"><text variable="publisher-place"/><text variable="publisher"/></group>
+<label variable="locator"/><number variable="locator"/><number variable="number" substring="-3"/></group>
+<alternative prefix=" (" suffix=")"><alternative-text/></alternative>
+</layout></citation>
+<bibliography consolidate-containers="chapter"><layout locale="ja zh"><text variable="title" text-case="title"/></layout>
+<layout><names variable="editor translator" require-match="true"><name/><substitute><names variable="author"/></substitute></names>
+<text variable="title" text-case="title" prefix=" "/><date variable="issued" form="imperial" prefix=" "/></layout></bibliography></style>
+<style xmlns="http://purl.org/net/xbiblio/csl" class="note" version="1.1mlz1"><info><title>M</title><id>m</id></info>
+<macro name="juris-main"><group delimiter=" "><text variable="title-short"/><text variable="hereinafter"/></group></macro>
+<citation><layout><text macro="juris-main"/></layout></citation></style>{"default": {"container-title": {"Reports": "!authority:N.Y.,volume>>>R."}, "institution-part": {"Court": "Ct."}, "hereinafter": {"1": "Case"}}}
+[{"id": "1", "type": "legal_case", "jurisdiction": "us:ny", "title": "Doe v. Roe", "authority": "N.Y. Ct.|Court", "container-title": "Reports", "collection-number": "1999", "volume": "2", "number": "12345", "issued": {"date-parts": [[1999, 5, 1]]}},
+{"id": "2", "type": "chapter", "language": "ja>en", "title": "民法", "container-title": "Reports", "publisher": "A; B", "publisher-place": "X; Y", "author": [{"family": "山田", "given": "太郎", "multi": {"_key": {"ja-alalc97": {"family": "Yamada", "given": "Taro"}}}}], "multi": {"_keys": {"title": {"en": "the law of property", "ja-alalc97": "Minpo"}}}, "note": "alt-publisher: C\nalt-translator: Doe||Ann", "seeAlso": ["1"], "issued": {"date-parts": [[1926, 12, 25]]}}]~~~~~~

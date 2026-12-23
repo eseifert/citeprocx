@@ -7,7 +7,11 @@ mkdir -p fuzz/corpus/style
 cargo +nightly fuzz run style -s none fuzz/corpus/style fuzz/seeds/style -- -max_total_time=60 -rss_limit_mb=1024 -timeout=5 -max_len=65536
 ```
 
-The targets are `style`, `locale` and `references` for the parsers, and `render` for citations and bibliography entries. An input for `render` is a style with the references in JSON directly behind `</style>`. All bytes behind the last `]` are edits of the document, three for each. After them, the document must look like a fresh one with the same content. This target also checks that the HTML has only the tags of the writer, nested properly, and that all other text is escaped. New inputs go to `fuzz/corpus`, inputs that fail to `fuzz/artifacts`. Neither is committed. An input that fails should become a test.
+The targets are `style`, `locale` and `references` for the parsers, and `render` for citations and bibliography entries. An input for `render` is a style with the references in JSON directly behind `</style>`. All bytes behind the last `]` are edits of the document, three for each. After them, the document must look like a fresh one with the same content. This target also checks that the HTML has only the tags of the writer, nested properly, and that all other text is escaped.
+
+The target `csl_m` does the same for the parts of CSL-M that come from the caller. Its input is a style, a module, a line with lists of short forms in JSON, and the references; the bytes behind the last `]` choose the versions for texts in several languages. An open document that gets all of these later must look like a fresh one.
+
+New inputs go to `fuzz/corpus`, inputs that fail to `fuzz/artifacts`. Neither is committed. An input that fails should become a test.
 
 `-s none` turns the address sanitizer off. The core has no `unsafe` code, so the sanitizer would only cost time.
 
