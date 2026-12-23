@@ -165,8 +165,8 @@ struct Written {
 }
 
 impl Known {
-    fn new(source: u32, cite: &Cite) -> Self {
-        let (label, locator) = split_locator(&cite.locator, &cite.label);
+    fn new(source: u32, cite: &Cite, csl_m: bool) -> Self {
+        let (label, locator) = split_locator(&cite.locator, &cite.label, csl_m);
         // It is a part of the text, so it cannot start in front of it.
         let start = locator.as_ptr() as usize - cite.locator.as_ptr() as usize;
         let locator = (start, start + locator.len());
@@ -580,7 +580,8 @@ impl<'a> Document<'a> {
     }
 
     fn find_all(&self, citation: &Citation) -> Result<Box<[Known]>> {
-        let known = |cite: &Cite| Ok(Known::new(self.find(&cite.id)?, cite));
+        let csl_m = self.style.csl_m;
+        let known = |cite: &Cite| Ok(Known::new(self.find(&cite.id)?, cite, csl_m));
         citation.cites.iter().map(known).collect()
     }
 

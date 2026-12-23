@@ -1,5 +1,7 @@
 //! Numbers in the text of variables, such as "2-4 & 6" or "L2d".
 
+pub mod labels;
+
 use crate::options::PageRangeFormat;
 
 /// What stands between two numbers.
@@ -46,6 +48,10 @@ pub fn parts<'a>(text: &'a str, and: &'a str) -> impl Iterator<Item = Part<'a>> 
 
 fn is_dash(c: char) -> bool {
     matches!(c, '-' | '–')
+}
+
+fn is_separate(c: char) -> bool {
+    is_dash(c) || matches!(c, ',' | '&')
 }
 
 /// Finds the first separator with its start and end.

@@ -1,6 +1,7 @@
 //! Compares cites with those that stand before them.
 
 use crate::condition::Position;
+use crate::number::labels;
 use crate::renderer::Cite;
 use crate::vocab::Term;
 
@@ -148,38 +149,10 @@ fn repeat(last: Option<&Cite>, cite: &Cite) -> Position {
 }
 
 /// Takes the label off a locator such as "vol. 3".
-pub(super) fn split_locator<'l>(locator: &'l str, label: &str) -> (Term, &'l str) {
-    let locator = locator.trim();
-    let default = || Term::locator(label.trim()).unwrap_or(Term::Page);
-    let Some((label, rest)) = locator.split_once(". ") else {
-        return (default(), locator);
-    };
-    let term = match label {
-        "app" => Term::Appendix,
-        "art" => Term::ArticleLocator,
-        "bk" => Term::Book,
-        "ch" => Term::Chapter,
-        "col" => Term::Column,
-        "fig" => Term::Figure,
-        "fol" => Term::Folio,
-        "l" => Term::Line,
-        "n" => Term::Note,
-        "no" => Term::Issue,
-        "op" => Term::Opus,
-        "p" | "pp" => Term::Page,
-        "para" => Term::Paragraph,
-        "pt" => Term::Part,
-        "r" => Term::Rule,
-        "sec" => Term::Section,
-        "supp" => Term::Supplement,
-        "sv" => Term::SubVerbo,
-        "tbl" => Term::Table,
-        "tit" => Term::TitleLocator,
-        "vol" => Term::Volume,
-        "vrs" => Term::Verse,
-        _ => return (default(), locator),
-    };
-    (term, rest.trim_start())
+pub(super) fn split_locator<'l>(locator: &'l str, label: &str, csl_m: bool) -> (Term, &'l str) {
+    let (own, rest) = labels::split_first(locator, csl_m);
+    let given = || Term::locator(label.trim()).unwrap_or(Term::Page);
+    (own.unwrap_or_else(given), rest)
 }
 
 #[cfg(test)]

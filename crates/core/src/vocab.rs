@@ -495,6 +495,7 @@ Term {
     Standard = "standard",
     SubVerbo = "sub-verbo",
     Subdivision = "subdivision",
+    Subchapter = "subchapter",
     Subparagraph = "subparagraph",
     Subsection = "subsection",
     Supplement = "supplement",
