@@ -7,15 +7,15 @@ A signed tag on `main` is all that it takes. The [workflow](../.github/workflows
 1. Run the checks and all `conformance` commands. No fewer tests may pass than in the last release.
 2. Refresh the benchmarks in [engine-comparison.md](engine-comparison.md) on an idle machine.
 3. Run all fuzzers for an hour, see [fuzz](../fuzz/README.md).
-4. Set the version in `Cargo.toml`, `crates/ffi/Cargo.toml` and `conformance/engines.json`, and update both `Cargo.lock` files with `cargo update --workspace`, the second one in `fuzz`.
+4. Set the version in `Cargo.toml`, `crates/ffi/Cargo.toml` and `conformance/engines.json`, the minor version in the READMEs of both crates and in `examples/CMakeLists.txt`, and update both `Cargo.lock` files with `cargo update --workspace`, the second one in `fuzz`.
 5. Give the section in [CHANGELOG.md](../CHANGELOG.md) the version and the date. It becomes the text of the release.
 6. Commit, push, and wait for CI.
 
 ## The tag
 
 ```sh
-git tag --sign v0.1.0 --message "citeprocx 0.1.0"
-git push origin v0.1.0
+git tag --sign v0.2.0 --message "citeprocx 0.2.0"
+git push origin v0.2.0
 ```
 
 The tag has to be signed with a key in [allowed_signers](../.github/allowed_signers), and its name has to be the version in `Cargo.toml`.

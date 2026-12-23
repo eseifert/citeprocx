@@ -19,11 +19,11 @@ cc cite.c $(pkg-config --cflags --libs citeprocx) -o cite
 With CMake:
 
 ```cmake
-find_package(citeprocx 0.1 REQUIRED)
+find_package(citeprocx 0.2 REQUIRED)
 target_link_libraries(cite PRIVATE citeprocx::citeprocx)
 ```
 
-Before 1.0.0, a new minor version can be incompatible, so the name that the dynamic linker looks for contains it, as in `libciteprocx.so.0.1`. `CPX_ABI_VERSION` changes with every incompatible change of the functions.
+Before 1.0.0, a new minor version can be incompatible, so the name that the dynamic linker looks for contains it, as in `libciteprocx.so.0.2`. `CPX_ABI_VERSION` changes with every incompatible change of the functions.
 
 ## Use
 
