@@ -349,6 +349,11 @@ impl<'a> Walker<'a> {
             )?;
             return Ok(false);
         }
+        if let Some(with) = options.initialize_with {
+            // The initials are put together before they count as output.
+            let capitals = person.given.chars().filter(|c| c.is_uppercase()).count();
+            self.check_size(capitals.saturating_mul(strings.get(with).len()))?;
+        }
         let mut given = std::mem::take(&mut self.memory.given);
         given.clear();
         match options.initialize_with {

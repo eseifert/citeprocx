@@ -396,12 +396,14 @@ impl<'a> Walker<'a> {
 
     /// Applies the parts of a format that change the text itself.
     fn change(&mut self, format: &Format, from: Place) {
+        if format.strip_periods || format.text_case.is_some() {
+            // Nested macros may change the same text many times.
+            self.work += (self.out.text.len() - from.text) / BYTES_PER_STEP;
+        }
         if format.strip_periods {
             self.out.strip_periods(from);
         }
         if let Some(case) = format.text_case {
-            // Nested macros may change the same text many times.
-            self.work += (self.out.text.len() - from.text) / BYTES_PER_STEP;
             self.out.change_case(from, case, self.case_rules);
         }
     }

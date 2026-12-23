@@ -3,7 +3,11 @@
 //! Each test runs on a small stack, so that recursion over the input would
 //! crash. A compiler step that is not close to linear would take minutes.
 
-use citeprocx::{Error, ErrorKind, Limits, Locale, Reference, StyleFile};
+use std::time::{Duration, Instant};
+
+use citeprocx::{
+    Cite, Error, ErrorKind, Limits, Locale, OutputFormat, Processor, Reference, StyleFile,
+};
 
 fn on_small_stack<T: Send + 'static>(run: impl FnOnce() -> T + Send + 'static) -> T {
     let thread = std::thread::Builder::new().stack_size(256 * 1024);
@@ -167,5 +171,132 @@ fn locale_codes_are_safe_file_names() {
                 "{code:?}"
             );
         }
+    }
+}
+
+/// Renders all references in one citation and as entries of the bibliography.
+/// Returns the size of the largest output.
+fn render(style: String, json: String) -> Result<usize, Error> {
+    on_small_stack(move || {
+        let limits = Limits::default();
+        let StyleFile::Independent(style) = StyleFile::parse(style.as_bytes(), &limits)? else {
+            panic!("dependent");
+        };
+        let references = Reference::parse_all(json.as_bytes(), &limits)?;
+        let cites: Vec<Cite> = references.iter().map(Cite::new).collect();
+        let mut processor = Processor::new(&style, None, &[], OutputFormat::Html, limits);
+        let mut largest = processor.citation(&cites)?.len();
+        for reference in &references {
+            let entry = processor.bibliography_entry(reference, Some(1))?;
+            largest = largest.max(entry.len());
+        }
+        Ok(largest)
+    })
+}
+
+fn with_bibliography(macros: &str, layout: &str) -> String {
+    let bibliography = format!(
+        "<bibliography second-field-align='flush'><layout>{layout}</layout></bibliography></style>"
+    );
+    style("1.0", macros, layout).replace("</style>", &bibliography)
+}
+
+#[test]
+fn deeply_nested_elements_do_not_use_the_stack() {
+    let mut layout = "<text variable='title'/>".to_owned();
+    for _ in 0..40 {
+        layout = format!(
+            "<names variable='author'><substitute><names variable='editor'/>\
+             <group quotes='true' font-style='italic'>{layout}</group></substitute></names>"
+        );
+    }
+    let size = render(
+        with_bibliography("", &layout),
+        r#"[{"id": "1", "title": "x"}]"#.to_owned(),
+    );
+    assert!(size.is_ok_and(|size| size > 40 && size < 10_000));
+}
+
+#[test]
+fn long_texts_take_linear_time() {
+    let layout = "<names variable='author'><name initialize-with='. ' name-as-sort-order='all'/></names>\
+        <text variable='title' text-case='title' quotes='true' strip-periods='true'/>\
+        <text variable='note' text-case='sentence'/><number variable='volume' form='ordinal'/>\
+        <label variable='page'/><text variable='page'/><text variable='URL'/>";
+    for piece in [
+        "a ",
+        "A.-",
+        "<i>",
+        "<b>x</b>",
+        "</i>",
+        "\\\"",
+        "'",
+        "’ ",
+        "<",
+        "&",
+        "1-2, ",
+        "1&",
+        "{:",
+        "{:a:",
+        ", ",
+        "x: y\\n",
+        "genre: x\\n",
+        "d'",
+        "von ",
+        "(",
+        ". ",
+        "«",
+        "²",
+        "É",
+        "\u{301}",
+    ] {
+        let text = piece.repeat(40_000 / piece.len());
+        let json = format!(
+            r#"[{{"id": "1", "title": "{text}", "note": "{text}", "volume": "{text}", "page": "{text}",
+            "URL": "{text}", "author": [{{"family": "{text}", "given": "{text}"}}, {{"literal": "{text}"}}]}}]"#
+        );
+        let start = Instant::now();
+        let result = render(with_bibliography("", layout), json);
+        // Linear work takes far less than a second even without optimization.
+        assert!(start.elapsed() < Duration::from_secs(5), "{piece}");
+        match result {
+            Ok(size) => assert!(size > 0, "{piece}"),
+            Err(error) => assert_eq!(error.kind(), ErrorKind::Limit, "{piece}"),
+        }
+    }
+}
+
+#[test]
+fn affixes_cannot_multiply_the_output() {
+    let long = "x".repeat(50_000);
+    let names = r#"{"family": "a", "given": "B"},"#.repeat(20_000);
+    let json = format!(r#"[{{"id": "1", "author": [{names}{{"family": "c"}}]}}]"#);
+    let given = "A ".repeat(50_000);
+    let one = format!(r#"[{{"id": "1", "author": [{{"family": "a", "given": "{given}"}}]}}]"#);
+    let layout = format!("<names variable='author'><name initialize-with='{long}'/></names>");
+    let result = render(with_bibliography("", &layout), one);
+    assert_eq!(kind(result), Some(ErrorKind::Limit));
+    for options in [
+        format!("<name delimiter='{long}'/>"),
+        format!("<name sort-separator='{long}' name-as-sort-order='all'/>"),
+        format!("<name><name-part name='family' prefix='{long}'/></name>"),
+        format!("<name initialize-with='{long}'/>"),
+    ] {
+        let layout = format!("<names variable='author'>{options}</names>");
+        let result = render(with_bibliography("", &layout), json.clone());
+        assert_eq!(kind(result), Some(ErrorKind::Limit));
+    }
+}
+
+#[test]
+fn fuzz_seeds_render() {
+    for seed in [
+        include_str!("../../../fuzz/seeds/render/names.txt"),
+        include_str!("../../../fuzz/seeds/render/numbers.txt"),
+    ] {
+        let end = seed.find("</style>").unwrap() + "</style>".len();
+        let (style, json) = seed.split_at(end);
+        let size = render(style.to_owned(), json.to_owned());
+        assert!(size.is_ok_and(|size| size > 30));
     }
 }
