@@ -487,8 +487,10 @@ impl<'a> Walker<'a> {
         self.out.affix(strings.get(around.prefix));
         let mut before = "";
         for (text, look) in parts.iter().filter(|(text, _)| !text.is_empty()) {
-            // "d'" and "al-" stand directly in front of the next part.
-            if !before.is_empty() && !before.ends_with(['\'', '’', '-']) {
+            // "d'" and "al-" stand directly in front of the next part, but are
+            // words of their own in the order of names.
+            let touches = before.ends_with(['\'', '’', '-']) && self.item.sort.is_none();
+            if !before.is_empty() && !touches {
                 self.out.affix(" ");
             }
             before = text;

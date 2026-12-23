@@ -125,6 +125,11 @@ fn sorts_names() {
     let never = "demote-non-dropping-particle='never'";
     assert_eq!(sort(never, "", author, json), "two three gogh zorn editor");
 
+    let particles = r#"[
+        {"id": "de", "author": [{"family": "de Aa"}]},
+        {"id": "d", "author": [{"family": "d'Zz"}]}]"#;
+    assert_eq!(sort(never, "", author, particles), "d de");
+
     let names = "<macro name='m'><names variable='author'><name FORM and='text'/>\
                  <label prefix='A'/><substitute><names variable='editor'/></substitute>\
                  </names></macro>";
