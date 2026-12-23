@@ -251,6 +251,25 @@ fn shows_several_versions_of_a_name() {
 }
 
 #[test]
+fn a_version_without_visible_parts_has_no_affixes() {
+    let parts = "<citation><layout><names variable='committee'><name/>\
+                 <institution stop-first='1' use-last='1'/></names>\
+                 <text variable='title'/></layout></citation>";
+    let items = r#"[{"id": 1, "title": "T", "committee": "A",
+        "multi": {"_keys": {"committee": {"en": "B"}}}}]"#;
+    let wanted = Multilingual {
+        institutions: Versions {
+            translation: around(" [", "]"),
+            ..Versions::default()
+        },
+        ..Multilingual::default()
+    };
+    let locale = "en-US-x-translat-en";
+    let texts = show("1.1mlz1", locale, parts, items, &["1"], Some(wanted));
+    assert_eq!(texts, ["T"]);
+}
+
+#[test]
 fn a_transliterated_name_keeps_its_order() {
     let options = "name-as-sort-order='ja'";
     let show = |name| names("1.1mlz1", options, name, &["1"]).remove(0);

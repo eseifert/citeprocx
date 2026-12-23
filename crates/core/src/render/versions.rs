@@ -386,12 +386,19 @@ impl<'a> Walker<'a> {
             } else {
                 Format::default()
             };
+            let start = self.out.place();
             self.out.open(&plain, "");
             self.out.affix(prefix);
+            let content = self.out.place();
             if let Some((text, own)) = institution {
                 self.write_institution(names, options, list, text, own)?;
             } else {
                 self.write_name(names, options, &version, position, given)?;
+            }
+            if !self.out.has_text_since(content) {
+                // The style wants none of the parts of the institution.
+                self.out.cut(start);
+                continue;
             }
             self.out.affix(suffix);
             self.out.close(&plain, "");

@@ -27,10 +27,12 @@
     "name_EditorTranslatorRequireMatch",
     "name_TranslatorInMultiLayout"
   ],
+  "accepted: expects a macro of the style although the module for Japan replaces it; citeproc-js forgets the module behind a macro with a localized date": [
+    "multilingual_DisableItalic"
+  ],
   "not supported yet: fields in several languages": [
     "eclac_BookWithUnSalesNumber",
-    "jasoc_example07",
-    "multilingual_DisableItalic"
+    "jasoc_example07"
   ],
   "not examined yet": [
     "affix_SuppressDelimiterCharsWhenFullStopInSuffix",
