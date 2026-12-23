@@ -5,9 +5,10 @@ mod check;
 mod compare;
 mod engine;
 mod fixture;
+mod known;
 mod workload;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::process::{Command, ExitCode};
 use std::time::Duration;
@@ -164,6 +165,7 @@ fn suite(paths: &Paths, engine: &str, filter: Option<&str>) -> Result<(), String
 
     let mut groups: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
     let mut report = serde_json::Map::new();
+    let mut failed: BTreeSet<&str> = fixtures.iter().map(|f| f.name.as_str()).collect();
     let (mut exact, mut equivalent, mut errors) = (0, 0, 0);
     for (f, answer) in fixtures.iter().zip(&answers) {
         let error = answer["error"].as_str();
@@ -198,6 +200,7 @@ fn suite(paths: &Paths, engine: &str, filter: Option<&str>) -> Result<(), String
             report.insert(f.name.clone(), json!({ "state": state, "actual": actual }));
         } else {
             group.0 += 1;
+            failed.remove(f.name.as_str());
             report.insert(f.name.clone(), json!({ "state": state }));
         }
     }
@@ -215,7 +218,14 @@ fn suite(paths: &Paths, engine: &str, filter: Option<&str>) -> Result<(), String
         .map(|(name, (p, t))| format!("{name} {p}/{t}"))
         .collect();
     println!("groups with failures: {}", weak.join(", "));
-    save(paths, "suite", engine, &Value::Object(report))
+    save(paths, "suite", engine, &Value::Object(report))?;
+    if engine != "citeprocx" {
+        return Ok(());
+    }
+    known::check(
+        &read_json(&paths.root.join("conformance/known-failures.json"))?,
+        &failed,
+    )
 }
 
 /// Renders one document in every independent style and compares the result

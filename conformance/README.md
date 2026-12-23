@@ -28,6 +28,12 @@ Each engine has a small adapter in `engines` that reads one JSON job per line an
 
 A test passes if the text is identical after ignoring white space around block tags, the spelling of character entities (`&#38;` or `&amp;`), and for engines without live editing the marks for changed citations.
 
+## Known failures
+
+`known-failures.json` lists the tests that citeprocx fails, under the reason for each. `suite citeprocx` ends with an error if any other test fails, and also if a listed test passes, so the list can only be right or be noticed. A commit that makes tests pass removes them from the list. The number of failures must not grow, unless a deviation is on purpose and stands in [docs/behaviour.md](../docs/behaviour.md).
+
+The two large groups were sorted by a script: "need sorting" holds the tests whose result has all the expected words in another order while the style sorts. In the group that needs whole documents, every style or test uses at least one of the features named there, but it was not checked for each test that nothing else is wrong as well.
+
 ## Licences of the test data
 
 The test suite states no licence, citeproc-js is CPAL or AGPL, and the styles and locales are CC BY-SA 3.0. The CSL-M modules declare CC0 for the repository but CC BY-SA 3.0 in each file, so they are treated as CC BY-SA. They are downloaded to `target/upstream` and must not be committed. `data/sample.json` was written for this project.
