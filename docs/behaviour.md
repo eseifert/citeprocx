@@ -51,6 +51,16 @@ A macro is treated like `cs:group`: it is left out if it asks for variables and 
 
 Rendering one cite or bibliography entry stops with an error if it exceeds the limits on work or on the size of the output. The limits count elements and bytes, not time, so the result does not depend on the machine.
 
+## Citations
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| A citation for which the style renders nothing | an English error message | an empty text, so that the application can decide what to show |
+
+A space is added between a cite and its prefix or suffix where a word would otherwise touch it. The delimiter of the style is left out in front of a prefix that starts with punctuation, as in `, and `. In note styles, a term at the start of a citation or behind a prefix that ends a sentence gets a capital, as in `Ibid.`. All of this follows citeproc-js, because the specification does not mention it.
+
+A locator can start with one of the abbreviated labels `app.`, `art.`, `bk.`, `ch.`, `col.`, `fig.`, `fol.`, `l.`, `n.`, `no.`, `op.`, `p.`, `pp.`, `para.`, `pt.`, `r.`, `sec.`, `supp.`, `sv.`, `tbl.`, `tit.`, `vol.` and `vrs.`, which then replaces the given label. Labels further inside are ordinary text.
+
 ## Text case
 
 | Input | citeproc-js | citeprocx |

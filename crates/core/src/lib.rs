@@ -4,7 +4,7 @@
 //! file, network or environment access. Broken input leads to an [`Error`],
 //! never to a panic, and input beyond the [`Limits`] is refused, never cut off.
 
-// The renderer that reads the compiled styles follows.
+// Dates, names and whole documents follow.
 #![allow(dead_code)]
 
 mod compile;
@@ -21,6 +21,7 @@ mod names;
 mod number;
 mod options;
 mod output;
+mod processor;
 mod reference;
 mod render;
 mod strings;
@@ -31,5 +32,7 @@ mod xml;
 
 pub use error::{Error, ErrorKind, Limits};
 pub use locale::Locale;
+pub use output::write::OutputFormat;
+pub use processor::{Cite, Processor};
 pub use reference::Reference;
 pub use style::{DependentStyle, Style, StyleFile};

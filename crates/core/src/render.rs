@@ -11,7 +11,7 @@ mod number;
 use std::ops::Range;
 
 use crate::error::{Error, Limits, Result};
-use crate::format::Format;
+use crate::format::{Format, TextCase};
 use crate::locale::Locale;
 use crate::output::rich::Quotes;
 use crate::output::{Buffer, Place};
@@ -25,42 +25,45 @@ use crate::vocab::{Term, TermForm, Variable};
 #[derive(Debug)]
 pub struct Setup<'a> {
     pub style: &'a Style,
-    pub locale: &'a Locale,
+    pub locale: Locale,
     pub quotes: Quotes,
-    pub limits: &'a Limits,
+    pub limits: Limits,
 }
 
 impl<'a> Setup<'a> {
-    pub fn new(style: &'a Style, locale: &'a Locale, limits: &'a Limits) -> Self {
+    pub fn new(style: &'a Style, locale: Locale, limits: Limits) -> Self {
         let term = |term| locale.term(term, TermForm::Long, false).to_owned();
+        let quotes = Quotes {
+            outer: [Term::OpenQuote, Term::CloseQuote].map(term),
+            inner: [Term::OpenInnerQuote, Term::CloseInnerQuote].map(term),
+        };
         Setup {
             style,
             locale,
-            quotes: Quotes {
-                outer: [Term::OpenQuote, Term::CloseQuote].map(term),
-                inner: [Term::OpenInnerQuote, Term::CloseInnerQuote].map(term),
-            },
+            quotes,
             limits,
         }
     }
 
     /// The word for "and", which can stand between numbers.
-    fn and(&self) -> &'a str {
+    fn and(&self) -> &str {
         self.locale.term(Term::And, TermForm::Long, false)
     }
 }
 
 /// A reference and what its place in the document adds to it.
 #[derive(Clone, Copy, Debug)]
-pub struct Cite<'a> {
+pub struct Item<'a> {
     pub reference: &'a Reference,
     pub locator: &'a str,
     pub label: Term,
     /// Empty if the references are not numbered.
     pub citation_number: &'a str,
+    /// Starts with a capital if the first text is a term, as in "Ibid.".
+    pub capitalize: bool,
 }
 
-impl<'a> Cite<'a> {
+impl<'a> Item<'a> {
     /// The text of a variable, or an empty one if it has none.
     fn text(&self, variable: Variable) -> &'a str {
         let field = |variable| match self.reference.field(variable) {
@@ -148,7 +151,7 @@ pub struct Memory {
 /// Renders the elements `nodes` for a cite and adds the result to `out`.
 pub fn render(
     setup: &Setup,
-    cite: &Cite,
+    item: &Item,
     nodes: Range<u32>,
     memory: &mut Memory,
     out: &mut Buffer,
@@ -158,8 +161,8 @@ pub fn render(
     memory.rendered.clear();
     let mut walker = Walker {
         setup,
-        cite,
-        case_rules: cite.case_rules(setup),
+        item,
+        case_rules: item.case_rules(setup),
         memory,
         out,
         work: 0,
@@ -169,7 +172,7 @@ pub fn render(
 
 struct Walker<'a> {
     setup: &'a Setup<'a>,
-    cite: &'a Cite<'a>,
+    item: &'a Item<'a>,
     case_rules: CaseRules,
     memory: &'a mut Memory,
     out: &'a mut Buffer,
@@ -215,7 +218,7 @@ impl<'a> Walker<'a> {
 
     /// Counts work and checks the limits.
     fn charge(&mut self, work: usize) -> Result<()> {
-        let limits = self.setup.limits;
+        let limits = &self.setup.limits;
         self.work = self.work.saturating_add(work);
         if self.work > limits.render_steps {
             let message = format!("one cite needs more than {} steps", limits.render_steps);
@@ -261,7 +264,7 @@ impl<'a> Walker<'a> {
                 plural,
             } => self.label(node, variable, form, plural),
             Kind::Term { term, form, plural } => {
-                self.leaf(node, self.setup.locale.term(term, form, plural))
+                self.term(node, self.setup.locale.term(term, form, plural))
             }
             Kind::Value(text) => self.leaf(node, style.strings.get(text)),
             Kind::Group { delimiter } => {
@@ -411,6 +414,19 @@ impl<'a> Walker<'a> {
         Ok(())
     }
 
+    /// Renders a term, which may be the first word of a footnote.
+    fn term(&mut self, node: &Node, text: &str) -> Result<()> {
+        let first = self.memory.frames.first();
+        let is_first = first.is_some_and(|root| !self.out.has_text_since(root.first));
+        let start = self.out.place();
+        self.leaf(node, text)?;
+        if self.item.capitalize && is_first {
+            let case = TextCase::CapitalizeFirst;
+            self.out.change_case(start, case, self.case_rules);
+        }
+        Ok(())
+    }
+
     /// Adds text that can contain markup and quotation marks.
     fn text(&mut self, text: &str) -> Result<()> {
         self.charge(text.len() / BYTES_PER_STEP)?;
@@ -436,12 +452,12 @@ impl<'a> Walker<'a> {
     /// The text of a variable for `cs:text`.
     fn variable(&mut self, variable: Variable, short: bool) -> &'a str {
         let short = match variable {
-            Variable::Title if short => self.cite.text(Variable::TitleShort),
-            Variable::ContainerTitle if short => self.cite.text(Variable::ContainerTitleShort),
+            Variable::Title if short => self.item.text(Variable::TitleShort),
+            Variable::ContainerTitle if short => self.item.text(Variable::ContainerTitleShort),
             _ => "",
         };
         let text = if short.is_empty() {
-            self.cite.text(variable)
+            self.item.text(variable)
         } else {
             short
         };

@@ -110,7 +110,7 @@ pub struct Limits {
     /// Number of elements and conditions that one cite or bibliography entry
     /// may take, with an extra one for every 64 bytes of text.
     pub render_steps: usize,
-    /// Size of one cite or bibliography entry in bytes, without markup.
+    /// Size of one citation or bibliography entry in bytes, without markup.
     pub output_bytes: usize,
 }
 

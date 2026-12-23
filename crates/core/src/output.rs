@@ -9,6 +9,8 @@ mod join;
 pub mod rich;
 pub mod write;
 
+pub use join::join;
+
 use crate::format::{
     Display, FontStyle, FontVariant, FontWeight, Format, TextDecoration, VerticalAlign,
 };

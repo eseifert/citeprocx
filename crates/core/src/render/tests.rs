@@ -30,17 +30,18 @@ fn try_render(macros: &str, layout: &str, limits: &Limits) -> Result<String> {
         panic!("dependent");
     };
     let locale = Locale::parse(LOCALE.as_bytes(), limits)?;
-    let setup = Setup::new(&style, &locale, limits);
+    let setup = Setup::new(&style, locale, limits.clone());
     let references = Reference::parse_all(ITEM.as_bytes(), limits)?;
-    let cite = Cite {
+    let item = Item {
         reference: &references[0],
         locator: "",
         label: Term::Page,
         citation_number: "",
+        capitalize: false,
     };
     let mut out = Buffer::default();
     let nodes = style.citation.layouts[0].nodes.clone();
-    render(&setup, &cite, nodes, &mut Memory::default(), &mut out)?;
+    render(&setup, &item, nodes, &mut Memory::default(), &mut out)?;
     let mut html = String::new();
     write(&out, &setup.quotes, OutputFormat::Html, &mut html);
     Ok(html)

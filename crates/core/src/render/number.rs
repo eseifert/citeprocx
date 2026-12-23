@@ -26,15 +26,15 @@ impl Walker<'_> {
         variable: Variable,
         form: NumberForm,
     ) -> Result<()> {
-        let text = self.cite.text(variable);
+        let text = self.item.text(variable);
         if !self.call(variable, !text.is_empty()) {
             return Ok(());
         }
         self.charge(text.len() / BYTES_PER_STEP)?;
-        let locale = self.setup.locale;
+        let locale = &self.setup.locale;
         let term = |term, form| locale.term(term, form, false);
         let is_page = variable == Variable::Page
-            || (variable == Variable::Locator && self.cite.label == Term::Page);
+            || (variable == Variable::Locator && self.item.label == Term::Page);
         let format = match self.setup.style.options.page_range_format {
             _ if !is_page || form != NumberForm::Numeric => None,
             // The test suite completes the pages of locators in any case.
@@ -81,7 +81,7 @@ impl Walker<'_> {
     /// The term that names a number variable.
     fn label_term(&self, variable: Variable) -> Option<Term> {
         match variable {
-            Variable::Locator => Some(self.cite.label),
+            Variable::Locator => Some(self.item.label),
             _ => Term::parse(variable.as_str()),
         }
     }
@@ -93,7 +93,7 @@ impl Walker<'_> {
         form: TermForm,
         plural: Plural,
     ) -> Result<()> {
-        let text = self.cite.text(variable);
+        let text = self.item.text(variable);
         let Some(term) = self.label_term(variable).filter(|_| !text.is_empty()) else {
             return Ok(());
         };
@@ -110,6 +110,6 @@ impl Walker<'_> {
                     || (is_count && number::is_more_than_one(text))
             }
         };
-        self.leaf(node, self.setup.locale.term(term, form, plural))
+        self.term(node, self.setup.locale.term(term, form, plural))
     }
 }

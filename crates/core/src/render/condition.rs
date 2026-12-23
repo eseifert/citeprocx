@@ -35,20 +35,20 @@ impl Walker<'_> {
     }
 
     fn test(&self, test: Test) -> bool {
-        let cite = self.cite;
+        let item = self.item;
         match test {
-            Test::Type(types) => cite.reference.item_type.is_some_and(|t| types.contains(t)),
+            Test::Type(types) => item.reference.item_type.is_some_and(|t| types.contains(t)),
             Test::Variable(variable) => self.has(variable),
-            Test::IsNumeric(variable) => number::is_numeric(cite.text(variable), self.setup.and()),
+            Test::IsNumeric(variable) => number::is_numeric(item.text(variable), self.setup.and()),
             Test::IsUncertainDate(variable) => matches!(
-                cite.reference.field(variable),
+                item.reference.field(variable),
                 Some(Field::Date { date, .. }) if date.uncertain
             ),
-            Test::Locator(label) => cite.label == label,
+            Test::Locator(label) => item.label == label,
             Test::Position(position) => position == Position::First,
-            Test::IsMultiple(variable) => number::is_plural(cite.text(variable), self.setup.and()),
+            Test::IsMultiple(variable) => number::is_plural(item.text(variable), self.setup.and()),
             Test::IsPlural(variable) => matches!(
-                cite.reference.field(variable),
+                item.reference.field(variable),
                 Some(Field::Names { count: 2.., .. })
             ),
             // Disambiguation and most of CSL-M follow in later phases.
@@ -57,10 +57,10 @@ impl Walker<'_> {
     }
 
     fn has(&self, variable: Variable) -> bool {
-        match self.cite.reference.field(variable) {
+        match self.item.reference.field(variable) {
             Some(Field::Names { count, .. }) => *count > 0,
             Some(Field::Date { date, literal }) => !date.start.is_empty() || !literal.is_empty(),
-            _ => !self.cite.text(variable).is_empty(),
+            _ => !self.item.text(variable).is_empty(),
         }
     }
 }

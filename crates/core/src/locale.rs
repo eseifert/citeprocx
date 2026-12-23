@@ -230,6 +230,11 @@ impl Locale {
         ""
     }
 
+    /// Whether periods and commas move into quotation marks.
+    pub(crate) fn punctuation_in_quote(&self) -> bool {
+        self.options.punctuation_in_quote.unwrap_or(false)
+    }
+
     /// The gender of the noun that a term stands for.
     pub(crate) fn gender(&self, term: Term) -> Option<Gender> {
         let key = (term, TermForm::Long);
