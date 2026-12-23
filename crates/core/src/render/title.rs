@@ -62,9 +62,11 @@ impl<'t> Title<'t> {
         }
     }
 
-    /// The whole title, with the usual sign between the two parts.
+    /// The whole title, with the usual sign between the two parts. If there
+    /// are more parts, the one behind this sign may not be the subtitle.
     fn whole(self, title: &'t str) -> Cow<'t, str> {
         let sign = match self.separator {
+            _ if SEPARATORS.iter().any(|s| self.sub.contains(s)) => return Cow::Borrowed(title),
             " : " => ": ",
             " -- " | " - " => "—",
             _ => return Cow::Borrowed(title),
@@ -153,6 +155,7 @@ mod tests {
             ("A b : c d", "A b", "A b", "c d", "A b: c d"),
             ("A b -- C", "", "A b", "C", "A b—C"),
             ("A b - C", "a B", "A b", "C", "A b—C"),
+            ("A : b. C", "", "A", "b. C", "A : b. C"),
             ("A b? C d", "", "A b?", "C d", "A b? C d"),
             ("A b? C d", "A b?", "A b?", "C d", "A b? C d"),
             ("A b? C d", "A b", "A b?", "C d", "A b? C d"),

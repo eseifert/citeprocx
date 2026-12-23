@@ -215,7 +215,7 @@ Names in a key are written with the family name first, without labels, the word 
 ### Titles in CSL-M
 
 - `title-main` and `title-sub` are the two parts of `title`. The main title ends with `title-short` if a separator stands behind it, and else in front of the first separator. Separators are `: `, `. `, `? `, `! `, `—`, and a colon, `-` or `--` between spaces. The marks `?` and `!` belong to the main title.
-- In `title`, a colon behind a space moves to the left, and `-` or `--` between spaces becomes `—`, if it stands in front of the subtitle.
+- In `title`, a colon behind a space moves to the left, and `-` or `--` between spaces becomes `—`, if it stands in front of the subtitle and no other separator follows.
 - `leading-noise-words` on `cs:text` with `title` drops the words at the start that the locale has in its list, or moves them to the end with `demote`, as in `Cat, The`. A title that only consists of such words keeps the last one.
 
 The specification of CSL-M only describes the last of these rules. The others follow its test suite and citeproc-js, which leaves a few titles with several marks undivided, such as `A? Yes: B`.
