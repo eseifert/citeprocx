@@ -96,6 +96,8 @@ The work for this is limited by `Limits::disambiguation_steps`. A document that 
 | Year suffix for a range of years | not shown | behind the first year, as the specification says: `1999a–2001` |
 | Year suffix without `cs:text` for it, if the year has affixes | repeats the affixes of the year: `1999.a.` | stands directly behind the year: `1999a.` |
 | Names that only differ in a suffix such as "Jr." | stay ambiguous | the full name with the suffix is shown |
+| Rules such as `all-names`, and names hidden behind "et al." | also expand names that only look like a hidden one | only compare names that are shown, as the specification says |
+| Rules that end in `-with-initials`, where the initials do not tell all names apart | expand all of them | leave those that stay ambiguous in their original form, as the specification says |
 
 A `year-suffix` in the reference data is ignored, as in citeproc-js, because the letters depend on the document.
 

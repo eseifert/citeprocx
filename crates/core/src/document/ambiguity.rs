@@ -1,11 +1,14 @@
 //! Finds references whose cites look the same and gives them details that tell
 //! them apart.
 
+mod given;
+
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use super::{Document, Source, source_at};
 use crate::error::{Error, Result};
-use crate::options::GivennameRule;
+use crate::options::{CitationOptions, GivennameRule};
 use crate::person::Person;
 use crate::reference::{Field, Name, Reference};
 use crate::render::detail::{Detail, Given, NameList, year_suffix};
@@ -24,6 +27,8 @@ pub(super) struct ShortForm {
 struct Member<'s> {
     source: &'s Source,
     lists: &'s [NameList],
+    /// The short form with the detail.
+    text: Cow<'s, str>,
     place: u32,
     /// The position in the bibliography.
     rank: usize,
@@ -49,24 +54,35 @@ impl Document<'_> {
             return Ok(());
         }
         self.add_short_forms(order)?;
-        let mut work = Work {
-            most: self.renderer.setup.limits.disambiguation_steps,
-            done: 0,
-        };
-        let sets = ambiguous(&self.sources, order);
+        let rules = Rules::new(options);
         let mut splitter = Splitter {
+            work: Work {
+                most: self.renderer.setup.limits.disambiguation_steps,
+                done: 0,
+            },
             renderer: &mut self.renderer,
-            work: &mut work,
+            rules,
         };
+        let mut members = members(&self.sources, order);
+        if rules.expands_all {
+            splitter.expand_all(&mut members)?;
+        }
+        let mut done = Vec::with_capacity(members.len());
+        for set in sets(members) {
+            splitter.by_names(set, &mut done)?;
+        }
+        if rules.expands_all && rules.adds_names {
+            // Names were added that can be ambiguous as well.
+            splitter.expand_all(&mut done)?;
+        }
         let mut details = Vec::new();
-        for set in sets {
-            for mut set in splitter.by_names(set)? {
-                set.sort_by_key(|member| member.rank);
-                let needs_suffix = has_suffix && set.len() > 1;
-                for (index, mut member) in set.into_iter().enumerate() {
-                    if needs_suffix {
-                        member.detail.year_suffix = year_suffix(index);
-                    }
+        for set in sets(done) {
+            let needs_suffix = has_suffix && set.len() > 1;
+            for (index, mut member) in set.into_iter().enumerate() {
+                if needs_suffix {
+                    member.detail.year_suffix = year_suffix(index);
+                }
+                if member.detail != Detail::default() {
                     details.push((member.place, member.detail));
                 }
             }
@@ -116,28 +132,76 @@ fn render<'r>(
     form.map_err(|e| e.within("reference", source.reference.id()))
 }
 
-/// The sets of references with the same short form.
-fn ambiguous<'s>(sources: &'s [Option<Source>], order: &[u32]) -> Vec<Vec<Member<'s>>> {
-    let mut sets: BTreeMap<&str, Vec<(usize, u32)>> = BTreeMap::new();
-    for (rank, &place) in order.iter().enumerate() {
-        let form = source_at(sources, place).and_then(|s| s.short_form.as_ref());
-        if let Some(form) = form.filter(|form| !form.text.is_empty()) {
-            sets.entry(&form.text).or_default().push((rank, place));
-        }
-    }
-    let member = |(rank, place): (usize, u32)| {
+/// All references that have a short form.
+fn members<'s>(sources: &'s [Option<Source>], order: &[u32]) -> Vec<Member<'s>> {
+    let member = |(rank, &place): (usize, &u32)| {
         let source = source_at(sources, place)?;
+        let form = source.short_form.as_ref()?;
         Some(Member {
             source,
-            lists: &source.short_form.as_ref()?.lists,
+            lists: &form.lists,
+            text: Cow::Borrowed(&form.text),
             place,
             rank,
             detail: Detail::default(),
         })
     };
-    let sets = sets.into_values().filter(|set| set.len() > 1);
-    sets.map(|set| set.into_iter().filter_map(member).collect())
-        .collect()
+    let members = order.iter().enumerate().filter_map(member);
+    members.filter(|member| !member.text.is_empty()).collect()
+}
+
+/// Puts references with the same text together. Each set is in the order of
+/// the bibliography.
+fn sets(mut members: Vec<Member>) -> impl Iterator<Item = Vec<Member>> {
+    members.sort_unstable_by(|a, b| (&a.text, a.rank).cmp(&(&b.text, b.rank)));
+    let mut rest = members.into_iter().peekable();
+    std::iter::from_fn(move || {
+        let mut set = vec![rest.next()?];
+        while let Some(next) = rest.next_if(|next| set.first().is_some_and(|m| m.text == next.text))
+        {
+            set.push(next);
+        }
+        Some(set)
+    })
+}
+
+/// What the style allows to do with names.
+#[derive(Clone, Copy, Debug)]
+struct Rules {
+    adds_names: bool,
+    adds_given: bool,
+    /// Names are told apart even where the cites are not ambiguous.
+    expands_all: bool,
+    /// Only the first name of a cite is expanded.
+    is_primary: bool,
+    /// The most that is shown of a given name.
+    most: Given,
+}
+
+impl Rules {
+    fn new(options: &CitationOptions) -> Self {
+        let rule = options.givenname_rule;
+        Rules {
+            adds_names: options.disambiguate_add_names,
+            adds_given: options.disambiguate_add_givenname,
+            expands_all: options.disambiguate_add_givenname && rule != GivennameRule::ByCite,
+            is_primary: matches!(
+                rule,
+                GivennameRule::PrimaryName | GivennameRule::PrimaryNameWithInitials
+            ),
+            most: match rule {
+                GivennameRule::AllNamesWithInitials | GivennameRule::PrimaryNameWithInitials => {
+                    Given::Initials
+                }
+                _ => Given::Full,
+            },
+        }
+    }
+
+    /// Whether the name with this number in this list may be expanded.
+    fn expands(&self, list: usize, name: usize) -> bool {
+        self.adds_given && (!self.is_primary || (list, name) == (0, 0))
+    }
 }
 
 /// Counts the steps for a whole document.
@@ -162,42 +226,32 @@ impl Work {
 /// Splits sets of equal cites into smaller ones by showing more.
 struct Splitter<'d, 'a> {
     renderer: &'d mut Renderer<'a>,
-    work: &'d mut Work,
+    work: Work,
+    rules: Rules,
 }
 
 impl Splitter<'_, '_> {
     /// Expands given names and adds hidden names, one after the other. A set
     /// only keeps what split it from others.
-    fn by_names<'s>(&mut self, members: Vec<Member<'s>>) -> Result<Vec<Vec<Member<'s>>>> {
+    fn by_names<'s>(&mut self, members: Vec<Member<'s>>, done: &mut Vec<Member<'s>>) -> Result<()> {
         let mut open = vec![Set {
             members,
             list: 0,
             name: 0,
         }];
-        let mut done = Vec::new();
         while let Some(mut set) = open.pop() {
             match self.by_next_name(&mut set)? {
                 Some(parts) => open.extend(parts),
-                None => done.push(set.members),
+                None => done.append(&mut set.members),
             }
         }
-        Ok(done)
+        Ok(())
     }
 
     /// Finds the next name that splits the set.
     fn by_next_name<'s>(&mut self, set: &mut Set<'s>) -> Result<Option<Vec<Set<'s>>>> {
-        let options = &self.renderer.setup.style.citation_options;
-        let (adds_names, adds_given) = (
-            options.disambiguate_add_names,
-            options.disambiguate_add_givenname,
-        );
-        let (rule_for_all, most) = match options.givenname_rule {
-            GivennameRule::ByCite | GivennameRule::AllNames => (true, Given::Full),
-            GivennameRule::AllNamesWithInitials => (true, Given::Initials),
-            GivennameRule::PrimaryName => (false, Given::Full),
-            GivennameRule::PrimaryNameWithInitials => (false, Given::Initials),
-        };
-        if !(adds_names || adds_given) {
+        let rules = self.rules;
+        if !(rules.adds_names || rules.adds_given) {
             return Ok(None);
         }
         while set.members.len() > 1 {
@@ -213,7 +267,7 @@ impl Splitter<'_, '_> {
                 return Ok(None);
             }
             let is_hidden = set.name >= most_shown;
-            if set.name >= most_names || (is_hidden && !adds_names) {
+            if set.name >= most_names || (is_hidden && !rules.adds_names) {
                 set.list += 1;
                 set.name = 0;
                 continue;
@@ -226,11 +280,10 @@ impl Splitter<'_, '_> {
                     return Ok(parts);
                 }
             }
-            let expands = adds_given && (rule_for_all || (set.list == 0 && set.name == 0));
-            if expands && set.has_other_names(false) {
+            if rules.expands(set.list, set.name) && set.has_other_names(false) {
                 for given in [Given::Initials, Given::Full] {
                     let mut lists = set.members.iter().filter_map(|m| m.lists.get(set.list));
-                    if given > most || !lists.any(|list| list.steps().contains(&given)) {
+                    if given > rules.most || !lists.any(|list| list.steps().contains(&given)) {
                         continue;
                     }
                     let parts = self.split(set, shown, Some(given))?;
@@ -280,10 +333,19 @@ impl Splitter<'_, '_> {
             .map(|(member, detail)| Some(Member { detail, ..member }))
             .collect();
         let mut take = |index: usize| members.get_mut(index).and_then(Option::take);
-        let sets = parts.into_values().map(|part| Set {
-            members: part.into_iter().filter_map(&mut take).collect(),
-            list: set.list,
-            name: set.name,
+        let sets = parts.into_iter().map(|(text, part)| {
+            let members = part.into_iter().filter_map(&mut take);
+            let text = String::from(text);
+            Set {
+                members: members
+                    .map(|member| Member {
+                        text: Cow::Owned(text.clone()),
+                        ..member
+                    })
+                    .collect(),
+                list: set.list,
+                name: set.name,
+            }
         });
         Ok(Some(sets.collect()))
     }

@@ -215,3 +215,44 @@ fn counts_the_work() {
     let error = open(&style, &lines, limits).update().unwrap_err();
     assert!(error.message().contains("more than 5 steps"), "{error}");
 }
+
+#[test]
+fn some_rules_tell_all_names_apart() {
+    let show = |rule: &str, names: &[&str]| {
+        let options = format!("{GIVEN} givenname-disambiguation-rule='{rule}'");
+        let citation = format!("{INITIALS}<text variable='title' prefix=' '/>");
+        let style = style(&options, &citation, "<layout/>");
+        let lines = names.iter().enumerate();
+        let lines: Vec<String> = lines.map(|(i, n)| format!("{i} | {n} | 1")).collect();
+        let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+        citations(&document(&style, &lines)).join("; ")
+    };
+    let names = [
+        "Doe Ann",
+        "Doe Al",
+        "Doe Bob; Roe Al",
+        "Foe; Roe Cy",
+        "Roe A.B.",
+        "Roe A. B.",
+    ];
+    let all = "Ann Doe 0; Al Doe 1; B. Doe, A. Roe 2; Foe, C. Roe 3; A.B. Roe 4; A.B. Roe 5";
+    assert_eq!(show("all-names", &names), all);
+    let initials = "Doe 0; Doe 1; B. Doe, A. Roe 2; Foe, C. Roe 3; A.B. Roe 4; A.B. Roe 5";
+    assert_eq!(show("all-names-with-initials", &names), initials);
+    let primary = "Ann Doe 0; Al Doe 1; B. Doe, Roe 2; Foe, Roe 3; Roe 4; Roe 5";
+    assert_eq!(show("primary-name", &names), primary);
+    let primary = "Doe 0; Doe 1; B. Doe, Roe 2; Foe, Roe 3; Roe 4; Roe 5";
+    assert_eq!(show("primary-name-with-initials", &names), primary);
+    assert_eq!(show("by-cite", &names[..2]), "Doe 0; Doe 1");
+}
+
+#[test]
+fn added_names_are_told_apart_as_well() {
+    let options = format!("{NAMES} {GIVEN} givenname-disambiguation-rule='all-names'");
+    // Hidden names do not count, but some of them have to be shown.
+    let names = ["A; Doe Ann; C", "A; Foe; C", "Doe Bob", "B; Doe Cy; C"];
+    assert_eq!(
+        cites(&options, INITIALS, &names),
+        ["A, A. Doe", "A, Foe", "B. Doe", "B"]
+    );
+}
