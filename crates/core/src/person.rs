@@ -13,6 +13,8 @@ pub struct Person<'a> {
     pub comma_suffix: bool,
     /// The family name stands first and nothing is turned around.
     pub family_first: bool,
+    /// The only name, which stands in `family`, is a given name.
+    pub is_given: bool,
 }
 
 impl<'a> Person<'a> {
@@ -28,6 +30,7 @@ impl<'a> Person<'a> {
             suffix: get(name.suffix),
             comma_suffix: name.comma_suffix,
             family_first: name.static_ordering,
+            is_given: false,
         };
         if person.family.is_empty() {
             // Nothing to turn around, abbreviate or format in another way.
@@ -39,6 +42,7 @@ impl<'a> Person<'a> {
             };
             return Person {
                 family: only,
+                is_given: literal.is_empty(),
                 ..Person::default()
             };
         }

@@ -1,13 +1,17 @@
 //! `cs:names`.
 
+use std::collections::BTreeMap;
 use std::slice;
 
 use super::detail::{Given, NameList, NamesDetail};
-use super::{FirstNames, FrameKind, Walker};
+use super::{FirstNames, FrameKind, Walker, language};
 use crate::condition::Position;
 use crate::error::Result;
-use crate::names::SortOrder;
-use crate::names::{Affixed, And, DelimiterPrecedes, NameForm, NameLabel, NameOptions, Names};
+use crate::lang::Lang;
+use crate::locale::Locale;
+use crate::names::{
+    Affixed, And, DelimiterPrecedes, NameForm, NameLabel, NameOptions, Names, SortOrder,
+};
 use crate::options::DemoteParticle;
 use crate::person::{Initials, Person, is_east_asian};
 use crate::reference::{Field, Name, Reference};
@@ -18,9 +22,50 @@ use crate::vocab::{Term, TermForm, Variable};
 #[derive(Clone, Copy)]
 struct List<'a> {
     variable: Variable,
+    /// The number of the first name among all names of the reference.
+    first: u32,
     names: &'a [Name],
     /// The term for the label.
     term: Option<Term>,
+}
+
+/// CSL-M: how names from one language look.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct LanguageOrder {
+    family_first: bool,
+    /// `form="short"` has no effect.
+    never_short: bool,
+}
+
+/// CSL-M: the languages in the options of all locales. What they say about
+/// names is true in any text, whatever its own language is.
+#[derive(Debug, Default)]
+pub struct NameOrders(BTreeMap<String, LanguageOrder>);
+
+impl NameOrders {
+    pub fn new<'l>(locales: impl Iterator<Item = &'l Locale>) -> Self {
+        let mut orders = Self::default();
+        for locale in locales {
+            let [sort_order, never_short] = locale.languages_of_names();
+            for language in sort_order.split_ascii_whitespace() {
+                orders.entry(language).family_first = true;
+            }
+            for language in never_short.split_ascii_whitespace() {
+                orders.entry(language).never_short = true;
+            }
+        }
+        orders
+    }
+
+    fn entry(&mut self, language: &str) -> &mut LanguageOrder {
+        // The language is the first part of its code.
+        let language = language.split('-').next().unwrap_or_default();
+        self.0.entry(language.to_ascii_lowercase()).or_default()
+    }
+
+    fn of(&self, language: &str) -> LanguageOrder {
+        self.0.get(language).copied().unwrap_or_default()
+    }
 }
 
 /// How many names are shown.
@@ -190,6 +235,11 @@ impl<'a> Walker<'a> {
         let reference = self.item.reference;
         let list = |variable: Variable| List {
             variable,
+            first: match reference.field(variable) {
+                Some(&Field::Names { first, .. }) => first,
+                // No name has this number.
+                _ => u32::MAX,
+            },
             names: match reference.field(variable) {
                 Some(&Field::Names { first, count }) => reference.names(first, count),
                 _ => &[],
@@ -345,6 +395,7 @@ impl<'a> Walker<'a> {
             });
         }
         let given = |index| detail.map_or(Given::Unchanged, |detail| detail.given.get(index));
+        self.memory.first_name = list.first;
         let list = list.names;
         let delimiter = options
             .delimiter
@@ -495,17 +546,23 @@ impl<'a> Walker<'a> {
         shown: Given,
     ) -> Result<bool> {
         let setup = self.setup;
-        let person = Person::new(self.item.reference, name);
+        let mut person = Person::new(self.item.reference, name);
         let strings = &setup.style.strings;
-        let is_short = options.form == Some(NameForm::Short);
-        if person.is_east_asian() || person.family_first {
+        let mut is_short = options.form == Some(NameForm::Short);
+        if setup.style.csl_m {
+            let order = self.order_of_language(position);
+            person.family_first |= order.family_first;
+            is_short &= !order.never_short;
+        }
+        if person.is_east_asian() {
             self.styled(&names.family, person.family)?;
-            if !is_short && !person.given.is_empty() {
-                if !person.is_east_asian() {
-                    self.out.affix(" ");
-                }
+            if !is_short {
                 self.styled(&names.given, person.given)?;
             }
+            return Ok(false);
+        }
+        if person.is_given {
+            self.styled(&names.given, person.family)?;
             return Ok(false);
         }
         if is_short {
@@ -544,14 +601,48 @@ impl<'a> Walker<'a> {
             Some(SortOrder::First) => position == 0,
             None => false,
         };
-        let result = if inverted {
+        let result = if person.family_first {
+            self.family_first(names, &person, &given)
+        } else if inverted {
             self.inverted(names, options, &person, &given)
         } else {
             self.in_order(names, options, &person, &given)
         };
         self.memory.given = given;
         result?;
-        Ok(inverted && !person.given.is_empty())
+        Ok(inverted && !person.family_first && !person.given.is_empty())
+    }
+
+    /// CSL-M: what the language of a name says about its order. The place in
+    /// the list tells which name it is.
+    #[inline(never)]
+    fn order_of_language(&self, position: usize) -> LanguageOrder {
+        let index = self.memory.first_name.saturating_add(position as u32);
+        let own = self.item.reference.language_of_name(index);
+        let lang = match own {
+            Some(own) => Lang::parse(own),
+            None => language(self.item.reference),
+        };
+        lang.map_or_else(LanguageOrder::default, |lang| {
+            self.setup.name_orders.of(lang.language())
+        })
+    }
+
+    /// Writes a name such as "Miyamoto Musashi".
+    fn family_first(&mut self, names: &Names, person: &Person, given: &str) -> Result<()> {
+        let space = self.space_behind_particle();
+        self.name_parts(
+            &names.family,
+            &[
+                ("", person.non_dropping, &names.family),
+                (space, person.family, &names.family),
+            ],
+        )?;
+        if !given.is_empty() {
+            self.out.affix(" ");
+            self.name_parts(&names.given, &[("", given, &names.given)])?;
+        }
+        Ok(())
     }
 
     /// Writes a name such as "Vincent van Gogh III".

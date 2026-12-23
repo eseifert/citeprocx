@@ -2,6 +2,7 @@ mod abbreviations;
 mod conditions;
 mod institutions;
 mod labels;
+mod name_order;
 mod titles;
 mod trial;
 

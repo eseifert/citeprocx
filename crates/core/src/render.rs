@@ -22,6 +22,7 @@ mod trial;
 use std::ops::Range;
 
 use detail::{Detail, NameList};
+use names::NameOrders;
 use parallel::{Near, Series};
 use substitute::{EntryNames, Substitute};
 use trial::{Lead, Verdict};
@@ -75,6 +76,7 @@ pub struct Setup<'a> {
     pub abbreviations: Option<Abbreviations>,
     /// CSL-M: the variants of modules that the style prefers.
     pub preference: Box<str>,
+    pub name_orders: NameOrders,
     pub limits: Limits,
     pub needs: Needs,
 }
@@ -92,6 +94,7 @@ impl<'a> Setup<'a> {
         Setup {
             style,
             preference: main.locale.jurisdiction_preference().into(),
+            name_orders: NameOrders::new(style.locales.iter().chain([&main.locale])),
             main,
             others: style.languages.iter().map(localized).collect(),
             abbreviations: None,
@@ -403,6 +406,8 @@ pub struct Memory {
     /// CSL-M: the style has asked for the label of the pages, so it takes care
     /// of this label itself.
     knows_page_label: bool,
+    /// CSL-M: the number of the first name in the current list.
+    first_name: u32,
     /// CSL-M: what a cite tells the next one.
     pub series: Series,
     /// The work that was needed.

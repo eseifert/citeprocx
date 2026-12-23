@@ -40,17 +40,6 @@
     "multilingual_ShortTitleVariant",
     "name_AsianEtAl"
   ],
-  "not supported yet: names in the order of their language": [
-    "name_Asian",
-    "name_MixedFormatsInitialSortOrderAllWithDecorationsEtAl",
-    "name_MixedFormatsInitialSortOrderFirstWithDecorationsEtAl",
-    "name_MixedFormatsInitialsWithDecorationsEtAl",
-    "name_MixedFormatsPrimaryDecorations",
-    "name_MixedFormatsWithDecorationsEtAl",
-    "name_MixedFormatsWithDecorationsPlusAlternateEtAlDecorations",
-    "name_MixedFormatsWithDecorationsPlusEtAlDecorations",
-    "name_VietnameseHungarianSimple"
-  ],
   "not examined yet": [
     "affix_SuppressDelimiterCharsWhenFullStopInSuffix",
     "bugreports_BillLocator2",

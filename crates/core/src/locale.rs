@@ -125,6 +125,14 @@ impl Locale {
         self.strings.get(words.unwrap_or_default())
     }
 
+    /// CSL-M: the languages in which the family name stands first, and those
+    /// whose names have no short form.
+    pub(crate) fn languages_of_names(&self) -> [&str; 2] {
+        let options = &self.options;
+        [options.name_as_sort_order, options.name_never_short]
+            .map(|list| self.strings.get(list.unwrap_or_default()))
+    }
+
     /// Whether a line must not break between a particle and the family name.
     pub(crate) fn binds_particles(&self) -> bool {
         let language = self.lang.as_ref().map(Lang::language);

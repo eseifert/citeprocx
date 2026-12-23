@@ -269,6 +269,14 @@ impl Reference {
         self.variants.as_deref()
     }
 
+    /// The language that the data gives for one of all names.
+    pub(crate) fn language_of_name(&self, index: u32) -> Option<&str> {
+        let languages = &self.variants.as_ref()?.name_languages;
+        let found = languages.binary_search_by_key(&index, |(name, _)| *name);
+        let (_, language) = languages.get(found.ok()?)?;
+        Some(self.get(*language))
+    }
+
     pub(crate) fn names(&self, first: u32, count: u32) -> &[Name] {
         let first = first as usize;
         self.names
