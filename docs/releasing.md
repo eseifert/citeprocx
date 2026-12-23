@@ -22,7 +22,9 @@ The tag has to be signed with a key in [allowed_signers](../.github/allowed_sign
 
 ## Access to crates.io
 
-The first release of a crate needs a token of its owner. It is the secret `CARGO_REGISTRY_TOKEN` of the environment `crates-io`, which only tags that start with `v` can use. After that release, add this repository, the workflow `release.yml` and the environment `crates-io` as a trusted publisher in the settings of the crate, delete the secret, and revoke the token. The workflow then gets a new token for every release, which is valid for a few minutes.
+No token is stored anywhere. The crate has this repository, the workflow `release.yml` and the environment `crates-io` as its [trusted publisher](https://crates.io/docs/trusted-publishing), so crates.io gives the workflow a new token for every release, which is valid for a few minutes. Only tags that start with `v` can use the environment. If one of these names changes, change it in the settings of the crate as well.
+
+crates.io cannot create a crate in this way. The first release of another crate needs a token of its owner.
 
 ## If something is wrong
 
