@@ -91,7 +91,9 @@ pub fn is_east_asian(c: char) -> bool {
         | '\u{20000}'..='\u{3ffff}')
 }
 
+/// Also true for Dutch "'t", which starts with an apostrophe.
 fn starts_lower(text: &str) -> bool {
+    let text = text.strip_prefix(['\'', '’']).unwrap_or(text);
     text.chars().next().is_some_and(char::is_lowercase)
 }
 
@@ -101,8 +103,9 @@ fn split_family(family: &str) -> (&str, &str) {
     let mut end = 0;
     let mut rest = family;
     while starts_lower(rest) {
-        let Some(at) = rest.find(|c: char| c.is_whitespace() || matches!(c, '\'' | '’' | '-'))
-        else {
+        let is_end = |c: char| c.is_whitespace() || matches!(c, '\'' | '’' | '-');
+        let found = rest.char_indices().skip(1).find(|(_, c)| is_end(*c));
+        let Some((at, _)) = found else {
             break;
         };
         let (word, behind) = rest.split_at_checked(at).unwrap_or_default();
@@ -149,52 +152,108 @@ pub struct Initials<'a> {
     pub hyphen: bool,
 }
 
+/// What was written last.
+#[derive(Clone, Copy, PartialEq)]
+enum Last {
+    Initial,
+    /// An initial with a hyphen behind it.
+    Hyphen,
+    Word,
+}
+
 impl Initials<'_> {
     pub fn write(&self, given: &str, out: &mut String) {
         let start = out.len();
-        for word in given.split_whitespace() {
-            let is_initials = || {
-                let mut pieces = word.split(['.', '-']).filter(|piece| !piece.is_empty());
-                pieces.all(|p| p.chars().count() == 1 && p.starts_with(char::is_uppercase))
-            };
-            let starts_name = word.starts_with(char::is_uppercase);
-            if starts_name && (self.shorten || is_initials()) {
-                self.write_word(word, out);
-                continue;
+        // Markup is copied, and the names in it are shortened.
+        let mut rest = given;
+        let mut last = Last::Initial;
+        while let Some(at) = rest.find('<') {
+            let (text, tag) = rest.split_at_checked(at).unwrap_or_default();
+            let end = tag.find('>').map_or(tag.len(), |end| end + 1);
+            let (tag, behind) = tag.split_at_checked(end).unwrap_or_default();
+            last = self.write_text(text, start, last, out);
+            // The space behind an initial moves out of the markup.
+            let length = start + out.get(start..).unwrap_or_default().trim_end().len();
+            let moves = tag.starts_with("</") && length < out.len();
+            if moves {
+                out.truncate(length);
             }
-            // Particles, nicknames in quotation marks and other scripts.
-            if out.len() > start && !out.ends_with(' ') {
+            out.push_str(tag);
+            if moves {
                 out.push(' ');
             }
-            out.push_str(word);
-            out.push(' ');
+            rest = behind;
         }
+        self.write_text(rest, start, last, out);
         out.truncate(start + out.get(start..).unwrap_or_default().trim_end().len());
     }
 
+    /// Writes text without markup.
+    fn write_text(&self, text: &str, start: usize, mut last: Last, out: &mut String) -> Last {
+        let mut has_space = text.starts_with(char::is_whitespace);
+        if has_space && last == Last::Word && !out.ends_with(' ') {
+            out.push(' ');
+        }
+        let mut words = text.split_whitespace().peekable();
+        while let Some(word) = words.next() {
+            let begins = |piece: &str| piece.starts_with(char::is_uppercase);
+            let is_initials = || {
+                word.split_inclusive(['.', '-']).all(|piece| {
+                    let name = piece.trim_end_matches(['.', '-']);
+                    let is_short = name.chars().count() == 1 || piece.ends_with('.');
+                    name.is_empty() || (begins(name) && is_short)
+                })
+            };
+            if begins(word.trim_start_matches('-')) && (self.shorten || is_initials()) {
+                last = self.write_word(word, last, out);
+                has_space = true;
+                continue;
+            }
+            last = Last::Word;
+            // Particles, nicknames in quotation marks and other scripts.
+            if has_space && out.len() > start && !out.ends_with(' ') {
+                out.push(' ');
+            }
+            out.push_str(word);
+            has_space = true;
+            if words.peek().is_some() || text.ends_with(char::is_whitespace) {
+                out.push(' ');
+            }
+        }
+        last
+    }
+
     /// Writes the initials of one word, which can have several as in "J.-L.".
-    fn write_word(&self, word: &str, out: &mut String) {
-        let mut after_hyphen = false;
+    fn write_word(&self, word: &str, mut last: Last, out: &mut String) -> Last {
         for piece in word.split_inclusive(['.', '-']) {
             let name = piece.trim_end_matches(['.', '-']);
             let mut letters = name.chars();
             if let Some(first) = letters.next().filter(|c| c.is_uppercase()) {
-                if after_hyphen && self.hyphen {
+                if last == Last::Hyphen && self.hyphen {
                     out.truncate(out.trim_end().len());
                     out.push('-');
                 }
-                // "Ph." is an abbreviation that somebody chose.
                 let rest = letters.as_str();
-                if piece.ends_with('.') && !rest.is_empty() && !rest.contains(char::is_uppercase) {
+                let capitals = rest.find(char::is_lowercase).unwrap_or(0);
+                if piece.ends_with('.') {
+                    // "Ph." is an abbreviation that somebody chose.
                     out.push_str(name);
                 } else {
                     out.push(first);
+                    // Two capitals, as in "TSerendorj", stand for one letter.
+                    let more = rest.get(..capitals).unwrap_or_default();
+                    out.extend(more.chars().flat_map(char::to_lowercase));
                 }
                 out.push_str(self.with);
             }
             // In "J.-L." the hyphen is a piece of its own.
-            after_hyphen = piece.ends_with('-');
+            last = if piece.ends_with('-') {
+                Last::Hyphen
+            } else {
+                Last::Initial
+            };
         }
+        last
     }
 }
 
@@ -222,6 +281,7 @@ mod tests {
             ("Doe", "Jo", "Jo|||Doe|"),
             ("van der Waals", "J. D.", "J. D.||van der|Waals|"),
             ("d'Alembert", "Jean", "Jean||d'|Alembert|"),
+            ("in 't Veld", "Jan", "Jan||in 't|Veld|"),
             ("al-Hakim", "Tawfiq", "Tawfiq||al-|Hakim|"),
             ("Van Dyke", "Dick", "Dick|||Van Dyke|"),
             ("hooks", "bell", "bell|||hooks|"),
@@ -254,6 +314,27 @@ mod tests {
             ),
             ("Éric", "É.", "É", "Éric"),
             ("JL", "J.", "J", "JL"),
+            ("JL.", "JL.", "JL", "JL."),
+            ("TSeren", "Ts.", "Ts", "TSeren"),
+            (
+                "<b>John</b> Q",
+                "<b>J.</b> Q.",
+                "<b>J</b>Q",
+                "<b>John</b> Q.",
+            ),
+            (
+                "<b>Jo</b>-Quin",
+                "<b>J.</b>-Q.",
+                "<b>J</b>-Q",
+                "<b>Jo</b>-Quin",
+            ),
+            (
+                "<b>Jo</b> de",
+                "<b>J.</b> de",
+                "<b>J</b> de",
+                "<b>Jo</b> de",
+            ),
+            ("a < b", "a < b", "a < b", "a < b"),
             ("jean", "jean", "jean", "jean"),
             ("משה", "משה", "משה", "משה"),
             ("", "", "", ""),
