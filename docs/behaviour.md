@@ -54,6 +54,7 @@ Fields whose value makes no sense for their variable, such as a list where a tex
 | Markup and quotation marks in `URL` and `DOI` | read like those of a title, which breaks some addresses | kept as they are |
 | A space at the end of a formatted element and one at the start of the next, as in `<i>A</i> ` and ` B` | both are kept | one is kept, as between elements without a format |
 | A delimiter that starts with punctuation behind a suffix with other punctuation, such as `:` behind `;` | both are kept, as in `;:` | one is kept, by the same rules as between a suffix and a prefix, for which both processors agree |
+| A prefix `; ` behind a period that two nested elements both have as their suffix | is left out, as in `A. B` | is kept, as in `A.; B` and behind a single suffix |
 | Two spaces in a row | become a no-break space and a space | are kept |
 | A plain space inside of French quotation marks or in front of `;`, `:`, `?` and `!` in the text of a reference | becomes a narrow no-break space in most cases | is kept, because the text belongs to the user |
 
@@ -201,6 +202,8 @@ Hyphens in ranges become dashes even if the style does not set `page-range-forma
 | `cs:names` with children of its own in `cs:substitute`, but without a `cs:name-part` | takes over the `cs:name-part` of the element around it | has only its own look, because the specification lets only elements without children inherit |
 
 Particles in lower case at the start of a family name or at the end of a given name are recognized, as in `van Gogh` and `Alexander von`, and so is a suffix behind a comma in the given name, as in `Martin Luther, Jr.`. A suffix such as "Jr." loses its periods if `initialize-with` has none. A given name that is written in full to tell cites apart is shown as it was entered, so `initialize-with` does not change initials in it unless the style has `initialize="false"`. A family name in straight quotation marks, such as `"van Gogh"`, is not split. `parse-names` set to `false` turns all of this off. Names in Chinese, Japanese and Korean script are written with the family name first and without a space.
+
+In documents in Czech, French and Russian, a no-break space stands between a particle and the family name. This follows citeproc-js, because the specification does not mention it.
 
 The format and the affixes of `cs:name` apply to each name, as in `[A], [B]`, and not to the delimiters, the word for "and" or "et al.". They also surround what `subsequent-author-substitute` puts in the place of single names.
 

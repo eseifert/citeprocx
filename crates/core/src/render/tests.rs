@@ -32,6 +32,16 @@ fn try_render(macros: &str, layout: &str, limits: &Limits) -> Result<String> {
 }
 
 fn render_item(item: &str, macros: &str, layout: &str, limits: &Limits) -> Result<String> {
+    render_in(LOCALE, item, macros, layout, limits)
+}
+
+fn render_in(
+    locale: &str,
+    item: &str,
+    macros: &str,
+    layout: &str,
+    limits: &Limits,
+) -> Result<String> {
     let style = format!(
         "<style xmlns='http://purl.org/net/xbiblio/csl' class='in-text' version='1.0'>\
          <info><title>T</title><id>i</id></info>{macros}\
@@ -40,7 +50,7 @@ fn render_item(item: &str, macros: &str, layout: &str, limits: &Limits) -> Resul
     let StyleFile::Independent(style) = StyleFile::parse(style.as_bytes(), limits)? else {
         panic!("dependent");
     };
-    let locale = Locale::parse(LOCALE.as_bytes(), limits)?;
+    let locale = Locale::parse(locale.as_bytes(), limits)?;
     let setup = Setup::new(&style, locale, limits.clone());
     let references = Reference::parse_all(item.as_bytes(), limits)?;
     let item = Item {
@@ -247,6 +257,23 @@ fn formats_parts_of_names() {
     let shown = |list| names(&[("author", list)], each);
     assert_eq!(shown(&[JO, XI]), "[<b>Doe</b>] and [<b>Roe</b>]");
     assert_eq!(shown(&[JO, XI, VAN]), "[<b>Doe</b>], [<b>Roe</b>] et al.");
+}
+
+#[test]
+fn binds_particles_to_the_name_in_some_languages() {
+    let item = r#"{"id": "1", "author": [{"family": "van Gogh", "given": "Vincent de",
+        "suffix": "III"}]}"#;
+    let french = LOCALE.replace("en-US", "fr-CA");
+    for (options, expected) in [
+        ("", "Vincent de~van~Gogh III"),
+        ("form='short'", "van~Gogh"),
+        ("name-as-sort-order='all'", "Gogh, Vincent de van, III"),
+    ] {
+        let layout = format!("<names variable='author'><name {options}/></names>");
+        let shown = |locale| render_in(locale, item, "", &layout, &Limits::default()).unwrap();
+        assert_eq!(shown(&french), expected.replace('~', "\u{a0}"), "{options}");
+        assert_eq!(shown(LOCALE), expected.replace('~', " "), "{options}");
+    }
 }
 
 #[test]

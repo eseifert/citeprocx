@@ -471,9 +471,13 @@ impl<'a> Walker<'a> {
         if is_short {
             let is_demoted = self.item.sort.is_some() && self.demotes_particle();
             let particle = if is_demoted { "" } else { person.non_dropping };
+            let space = self.space_behind_particle();
             self.name_parts(
                 &names.family,
-                &[(particle, &names.family), (person.family, &names.family)],
+                &[
+                    ("", particle, &names.family),
+                    (space, person.family, &names.family),
+                ],
             )?;
             return Ok(false);
         }
@@ -520,7 +524,7 @@ impl<'a> Walker<'a> {
     ) -> Result<()> {
         let suffix_look = self.suffix_look(options);
         if !given.is_empty() {
-            self.name_parts(&names.given, &[(given, &names.given)])?;
+            self.name_parts(&names.given, &[("", given, &names.given)])?;
             self.out.affix(" ");
         }
         let suffix = person.suffix;
@@ -529,13 +533,14 @@ impl<'a> Walker<'a> {
         } else {
             (suffix, "")
         };
+        let space = self.space_behind_particle();
         self.name_parts(
             &names.family,
             &[
-                (person.dropping, &names.given),
-                (person.non_dropping, &names.family),
-                (person.family, &names.family),
-                (own, &suffix_look),
+                ("", person.dropping, &names.given),
+                (space, person.non_dropping, &names.family),
+                (space, person.family, &names.family),
+                (" ", own, &suffix_look),
             ],
         )?;
         if !behind.is_empty() {
@@ -563,18 +568,22 @@ impl<'a> Walker<'a> {
         } else {
             (particle, "")
         };
+        let space = self.space_behind_particle();
         self.name_parts(
             &names.family,
-            &[(before, &names.family), (person.family, &names.family)],
+            &[
+                ("", before, &names.family),
+                (space, person.family, &names.family),
+            ],
         )?;
         if !(given.is_empty() && person.dropping.is_empty() && behind.is_empty()) {
             self.out.affix(separator);
             self.name_parts(
                 &names.given,
                 &[
-                    (given, &names.given),
-                    (person.dropping, &names.given),
-                    (behind, &names.family),
+                    ("", given, &names.given),
+                    (" ", person.dropping, &names.given),
+                    (" ", behind, &names.family),
                 ],
             )?;
         }
@@ -603,18 +612,27 @@ impl<'a> Walker<'a> {
         }
     }
 
-    /// Writes parts of a name with the affixes of `around` and the formats
-    /// that stand next to them.
-    fn name_parts(&mut self, around: &Affixed, parts: &[(&str, &Affixed)]) -> Result<()> {
+    /// What stands between a particle and the family name.
+    fn space_behind_particle(&self) -> &'static str {
+        if self.item.sort.is_none() && self.setup.locale.binds_particles() {
+            "\u{a0}"
+        } else {
+            " "
+        }
+    }
+
+    /// Writes parts of a name with the affixes of `around`. Each part has the
+    /// space in front of it and its format.
+    fn name_parts(&mut self, around: &Affixed, parts: &[(&str, &str, &Affixed)]) -> Result<()> {
         let strings = &self.setup.style.strings;
         self.out.affix(strings.get(around.prefix));
         let mut before = "";
-        for (text, look) in parts.iter().filter(|(text, _)| !text.is_empty()) {
+        for (space, text, look) in parts.iter().filter(|(_, text, _)| !text.is_empty()) {
             // "d'" and "al-" stand directly in front of the next part, but are
             // words of their own in the order of names.
             let touches = before.ends_with(['\'', '’', '-']) && self.item.sort.is_none();
             if !before.is_empty() && !touches {
-                self.out.affix(" ");
+                self.out.affix(space);
             }
             before = text;
             let look = Affixed {

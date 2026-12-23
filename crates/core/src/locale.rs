@@ -108,6 +108,12 @@ impl Locale {
         self.lang.as_ref().map(Lang::as_str)
     }
 
+    /// Whether a line must not break between a particle and the family name.
+    pub(crate) fn binds_particles(&self) -> bool {
+        let language = self.lang.as_ref().map(Lang::language);
+        matches!(language, Some("cs" | "fr" | "ru"))
+    }
+
     /// Combines the locales inside a style with locale files for one language,
     /// following the fallback order of the specification. Every term, date
     /// format and option comes from the first source that has it.
