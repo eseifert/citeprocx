@@ -24,10 +24,10 @@ enum Change {
 type Changes = Vec<(Range<usize>, Change)>;
 
 /// The words that stay in lower case in titles, from `stop-words.json` of the
-/// CSL schema (MIT licence). Sorted.
+/// CSL schema (MIT licence), and "about", which the test suite expects. Sorted.
 #[rustfmt::skip]
-const STOP_WORDS: [&str; 97] = [
-    "a", "across", "afore", "after", "against", "along", "alongside", "amid", "amidst", "among",
+const STOP_WORDS: [&str; 98] = [
+    "a", "about", "across", "afore", "after", "against", "along", "alongside", "amid", "amidst", "among",
     "amongst", "an", "and", "anenst", "apropos", "apud", "around", "as", "aside", "astride", "at",
     "athwart", "atop", "barring", "before", "behind", "below", "beneath", "beside", "besides",
     "between", "beyond", "but", "by", "c", "ca", "circa", "de", "despite", "down", "during", "et",
@@ -150,6 +150,8 @@ fn title(text: &str) -> Changes {
             }
         } else if all_capitals {
             changes.push((word.start + first..word.end, Change::Lower));
+        } else if gap == "-" && first == word.len() {
+            // The end of a compound such as "07-x".
         } else if content.starts_with(['d', 'l']) && !begins && is_elision(content) {
             // "d'Avignon" keeps its small letter.
         } else if first < word.len() || content.is_ascii() {
@@ -221,6 +223,7 @@ impl Buffer {
                     let keeps = matches!(
                         kind,
                         MarkKind::KeepCase
+                            | MarkKind::Plain
                             | MarkKind::Toggle(
                                 Look::Align(_) | Look::Variant(FontVariant::SmallCaps)
                             )
@@ -388,6 +391,7 @@ mod tests {
             ("UK", "UK"),
             ("THE CAT IN A HAT", "The Cat in a Hat"),
             ("john d'Doe", "John d’Doe"),
+            ("07-x test", "07-x Test"),
             ("a \"new career\"", "A |New Career|"),
             ("the <span class=\"nocase\">x of</span> y", "The |x of| Y"),
             (

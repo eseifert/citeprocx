@@ -46,6 +46,9 @@ Fields whose value makes no sense for their variable, such as a list where a tex
 | `font-weight="light"` | no markup | `font-weight:lighter` |
 | Markup and quotation marks in `URL` and `DOI` | read like those of a title, which breaks some addresses | kept as they are |
 | Two spaces in a row | become a no-break space and a space | are kept |
+| A plain space inside of French quotation marks or in front of `;`, `:`, `?` and `!` in the text of a reference | becomes a narrow no-break space in most cases | is kept, because the text belongs to the user |
+
+`cs:text` reads the markup in a number variable, `cs:number` shows it as it is. This follows the test suite.
 
 A macro is treated like `cs:group`: it is left out if it asks for variables and all of them are empty.
 

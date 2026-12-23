@@ -87,15 +87,16 @@ struct Affixed<'a> {
     suffix: &'a str,
 }
 
+/// Splits a text at its last digits, so that "8n11564" has the prefix "8n".
 fn affixed(text: &str) -> Option<Affixed<'_>> {
-    let start = text.find(|c: char| c.is_ascii_digit())?;
-    let (prefix, rest) = text.split_at_checked(start)?;
-    let end = rest
-        .find(|c: char| !c.is_ascii_digit())
-        .unwrap_or(rest.len());
-    let (digits, suffix) = rest.split_at_checked(end)?;
-    let is_plain = |affix: &str| affix.chars().all(char::is_alphabetic);
-    (is_plain(prefix) && is_plain(suffix)).then_some(Affixed {
+    let is_digit = |c: char| c.is_ascii_digit();
+    let end = text.rfind(is_digit)? + 1;
+    let (front, suffix) = text.split_at_checked(end)?;
+    let digits = front.trim_end_matches(is_digit).len();
+    let (prefix, digits) = front.split_at_checked(digits)?;
+    let is_plain =
+        prefix.chars().all(char::is_alphanumeric) && suffix.chars().all(char::is_alphabetic);
+    is_plain.then_some(Affixed {
         prefix,
         digits,
         suffix,
@@ -323,7 +324,8 @@ mod tests {
     #[test]
     fn knows_what_is_numeric() {
         for text in [
-            "5", "5a", "L2d", "2nd", "iv", "1/2", "1-3", "1 - 3", "2,3", "1–3", "2 & 4", "1 and 3",
+            "5", "5a", "L2d", "8n12", "2nd", "iv", "1/2", "1-3", "1 - 3", "2,3", "1–3", "2 & 4",
+            "1 and 3",
         ] {
             assert!(is_numeric(text, ""), "{text}");
         }
@@ -377,6 +379,7 @@ mod tests {
             ("i-ix", "i–ix"),
             ("a1-a5", "a1–a5"),
             ("N110-5", "N110-5"),
+            ("123N110 - N5", "123N110-N5"),
             ("1-2-3", "1-2-3"),
             ("3\\-B", "3-B"),
             ("3-5 , passim", "3–5 , passim"),

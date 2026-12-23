@@ -17,7 +17,7 @@ use crate::output::rich::Quotes;
 use crate::output::{Buffer, Place};
 use crate::reference::{Field, Reference};
 use crate::strings::Sym;
-use crate::style::{Kind, Node, NumberForm, Style};
+use crate::style::{Kind, Node, Style};
 use crate::text_case::CaseRules;
 use crate::vocab::{Term, TermForm, Variable};
 
@@ -243,21 +243,16 @@ impl<'a> Walker<'a> {
         let children = index + 1..node.end;
         match node.kind {
             Kind::Variable { variable, .. } if number::can_have_ranges(variable) => {
-                self.number(node, variable, NumberForm::Numeric)
+                self.number(node, variable, None)
             }
             Kind::Variable { variable, short } => {
                 let text = self.variable(variable, short);
-                if matches!(variable, Variable::Url | Variable::Doi) && !text.is_empty() {
-                    let piece = self.begin(node);
-                    self.check_size(text.len())?;
-                    self.charge(text.len() / BYTES_PER_STEP)?;
-                    self.out.content(text);
-                    self.end(node, piece);
-                    return Ok(());
+                if matches!(variable, Variable::Url | Variable::Doi) {
+                    return self.plain(node, text);
                 }
                 self.leaf(node, text)
             }
-            Kind::Number { variable, form } => self.number(node, variable, form),
+            Kind::Number { variable, form } => self.number(node, variable, Some(form)),
             Kind::Label {
                 variable,
                 form,
@@ -371,8 +366,7 @@ impl<'a> Walker<'a> {
         {
             self.out.affix(strings.get(frame.delimiter));
         }
-        self.out.affix(strings.get(node.prefix));
-        self.out.open(&node.format);
+        self.out.open(&node.format, strings.get(node.prefix));
         let content = self.out.place();
         Piece { start, content }
     }
@@ -385,9 +379,8 @@ impl<'a> Walker<'a> {
             self.out.cut(piece.start);
             return false;
         }
-        self.out.close(&node.format);
         let suffix = self.setup.style.strings.get(node.suffix);
-        self.out.affix(suffix);
+        self.out.close(&node.format, suffix);
         true
     }
 
@@ -410,6 +403,19 @@ impl<'a> Walker<'a> {
         }
         let piece = self.begin(node);
         self.text(text)?;
+        self.end(node, piece);
+        Ok(())
+    }
+
+    /// Renders text in which markup has no meaning.
+    fn plain(&mut self, node: &Node, text: &str) -> Result<()> {
+        if text.is_empty() {
+            return Ok(());
+        }
+        let piece = self.begin(node);
+        self.charge(text.len() / BYTES_PER_STEP)?;
+        self.check_size(text.len())?;
+        self.out.content(text);
         self.end(node, piece);
         Ok(())
     }

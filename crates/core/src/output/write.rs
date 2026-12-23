@@ -255,9 +255,9 @@ mod tests {
     /// Text of a reference in an element with this format.
     fn html(format: Format, text: &str) -> String {
         show(OutputFormat::Html, |buffer, quotes| {
-            buffer.open(&format);
+            buffer.open(&format, "");
             buffer.rich(text, quotes);
-            buffer.close(&format);
+            buffer.close(&format, "");
         })
     }
 

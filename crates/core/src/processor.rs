@@ -144,7 +144,7 @@ impl<'a> Processor<'a> {
 
     fn start(&mut self, layout: &Layout) {
         self.buffer.clear();
-        self.buffer.open(&layout.format);
+        self.buffer.open(&layout.format, "");
         let prefix = self.setup.style.strings.get(layout.prefix);
         self.buffer.affix(prefix);
     }
@@ -152,7 +152,7 @@ impl<'a> Processor<'a> {
     fn finish(&mut self, layout: &Layout) -> String {
         let suffix = self.setup.style.strings.get(layout.suffix);
         self.buffer.affix(suffix);
-        self.buffer.close(&layout.format);
+        self.buffer.close(&layout.format, "");
         let in_quote = self.setup.locale.punctuation_in_quote();
         join(&self.buffer, &mut self.joined, in_quote);
         let mut out = String::with_capacity(self.joined.text.len() * 2);

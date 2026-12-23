@@ -148,44 +148,39 @@ impl Buffer {
         }
     }
 
-    /// Opens everything that an element asks for, the outermost first.
-    pub fn open(&mut self, format: &Format) {
-        for look in looks(format).into_iter().flatten() {
-            if let Look::Display(_) = look {
-                self.mark(MarkKind::Open(look));
-            }
+    /// Opens everything that an element asks for, the outermost first, and
+    /// adds its prefix. Blocks contain the affixes of their element, all other
+    /// looks do not.
+    pub fn open(&mut self, format: &Format, prefix: &str) {
+        if let Some(display) = format.display {
+            self.mark(MarkKind::Open(Look::Display(display)));
         }
+        self.affix(prefix);
         if format.quotes {
             self.mark(MarkKind::Quote(Quote::Element));
         }
         for look in looks(format).into_iter().flatten() {
-            if !matches!(look, Look::Display(_)) {
-                self.mark(MarkKind::Open(look));
-            }
+            self.mark(MarkKind::Open(look));
         }
     }
 
-    pub fn close(&mut self, format: &Format) {
-        let mut has_display = false;
-        for look in looks(format).into_iter().flatten() {
-            if let Look::Display(_) = look {
-                has_display = true;
-            } else {
-                self.mark(MarkKind::Close);
-            }
+    /// Ends what `open` began and adds the suffix.
+    pub fn close(&mut self, format: &Format, suffix: &str) {
+        for _ in looks(format).into_iter().flatten() {
+            self.mark(MarkKind::Close);
         }
         if format.quotes {
             self.mark(MarkKind::CloseQuote);
         }
-        if has_display {
+        self.affix(suffix);
+        if format.display.is_some() {
             self.mark(MarkKind::Close);
         }
     }
 }
 
-fn looks(format: &Format) -> [Option<Look>; 6] {
+fn looks(format: &Format) -> [Option<Look>; 5] {
     [
-        format.display.map(Look::Display),
         format.vertical_align.map(Look::Align),
         format.text_decoration.map(Look::Decoration),
         format.font_weight.map(Look::Weight),

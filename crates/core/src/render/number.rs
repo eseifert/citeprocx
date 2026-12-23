@@ -20,12 +20,16 @@ pub(super) fn can_have_ranges(variable: Variable) -> bool {
 }
 
 impl Walker<'_> {
+    /// Renders a number variable for `cs:number`, or for `cs:text` if there is
+    /// no form.
     pub(super) fn number(
         &mut self,
         node: &Node,
         variable: Variable,
-        form: NumberForm,
+        form: Option<NumberForm>,
     ) -> Result<()> {
+        let is_text = form.is_none();
+        let form = form.unwrap_or(NumberForm::Numeric);
         let text = self.item.text(variable);
         if !self.call(variable, !text.is_empty()) {
             return Ok(());
@@ -73,7 +77,12 @@ impl Walker<'_> {
         let mut buffer = std::mem::take(&mut self.memory.text);
         buffer.clear();
         joiner.write(text, write, &mut buffer);
-        let result = self.leaf(node, &buffer);
+        // Only `cs:text` reads markup, as the test suite expects.
+        let result = if is_text {
+            self.leaf(node, &buffer)
+        } else {
+            self.plain(node, &buffer)
+        };
         self.memory.text = buffer;
         result
     }
@@ -110,6 +119,6 @@ impl Walker<'_> {
                     || (is_count && number::is_more_than_one(text))
             }
         };
-        self.term(node, self.setup.locale.term(term, form, plural))
+        self.leaf(node, self.setup.locale.term(term, form, plural))
     }
 }
