@@ -30,7 +30,8 @@ const USAGE: &str = "usage: conformance COMMAND
   bench ENGINE STYLE COUNT [document|append]
                                measure speed and memory
   prepare                      install the engines for other languages
-  ranking [COUNT]              compare the speed and memory of all engines";
+  ranking [COUNT]              compare the conformance, speed and memory of
+                               all engines";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -214,9 +215,9 @@ fn verdict(fixture: &fixture::Fixture, answer: &Value) -> Verdict {
     }
 }
 
-/// How many tests of the suite an engine passes, and how many there are.
-fn rating(paths: &Paths, engine: &str) -> Result<(usize, usize), String> {
-    let answers = answers(paths, Suite::Official, engine, None)?;
+/// How many tests of a suite an engine passes, and how many there are.
+fn rating(paths: &Paths, suite: Suite, engine: &str) -> Result<(usize, usize), String> {
+    let answers = answers(paths, suite, engine, None)?;
     let passed = answers
         .iter()
         .filter(|(f, a)| verdict(f, a) != Verdict::Different);

@@ -3,7 +3,7 @@
 use std::process::Command;
 
 use crate::engine::{self, Paths};
-use crate::{Work, measure, rating, run};
+use crate::{Suite, Work, measure, rating, run};
 
 /// An author-date style, a style with long notes and a numeric one. The first
 /// decides the rank, because not all engines can render the others.
@@ -13,12 +13,17 @@ const STYLES: [(&str, &str); 3] = [
     ("ieee", "IEEE"),
 ];
 
+const SUITES: [(Suite, &str); 2] = [
+    (Suite::Official, "Test suite"),
+    (Suite::CslM, "CSL-M tests"),
+];
+
 struct Row {
     name: String,
     language: String,
     version: String,
-    /// The number of passed tests and of all tests in the suite.
-    passed: (usize, usize),
+    /// The number of passed tests and of all tests in each suite.
+    passed: [(usize, usize); 2],
     /// Milliseconds for each style, and the reason if there is none.
     times: Vec<Result<f64, String>>,
     /// The largest peak of all styles in MB.
@@ -68,11 +73,16 @@ pub fn print(paths: &Paths, count: usize) -> Result<(), String> {
     let mut rows = Vec::new();
     for (name, about) in engines {
         let text = |key: &str| about[key].as_str().unwrap_or_default().to_owned();
+        let mut passed = [(0, 0); 2];
+        for (passed, (suite, _)) in passed.iter_mut().zip(SUITES) {
+            *passed = rating(paths, suite, name)?;
+        }
+        eprintln!("{name}: {passed:?}");
         let mut row = Row {
             name: name.clone(),
             language: text("language"),
             version: text("version"),
-            passed: rating(paths, name)?,
+            passed,
             times: Vec::new(),
             memory: 0.0,
         };
@@ -104,14 +114,14 @@ fn table(rows: &[Row]) -> String {
             text
         }
     };
-    let mut table = String::from("| Rank | Engine | Language | Version | Test suite |");
-    for (_, title) in STYLES {
+    let mut table = String::from("| Rank | Engine | Language | Version |");
+    let suites = SUITES.iter().map(|(_, title)| title);
+    for title in suites.chain(STYLES.iter().map(|(_, title)| title)) {
         table += &format!(" {title} |");
     }
-    table += " Peak memory |\n|---:|---|---|---|---:|";
-    table += &"---:|".repeat(STYLES.len() + 1);
+    table += " Peak memory |\n|---:|---|---|---|";
+    table += &"---:|".repeat(SUITES.len() + STYLES.len() + 1);
     let best_memory = least(&mut rows.iter().filter(|r| r.memory > 0.0).map(|r| r.memory));
-    let most_passed = rows.iter().map(|r| r.passed.0).max().unwrap_or(0);
     for (index, row) in rows.iter().enumerate() {
         let is_ranked = row.key().is_finite();
         let rank = if is_ranked {
@@ -124,15 +134,17 @@ fn table(rows: &[Row]) -> String {
             name => name,
         };
         table += &format!("\n| {rank} | {name} | {} | {} |", row.language, row.version);
-        let (passed, all) = row.passed;
-        // Rounded down, so that only an engine without failures gets 100%.
-        let share = (passed * 1000).checked_div(all).unwrap_or(0);
-        let share = format!("{passed} ({}.{}%)", share / 10, share % 10);
-        table += &if passed == most_passed {
-            format!(" **{share}** |")
-        } else {
-            format!(" {share} |")
-        };
+        for (column, (passed, all)) in row.passed.into_iter().enumerate() {
+            // Rounded down, so that only an engine without failures gets 100%.
+            let share = (passed * 1000).checked_div(all).unwrap_or(0);
+            let share = format!("{passed} ({}.{}%)", share / 10, share % 10);
+            let most = rows.iter().map(|r| r.passed[column].0).max();
+            table += &if Some(passed) == most {
+                format!(" **{share}** |")
+            } else {
+                format!(" {share} |")
+            };
+        }
         for (column, time) in row.times.iter().enumerate() {
             let mut times = rows.iter().filter_map(|r| r.times[column].as_ref().ok());
             let best = least(&mut times.by_ref().copied());
@@ -154,12 +166,12 @@ fn table(rows: &[Row]) -> String {
 mod tests {
     use super::*;
 
-    fn row(name: &str, passed: usize, times: [Result<f64, String>; 3], memory: f64) -> Row {
+    fn row(name: &str, passed: [usize; 2], times: [Result<f64, String>; 3], memory: f64) -> Row {
         Row {
             name: name.to_owned(),
             language: "L".to_owned(),
             version: "1".to_owned(),
-            passed: (passed, 800),
+            passed: [(passed[0], 800), (passed[1], 300)],
             times: times.to_vec(),
             memory,
         }
@@ -168,11 +180,11 @@ mod tests {
     #[test]
     fn marks_the_best_values() {
         let rows = [
-            row("citeprocx", 700, [Ok(9.96), Ok(20.0), Ok(5.0)], 18.0),
-            row("other", 799, [Ok(100.0), Ok(15.0), Ok(50.0)], 12.0),
+            row("citeprocx", [700, 270], [Ok(9.96), Ok(20.0), Ok(5.0)], 18.0),
+            row("other", [799, 30], [Ok(100.0), Ok(15.0), Ok(50.0)], 12.0),
             row(
                 "third",
-                0,
+                [0, 0],
                 [Err("no".to_owned()), Ok(300.0), Ok(50.0)],
                 30.0,
             ),
@@ -182,9 +194,9 @@ mod tests {
         assert_eq!(
             lines,
             [
-                "| 1 | **citeprocx** | L | 1 | 700 (87.5%) | **10.0 ms** | 20 ms | **5.0 ms** | 18 MB |",
-                "| 2 | other | L | 1 | **799 (99.8%)** | 100 ms | **15 ms** | 50 ms | **12 MB** |",
-                "| – | third | L | 1 | 0 (0.0%) | fails | 300 ms | 50 ms | 30 MB |",
+                "| 1 | **citeprocx** | L | 1 | 700 (87.5%) | **270 (90.0%)** | **10.0 ms** | 20 ms | **5.0 ms** | 18 MB |",
+                "| 2 | other | L | 1 | **799 (99.8%)** | 30 (10.0%) | 100 ms | **15 ms** | 50 ms | **12 MB** |",
+                "| – | third | L | 1 | 0 (0.0%) | 0 (0.0%) | fails | 300 ms | 50 ms | 30 MB |",
             ]
         );
     }

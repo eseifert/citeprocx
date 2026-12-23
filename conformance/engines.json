@@ -32,7 +32,7 @@
     "language": "JavaScript",
     "version": "0.2.5",
     "prepare": true,
-    "command": ["deno", "run", "--quiet", "--no-prompt", "--no-remote", "--allow-read={root}", "{root}/conformance/engines/citeproc-js/main.mjs", "{engines}/citeproc-ts/package/citeproc.mjs", "{upstream}/locales"]
+    "command": ["deno", "run", "--quiet", "--no-prompt", "--no-remote", "--allow-read={root}", "{root}/conformance/engines/citeproc-js/main.mjs", "{engines}/citeproc-ts/package/citeproc.mjs", "{upstream}/locales", "{upstream}/csl-m-modules"]
   },
   "citeproc-rs-wasm": {
     "language": "JavaScript (WASM)",
