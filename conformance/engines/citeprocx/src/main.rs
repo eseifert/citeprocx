@@ -1,6 +1,7 @@
 //! Adapter for citeprocx.
 
 use std::collections::HashMap;
+use std::time::Instant;
 
 use citeprocx::{Cite, Document, Limits, Locale, OutputFormat, Reference, StyleFile};
 use conformance_adapter::{
@@ -121,7 +122,17 @@ impl Engine for Citeprocx {
                 }
                 *bibliography
             }
-            Work::Append(_) => return Err("unsupported: incremental editing".to_owned()),
+            Work::Append(citations) => {
+                for one in citations {
+                    let new = citation(one);
+                    let start = Instant::now();
+                    document.push_citation(new).map_err(error)?;
+                    document.update().map_err(error)?;
+                    out.append_us.push(start.elapsed().as_secs_f64() * 1e6);
+                }
+                out.citations = shown(&document);
+                true
+            }
             Work::Steps(steps, bibliography) => {
                 self.whole(&mut document, &final_document(steps), &mut out)?;
                 *bibliography
@@ -163,10 +174,15 @@ impl Citeprocx {
             pushed.map_err(|e| e.to_string())?;
         }
         document.update().map_err(|e| e.to_string())?;
-        let texts = (0..citations.len()).map(|i| document.citation(i).unwrap_or_default());
-        out.citations = texts.map(|text| or_nothing(text).to_owned()).collect();
+        out.citations = shown(document);
         Ok(())
     }
+}
+
+/// The texts of all citations.
+fn shown(document: &Document) -> Vec<String> {
+    let texts = (0..document.citation_count()).map(|i| document.citation(i).unwrap_or_default());
+    texts.map(|text| or_nothing(text).to_owned()).collect()
 }
 
 fn main() {
