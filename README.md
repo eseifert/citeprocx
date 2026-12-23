@@ -1,5 +1,11 @@
 # citeprocx
 
+[![CI](https://github.com/eseifert/citeprocx/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/eseifert/citeprocx/actions/workflows/ci.yml?query=branch%3Amain)
+[![crates.io](https://img.shields.io/crates/v/citeprocx)](https://crates.io/crates/citeprocx)
+[![Documentation](https://img.shields.io/docsrs/citeprocx)](https://docs.rs/citeprocx)
+[![Minimum Rust version](https://img.shields.io/crates/msrv/citeprocx)](https://github.com/eseifert/citeprocx/blob/main/Cargo.toml)
+[![Licence: MIT or Apache-2.0](https://img.shields.io/badge/licence-MIT%20or%20Apache--2.0-blue)](#licence)
+
 A processor for the [Citation Style Language](https://citationstyles.org/) in Rust. It turns bibliographic data and a citation style into formatted citations and bibliographies.
 
 **Status:** version 0.1, whose interface can still change. It can be used from Rust; bindings for other languages are planned. It supports CSL 1.0.2 and the CSL-M extensions, renders whole documents as HTML or plain text, and after an edit only what has changed.
