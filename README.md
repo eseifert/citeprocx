@@ -8,19 +8,19 @@
 
 A processor for the [Citation Style Language](https://citationstyles.org/) in Rust. It turns bibliographic data and a citation style into formatted citations and bibliographies.
 
-**Status:** version 0.1, whose interface can still change. It can be used from Rust, C and C++; [packages for other languages](docs/bindings.md) are planned. It supports CSL 1.0.2 and the CSL-M extensions, renders whole documents, and after an edit only what has changed. The [output](docs/output-formats.md) is HTML, plain text, LaTeX, Typst, RTF, Markdown or reStructuredText.
+**Status:** version 0.2, whose interface can still change. It can be used from Rust, C and C++; [packages for other languages](docs/bindings.md) are planned. It supports CSL 1.0.2 and the CSL-M extensions, renders whole documents, and after an edit only what has changed. The [output](docs/output-formats.md) is HTML, plain text, LaTeX, Typst, RTF, Markdown or reStructuredText.
 
 ## How it compares
 
 citeproc-js is the implementation that the results are measured against. The [comparison](docs/engine-comparison.md) has the conditions and ten more engines.
 
-| | citeprocx 0.1.0 | citeproc-js 2.5.0 |
+| | citeprocx 0.2.0 | citeproc-js 2.5.0 |
 |---|---:|---:|
 | Tests of the CSL project passed | 833 of 845 | 841 of 845 |
 | Tests of CSL-M passed | 284 of 309 | 294 of 309 |
-| 1,000 references in APA | 38 ms | 4.0 s |
-| Peak memory for them | 6.6 MB | 201 MB |
-| One more citation in a document with 500, APA | 0.23 ms | 3.8 ms |
+| 1,000 references in APA | 38 ms | 4.3 s |
+| Peak memory for them | 6.6 MB | 200 MB |
+| One more citation in a document with 500, APA | 0.23 ms | 3.9 ms |
 
 Over all 2,867 published styles that both can render, 94% of the citations and entries are the same. Nine of the failed tests differ on purpose, mostly because the specification says something else than the test. [docs/behaviour.md](docs/behaviour.md) lists the differences.
 
