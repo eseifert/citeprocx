@@ -56,6 +56,10 @@ impl<'a> Walker<'a> {
             return Ok(());
         }
         let csl_m = self.setup.style.csl_m;
+        if csl_m && variable == Variable::Locator {
+            // A cite shows it only once.
+            self.memory.used.push(variable);
+        }
         self.charge(text.len() / BYTES_PER_STEP)?;
         let mut buffer = std::mem::take(&mut self.memory.text);
         buffer.clear();

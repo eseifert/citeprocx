@@ -76,6 +76,8 @@ A space is added between a cite and its prefix or suffix where a word would othe
 
 A locator can start with one of the abbreviated labels `app.`, `art.`, `bk.`, `ch.`, `col.`, `fig.`, `fol.`, `l.`, `n.`, `no.`, `op.`, `p.`, `pp.`, `para.`, `pt.`, `r.`, `sec.`, `supp.`, `sv.`, `tbl.`, `tit.`, `vol.` and `vrs.`, which then replaces the given label. In a CSL-M style, it can also start with `rn.`, `sch.`, `subch.`, `subpara.` or `subsec.`, as the specification of CSL-M says, although citeproc-js does not know these. In a plain style, labels further inside are ordinary text.
 
+A CSL-M style shows the locator only the first time it asks for it. The condition `variable="locator"` stays true, as the specification of CSL-M says.
+
 With `second-field-align`, the first element of the layout goes into the left margin (`csl-left-margin`) and the rest next to it (`csl-right-inline`). An element counts even if it is a `cs:group` or a macro that contains more than one field, but `cs:choose` does not. If an affix behind it starts with a punctuation mark, this mark stays in the margin, as in `[8],`. If an entry ends with a block, whether from this option or from `display`, the suffix of the layout belongs to this block. This follows citeproc-js.
 
 `display` only has an effect on the outermost elements of the layout, also within `cs:choose`. Within a group or a macro it is ignored. This follows citeproc-js.

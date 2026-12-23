@@ -71,6 +71,13 @@ fn pages_show_their_own_label() {
 }
 
 #[test]
+fn a_locator_appears_once() {
+    let twice = "<number variable='locator'/><text variable='locator'/>";
+    assert_eq!(show("5", twice), "5");
+    assert_eq!(cite("1.0", "5", twice).unwrap(), "55");
+}
+
+#[test]
 fn many_labels_take_little_time() {
     let layout = "<label variable='locator'/><number variable='locator'/>".repeat(3);
     let start = std::time::Instant::now();
