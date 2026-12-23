@@ -15,6 +15,7 @@ use crate::needs::Needs;
 use crate::output::write::OutputFormat;
 use crate::reference::Reference;
 use crate::render::sort::{Keys, Sorter};
+use crate::render::substitute::EntryNames;
 use crate::renderer::Renderer;
 use crate::style::Style;
 
@@ -283,14 +284,18 @@ impl<'a> Document<'a> {
             }
         }
         let mut entries = Vec::new();
+        let mut names = EntryNames::default();
         for (index, &place) in order.iter().enumerate() {
             let Some(source) =
                 source_at(&self.sources, place).filter(|_| self.style.has_bibliography())
             else {
                 continue;
             };
-            let text = self.renderer.entry(&source.reference, source.number);
-            let text = text.map_err(|e| e.within("reference", source.reference.id()))?;
+            let entry = self
+                .renderer
+                .entry(&source.reference, source.number, &names);
+            let text;
+            (text, names) = entry.map_err(|e| e.within("reference", source.reference.id()))?;
             if source.text.as_ref() != Some(&text) {
                 entries.push((index, text));
             }

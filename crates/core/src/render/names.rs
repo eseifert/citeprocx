@@ -77,12 +77,7 @@ impl<'a> Walker<'a> {
             .collect();
         let nodes = || around.iter().rev().copied().chain([node]);
 
-        if matches!(self.memory.first_names, FirstNames::None) {
-            self.memory.first_names = FirstNames::Open {
-                depth: self.memory.frames.len(),
-                start: self.out.place(),
-            };
-        }
+        self.begin_names();
         let mut piece = Piece::default();
         for (i, node) in nodes().enumerate() {
             if i == 0 {
@@ -111,18 +106,52 @@ impl<'a> Walker<'a> {
         Ok(())
     }
 
+    /// Notes where the first `cs:names` begins.
+    fn begin_names(&mut self) {
+        if !matches!(self.memory.first_names, FirstNames::None) {
+            return;
+        }
+        let start = self.out.place();
+        let mut content = start;
+        if let Some(frame) = self.memory.frames.last()
+            && self.out.has_text_since(frame.first)
+            && !frame.delimiter.is_empty()
+        {
+            // `begin` writes the delimiter as one piece.
+            content.text += self.setup.style.strings.get(frame.delimiter).len();
+            content.marks += 1;
+        }
+        self.memory.first_names = FirstNames::Open {
+            depth: self.memory.frames.len(),
+            start,
+            content,
+        };
+    }
+
     /// Notes where the first `cs:names` ends, if that is the element that was
     /// just rendered and not one of its substitutes.
     pub(super) fn end_names(&mut self) {
-        if let FirstNames::Open { depth, start } = self.memory.first_names
-            && depth == self.memory.frames.len()
-        {
-            if self.item.without_names {
-                self.out.cut(start);
-            }
-            let end = self.out.place();
-            self.memory.first_names = FirstNames::Done { start, end };
+        let FirstNames::Open {
+            depth,
+            start,
+            content,
+        } = self.memory.first_names
+        else {
+            return;
+        };
+        if depth != self.memory.frames.len() {
+            return;
         }
+        if self.item.without_names {
+            self.out.cut(start);
+        }
+        if let Some(substitute) = &self.item.substitute
+            && self.out.has_text_since(content)
+        {
+            self.substitute_names(substitute, content);
+        }
+        let end = self.out.place();
+        self.memory.first_names = FirstNames::Done { content, end };
     }
 
     /// The options for this item, out of those for citations and those for the
@@ -244,6 +273,11 @@ impl<'a> Walker<'a> {
             .open(&names.name.format, strings.get(names.name.prefix));
         let content = self.out.place();
         self.all_names(names, options, list.names)?;
+        if self.records_names() {
+            let first = self.memory.name_list.take();
+            let start = first.map_or(content, |first| first.start);
+            self.memory.name_list = Some(start..self.out.place());
+        }
         self.change(&names.name.format, content);
         self.out
             .close(&names.name.format, strings.get(names.name.suffix));
@@ -370,8 +404,30 @@ impl<'a> Walker<'a> {
         self.out.affix(space);
     }
 
+    /// Whether the names that are being rendered may have to be replaced.
+    pub(super) fn records_names(&self) -> bool {
+        let is_open = matches!(self.memory.first_names, FirstNames::Open { .. });
+        is_open && self.item.substitute.is_some()
+    }
+
     /// Renders one name. Returns whether the family name was put first.
     fn name(
+        &mut self,
+        names: &Names,
+        options: &NameOptions,
+        name: &Name,
+        position: usize,
+    ) -> Result<bool> {
+        let start = self.out.place();
+        let is_inverted = self.write_name(names, options, name, position)?;
+        if self.records_names() {
+            let end = self.out.place();
+            self.memory.shown_names.push(start..end);
+        }
+        Ok(is_inverted)
+    }
+
+    fn write_name(
         &mut self,
         names: &Names,
         options: &NameOptions,

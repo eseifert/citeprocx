@@ -120,6 +120,23 @@ impl Buffer {
         self.text.push_str(text.unwrap_or_default());
     }
 
+    /// Replaces a part in which everything that is opened is closed again.
+    pub fn replace(&mut self, part: Range<Place>, text: &str) {
+        let (start, end) = (part.start, part.end);
+        if self.text.get(start.text..end.text).is_none() || end.marks > self.marks.len() {
+            return;
+        }
+        self.text.replace_range(start.text..end.text, text);
+        for mark in self.marks.iter_mut().skip(end.marks) {
+            mark.at = mark.at.saturating_sub(end.text as u32) + (start.text + text.len()) as u32;
+        }
+        let seam = Mark {
+            at: start.text as u32,
+            kind: MarkKind::Seam { affix: false },
+        };
+        self.marks.splice(start.marks..end.marks, [seam]);
+    }
+
     pub fn has_text_since(&self, place: Place) -> bool {
         self.text.len() > place.text
     }
@@ -269,6 +286,22 @@ fn looks(format: &Format) -> [Option<Look>; 5] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn replaces_a_part() {
+        let mut buffer = Buffer::default();
+        buffer.content("a");
+        let start = buffer.place();
+        buffer.mark(MarkKind::KeepCase);
+        buffer.content("long");
+        buffer.mark(MarkKind::Close);
+        let end = buffer.place();
+        buffer.content("b");
+        buffer.replace(start..end, "é");
+        assert_eq!(buffer.text, "aéb");
+        let marks: Vec<u32> = buffer.marks.iter().map(|m| m.at).collect();
+        assert_eq!(marks, [0, 1, 3]);
+    }
 
     #[test]
     fn strips_periods() {

@@ -133,7 +133,14 @@ impl Engine for Citeprocx {
         };
         if bibliography && style.has_bibliography() {
             let mut entries = String::from("<div class=\"csl-bib-body\">\n");
+            // citeproc-js only marks empty entries if the numbers would show
+            // that something is missing. citeprocx leaves this to the caller.
+            let (_, section) = job.style.split_once("<bibliography").unwrap_or_default();
+            let is_numeric = section.contains("citation-number");
             for entry in document.bibliography() {
+                if entry.text.is_empty() && !is_numeric {
+                    continue;
+                }
                 let text = or_nothing(entry.text);
                 entries += &format!("  <div class=\"csl-entry\">{text}</div>\n");
             }

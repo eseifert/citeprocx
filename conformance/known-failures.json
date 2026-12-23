@@ -80,42 +80,29 @@
     "disambiguate_YearSuffixWithEtAlSubsequent",
     "disambiguate_YearSuffixWithMixedCreatorTypes",
     "display_AuthorAsHeading",
-    "fullstyles_ChicagoAuthorDateSimple",
     "integration_YearSuffixOnOffOn",
     "magic_CitationLabelInBibliography",
     "magic_CitationLabelInCitation",
     "magic_ImplicitYearSuffixDelimiter",
     "magic_ImplicitYearSuffixExplicitDelimiter",
-    "magic_SubsequentAuthorSubstitute",
-    "magic_SubsequentAuthorSubstituteOfTitleField",
     "name_AfterInvertedName",
     "name_CiteGroupDelimiterWithYearCollapse",
     "name_CiteGroupDelimiterWithYearSuffixCollapse",
     "name_CiteGroupDelimiterWithYearSuffixCollapse2",
     "name_CiteGroupDelimiterWithYearSuffixCollapse3",
-    "name_EtAlWithCombined",
-    "name_SubsequentAuthorSubstituteMultipleNames",
-    "name_SubsequentAuthorSubstituteSingleField",
-    "name_SubstitutePartialEach",
     "position_IbidWithPrefixFullStop",
     "punctuation_DefaultYearSuffixDelimiter",
     "sort_AguStyle",
     "sort_AguStyleReverseGroups",
     "sort_AuthorDateWithYearSuffix",
     "sort_ChicagoYearSuffix1",
-    "sort_ChicagoYearSuffix2",
-    "sort_DropNameLabelInSort",
-    "sort_SeparateAuthorsAndOthers",
-    "substitute_SharedMacro"
-  ],
-  "need whole documents, which leave out or mark entries that render nothing": [
-    "sort_OmittedBibRefMixedNumericStyle",
-    "sort_OmittedBibRefNonNumericStyle"
+    "sort_ChicagoYearSuffix2"
   ],
   "differ on purpose: see docs/behaviour.md": [
     "number_OrdinalSpacing",
     "punctuation_FrenchOrthography",
-    "substitute_SubstituteOnlyOnceTermEmpty"
+    "substitute_SubstituteOnlyOnceTermEmpty",
+    "sort_OmittedBibRefMixedNumericStyle"
   ],
   "have two references with the same id, of which the expected result shows only one; citeproc-js fails as well": [
     "number_PlainHyphenOrEnDashAlwaysPlural"

@@ -10,6 +10,7 @@ use crate::output::write::{OutputFormat, write};
 use crate::output::{Buffer, Place, join};
 use crate::reference::Reference;
 use crate::render::sort::Keys;
+use crate::render::substitute::{EntryNames, Substitute};
 use crate::render::{Item, Memory, Setup, render};
 use crate::style::{Layout, Section, Style};
 use crate::vocab::Term;
@@ -56,6 +57,17 @@ pub struct Renderer<'a> {
     joined: Buffer,
 }
 
+/// The part of the document for which something is rendered.
+enum Part<'p> {
+    Cite {
+        capitalize: bool,
+        without_names: bool,
+    },
+    Entry {
+        substitute: Option<Substitute<'p>>,
+    },
+}
+
 impl<'a> Renderer<'a> {
     pub fn new(
         style: &'a Style,
@@ -77,10 +89,18 @@ impl<'a> Renderer<'a> {
 
     /// Renders one entry of the bibliography. The result is empty if the style
     /// has no bibliography or nothing to show for the reference.
-    pub fn entry(&mut self, reference: &Reference, number: u32) -> Result<String> {
+    ///
+    /// Names that `before` has as well are replaced if the style wants that.
+    /// Pass the names that come with the text to the next entry.
+    pub fn entry(
+        &mut self,
+        reference: &Reference,
+        number: u32,
+        before: &EntryNames,
+    ) -> Result<(String, EntryNames)> {
         let section = self.setup.style.bibliography.as_ref();
         let Some(layout) = section.and_then(|Section { layouts, .. }| layouts.last()) else {
-            return Ok(String::new());
+            return Ok(Default::default());
         };
         let start = self.start(layout);
         let first = self.buffer.place();
@@ -88,16 +108,22 @@ impl<'a> Renderer<'a> {
             number,
             ..Cite::new(reference)
         };
-        let first_field_end = self.item(&cite, layout, true, false, false)?;
-        if !self.buffer.has_text_since(first) {
-            return Ok(String::new());
-        }
         let options = &self.setup.style.bibliography_options;
+        let substitute = options.subsequent_author_substitute.map(|with| Substitute {
+            with: self.setup.style.strings.get(with),
+            rule: options.substitute_rule,
+            before,
+        });
+        let first_field_end = self.item(&cite, layout, Part::Entry { substitute })?;
+        let names = std::mem::take(&mut self.memory.entry_names);
+        if !self.buffer.has_text_since(first) {
+            return Ok((String::new(), names));
+        }
         let is_aligned = options.second_field_align.is_some();
         if is_aligned {
             self.buffer.align_second_field(start, first_field_end);
         }
-        Ok(self.finish(layout, is_aligned))
+        Ok((self.finish(layout, is_aligned), names))
     }
 
     /// Renders the sort keys that a section of the style has for a reference.
@@ -142,14 +168,7 @@ impl<'a> Renderer<'a> {
         out
     }
 
-    fn item(
-        &mut self,
-        cite: &Cite,
-        layout: &Layout,
-        in_bibliography: bool,
-        capitalize: bool,
-        without_names: bool,
-    ) -> Result<Place> {
+    fn item(&mut self, cite: &Cite, layout: &Layout, part: Part) -> Result<Place> {
         let number = cite.number.to_string();
         let first_note = match cite.standing.first_note {
             0 => String::new(),
@@ -159,12 +178,24 @@ impl<'a> Renderer<'a> {
             locator: cite.locator,
             label: cite.label,
             citation_number: &number,
-            standing: (!in_bibliography).then_some(cite.standing),
             first_note: &first_note,
-            in_bibliography,
-            capitalize,
-            without_names,
             ..Item::new(cite.reference)
+        };
+        let item = match part {
+            Part::Cite {
+                capitalize,
+                without_names,
+            } => Item {
+                standing: Some(cite.standing),
+                capitalize,
+                without_names,
+                ..item
+            },
+            Part::Entry { substitute } => Item {
+                in_bibliography: true,
+                substitute,
+                ..item
+            },
         };
         let nodes = layout.nodes.clone();
         render(
@@ -236,8 +267,8 @@ mod tests {
         change(&mut cites);
         let format = OutputFormat::Html;
         let mut renderer = Renderer::new(&style, &Lang::default(), &[&locale], format, limits);
-        let entry = renderer.entry(&references[1], 2);
-        (renderer.citation(&cites).unwrap(), entry.unwrap())
+        let entry = renderer.entry(&references[1], 2, &EntryNames::default());
+        (renderer.citation(&cites).unwrap(), entry.unwrap().0)
     }
 
     const TITLE: &str =

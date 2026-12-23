@@ -10,8 +10,11 @@ mod date;
 mod names;
 mod number;
 pub mod sort;
+pub mod substitute;
 
 use std::ops::Range;
+
+use substitute::{EntryNames, Substitute};
 
 use crate::document::Standing;
 use crate::error::{Error, Limits, Result};
@@ -70,6 +73,8 @@ pub struct Item<'a> {
     pub first_note: &'a str,
     /// Name options can differ between citations and the bibliography.
     pub in_bibliography: bool,
+    /// Replaces names that the entry before has as well.
+    pub substitute: Option<Substitute<'a>>,
     /// Leaves out the first names, which stand in an earlier cite.
     pub without_names: bool,
     /// Starts with a capital if the first text is a term, as in "Ibid.".
@@ -88,6 +93,7 @@ impl<'a> Item<'a> {
             standing: None,
             first_note: "",
             in_bibliography: false,
+            substitute: None,
             without_names: false,
             capitalize: false,
             sort: None,
@@ -173,10 +179,12 @@ enum FirstNames {
     /// Being rendered, with this number of frames around it.
     Open {
         depth: usize,
+        /// In front of the delimiter that separates it from other elements.
         start: Place,
+        content: Place,
     },
     Done {
-        start: Place,
+        content: Place,
         end: Place,
     },
 }
@@ -185,6 +193,11 @@ enum FirstNames {
 #[derive(Debug, Default)]
 pub struct Memory {
     first_names: FirstNames,
+    /// The place of each of these names, and of the list with all of them.
+    shown_names: Vec<Range<Place>>,
+    name_list: Option<Range<Place>>,
+    /// The same names as text, for the next entry.
+    pub entry_names: EntryNames,
     frames: Vec<Frame>,
     /// Variables that stand in for empty names and are left out from then on.
     used: Vec<Variable>,
@@ -197,7 +210,7 @@ impl Memory {
     /// The place of the first names of the cite that was rendered last.
     pub fn names(&self) -> Range<Place> {
         match self.first_names {
-            FirstNames::Done { start, end } => start..end,
+            FirstNames::Done { content, end } => content..end,
             _ => Place::default()..Place::default(),
         }
     }
@@ -236,6 +249,9 @@ impl<'a> Walker<'a> {
         memory.frames.clear();
         memory.used.clear();
         memory.first_names = FirstNames::None;
+        memory.shown_names.clear();
+        memory.name_list = None;
+        memory.entry_names = EntryNames::default();
         Walker {
             setup,
             item,
@@ -482,6 +498,10 @@ impl<'a> Walker<'a> {
         }
         let piece = self.begin(node);
         self.text(text)?;
+        if self.substitutes > 0 && self.records_names() {
+            let shown = piece.content..self.out.place();
+            self.memory.shown_names.push(shown);
+        }
         self.end(node, piece);
         Ok(())
     }

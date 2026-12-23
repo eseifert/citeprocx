@@ -1,0 +1,169 @@
+//! Replaces names that an entry has in common with the entry before.
+
+use std::ops::Range;
+
+use super::Walker;
+use crate::options::SubstituteRule;
+use crate::output::Place;
+
+/// The first names of a bibliography entry as the style shows them.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct EntryNames {
+    text: Box<str>,
+    ends: Box<[u32]>,
+}
+
+impl EntryNames {
+    fn new(text: &str, names: &[Range<Place>]) -> Self {
+        let mut all = String::new();
+        let mut ends = Vec::with_capacity(names.len());
+        for name in names {
+            all.push_str(text.get(name.start.text..name.end.text).unwrap_or_default());
+            // The limit on the size of the output is far below 4 GiB.
+            ends.push(all.len() as u32);
+        }
+        EntryNames {
+            text: all.into(),
+            ends: ends.into(),
+        }
+    }
+
+    fn iter(&self) -> impl Iterator<Item = &str> {
+        let ends = self.ends.iter().map(|&end| end as usize);
+        let starts = [0].into_iter().chain(ends.clone());
+        starts
+            .zip(ends)
+            .map(|(start, end)| self.text.get(start..end).unwrap_or_default())
+    }
+}
+
+/// How repeated names are replaced.
+#[derive(Clone, Copy, Debug)]
+pub struct Substitute<'a> {
+    pub with: &'a str,
+    pub rule: SubstituteRule,
+    pub before: &'a EntryNames,
+}
+
+impl Walker<'_> {
+    /// Replaces the first names, which start at `content` and end here.
+    pub(super) fn substitute_names(&mut self, substitute: &Substitute, content: Place) {
+        let mut shown = std::mem::take(&mut self.memory.shown_names);
+        // Something else can stand in for names, for example a title. Then it
+        // is treated like a single name.
+        let list = match (self.memory.name_list.take(), shown.as_slice()) {
+            (Some(list), _) => list,
+            (None, [only]) => only.clone(),
+            (None, _) => {
+                let all = content..self.out.place();
+                shown.clear();
+                shown.push(all.clone());
+                all
+            }
+        };
+        let own = EntryNames::new(&self.out.text, &shown);
+        let before = substitute.before;
+        let first_same = own.iter().zip(before.iter());
+        let first_same = first_same.take_while(|(own, before)| own == before).count();
+        let is_same = !shown.is_empty() && own == *before;
+        let count = match substitute.rule {
+            SubstituteRule::CompleteAll if is_same => {
+                self.out.replace(list, substitute.with);
+                0
+            }
+            SubstituteRule::CompleteEach if is_same => shown.len(),
+            SubstituteRule::CompleteAll | SubstituteRule::CompleteEach => 0,
+            SubstituteRule::PartialEach => first_same,
+            SubstituteRule::PartialFirst => first_same.min(1),
+        };
+        // From back to front, so that the places stay valid.
+        for name in shown.iter().take(count).rev() {
+            self.out.replace(name.clone(), substitute.with);
+        }
+        shown.clear();
+        self.memory.shown_names = shown;
+        self.memory.entry_names = own;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::document::Document;
+    use crate::error::Limits;
+    use crate::output::write::OutputFormat;
+    use crate::reference::Reference;
+    use crate::style::StyleFile;
+
+    /// Renders entries with these authors, each of them a list of letters.
+    fn entries(rule: &str, content: &str, authors: &[&str]) -> Vec<String> {
+        let style = format!(
+            "<style xmlns='http://purl.org/net/xbiblio/csl' class='note' version='1.0'>\
+             <info><title>T</title><id>i</id></info><citation><layout/></citation>\
+             <bibliography subsequent-author-substitute='-' {rule}><layout>{content}</layout>\
+             </bibliography></style>"
+        );
+        let limits = Limits::default();
+        let Ok(StyleFile::Independent(style)) = StyleFile::parse(style.as_bytes(), &limits) else {
+            panic!("bad style");
+        };
+        let mut document = Document::new(&style, None, &[], OutputFormat::Plain, limits.clone());
+        let mut ids = Vec::new();
+        for (id, authors) in authors.iter().enumerate() {
+            let names: Vec<String> = authors
+                .chars()
+                .map(|author| format!(r#"{{"family": "{author}"}}"#))
+                .collect();
+            let names = names.join(",");
+            let json = format!(r#"{{"id": {id}, "title": "T", "author": [{names}]}}"#);
+            document.add_references(Reference::parse_all(json.as_bytes(), &limits).unwrap());
+            ids.push(id.to_string());
+        }
+        document
+            .set_uncited(ids.iter().map(String::as_str))
+            .unwrap();
+        document.update().unwrap();
+        let texts = document.bibliography().map(|entry| entry.text.to_owned());
+        texts.collect()
+    }
+
+    const NAMES: &str = "<group delimiter=': '><text value='N'/>\
+        <names variable='author' prefix='(' suffix=')'><name/></names></group>";
+
+    #[test]
+    fn replaces_names_by_the_rule() {
+        let authors = ["AB", "AB", "AC", "AB", "A", "BA"];
+        for (rule, expected) in [
+            ("complete-all", ["A, B", "-", "A, C", "A, B", "A", "B, A"]),
+            (
+                "complete-each",
+                ["A, B", "-, -", "A, C", "A, B", "A", "B, A"],
+            ),
+            (
+                "partial-each",
+                ["A, B", "-, -", "-, C", "-, B", "-", "B, A"],
+            ),
+            (
+                "partial-first",
+                ["A, B", "-, B", "-, C", "-, B", "-", "B, A"],
+            ),
+        ] {
+            let rule = format!("subsequent-author-substitute-rule='{rule}'");
+            let expected = expected.map(|names| format!("N: ({names})"));
+            assert_eq!(entries(&rule, NAMES, &authors), expected);
+        }
+    }
+
+    #[test]
+    fn replaces_what_stands_in_for_names() {
+        let title = "<names variable='author'><name/><substitute>\
+                     <text variable='title' prefix='[' suffix=']'/></substitute></names>";
+        let shown = entries("", title, &["", "", "A", ""]);
+        assert_eq!(shown, ["[T]", "[-]", "A", "[T]"]);
+    }
+
+    #[test]
+    fn replaces_only_the_first_names() {
+        let twice = format!("{NAMES}<names variable='author' prefix=' '/>");
+        assert_eq!(entries("", &twice, &["A", "A"]), ["N: (A) A", "N: (-) A"]);
+    }
+}

@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::ops::Range;
 
-use super::{Cite, Renderer};
+use super::{Cite, Part, Renderer};
 use crate::error::Result;
 use crate::options::Collapse;
 use crate::output::{Buffer, Place};
@@ -131,9 +131,12 @@ impl<'a> Renderer<'a> {
             // A single word is more likely an abbreviation such as "cf.".
             prefix.ends_with(['.', '!', '?']) && prefix.contains(' ')
         };
-        let capitalize = starts_sentence && self.setup.style.uses_notes();
         let own = self.buffer.place();
-        self.item(cite, layout, false, capitalize, without_names)?;
+        let part = Part::Cite {
+            capitalize: starts_sentence && self.setup.style.uses_notes(),
+            without_names,
+        };
+        self.item(cite, layout, part)?;
         let end = self.buffer.place();
         let names = self.memory.names();
         if needs_space_before(cite.suffix) {

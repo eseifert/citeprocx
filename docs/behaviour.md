@@ -60,7 +60,7 @@ Rendering one cite or bibliography entry stops with an error if it exceeds the l
 
 | Input | citeproc-js | citeprocx |
 |---|---|---|
-| A citation for which the style renders nothing | an English error message | an empty text, so that the application can decide what to show |
+| A citation or a bibliography entry for which the style renders nothing | an English error message, or no entry if the bibliography is not numbered | an empty text, so that the application can decide what to show |
 | `second-field-align` in a style that also uses `display` in the bibliography | an error in many cases | `display` wins and `second-field-align` has no effect on that entry |
 
 A space is added between a cite and its prefix or suffix where a word would otherwise touch it. The delimiter of the style is left out in front of a prefix that starts with punctuation, as in `, and `. In note styles, a term at the start of a citation or behind a prefix that ends a sentence gets a capital, as in `Ibid.`. A prefix of one word, such as `cf.`, does not end a sentence. All of this follows citeproc-js, because the specification does not mention it.
@@ -70,6 +70,8 @@ A locator can start with one of the abbreviated labels `app.`, `art.`, `bk.`, `c
 With `second-field-align`, the first element of the layout goes into the left margin (`csl-left-margin`) and the rest next to it (`csl-right-inline`). An element counts even if it is a `cs:group` or a macro that contains more than one field, but `cs:choose` does not. The suffix of the layout belongs to the text next to the margin. This follows citeproc-js.
 
 Spaces at the end are left out in citations and in entries with `second-field-align`, but kept in other entries.
+
+If the names of an entry repeat those of the entry before, `subsequent-author-substitute` takes their place. Only the names count, not a label such as "ed.", which stays, or "et al.", which is replaced as well. Another element that stands in for missing names is treated like one name.
 
 ## Groups of cites
 
