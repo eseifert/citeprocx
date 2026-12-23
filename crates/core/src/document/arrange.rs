@@ -11,14 +11,19 @@ use crate::style::Section;
 use crate::vocab::Variable;
 
 impl Source {
+    /// The standing of a cite about whose place nothing is known.
+    pub(super) fn standing(&self) -> Standing {
+        Standing {
+            in_container: self.in_container,
+            ..Standing::FIRST
+        }
+    }
+
     pub(super) fn cite(&self) -> renderer::Cite<'_> {
         renderer::Cite {
             number: self.number,
             detail: self.detail.as_deref(),
-            standing: Standing {
-                in_container: self.in_container,
-                ..Standing::FIRST
-            },
+            standing: self.standing(),
             container: self.container,
             section: self.section(),
             ..renderer::Cite::new(&self.reference)

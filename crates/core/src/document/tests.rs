@@ -562,3 +562,19 @@ fn a_court_is_only_an_author_at_the_start() {
     assert_eq!(show(&format!("{number}{court}")), "1Court 2-");
     assert_eq!(show(&format!("{title}{court}")), " A Court  B Court");
 }
+
+#[test]
+fn cites_follow_numbers_that_are_not_shown() {
+    let citation = format!(
+        "<sort><key variable='citation-number'/></sort><layout delimiter=','>{TITLE}</layout>"
+    );
+    let style = style(&citation, &format!("<layout>{TITLE}</layout>"));
+    let mut document = document(&style);
+    document.push_citation(cite("a b")).unwrap();
+    document.update().unwrap();
+    assert_eq!(show(&document), "a,b / a b");
+    // The numbers change places, but nothing else does.
+    document.insert_citation(0, cite("b")).unwrap();
+    assert_eq!(document.update().unwrap().citations, [0, 1]);
+    assert_eq!(show(&document), "b; b,a / b a");
+}

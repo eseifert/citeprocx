@@ -566,6 +566,32 @@ impl<'a> Document<'a> {
         counts
     }
 
+    /// Whether a citation surely has the same input as before, in a style where
+    /// it does not depend on others. This is faster than collecting the input
+    /// and holds for nearly all citations after an edit.
+    fn is_as_before(&self, placed: &Placed) -> bool {
+        let Some(made_from) = &placed.made_from else {
+            return false;
+        };
+        let has_number = self.renderer.setup.needs.citation.citation_number;
+        let is_same = |(known, input): (&Known, &CiteInput)| {
+            source_at(&self.sources, known.source).is_some_and(|source| {
+                *input
+                    == CiteInput {
+                        source: known.source,
+                        revision: source.revision,
+                        standing: source.standing(),
+                        number: used(has_number, source.number),
+                    }
+            })
+        };
+        // The order can change without a change of any input.
+        let is_sorted = made_from.len() > 1 && !self.style.citation.sort.is_empty();
+        !is_sorted
+            && placed.cites.len() == made_from.len()
+            && placed.cites.iter().zip(made_from).all(is_same)
+    }
+
     /// Renders the citations of which some input has changed.
     fn new_citations(&mut self, room: &mut Room) -> Result<Vec<NewCitation>> {
         let facts = self.renderer.setup.needs.citation;
@@ -576,7 +602,12 @@ impl<'a> Document<'a> {
         let mut new = Vec::new();
         let section = (&self.style.citation, self.renderer.setup.needs.near);
         let mut cites = Vec::new();
+        let is_simple = !has_standing && counts.is_none();
         for (index, placed) in self.citations.iter().enumerate() {
+            if is_simple && self.is_as_before(placed) {
+                room.add(placed.text.as_ref().map_or(0, |text| text.len()))?;
+                continue;
+            }
             arrange::cites(section, &self.sources, &self.sorter, placed, &mut cites);
             if has_standing {
                 tracker.assign(placed.note, &mut cites);
@@ -622,6 +653,7 @@ impl<'a> Document<'a> {
         let facts = self.renderer.setup.needs.bibliography;
         let options = &self.style.bibliography_options;
         let compares_names = options.subsequent_author_substitute.is_some();
+        let has_series = self.renderer.setup.needs.series;
         let nothing = EntryNames::default();
         let mut before: Option<(u32, &Source)> = None;
         for (index, &place) in order.iter().enumerate() {
@@ -643,14 +675,18 @@ impl<'a> Document<'a> {
             let before_it =
                 compared.map(|(place, source)| (place, source.revision, number(source)));
             let input = input_of(source, before_it);
-            let others = self.series.others(place);
-            let input_of_others = others.iter().filter_map(|&place| {
-                let source = source_at(&self.sources, place)?;
-                Some((place, input_of(source, None)))
-            });
-            let input_of_others: Vec<_> = input_of_others.collect();
+            let others = match has_series {
+                true => self.series.others(place),
+                false => &[],
+            };
+            let mut input_of_others = Vec::new();
+            for &place in others {
+                if let Some(source) = source_at(&self.sources, place) {
+                    input_of_others.push((place, input_of(source, None)));
+                }
+            }
             let is_same = source.made_from == Some(input)
-                && self.series.is_made_from(place, &input_of_others);
+                && (!has_series || self.series.is_made_from(place, &input_of_others));
             if !is_same {
                 let last = new.last().filter(|last| last.index + 1 == index);
                 let names = match (last, before) {
