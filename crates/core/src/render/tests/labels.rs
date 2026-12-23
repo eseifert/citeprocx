@@ -107,6 +107,31 @@ fn a_volume_is_always_a_volume() {
 }
 
 #[test]
+fn texts_that_are_no_numbers_have_markup() {
+    let number = "<number variable='volume'/>";
+    for (volume, expected) in [
+        ("<i>a</i> 1 - 6", "<i>a</i> 1-6"),
+        ("<i>5</i>", "<i>5</i>"),
+        ("5 - 6", "5–6"),
+    ] {
+        assert_eq!(show(volume, number), expected);
+    }
+    let plain = cite("1.0", "<i>a</i> 1 - 6", number).unwrap();
+    assert_eq!(plain, "&#60;i&#62;a&#60;/i&#62; 1 - 6");
+}
+
+#[test]
+fn a_label_can_stand_around_any_number() {
+    let locale = "<locale xmlns='http://purl.org/net/xbiblio/csl' xml:lang='en-US'><terms>\
+        <term name='edition'>[%s]</term></terms></locale>";
+    let item = r#"{"id": "1", "edition": "3"}"#;
+    let layout = "<label variable='edition'/><number variable='edition'/>";
+    let (locator, limits) = (("", Term::Page), Limits::default());
+    let shown = render_cite("1.1mlz1", locale, item, locator, "", layout, &limits);
+    assert_eq!(shown.unwrap(), "[3]");
+}
+
+#[test]
 fn a_locator_appears_once() {
     let twice = "<number variable='locator'/><text variable='locator'/>";
     assert_eq!(show("5", twice), "5");

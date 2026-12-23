@@ -100,14 +100,22 @@ impl<'a> Walker<'a> {
         } else if csl_m && can_have_labels(variable) {
             self.labeled_number(variable, (form, form_of_labels), label, text, &mut buffer)?;
         } else {
-            let joiner = self.joiner(variable, form, label);
+            let mut joiner = self.joiner(variable, form, label);
+            if csl_m
+                && let Some(near) = self.near_label(variable)?
+                && let Some(term) = label
+            {
+                let term = self.locale.term(term, near.form, false);
+                joiner.affixes = term.split_once("%s").unwrap_or_default();
+            }
             let write = |text: &str, out: &mut String| self.write_number(form, label, text, out);
             joiner.write(text, write, &mut buffer);
         }
         let is_first_number =
             variable == Variable::CitationNumber && !self.out.has_content_since(self.first_word);
-        // Only `cs:text` reads markup, as the test suite expects.
-        let result = if is_text {
+        // Only `cs:text` reads markup, as the test suite expects. That of CSL-M
+        // also expects it for texts that are no numbers.
+        let result = if is_text || (csl_m && !self.is_numeric(variable)) {
             self.leaf(node, &buffer)
         } else {
             self.plain(node, &buffer)
@@ -144,6 +152,7 @@ impl<'a> Walker<'a> {
             },
             format,
             affixes: ("", ""),
+            closes_dashes: self.setup.style.csl_m,
         }
     }
 

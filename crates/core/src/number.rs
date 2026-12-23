@@ -189,6 +189,8 @@ pub struct Joiner<'a> {
     pub format: Option<PageRangeFormat>,
     /// Stand around each number if the whole text is numeric.
     pub affixes: (&'a str, &'a str),
+    /// Removes the space around single hyphens in other texts.
+    pub closes_dashes: bool,
 }
 
 impl Joiner<'_> {
@@ -223,6 +225,12 @@ impl Joiner<'_> {
                     out.push_str(part.raw.get(end..).unwrap_or_default());
                 }
             } else {
+                let closes = !numeric
+                    && self.closes_dashes
+                    && matches!(part.separator, Some(Separator::Dash("-")));
+                if closes {
+                    out.truncate(out.trim_end().len());
+                }
                 self.write_separator(part.separator, numeric, out);
                 if numeric {
                     out.push_str(prefix);
@@ -230,7 +238,9 @@ impl Joiner<'_> {
                     out.push_str(suffix);
                 } else {
                     // The backslash only protects the hyphen.
-                    let mut pieces = part.raw.split("\\-");
+                    let raw = part.raw;
+                    let raw = if closes { raw.trim_start() } else { raw };
+                    let mut pieces = raw.split("\\-");
                     out.push_str(pieces.next().unwrap_or_default());
                     for piece in pieces {
                         out.push('-');
@@ -401,6 +411,7 @@ mod tests {
             dash: "–",
             format,
             affixes: ("", ""),
+            closes_dashes: false,
         };
         joiner.write(text, |number, out| out.push_str(number), &mut out);
         out

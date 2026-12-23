@@ -37,12 +37,10 @@
     "bugreports_TitleCaseFail3",
     "disambiguate_BasedOnSubsequentFormWithBackref3",
     "initials_CorrectSpacingWithNameAsSortOrder",
-    "label_TestSmartEdition",
     "label_TestSmartLocator",
     "label_TestSmartTrimmer",
     "language_BaseLocale",
     "name_CountAuthors",
-    "number_AffixesWithMultiple",
     "style-hhkk_Style"
   ]
 }
