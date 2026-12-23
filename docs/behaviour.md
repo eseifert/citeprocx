@@ -251,6 +251,8 @@ Sentence case changes all other words to lower case. The specification only does
 
 `form="imperial"`, which CSL-M knows, counts the years of the Japanese eras from 明治 to 令和, as in `昭和58年10月7日`. Days before 8 September 1868 keep the usual year. A date without a day belongs to the era in which its month or year begins. citeproc-js does not know 令和, and it fails if the locale has no date format with this form. citeprocx then uses the one for `text`, because the official locales have none.
 
+`year-range-format` in a CSL-M style shortens ranges of years like `page-range-format` those of pages, as in `1978–83`. It has no effect if months or days stand between the years, on `form="short"`, and on years before 1000, whose era is shown.
+
 With `date-parts="month-day"`, which CSL-M knows, the suffix in front of the missing year is left out, as in `April 1` for the format `April 1, 2000`. This follows citeproc-js and its tests.
 
 Only the parts between the first and the last one that differ are written twice in a range, as in `March 5–April 8, 2000`.

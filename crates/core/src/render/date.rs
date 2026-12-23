@@ -9,6 +9,8 @@ use crate::date_format::{Date, DateForm, DatePart, DatePartForm, DatePartName, D
 use crate::error::Result;
 use crate::format::Format;
 use crate::locale::{DateFormat, Locale};
+use crate::number::write_end;
+use crate::options::PageRangeFormat;
 use crate::strings::{Strings, Sym};
 use crate::style::{Node, Style};
 use crate::vocab::{Term, TermForm, Variable};
@@ -58,6 +60,9 @@ struct Pattern<'a> {
     style_strings: &'a Strings,
     /// The form of the year, if the parts do not set one.
     year_form: Option<DatePartForm>,
+    /// CSL-M: the date is the end of a range of years, of which the first year
+    /// and the format are these.
+    ends_years: Option<(i32, PageRangeFormat)>,
 }
 
 /// One end of a range, of which an outer affix is left out.
@@ -85,6 +90,7 @@ impl<'a> Pattern<'a> {
             changes: &[],
             style_strings: &style.strings,
             year_form: None,
+            ends_years: None,
         };
         let Some(form) = date.form else {
             return Some((pattern, Format::default()));
@@ -260,7 +266,16 @@ impl Walker<'_> {
         } else {
             self.out.cut(before);
         }
-        self.date_parts(pattern, end, first..last + 1, Side::End)?;
+        let varying = pattern.parts.get(first..=last).unwrap_or_default();
+        let is_other = |part: &&DatePart| part.name != DatePartName::Year && pattern.has(part, end);
+        let format = self.setup.style.csl_m_options.year_range_format;
+        // Years with an era do not become shorter.
+        let is_plain = start.year >= 1000 && !varying.iter().any(|part| is_other(&part));
+        let of_end = Pattern {
+            ends_years: format.filter(|_| is_plain).map(|f| (start.year, f)),
+            ..*pattern
+        };
+        self.date_parts(&of_end, end, first..last + 1, Side::End)?;
         if last + 1 < count {
             let before = self.out.place();
             self.delimit(pattern, true)?;
@@ -315,7 +330,16 @@ impl Walker<'_> {
             let format = change.map_or(part.format, |c| c.format.or(&part.format));
             self.out.open(&format, prefix);
             let content = self.out.place();
-            self.date_part(part.name, form, date);
+            let is_long = !matches!(form, Some(DatePartForm::Short | DatePartForm::Imperial));
+            match pattern.ends_years {
+                Some((first, format)) if part.name == DatePartName::Year && is_long => {
+                    let mut text = String::new();
+                    let last = date.year.to_string();
+                    write_end(&first.to_string(), &last, format, &mut text);
+                    self.out.content(&text);
+                }
+                _ => self.date_part(part.name, form, date),
+            }
             self.change(&format, content);
             self.out.close(&format, suffix);
         }

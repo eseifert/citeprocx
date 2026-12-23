@@ -270,7 +270,7 @@ impl Joiner<'_> {
 }
 
 /// Writes the end of a range that starts with `first`.
-fn write_end(first: &str, last: &str, format: PageRangeFormat, out: &mut String) {
+pub fn write_end(first: &str, last: &str, format: PageRangeFormat, out: &mut String) {
     let (Some(a), Some(b)) = (affixed(first), affixed(last)) else {
         out.push_str(last);
         return;
