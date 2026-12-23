@@ -162,6 +162,19 @@ mod tests {
     }
 
     #[test]
+    fn keeps_what_surrounds_each_name() {
+        let names = "<names variable='author'><name prefix='(' suffix=')'/></names>";
+        for (rule, expected) in [
+            ("complete-all", ["(A), (B)", "-", "(A)"]),
+            ("complete-each", ["(A), (B)", "(-), (-)", "(A)"]),
+            ("partial-first", ["(A), (B)", "(-), (B)", "(-)"]),
+        ] {
+            let rule = format!("subsequent-author-substitute-rule='{rule}'");
+            assert_eq!(entries(&rule, names, &["AB", "AB", "A"]), expected);
+        }
+    }
+
+    #[test]
     fn replaces_what_stands_in_for_names() {
         let title = "<names variable='author'><name/><substitute>\
                      <text variable='title' prefix='[' suffix=']'/></substitute></names>";

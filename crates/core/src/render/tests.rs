@@ -241,6 +241,12 @@ fn formats_parts_of_names() {
         names(&author, &inverted),
         "{GOGH}, (<i>Vincent</i> VAN), III"
     );
+    // The look of `cs:name` is that of each name.
+    let each = "<names variable='author'><name form='short' and='text' font-weight='bold' prefix='[' \
+                suffix=']' et-al-min='3' et-al-use-first='2' delimiter-precedes-et-al='never'/></names>";
+    let shown = |list| names(&[("author", list)], each);
+    assert_eq!(shown(&[JO, XI]), "[<b>Doe</b>] and [<b>Roe</b>]");
+    assert_eq!(shown(&[JO, XI, VAN]), "[<b>Doe</b>], [<b>Roe</b>] et al.");
 }
 
 #[test]

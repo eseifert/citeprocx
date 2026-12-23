@@ -263,9 +263,6 @@ impl<'a> Walker<'a> {
             return Ok(());
         }
         self.name_label(names.label_before.as_ref(), list)?;
-        let strings = &self.setup.style.strings;
-        self.out
-            .open(&names.name.format, strings.get(names.name.prefix));
         let content = self.out.place();
         self.all_names(names, options, list)?;
         if self.records_names() {
@@ -273,9 +270,6 @@ impl<'a> Walker<'a> {
             let start = first.map_or(content, |first| first.start);
             self.memory.name_list = Some(start..self.out.place());
         }
-        self.change(&names.name.format, content);
-        self.out
-            .close(&names.name.format, strings.get(names.name.suffix));
         self.name_label(names.label_after.as_ref(), list)
     }
 
@@ -441,12 +435,18 @@ impl<'a> Walker<'a> {
                 ..*options
             },
         };
-        let start = self.out.place();
+        // `cs:name` describes each name and not what stands between them.
+        let look = &names.name;
+        let strings = &self.setup.style.strings;
+        self.out.open(&look.format, strings.get(look.prefix));
+        let content = self.out.place();
         let is_inverted = self.write_name(names, options, name, position)?;
+        self.change(&look.format, content);
         if self.records_names() {
             let end = self.out.place();
-            self.memory.shown_names.push(start..end);
+            self.memory.shown_names.push(content..end);
         }
+        self.out.close(&look.format, strings.get(look.suffix));
         Ok(is_inverted)
     }
 
