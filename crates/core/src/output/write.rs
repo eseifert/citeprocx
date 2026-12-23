@@ -6,6 +6,7 @@ use crate::format::{Display, FontStyle, FontVariant, FontWeight, TextDecoration,
 
 mod html;
 mod latex;
+mod markdown;
 mod rtf;
 pub mod runs;
 mod typst;
@@ -31,6 +32,10 @@ pub enum OutputFormat {
     /// A part of a document in the Rich Text Format (RTF). The number of an
     /// entry ends with a tab.
     Rtf,
+    /// Markdown by the rules of CommonMark. It has tags such as `<sup>` for
+    /// what Markdown cannot express, so the reader must allow HTML to show
+    /// them. Text is escaped, and no tag comes from the input.
+    Markdown,
     /// For programs that draw the text themselves. [`runs`](crate::runs) takes
     /// it apart. Its form can change with every version, so do not store it.
     Runs,
@@ -44,6 +49,8 @@ trait Writer {
     fn close(&self, out: &mut String, look: Look);
     /// Keeps blocks apart, for formats in which `open` cannot do it.
     fn gap(&self, _out: &mut String, _gap: Gap) {}
+    /// Changes the whole text at the end.
+    fn finish(&self, _out: &mut String) {}
 }
 
 /// What stands between two pieces of an entry.
@@ -183,6 +190,7 @@ pub fn write<'q>(
         OutputFormat::Plain => run(Plain, buffer, quotes, scratch, out),
         OutputFormat::Typst => run(typst::Typst, buffer, quotes, scratch, out),
         OutputFormat::Rtf => run(rtf::Rtf, buffer, quotes, scratch, out),
+        OutputFormat::Markdown => run(markdown::Markdown, buffer, quotes, scratch, out),
         OutputFormat::Runs => run(runs::Runs, buffer, quotes, scratch, out),
         OutputFormat::Latex => run(latex::Latex, buffer, quotes, scratch, out),
     }
@@ -236,6 +244,7 @@ fn run<'q, W: Writer>(
     while !run.open.is_empty() {
         run.close();
     }
+    run.writer.finish(run.out);
 }
 
 impl<'q, W: Writer, Q: Fn(u8) -> &'q Quotes> Run<'_, W, Q> {
