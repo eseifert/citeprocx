@@ -10,9 +10,9 @@ Linux, Rust, git, [Deno](https://deno.com/) for citeproc-js, and [bubblewrap](ht
 
 ```sh
 cargo run --release -p conformance -- fetch                    # download the pinned test data
-cargo run --release -p conformance -- build                    # build the Rust engine adapters
+cargo run --release -p conformance -- build                    # build the Rust engine adapters, also that of citeprocx
 cargo run --release -p conformance -- check --warnings         # read all styles, locales and test data with citeprocx
-cargo run --release -p conformance -- suite citeproc-js        # run the official test suite
+cargo run --release -p conformance -- suite citeprocx          # run the official test suite
 cargo run --release -p conformance -- suite weavon sort_       # show the differences of some tests
 cargo run --release -p conformance -- styles weavon hayagriva  # compare with citeproc-js over all styles
 cargo run --release -p conformance -- bench weavon apa 1000    # measure time and memory
@@ -22,7 +22,7 @@ Details of each run are written to `target/conformance`.
 
 ## How it works
 
-Each engine has a small adapter in `engines` that reads one JSON job per line and writes one JSON answer per line. `engines.json` lists the commands. The Rust adapters are separate workspaces, so that the dependencies of other engines never enter our own dependency graph.
+Each engine has a small adapter in `engines` that reads one JSON job per line and writes one JSON answer per line. `engines.json` lists the commands. The Rust adapters are separate workspaces, so that the dependencies of other engines never enter our own dependency graph. Only the adapter of citeprocx belongs to the workspace. After a change to the processor, `CARGO_TARGET_DIR=target/engines/citeprocx cargo build --release -p engine-citeprocx` builds it alone.
 
 `upstream.json` pins the exact commits of the test suite, locales, styles, CSL-M styles and modules, and citeproc-js. Update the test suite and the locales together, because locale changes alter expected results. All engines use the same pinned locale files.
 

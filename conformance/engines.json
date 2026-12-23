@@ -1,4 +1,5 @@
 {
+  "citeprocx": { "build": "citeprocx", "command": ["{engines}/citeprocx/release/engine-citeprocx", "{upstream}/locales"] },
   "citeproc-js": {
     "command": ["deno", "run", "--quiet", "--no-prompt", "--no-remote", "--allow-read={root}", "{root}/conformance/engines/citeproc-js/main.mjs", "{upstream}/citeproc-js/citeproc_commonjs.js", "{upstream}/locales"]
   },
