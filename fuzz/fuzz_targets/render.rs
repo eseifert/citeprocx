@@ -3,7 +3,7 @@
 use std::sync::OnceLock;
 
 use citeprocx::{Citation, Cite, Document, Limits, Locale, OutputFormat, Reference, StyleFile};
-use citeprocx_fuzz::{check_html, texts};
+use citeprocx_fuzz::{FORMATS, check, check_html, texts};
 use libfuzzer_sys::fuzz_target;
 
 /// The content of a document, from which a fresh one can be made.
@@ -102,6 +102,15 @@ fuzz_target!(|data: &[u8]| {
         if let Ok(html) = document.render_citation(&citation) {
             check_html(&html);
         }
+    }
+    // One of the other formats, so that each run stays short.
+    let format = FORMATS[data.len() % FORMATS.len()];
+    let mut other = Document::new(&style, Some("de"), &[locale], format, limits.clone());
+    other.add_references(Reference::parse_all(json, &limits).expect("parsed before"));
+    other.push_citation(citation.clone()).expect("known references");
+    if other.update().is_ok() {
+        other.bibliography().for_each(|entry| check(format, entry.text));
+        check(format, other.citation(0).expect("a text"));
     }
     if ids.is_empty() || edits.is_empty() {
         return;
