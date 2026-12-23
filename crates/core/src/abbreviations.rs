@@ -77,7 +77,7 @@ struct Entry {
 /// There is a list for every jurisdiction and one for all others. A reference
 /// uses the list of its own jurisdiction, then those of the larger ones around
 /// it, and then the general one.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Abbreviations {
     text: String,
     /// Sorted by the list, the category and the long form.

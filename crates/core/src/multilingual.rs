@@ -25,8 +25,11 @@ pub enum Version {
 pub struct Versions {
     /// The original takes its place if the data does not have it.
     pub main: Version,
+    /// The texts around the original if it is shown as well.
     pub original: Option<[String; 2]>,
+    /// The same for the transliteration.
     pub transliteration: Option<[String; 2]>,
+    /// The same for the translation.
     pub translation: Option<[String; 2]>,
 }
 
@@ -38,17 +41,23 @@ pub struct Versions {
 /// of them in its `default-locale`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Multilingual {
+    /// The languages and scripts of transliterations, the preferred one first.
     pub transliterations: Vec<String>,
+    /// The languages of translations, the preferred one first.
     pub translations: Vec<String>,
     /// The versions by which references are sorted instead of the original.
     pub sorting: Vec<String>,
+    /// Names of persons.
     pub persons: Versions,
+    /// Names of institutions.
     pub institutions: Versions,
     /// Titles of works, series and events, and genres and media.
     pub titles: Versions,
     /// Titles of journals and other containers, and names of archives.
     pub journals: Versions,
+    /// Names of publishers.
     pub publishers: Versions,
+    /// Places of publishers, events and archives, and jurisdictions.
     pub places: Versions,
 }
 

@@ -66,6 +66,7 @@ impl Error {
         self
     }
 
+    /// The cause, for programs that treat them differently.
     pub fn kind(&self) -> ErrorKind {
         self.kind
     }
@@ -107,7 +108,7 @@ pub(crate) fn quote(text: &str) -> String {
 
 /// Upper bounds for the input and the work it causes. They are counted in bytes and items, not in
 /// time, so that the same input always gives the same result.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Limits {
     /// Size of a style or locale file in bytes.
     pub xml_bytes: usize,

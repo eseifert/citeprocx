@@ -37,12 +37,14 @@ pub struct Cite {
     pub locator: String,
     /// The kind of locator, for example `chapter`. Pages if it is empty.
     pub label: String,
-    /// Text around the cite. It may contain the same markup as a title.
+    /// Text in front of the cite. It may contain the same markup as a title.
     pub prefix: String,
+    /// Text behind the cite, also with markup.
     pub suffix: String,
 }
 
 impl Cite {
+    /// Cites a reference without a locator or any text around it.
     pub fn new(id: impl Into<String>) -> Self {
         Cite {
             id: id.into(),
@@ -54,6 +56,7 @@ impl Cite {
 /// One or more references that are cited at the same place.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Citation {
+    /// The cites in the order of the user. The style can sort them.
     pub cites: Vec<Cite>,
     /// The number of the footnote or endnote, or zero in the text.
     pub note: u32,
@@ -61,6 +64,7 @@ pub struct Citation {
 
 /// What an update has changed.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Changes {
     /// The indices of all citations with a new text.
     pub citations: Vec<usize>,
@@ -72,6 +76,7 @@ pub struct Changes {
 
 /// An entry of the bibliography.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Entry<'a> {
     /// The `id` of the reference.
     pub id: &'a str,
@@ -452,6 +457,7 @@ impl<'a> Document<'a> {
         Ok(())
     }
 
+    /// How many citations the document has.
     pub fn citation_count(&self) -> usize {
         self.citations.len()
     }
@@ -472,10 +478,12 @@ impl<'a> Document<'a> {
         Ok(())
     }
 
+    /// Adds a citation at the end.
     pub fn push_citation(&mut self, citation: Citation) -> Result<()> {
         self.insert_citation(self.citations.len(), citation)
     }
 
+    /// Puts another citation at the place of the one with this index.
     pub fn replace_citation(&mut self, index: usize, citation: Citation) -> Result<()> {
         let cites = self.find_all(&citation)?;
         let placed = self.placed(index)?;
@@ -485,6 +493,7 @@ impl<'a> Document<'a> {
         Ok(())
     }
 
+    /// Removes a citation and returns it as it was added.
     pub fn remove_citation(&mut self, index: usize) -> Result<Citation> {
         self.placed(index)?;
         let placed = self.citations.remove(index);

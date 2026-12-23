@@ -27,6 +27,7 @@ use crate::vocab::{Term, TermForm, Variable, words};
 pub enum StyleFile {
     /// Boxed, because it is much larger than the other variant.
     Independent(Box<Style>),
+    /// It only names the style to use instead.
     Dependent(DependentStyle),
 }
 
@@ -47,10 +48,12 @@ pub struct DependentStyle {
 }
 
 impl DependentStyle {
+    /// The identifier, usually a URL.
     pub fn id(&self) -> &str {
         &self.id
     }
 
+    /// The name for a list of styles.
     pub fn title(&self) -> &str {
         &self.title
     }
@@ -117,14 +120,17 @@ pub struct Style {
 }
 
 impl Style {
+    /// The identifier, usually a URL.
     pub fn id(&self) -> &str {
         &self.id
     }
 
+    /// The name for a list of styles.
     pub fn title(&self) -> &str {
         &self.title
     }
 
+    /// The language that the style is meant for, if it names one.
     pub fn default_locale(&self) -> Option<&str> {
         self.default_locale.as_ref().map(Lang::as_str)
     }
@@ -185,6 +191,7 @@ impl Style {
         self.class == StyleClass::Note
     }
 
+    /// Whether the style has a bibliography at all.
     pub fn has_bibliography(&self) -> bool {
         self.bibliography.is_some()
     }

@@ -28,7 +28,7 @@ impl Span {
 }
 
 /// The data of one source. All of its text stands in a single string.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Reference {
     text: Box<str>,
     id: Span,
@@ -76,7 +76,7 @@ impl Known {
 
 /// Translations and transliterations, an extension of Juris-M. Each list is
 /// sorted by what it belongs to.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Variants {
     pub texts: Vec<Variant<Variable, Span>>,
     /// Variants of names, by the index of the name.
@@ -206,6 +206,7 @@ impl Reference {
         Ok(references)
     }
 
+    /// The `id` by which cites name the reference.
     pub fn id(&self) -> &str {
         self.get(self.id)
     }

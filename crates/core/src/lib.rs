@@ -4,6 +4,8 @@
 //! file, network or environment access. Broken input leads to an [`Error`],
 //! never to a panic, and input beyond the [`Limits`] is refused, never cut off.
 
+#![warn(missing_docs)]
+
 mod abbreviations;
 mod compile;
 mod condition;

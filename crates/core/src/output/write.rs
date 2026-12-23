@@ -10,6 +10,7 @@ mod html;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum OutputFormat {
+    /// HTML with the tags and classes that citeproc-js uses. Text is escaped.
     #[default]
     Html,
     /// Text without any markup.
