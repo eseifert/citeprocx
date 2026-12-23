@@ -6,6 +6,7 @@ use crate::format::{Display, FontStyle, FontVariant, FontWeight, TextDecoration,
 
 mod html;
 mod latex;
+mod rtf;
 pub mod runs;
 mod typst;
 
@@ -27,6 +28,9 @@ pub enum OutputFormat {
     Latex,
     /// Typst markup. Text is escaped, so it cannot run any code.
     Typst,
+    /// A part of a document in the Rich Text Format (RTF). The number of an
+    /// entry ends with a tab.
+    Rtf,
     /// For programs that draw the text themselves. [`runs`](crate::runs) takes
     /// it apart. Its form can change with every version, so do not store it.
     Runs,
@@ -178,6 +182,7 @@ pub fn write<'q>(
         OutputFormat::Html => run(html::Html, buffer, quotes, scratch, out),
         OutputFormat::Plain => run(Plain, buffer, quotes, scratch, out),
         OutputFormat::Typst => run(typst::Typst, buffer, quotes, scratch, out),
+        OutputFormat::Rtf => run(rtf::Rtf, buffer, quotes, scratch, out),
         OutputFormat::Runs => run(runs::Runs, buffer, quotes, scratch, out),
         OutputFormat::Latex => run(latex::Latex, buffer, quotes, scratch, out),
     }
