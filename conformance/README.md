@@ -23,10 +23,10 @@ Details of each run are written to `target/conformance`.
 
 Each engine has a small adapter in `engines` that reads one JSON job per line and writes one JSON answer per line. `engines.json` lists the commands. The Rust adapters are separate workspaces, so that the dependencies of other engines never enter our own dependency graph.
 
-`upstream.json` pins the exact commits of the test suite, locales, styles and citeproc-js. Update the test suite and the locales together, because locale changes alter expected results. All engines use the same pinned locale files.
+`upstream.json` pins the exact commits of the test suite, locales, styles, CSL-M styles and modules, and citeproc-js. Update the test suite and the locales together, because locale changes alter expected results. All engines use the same pinned locale files.
 
 A test passes if the text is identical after ignoring white space around block tags, the spelling of character entities (`&#38;` or `&amp;`), and for engines without live editing the marks for changed citations.
 
 ## Licences of the test data
 
-The test suite states no licence, citeproc-js is CPAL or AGPL, and the styles and locales are CC BY-SA 3.0. They are downloaded to `target/upstream` and must not be committed. `data/sample.json` was written for this project.
+The test suite states no licence, citeproc-js is CPAL or AGPL, and the styles and locales are CC BY-SA 3.0. The CSL-M modules declare CC0 for the repository but CC BY-SA 3.0 in each file, so they are treated as CC BY-SA. They are downloaded to `target/upstream` and must not be committed. `data/sample.json` was written for this project.

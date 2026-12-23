@@ -2,5 +2,7 @@
   "test-suite": { "url": "https://github.com/citation-style-language/test-suite.git", "commit": "6eefc5b07c6969ab8999e48542acbcc131cba864" },
   "locales": { "url": "https://github.com/citation-style-language/locales.git", "commit": "d627bd523debab5bcfec9db3b66e4840af6e147c" },
   "styles": { "url": "https://github.com/citation-style-language/styles.git", "commit": "941a4f871d9a62dffa3db4a4bb5105fe3b488433" },
-  "citeproc-js": { "url": "https://github.com/zotero/citeproc-js.git", "commit": "faa2816a94bf2d7e2c03fa9cecad298622ac86d8" }
+  "citeproc-js": { "url": "https://github.com/zotero/citeproc-js.git", "commit": "faa2816a94bf2d7e2c03fa9cecad298622ac86d8" },
+  "csl-m-styles": { "url": "https://github.com/Juris-M/jm-styles.git", "commit": "3245f92c15a1a4498a9f539d1080678b7c768dae" },
+  "csl-m-modules": { "url": "https://github.com/Juris-M/style-modules.git", "commit": "fca4e50c144b0b98b630cf2630898b82133c5bed" }
 }
