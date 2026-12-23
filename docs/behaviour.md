@@ -314,9 +314,10 @@ The condition `locale` compares languages in the same way, and its branch follow
 
 ### Labels in numbers of CSL-M
 
-In a CSL-M style, `locator`, `number`, `page` and `page-first` can contain labels, as in `ch. 10 para. 1-6`. The abbreviations are those of locators and `rn.`, `sch.`, `subch.`, `subpara.` and `subsec.`. A space must follow the period.
+In a CSL-M style, `issue`, `locator`, `number`, `page`, `page-first`, `section`, `supplement` and `volume` can contain labels, as in `ch. 10 para. 1-6`. The abbreviations are those of locators and `rn.`, `sch.`, `subch.`, `subpara.` and `subsec.`. A space must follow the period.
 
-- A label at the start replaces the one of the variable, so `cs:label` shows it. Only `page` shows it together with the number, because nothing else would tell that these are no pages, unless the style asks for this label with the condition `page`.
+- A label at the start of `locator`, `number`, `page` and `page-first` replaces the one of the variable, so `cs:label` shows it. Only `page` shows it together with the number, because nothing else would tell that these are no pages, unless the style asks for this label with the condition `page`.
+- The other variables always have their own label. It is left out of the text, so that `cs:label` and `cs:number` turn the section `sec. 12` into `sec. 12` and not into `sec. sec. 12`. A text that starts with another label stays as it is.
 - Labels further inside are written with the terms of the style, in the plural if several numbers follow: `10 para. 1-6` becomes `10 paras. 1–6`. They have the form of the `cs:label` for the same variable if it mentions one, and the short form otherwise and always for `page`.
 - An abbreviation that is not known stays as it is, as in `10 pos. 1-6`.
 - Such a text is numeric if all its parts are. A `form` such as `ordinal` only applies to the numbers of the first label, and only these decide about the plural of `cs:label`.

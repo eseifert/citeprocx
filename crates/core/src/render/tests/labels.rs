@@ -93,6 +93,20 @@ fn pages_show_their_own_label() {
 }
 
 #[test]
+fn a_volume_is_always_a_volume() {
+    let number = "<number variable='volume'/>";
+    let numeric = "<choose><if is-numeric='volume'><text value='!'/></if></choose>";
+    for (volume, expected) in [
+        ("vol. 5", "5!"),
+        ("vol. 5 n. 3, 4", "5 nn. 3, 4!"),
+        ("ch. 5", "ch. 5"),
+    ] {
+        assert_eq!(show(volume, &format!("{number}{numeric}")), expected);
+    }
+    assert_eq!(cite("1.0", "vol. 5", number).unwrap(), "vol. 5");
+}
+
+#[test]
 fn a_locator_appears_once() {
     let twice = "<number variable='locator'/><text variable='locator'/>";
     assert_eq!(show("5", twice), "5");

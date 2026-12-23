@@ -26,7 +26,23 @@ pub(super) fn can_have_ranges(variable: Variable) -> bool {
 fn can_have_labels(variable: Variable) -> bool {
     matches!(
         variable,
-        Variable::Locator | Variable::Number | Variable::Page | Variable::PageFirst
+        Variable::Issue
+            | Variable::Locator
+            | Variable::Number
+            | Variable::Page
+            | Variable::PageFirst
+            | Variable::Section
+            | Variable::Supplement
+            | Variable::Volume
+    )
+}
+
+/// CSL-M: whether the first label in the text can be another one than that of
+/// the variable, so that `cs:label` shows it. A volume is always a volume.
+fn can_replace_label(variable: Variable) -> bool {
+    matches!(
+        variable,
+        Variable::Number | Variable::Page | Variable::PageFirst
     )
 }
 
@@ -290,8 +306,11 @@ impl<'a> Walker<'a> {
         {
             return (own, first_page(pages));
         }
-        let (own, text) = labels::split_first(text, true);
-        (own.or(default), text)
+        let (own, rest) = labels::split_first(text, true);
+        if own.is_some() && own != default && !can_replace_label(variable) {
+            return (default, text);
+        }
+        (own.or(default), rest)
     }
 
     /// Whether a variable consists of numbers.
