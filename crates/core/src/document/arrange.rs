@@ -108,10 +108,21 @@ impl Document<'_> {
         // The number is the position of the first citation.
         let compare = |a: u32, b: u32| by_keys(a, b).then(number(a).cmp(&number(b)));
 
-        let all = order.drain(..);
-        let (mut known, mut new): (Vec<u32>, Vec<u32>) = all.partition(|&p| rank(p).is_some());
-        known.sort_by_cached_key(|&place| (rank(place), number(place)));
+        // The rank and the position of the first citation, as one number.
+        let mut known: Vec<u64> = Vec::with_capacity(order.len());
+        let mut new = Vec::new();
+        for (index, &place) in (0..).zip(&*order) {
+            match rank(place) {
+                Some(rank) => known.push(u64::from(rank) << 32 | index),
+                None => new.push(place),
+            }
+        }
+        known.sort_unstable();
+        let place = |key: u64| order.get(key as u32 as usize).copied();
+        let known: Vec<u32> = known.into_iter().filter_map(place).collect();
         new.sort_by(|&a, &b| compare(a, b));
+
+        order.clear();
         let mut rest = known.as_slice();
         for place in new {
             let count = rest.partition_point(|&other| compare(other, place).is_lt());
