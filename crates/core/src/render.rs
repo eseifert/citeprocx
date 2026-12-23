@@ -595,7 +595,10 @@ impl<'a> Walker<'a> {
         let around = self.out.language;
         let is_default = |(_, extra): &(u32, Extra)| *extra == Extra::DefaultLocale;
         let is_switched = around != 0
-            && matches!(node.kind, Kind::Term { .. } | Kind::Date { .. })
+            && matches!(
+                node.kind,
+                Kind::Term { .. } | Kind::OwnTerm { .. } | Kind::Date { .. }
+            )
             && self.setup.style.extras(index).iter().any(is_default);
         if is_switched {
             self.speak(0);
@@ -664,6 +667,10 @@ impl<'a> Walker<'a> {
                 has_form,
                 plural,
             } => self.label(node, variable, (form, has_form), plural),
+            Kind::OwnTerm { name, form, plural } => {
+                let name = self.setup.style.strings.get(name);
+                self.term(node, self.locale.own_term(name, form, plural))
+            }
             Kind::Term { term, form, plural } => {
                 self.term(node, self.locale.term(term, form, plural))
             }

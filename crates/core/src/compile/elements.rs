@@ -349,8 +349,12 @@ impl<'a> Compiler<'a> {
             "term" => match Term::parse(a.value.trim()).or_else(|| Term::locator(a.value.trim())) {
                 Some(term) => Kind::Term { term, form, plural },
                 None => {
-                    self.warn(a.offset, format!("unknown term {}", quote(&a.value)));
-                    Kind::Unknown
+                    let name = a.value.trim();
+                    if !self.style.locales.iter().any(|l| l.has_own_term(name)) {
+                        self.warn(a.offset, format!("unknown term {}", quote(name)));
+                    }
+                    let name = self.strings.add(name.to_owned());
+                    Kind::OwnTerm { name, form, plural }
                 }
             },
             _ => match self.variable(a.value.trim(), a.offset) {

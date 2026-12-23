@@ -31,7 +31,6 @@
     "multilingual_DisableItalic"
   ],
   "not supported yet: fields in several languages": [
-    "eclac_BookWithUnSalesNumber",
     "jasoc_example07"
   ],
   "not examined yet": [
@@ -40,7 +39,6 @@
     "date_MonthDay",
     "disambiguate_BasedOnSubsequentFormWithBackref3",
     "eclac_BookFromImf",
-    "eclac_BookWithUnSalesNumberSpanishStyle",
     "initials_CorrectSpacingWithNameAsSortOrder",
     "label_TestSmartEdition",
     "label_TestSmartLocator",

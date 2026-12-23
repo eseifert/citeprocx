@@ -33,6 +33,15 @@ struct TermEntry {
     multiple: Sym,
 }
 
+/// A term that only the style knows.
+#[derive(Clone, Copy, Debug)]
+struct OwnTerm {
+    name: Sym,
+    form: TermForm,
+    single: Sym,
+    multiple: Sym,
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Ordinal {
     /// 0 to 99, or `None` for the suffix of all other numbers.
@@ -77,6 +86,8 @@ pub struct Locale {
     strings: Strings,
     /// Sorted by term and form, without duplicates.
     terms: Vec<TermEntry>,
+    /// Sorted by the text of the name and by form, without duplicates.
+    own_terms: Vec<OwnTerm>,
     ordinals: Vec<Ordinal>,
     /// Ordinals written as words, for the numbers 1 to 10.
     long_ordinals: Vec<Ordinal>,
@@ -171,6 +182,7 @@ impl Locale {
         merged.terms.sort_by_key(|t| (t.term, t.form));
         merged.terms.dedup_by_key(|t| (t.term, t.form));
         merged.strings = strings.finish();
+        merged.sort_own_terms();
         merged
     }
 
@@ -183,6 +195,13 @@ impl Locale {
             multiple: copy(t.multiple),
             ..*t
         }));
+        self.own_terms
+            .extend(source.own_terms.iter().map(|t| OwnTerm {
+                name: copy(t.name),
+                single: copy(t.single),
+                multiple: copy(t.multiple),
+                ..*t
+            }));
         // Ordinal suffixes only make sense together, so they are not mixed.
         if self.ordinals.is_empty() {
             let suffixes = source.ordinals.iter();
@@ -259,6 +278,26 @@ impl Locale {
             form = wanted.fallback();
         }
         ""
+    }
+
+    /// Finds a term that has no entry in [`Term`], in the same way.
+    pub(crate) fn own_term(&self, name: &str, form: TermForm, plural: bool) -> &str {
+        let mut form = Some(form);
+        while let Some(wanted) = form {
+            let key = |t: &OwnTerm| self.strings.get(t.name).cmp(name).then(t.form.cmp(&wanted));
+            if let Ok(i) = self.own_terms.binary_search_by(key) {
+                let entry = self.own_terms.get(i);
+                let sym = entry.map(|t| if plural { t.multiple } else { t.single });
+                return self.strings.get(sym.unwrap_or_default());
+            }
+            form = wanted.fallback();
+        }
+        ""
+    }
+
+    pub(crate) fn has_own_term(&self, name: &str) -> bool {
+        let name_of = |t: &OwnTerm| self.strings.get(t.name).cmp(name);
+        self.own_terms.binary_search_by(name_of).is_ok()
     }
 
     /// A localized date format, with the strings that belong to it.
@@ -359,6 +398,8 @@ impl Locale {
         }
         locale.sort_terms();
         locale.strings = strings.finish();
+        locale.own_terms.reverse();
+        locale.sort_own_terms();
         Ok(locale)
     }
 
@@ -368,6 +409,16 @@ impl Locale {
         self.terms.sort_by_key(|t| (t.term, t.form));
         self.terms.dedup_by_key(|t| (t.term, t.form));
         self.terms.shrink_to_fit();
+    }
+
+    /// The first of several equal definitions counts.
+    fn sort_own_terms(&mut self) {
+        let strings = &self.strings;
+        let name = |t: &OwnTerm| strings.get(t.name);
+        self.own_terms
+            .sort_by(|a, b| name(a).cmp(name(b)).then(a.form.cmp(&b.form)));
+        self.own_terms.dedup_by_key(|t| (t.name, t.form));
+        self.own_terms.shrink_to_fit();
     }
 
     fn read_terms<'a>(
@@ -432,8 +483,14 @@ impl Locale {
                 single,
                 multiple,
             });
+        } else {
+            self.own_terms.push(OwnTerm {
+                name: strings.add(name),
+                form,
+                single,
+                multiple,
+            });
         }
-        // Other terms are left out. No style element can ask for them.
         Ok(())
     }
 
@@ -599,6 +656,29 @@ mod tests {
         let old = parse(&old).unwrap();
         let suffixes = [1, 12, 22, 13, 7].map(|n| old.ordinal(n, None).to_owned());
         assert_eq!(suffixes, ["1", "4", "2", "4", "4"]);
+    }
+
+    #[test]
+    fn keeps_terms_of_the_style() {
+        let own = tagged(
+            "",
+            "<terms><term name='own'>1</term><term name='own' form='short'>2</term>\
+             <term name='other'><single>3</single><multiple>4</multiple></term>\
+             <term name='own'>5</term></terms>",
+        );
+        let more = tagged("en", &term("own", "6"));
+        let merged = Locale::merge(&Lang::default(), &[own, more], &[]);
+        for (name, form, plural, text) in [
+            ("own", TermForm::Long, false, "6"),
+            ("own", TermForm::Symbol, false, "2"),
+            ("other", TermForm::Short, true, "4"),
+            ("none", TermForm::Long, false, ""),
+        ] {
+            assert_eq!(merged.own_term(name, form, plural), text, "{name}");
+        }
+        let own = tagged("", &(term("own", "1") + &term("own", "2")));
+        assert_eq!(own.own_term("own", TermForm::Long, false), "2");
+        assert!(own.has_own_term("own") && !own.has_own_term("ow"));
     }
 
     #[test]

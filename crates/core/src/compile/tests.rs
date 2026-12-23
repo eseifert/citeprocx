@@ -223,7 +223,9 @@ fn is_strict_with_macros_in_plain_styles_only() {
 fn warns_about_unknown_words() {
     let style = layout("<text variable='shoe-size'/><text term='hello'/><label variable='x'/><text variable='issued'/>").unwrap();
     assert_eq!(style.warnings().len(), 4);
-    assert_eq!(kinds(&style)[..3], [Kind::Unknown; 3]);
+    let kinds = kinds(&style);
+    assert_eq!([kinds[0], kinds[2]], [Kind::Unknown; 2]);
+    assert!(matches!(kinds[1], Kind::OwnTerm { .. }));
     let many = "<text term='hello'/>".repeat(1000);
     assert_eq!(layout(&many).unwrap().warnings().len(), MAX_WARNINGS);
 }

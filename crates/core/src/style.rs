@@ -252,6 +252,12 @@ pub enum Kind {
         form: TermForm,
         plural: bool,
     },
+    /// `cs:text` with a term that only the style itself defines.
+    OwnTerm {
+        name: Sym,
+        form: TermForm,
+        plural: bool,
+    },
     /// `cs:text` with its own text.
     Value(Sym),
     Number {
