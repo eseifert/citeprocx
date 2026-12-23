@@ -36,7 +36,7 @@ use crate::error::{Error, Limits, Result};
 use crate::format::{Format, TextCase};
 use crate::lang::Lang;
 use crate::locale::{Gender, Locale};
-use crate::modules::Module;
+use crate::modules::{Module, has_jurisdiction};
 use crate::multilingual::{Multilingual, Wanted};
 use crate::needs::Needs;
 use crate::options::SortKey;
@@ -278,8 +278,10 @@ impl<'a> Item<'a> {
         let lang = if own.is_empty() { default() } else { own };
         let lang = lang.split(['-', '_']).next().unwrap_or_default();
         let is = |code| lang.eq_ignore_ascii_case(code);
+        // The names of cases and laws have capitals of their own.
+        let is_legal = setup.style.csl_m && has_jurisdiction(self.reference);
         CaseRules {
-            english: is("en"),
+            english: is("en") && !is_legal,
             turkic: is("tr") || is("az"),
         }
     }

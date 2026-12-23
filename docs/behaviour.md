@@ -222,6 +222,8 @@ The specification of CSL-M only describes the last of these rules. The others fo
 
 In title case, a word that starts with an apostrophe, as in `rock 'n roll`, keeps its small letter.
 
+In a CSL-M style, title case has no effect on references with a `jurisdiction` or with the types `bill`, `gazette`, `legal_case`, `legislation` and `regulation`, because the names of cases and laws have capitals of their own. The specification of CSL-M does not mention this, so it follows citeproc-js. That also does it for every reference with a `jurisdiction` in plain styles, where citeprocx follows the specification of CSL.
+
 Sentence case changes all other words to lower case. The specification only does this for texts in capitals, but the test suite and citeproc-js do it for every text.
 
 ## Rendering dates
