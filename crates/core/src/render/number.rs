@@ -103,7 +103,7 @@ impl<'a> Walker<'a> {
     }
 
     fn joiner(&self, variable: Variable, form: NumberForm, label: Option<Term>) -> Joiner<'a> {
-        let locale = &self.setup.locale;
+        let locale = self.locale;
         let term = |term, form| locale.term(term, form, false);
         let is_page =
             label == Some(Term::Page) && matches!(variable, Variable::Page | Variable::Locator);
@@ -114,7 +114,7 @@ impl<'a> Walker<'a> {
             format => format,
         };
         Joiner {
-            and: self.setup.and(),
+            and: self.locale.and(),
             ampersand: or("&", term(Term::And, TermForm::Symbol)),
             dash: if is_page {
                 or("–", term(Term::PageRangeDelimiter, TermForm::Long))
@@ -128,7 +128,7 @@ impl<'a> Walker<'a> {
 
     /// Writes one number in a form, if it has only digits.
     fn write_number(&self, form: NumberForm, label: Option<Term>, text: &str, out: &mut String) {
-        let locale = &self.setup.locale;
+        let locale = self.locale;
         let gender = || label.and_then(|term| locale.gender(term));
         let start = out.len();
         match (number::value(text), form) {
@@ -167,7 +167,7 @@ impl<'a> Walker<'a> {
         let other_form = form_of_labels.or(other_form).unwrap_or(TermForm::Short);
         let joiner = self.joiner(variable, form, main);
         let and = joiner.and;
-        let locale = &self.setup.locale;
+        let locale = self.locale;
         // Nothing else would tell that these are no pages.
         let shows_first =
             variable == Variable::Page && main != Some(Term::Page) && !self.memory.knows_page_label;
@@ -288,7 +288,7 @@ impl<'a> Walker<'a> {
 
     /// Whether a variable consists of numbers.
     pub(super) fn is_numeric(&self, variable: Variable) -> bool {
-        let and = self.setup.and();
+        let and = self.locale.and();
         let (_, text) = self.labeled(variable);
         if self.setup.style.csl_m && can_have_labels(variable) {
             labels::is_labeled_numeric(text, and)
@@ -309,7 +309,7 @@ impl<'a> Walker<'a> {
             return Ok(());
         };
         self.charge(text.len() / BYTES_PER_STEP)?;
-        let and = self.setup.and();
+        let and = self.locale.and();
         let csl_m = self.setup.style.csl_m;
         let is_count = matches!(
             variable,
@@ -335,7 +335,7 @@ impl<'a> Walker<'a> {
             self.memory.near_label = Some(near);
         }
         let form = labels.form.unwrap_or(form);
-        let term = self.setup.locale.term(term, form, is_plural);
+        let term = self.locale.term(term, form, is_plural);
         if csl_m && !term.is_empty() {
             self.lead(Lead::of_term(term));
         }

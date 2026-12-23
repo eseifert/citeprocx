@@ -8,7 +8,7 @@ use crate::csl_m;
 use crate::date_format::add;
 use crate::error::{Error, Limits, Result, quote};
 use crate::format::{Format, count, flag, word};
-use crate::lang::Lang;
+use crate::lang::{Lang, Languages};
 use crate::locale::Locale;
 use crate::names::NameOptions;
 use crate::options::{BibliographyOptions, CitationOptions, SortBy, SortKey, StyleOptions};
@@ -51,6 +51,7 @@ pub fn compile(xml: &[u8], limits: &Limits) -> Result<StyleFile> {
         bibliography: None,
         bibliography_options: BibliographyOptions::default(),
         locales: Vec::new(),
+        languages: Languages::default(),
         warnings: Vec::new(),
     };
     Compiler {
@@ -254,7 +255,7 @@ impl<'a> Compiler<'a> {
                 }
                 // The layout for all languages comes last.
                 Event::Start("layout")
-                    if section.layouts.last().is_none_or(|l| !l.locales.is_empty()) =>
+                    if section.layouts.last().is_none_or(|l| l.languages.is_some()) =>
                 {
                     let layout = self.layout()?;
                     if is_bibliography {
@@ -271,7 +272,7 @@ impl<'a> Compiler<'a> {
                 Event::End | Event::Eof => break,
             }
         }
-        if section.layouts.last().is_none_or(|l| !l.locales.is_empty()) {
+        if section.layouts.last().is_none_or(|l| l.languages.is_some()) {
             return Err(Error::invalid(
                 start,
                 "the element has no layout for all languages",
@@ -339,7 +340,7 @@ impl<'a> Compiler<'a> {
 
     fn layout(&mut self) -> Result<Layout> {
         let mut layout = Layout {
-            locales: Sym::default(),
+            languages: None,
             nodes: 0..0,
             delimiter: Sym::default(),
             prefix: Sym::default(),
@@ -349,7 +350,15 @@ impl<'a> Compiler<'a> {
         let mut attributes = self.reader.take_attributes();
         for a in &mut attributes {
             match a.name {
-                "locale" if self.style.csl_m => layout.locales = add(a, &mut self.strings),
+                "locale" if self.style.csl_m => {
+                    let warnings = &mut self.style.warnings;
+                    let list = self.style.languages.add(&a.value, |code| {
+                        let message = format!("unknown language {}", quote(code));
+                        warn(warnings, a.offset, message);
+                    });
+                    let error = || Error::invalid(a.offset, "the style has too many languages");
+                    layout.languages = Some(list.ok_or_else(error)?);
+                }
                 "delimiter" => layout.delimiter = add(a, &mut self.strings),
                 "prefix" => layout.prefix = add(a, &mut self.strings),
                 "suffix" => layout.suffix = add(a, &mut self.strings),

@@ -108,6 +108,11 @@ impl Locale {
         self.lang.as_ref().map(Lang::as_str)
     }
 
+    /// The word for "and", which can stand between numbers.
+    pub(crate) fn and(&self) -> &str {
+        self.term(Term::And, TermForm::Long, false)
+    }
+
     /// Whether a line must not break between a particle and the family name.
     pub(crate) fn binds_particles(&self) -> bool {
         let language = self.lang.as_ref().map(Lang::language);

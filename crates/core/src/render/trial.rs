@@ -213,7 +213,7 @@ fn ends_with_digit(out: &Buffer, end: Place) -> bool {
         let is_behind = mark.at as usize == end.text;
         match mark.kind {
             MarkKind::Seam { affix } if !is_behind => _ = is_own.get_or_insert(!affix),
-            MarkKind::Seam { .. } | MarkKind::Quote(_) | MarkKind::CloseQuote => {}
+            MarkKind::Seam { .. } | MarkKind::Quote(..) | MarkKind::CloseQuote => {}
             MarkKind::Close if is_behind => around += 1,
             MarkKind::Close => before += 1,
             _ if before > 0 => before -= 1,

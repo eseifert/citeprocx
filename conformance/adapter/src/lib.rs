@@ -240,12 +240,20 @@ fn read_locales(style: &str) -> HashMap<String, String> {
     let (_, behind) = style.split_once("default-locale=").unwrap_or_default();
     let default = behind.split(['"', '\'']).nth(1).unwrap_or_default();
     let language = |tag: &str| tag.split('-').next().unwrap_or_default().to_owned();
+    // Layouts and conditions of CSL-M can be for other languages.
+    let lists = style.split(" locale=").skip(1);
+    let lists = lists.filter_map(|behind| behind.split(['"', '\'']).nth(1));
+    let mut wanted: Vec<String> = lists
+        .flat_map(str::split_whitespace)
+        .map(language)
+        .collect();
+    wanted.push(language(default));
     let mut locales = HashMap::new();
     for entry in std::fs::read_dir(dir).expect("locale directory").flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
         let tag = name.strip_prefix("locales-");
         if let Some(tag) = tag.and_then(|n| n.strip_suffix(".xml"))
-            && (tag == "en-US" || language(tag) == language(default))
+            && (tag == "en-US" || wanted.contains(&language(tag)))
         {
             let xml = std::fs::read_to_string(entry.path()).expect("locale file");
             locales.insert(tag.to_owned(), xml);

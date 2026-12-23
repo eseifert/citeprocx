@@ -13,6 +13,7 @@ use crate::render::detail::{Detail, NameList};
 use crate::render::sort::Keys;
 use crate::render::substitute::{EntryNames, Substitute};
 use crate::render::{Item, Memory, Setup, render};
+use crate::strings::Sym;
 use crate::style::{Layout, Section, Style};
 use crate::vocab::Term;
 
@@ -103,9 +104,9 @@ impl<'a> Renderer<'a> {
         format: OutputFormat,
         limits: Limits,
     ) -> Self {
-        let locale = Locale::merge(lang, &style.locales, locales);
+        let merge = |lang: &Lang| Locale::merge(lang, &style.locales, locales);
         Renderer {
-            setup: Setup::new(style, locale, limits),
+            setup: Setup::new(style, lang, merge, limits),
             format,
             memory: Memory::default(),
             cites: Buffer::default(),
@@ -124,7 +125,8 @@ impl<'a> Renderer<'a> {
     /// Pass the names that come with the text to the next entry.
     pub fn entry(&mut self, cite: &Cite, before: &EntryNames) -> Result<(String, EntryNames)> {
         let section = self.setup.style.bibliography.as_ref();
-        let Some(layout) = section.and_then(|Section { layouts, .. }| layouts.last()) else {
+        let layout = section.and_then(|section| self.setup.layout(section, cite.reference));
+        let Some((layout, language)) = layout else {
             return Ok(Default::default());
         };
         let start = self.start(layout);
@@ -135,7 +137,7 @@ impl<'a> Renderer<'a> {
             rule: options.substitute_rule,
             before,
         });
-        let first_field_end = self.item(cite, layout, Part::Entry { substitute })?;
+        let first_field_end = self.item(cite, (layout, language), Part::Entry { substitute })?;
         let names = std::mem::take(&mut self.memory.entry_names);
         if !self.buffer.has_text_since(first) {
             return Ok((String::new(), names));
@@ -148,14 +150,15 @@ impl<'a> Renderer<'a> {
         if is_aligned {
             self.buffer.align_second_field(start, first_field_end);
         }
-        Ok((self.finish(layout, is_aligned), names))
+        Ok((self.finish(layout, layout.suffix, is_aligned), names))
     }
 
     /// Renders the shortest cite of a reference, which shows whether it can be
     /// confused with others. The text has no format and no affixes.
     pub fn short_form(&mut self, cite: &Cite) -> Result<ShortForm<'_>> {
         self.buffer.clear();
-        if let Some(layout) = self.setup.style.citation.layouts.last() {
+        let section = &self.setup.style.citation;
+        if let Some(layout) = self.setup.layout(section, cite.reference) {
             let cite = Cite {
                 standing: Standing::REPEATED,
                 ..*cite
@@ -198,20 +201,21 @@ impl<'a> Renderer<'a> {
         start
     }
 
-    /// `trim` removes spaces at the end.
-    fn finish(&mut self, layout: &Layout, trim: bool) -> String {
-        let suffix = self.setup.style.strings.get(layout.suffix);
+    /// `trim` removes spaces at the end. The suffix can come from another
+    /// layout than the format.
+    fn finish(&mut self, layout: &Layout, suffix: Sym, trim: bool) -> String {
+        let suffix = self.setup.style.strings.get(suffix);
         self.buffer.layout_suffix(suffix);
         if trim {
             self.buffer.trim_end();
         }
         self.buffer.close(&layout.format, "");
-        let in_quote = self.setup.locale.punctuation_in_quote();
+        let in_quote = self.setup.main.locale.punctuation_in_quote();
         join(&self.buffer, &mut self.joined, in_quote);
         self.written.clear();
         write(
             &self.joined,
-            &self.setup.quotes,
+            |language| &self.setup.localized(language).quotes,
             self.format,
             &mut self.written,
         );
@@ -219,7 +223,12 @@ impl<'a> Renderer<'a> {
         self.written.as_str().to_owned()
     }
 
-    fn item(&mut self, cite: &Cite, layout: &Layout, part: Part) -> Result<Place> {
+    fn item(
+        &mut self,
+        cite: &Cite,
+        (layout, language): (&Layout, u8),
+        part: Part,
+    ) -> Result<Place> {
         let number = cite.number.to_string();
         let first_note = match cite.standing.first_note {
             0 => String::new(),
@@ -232,6 +241,7 @@ impl<'a> Renderer<'a> {
             citation_number: &number,
             first_note: &first_note,
             detail: cite.detail,
+            language,
             ..Item::new(cite.reference)
         };
         let item = match part {
@@ -278,10 +288,13 @@ impl<'a> Renderer<'a> {
                 "more than {most} bytes of output"
             )));
         }
-        self.buffer.rich(text, &self.setup.quotes);
+        self.buffer.rich(text, &self.setup.main.quotes);
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod languages;
 
 #[cfg(test)]
 mod tests {

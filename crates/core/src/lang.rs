@@ -101,6 +101,66 @@ impl Lang {
     }
 }
 
+/// The languages for which a CSL-M style has layouts of their own.
+#[derive(Debug, Default)]
+pub struct Languages {
+    /// Every language once. The number of a language is its place in this list
+    /// plus one, because 0 stands for the language of the document.
+    known: Vec<Lang>,
+    /// The numbers of the languages in each list of the style.
+    lists: Vec<Vec<u8>>,
+}
+
+impl Languages {
+    /// Every language needs a locale of its own in memory.
+    const MAX: usize = 64;
+
+    /// Adds a list of codes separated by spaces and returns its index. Unknown
+    /// codes are passed to `warn`. The result is `None` if there are too many.
+    pub fn add(&mut self, codes: &str, mut warn: impl FnMut(&str)) -> Option<u32> {
+        let mut list = Vec::new();
+        for code in codes.split_ascii_whitespace() {
+            let Some(lang) = Lang::parse(code) else {
+                warn(code);
+                continue;
+            };
+            let index = self.known.iter().position(|known| *known == lang);
+            let index = index.unwrap_or(self.known.len());
+            if index == self.known.len() {
+                if index == Self::MAX {
+                    return None;
+                }
+                self.known.push(lang);
+            }
+            let number = index as u8 + 1;
+            if !list.contains(&number) {
+                list.push(number);
+            }
+        }
+        self.lists.push(list);
+        Some(self.lists.len() as u32 - 1)
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = &Lang> {
+        self.known.iter()
+    }
+
+    /// Whether the list with this index is meant for a language. The result is
+    /// the number of the first entry of the same language. It may be another
+    /// dialect, because the style decides which one it uses.
+    pub fn find(&self, list: u32, lang: &Lang) -> Option<u8> {
+        let list = self.lists.get(list as usize)?;
+        let known = |number: &u8| self.known.get(usize::from(*number).checked_sub(1)?);
+        let is_meant = list.iter().filter_map(known).any(|entry| {
+            entry == lang
+                || (entry.is_language_only() && entry.language() == lang.language())
+                || (lang.is_language_only() && *entry == lang.primary())
+        });
+        let is_same = |number: &&u8| known(number).is_some_and(|l| l.language() == lang.language());
+        list.iter().find(is_same).copied().filter(|_| is_meant)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -132,5 +192,40 @@ mod tests {
         assert_eq!(chain("fr"), ["fr-FR", "en-US"]);
         assert_eq!(chain("en-US"), ["en-US"]);
         assert_eq!(chain("eu"), ["eu", "en-US"]);
+    }
+
+    #[test]
+    fn finds_languages_in_lists() {
+        let mut languages = Languages::default();
+        let mut unknown = Vec::new();
+        for list in ["ru de-AT de", "de-DE", "de-AT", "sr-Latn-RS", "x de"] {
+            let added = languages.add(list, |code| unknown.push(code.to_owned()));
+            assert!(added.is_some());
+        }
+        assert_eq!(unknown, ["x"]);
+        let find = |list, lang| languages.find(list, &Lang::parse(lang).unwrap());
+        for (list, lang, expected) in [
+            (0, "ru", Some(1)),
+            (0, "de-AT", Some(2)),
+            (0, "de", Some(2)),
+            (0, "de-DE", Some(2)),
+            (0, "fr", None),
+            (1, "de", Some(4)),
+            (1, "de-AT", None),
+            (2, "de", None),
+            (3, "sr", Some(5)),
+            (4, "de-CH", Some(3)),
+            (9, "de", None),
+        ] {
+            assert_eq!(find(list, lang), expected, "{list} {lang}");
+        }
+    }
+
+    #[test]
+    fn limits_the_number_of_languages() {
+        let mut languages = Languages::default();
+        let codes: Vec<String> = ('a'..='z').map(|c| format!("a{c} b{c} c{c}")).collect();
+        assert_eq!(languages.add(&codes.join(" "), |_| {}), None);
+        assert_eq!(languages.iter().count(), Languages::MAX);
     }
 }

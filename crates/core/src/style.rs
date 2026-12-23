@@ -5,6 +5,7 @@
 //! elements between it and its end. This needs no pointers and no allocation
 //! per element, and rendering can walk it without recursion.
 
+use std::iter;
 use std::ops::Range;
 
 use crate::condition::{Condition, Test};
@@ -12,7 +13,7 @@ use crate::csl_m::{self, Extra, Institution};
 use crate::date_format::{Date, DatePart};
 use crate::error::{Error, Limits, Result};
 use crate::format::Format;
-use crate::lang::Lang;
+use crate::lang::{Lang, Languages};
 use crate::locale::Locale;
 use crate::names::{NameOptions, Names};
 use crate::options::{BibliographyOptions, CitationOptions, SortKey, StyleOptions};
@@ -103,6 +104,7 @@ pub struct Style {
     pub(crate) bibliography: Option<Section>,
     pub(crate) bibliography_options: BibliographyOptions,
     pub(crate) locales: Vec<Locale>,
+    pub(crate) languages: Languages,
     pub(crate) warnings: Vec<Error>,
 }
 
@@ -130,10 +132,15 @@ impl Style {
             .and_then(Lang::parse)
             .or_else(|| self.default_locale.clone());
         let lang = lang.unwrap_or_default();
-        lang.fallback()
-            .iter()
-            .map(|l| l.as_str().to_owned())
-            .collect()
+        let mut files: Vec<String> = Vec::new();
+        for lang in iter::once(&lang).chain(self.languages.iter()) {
+            for file in lang.fallback() {
+                if !files.iter().any(|known| known == file.as_str()) {
+                    files.push(file.as_str().to_owned());
+                }
+            }
+        }
+        files
     }
 
     /// The further attributes of a node.
@@ -174,9 +181,9 @@ pub struct Section {
 
 #[derive(Debug)]
 pub struct Layout {
-    /// CSL-M: the languages of the references that this layout is for,
-    /// separated by spaces. Empty for all others.
-    pub locales: Sym,
+    /// CSL-M: the list with the languages of the references that this layout
+    /// is for. `None` for all others.
+    pub languages: Option<u32>,
     pub nodes: Range<u32>,
     pub delimiter: Sym,
     pub prefix: Sym,

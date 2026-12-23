@@ -177,7 +177,7 @@ impl Walker<'_> {
         }
         let setup = self.setup;
         let date = setup.style.dates.get(date as usize);
-        let pattern = date.and_then(|date| Pattern::new(setup.style, &setup.locale, date));
+        let pattern = date.and_then(|date| Pattern::new(setup.style, self.locale, date));
         let Some((pattern, format)) = pattern.filter(|_| !self.memory.used.contains(&variable))
         else {
             self.call(variable, false);
@@ -293,7 +293,7 @@ impl Walker<'_> {
     fn date_part(&mut self, name: DatePartName, form: Option<DatePartForm>, date: &DatePoint) {
         let mut text = std::mem::take(&mut self.memory.text);
         text.clear();
-        let locale = &self.setup.locale;
+        let locale = self.locale;
         match name {
             DatePartName::Year => write_year(&mut text, date.year, form, locale),
             DatePartName::Month => write_month(&mut text, date, form, locale),

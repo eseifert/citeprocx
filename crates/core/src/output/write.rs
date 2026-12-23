@@ -103,9 +103,9 @@ struct Open {
     is_inner: bool,
 }
 
-struct Run<'a, W> {
+struct Run<'a, W, Q> {
     writer: W,
-    quotes: &'a Quotes,
+    quotes: Q,
     out: &'a mut String,
     state: State,
     open: Vec<Open>,
@@ -118,15 +118,26 @@ struct Run<'a, W> {
     quoted: usize,
 }
 
-/// Writes a buffer whose pieces were joined.
-pub fn write(buffer: &Buffer, quotes: &Quotes, format: OutputFormat, out: &mut String) {
+/// Writes a buffer whose pieces were joined. `quotes` gets the number of a
+/// language.
+pub fn write<'q>(
+    buffer: &Buffer,
+    quotes: impl Fn(u8) -> &'q Quotes,
+    format: OutputFormat,
+    out: &mut String,
+) {
     match format {
         OutputFormat::Html => run(html::Html, buffer, quotes, out),
         OutputFormat::Plain => run(Plain, buffer, quotes, out),
     }
 }
 
-fn run<W: Writer>(writer: W, buffer: &Buffer, quotes: &Quotes, out: &mut String) {
+fn run<'q, W: Writer>(
+    writer: W,
+    buffer: &Buffer,
+    quotes: impl Fn(u8) -> &'q Quotes,
+    out: &mut String,
+) {
     let mut run = Run {
         writer,
         quotes,
@@ -158,7 +169,7 @@ fn run<W: Writer>(writer: W, buffer: &Buffer, quotes: &Quotes, out: &mut String)
     }
 }
 
-impl<W: Writer> Run<'_, W> {
+impl<'q, W: Writer, Q: Fn(u8) -> &'q Quotes> Run<'_, W, Q> {
     fn text(&mut self, text: &str) {
         if text.is_empty() {
             return;
@@ -188,7 +199,7 @@ impl<W: Writer> Run<'_, W> {
                 self.written
                     .extend(looks.filter(|&l| l != normal(l)).map(normal));
             }
-            MarkKind::Quote(quote) => {
+            MarkKind::Quote(quote, language) => {
                 open.is_inner = match quote {
                     Quote::Element => self.quoted % 2 == 1,
                     Quote::Text { inner, .. } if self.quoted == 0 => inner,
@@ -196,9 +207,9 @@ impl<W: Writer> Run<'_, W> {
                 };
                 self.quoted += usize::from(quote == Quote::Element);
                 let [glyph, _] = if open.is_inner {
-                    &self.quotes.inner
+                    &(self.quotes)(language).inner
                 } else {
-                    &self.quotes.outer
+                    &(self.quotes)(language).outer
                 };
                 self.writer.text(self.out, glyph);
             }
@@ -223,12 +234,12 @@ impl<W: Writer> Run<'_, W> {
             self.writer.close(self.out, look);
         }
         self.state = open.before;
-        if let MarkKind::Quote(quote) = open.kind {
+        if let MarkKind::Quote(quote, language) = open.kind {
             self.quoted -= usize::from(quote == Quote::Element);
             let [_, glyph] = if open.is_inner {
-                &self.quotes.inner
+                &(self.quotes)(language).inner
             } else {
-                &self.quotes.outer
+                &(self.quotes)(language).outer
             };
             self.writer.text(self.out, glyph);
         }
@@ -248,7 +259,7 @@ mod tests {
         let mut buffer = Buffer::default();
         write_pieces(&mut buffer, &quotes);
         let mut out = String::new();
-        write(&buffer, &quotes, format, &mut out);
+        write(&buffer, |_| &quotes, format, &mut out);
         out
     }
 

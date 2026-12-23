@@ -26,6 +26,7 @@ use crate::date::Date;
 use crate::document::Standing;
 use crate::error::{Error, Limits, Result};
 use crate::format::{Format, TextCase};
+use crate::lang::Lang;
 use crate::locale::Locale;
 use crate::needs::Needs;
 use crate::options::SortKey;
@@ -33,40 +34,99 @@ use crate::output::rich::Quotes;
 use crate::output::{Buffer, Place};
 use crate::reference::{Field, Reference};
 use crate::strings::Sym;
-use crate::style::{Kind, Node, Style};
+use crate::style::{Kind, Layout, Node, Section, Style};
 use crate::text_case::CaseRules;
 use crate::vocab::{Term, TermForm, Variable};
 
-/// What stays the same for all cites of a document.
+/// What the text of a style needs from a language.
 #[derive(Debug)]
-pub struct Setup<'a> {
-    pub style: &'a Style,
+pub struct Localized {
     pub locale: Locale,
     pub quotes: Quotes,
-    pub limits: Limits,
-    pub needs: Needs,
 }
 
-impl<'a> Setup<'a> {
-    pub fn new(style: &'a Style, locale: Locale, limits: Limits) -> Self {
+impl Localized {
+    fn new(locale: Locale) -> Self {
         let term = |term| locale.term(term, TermForm::Long, false).to_owned();
         let quotes = Quotes {
             outer: [Term::OpenQuote, Term::CloseQuote].map(term),
             inner: [Term::OpenInnerQuote, Term::CloseInnerQuote].map(term),
         };
+        Localized { locale, quotes }
+    }
+}
+
+/// What stays the same for all cites of a document.
+#[derive(Debug)]
+pub struct Setup<'a> {
+    pub style: &'a Style,
+    /// The language of the document.
+    pub main: Localized,
+    /// CSL-M: the languages of the style.
+    pub others: Vec<Localized>,
+    pub limits: Limits,
+    pub needs: Needs,
+}
+
+impl<'a> Setup<'a> {
+    /// `merge` puts the locale of a language together.
+    pub fn new(
+        style: &'a Style,
+        lang: &Lang,
+        merge: impl Fn(&Lang) -> Locale,
+        limits: Limits,
+    ) -> Self {
+        let localized = |lang: &Lang| Localized::new(merge(lang));
         Setup {
             style,
-            locale,
-            quotes,
+            main: localized(lang),
+            others: style.languages.iter().map(localized).collect(),
             limits,
             needs: Needs::of(style),
         }
     }
 
-    /// The word for "and", which can stand between numbers.
-    fn and(&self) -> &str {
-        self.locale.term(Term::And, TermForm::Long, false)
+    /// The language with a number from [`Languages`](crate::lang::Languages).
+    pub fn localized(&self, number: u8) -> &Localized {
+        let index = usize::from(number).checked_sub(1);
+        let other = index.and_then(|index| self.others.get(index));
+        other.unwrap_or(&self.main)
     }
+
+    /// The layout for the language of a reference, and the number of the
+    /// language in which it is rendered.
+    pub fn layout<'s>(
+        &self,
+        section: &'s Section,
+        reference: &Reference,
+    ) -> Option<(&'s Layout, u8)> {
+        let last = section.layouts.last().map(|layout| (layout, 0));
+        if section.layouts.len() < 2 {
+            return last;
+        }
+        let Some(lang) = language(reference) else {
+            return last;
+        };
+        let find = |layout: &'s Layout| {
+            let number = self.style.languages.find(layout.languages?, &lang)?;
+            Some((layout, number))
+        };
+        section.layouts.iter().find_map(find).or(last)
+    }
+}
+
+/// CSL-M: the language in which a work first appeared. The field can also name
+/// the language of a translation, as in "de>en" or "en<de".
+fn language(reference: &Reference) -> Option<Lang> {
+    let Some(Field::Text(span)) = reference.field(Variable::Language) else {
+        return None;
+    };
+    let text = reference.get(*span);
+    let original = match text.split_once('<') {
+        Some((_, original)) => original,
+        None => text.split('>').next().unwrap_or_default(),
+    };
+    Lang::parse(original)
 }
 
 /// A reference and what its place in the document adds to it.
@@ -99,6 +159,8 @@ pub struct Item<'a> {
     pub capitalize: bool,
     /// The result is not shown but compared, see [`sort`].
     pub sort: Option<&'a SortKey>,
+    /// The number of the language in which the reference is rendered.
+    pub language: u8,
 }
 
 impl<'a> Item<'a> {
@@ -118,6 +180,7 @@ impl<'a> Item<'a> {
             is_compared: false,
             capitalize: false,
             sort: None,
+            language: 0,
         }
     }
 
@@ -320,12 +383,15 @@ pub fn render(
     memory: &mut Memory,
     out: &mut Buffer,
 ) -> Result<Place> {
-    Walker::new(setup, item, memory, out).run(nodes)
+    let end = Walker::new(setup, item, memory, out).run(nodes)?;
+    out.language = 0;
+    Ok(end)
 }
 
 struct Walker<'a> {
     setup: &'a Setup<'a>,
     item: &'a Item<'a>,
+    locale: &'a Locale,
     case_rules: CaseRules,
     memory: &'a mut Memory,
     out: &'a mut Buffer,
@@ -363,9 +429,11 @@ impl<'a> Walker<'a> {
         memory.passed = None;
         memory.entry_names = EntryNames::default();
         let has_suffix = !item.year_suffix().is_empty() && item.sort.is_none();
+        out.language = item.language;
         Walker {
             setup,
             item,
+            locale: &setup.localized(item.language).locale,
             case_rules: item.case_rules(setup),
             memory,
             out,
@@ -484,7 +552,7 @@ impl<'a> Walker<'a> {
                 plural,
             } => self.label(node, variable, (form, has_form), plural),
             Kind::Term { term, form, plural } => {
-                self.term(node, self.setup.locale.term(term, form, plural))
+                self.term(node, self.locale.term(term, form, plural))
             }
             Kind::Value(text) => {
                 self.lead(Lead::Value);
@@ -733,7 +801,8 @@ impl<'a> Walker<'a> {
     fn text(&mut self, text: &str) -> Result<()> {
         self.charge(text.len() / BYTES_PER_STEP)?;
         self.check_size(text.len())?;
-        self.out.rich(text, &self.setup.quotes);
+        let quotes = &self.setup.localized(self.out.language).quotes;
+        self.out.rich(text, quotes);
         Ok(())
     }
 
@@ -782,7 +851,7 @@ impl<'a> Walker<'a> {
     fn court_class(&self) -> &'a str {
         let court = self.item.text(Variable::Authority);
         let country = self.item.text(Variable::Country);
-        self.setup.locale.court_class(country, court.trim())
+        self.locale.court_class(country, court.trim())
     }
 
     /// The text of a variable for `cs:text`.

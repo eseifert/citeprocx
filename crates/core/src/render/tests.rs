@@ -75,7 +75,9 @@ fn render_cite(
         panic!("dependent");
     };
     let locale = Locale::parse(locale.as_bytes(), limits)?;
-    let setup = Setup::new(&style, locale, limits.clone());
+    let lang = locale.lang().and_then(Lang::parse).unwrap_or_default();
+    let merge = |lang: &Lang| Locale::merge(lang, std::slice::from_ref(&locale), &[]);
+    let setup = Setup::new(&style, &lang, merge, limits.clone());
     let references = Reference::parse_all(item.as_bytes(), limits)?;
     let item = Item {
         standing: Some(Standing::FIRST),
@@ -87,7 +89,8 @@ fn render_cite(
     let nodes = style.citation.layouts[0].nodes.clone();
     render(&setup, &item, nodes, &mut Memory::default(), &mut out)?;
     let mut html = String::new();
-    write(&out, &setup.quotes, OutputFormat::Html, &mut html);
+    let quotes = |_| &setup.main.quotes;
+    write(&out, quotes, OutputFormat::Html, &mut html);
     Ok(html)
 }
 

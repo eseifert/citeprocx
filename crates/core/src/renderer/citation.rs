@@ -15,6 +15,8 @@ use crate::style::Layout;
 #[derive(Clone, Copy, Debug)]
 struct Piece<'c, 'a> {
     cite: &'c Cite<'a>,
+    /// The layout for the language of the reference.
+    layout: &'c Layout,
     /// With the affixes of the user, and without them.
     all: (Place, Place),
     own: (Place, Place),
@@ -40,18 +42,15 @@ impl<'a> Renderer<'a> {
     /// show for any of the references.
     pub fn citation(&mut self, cites: &[Cite]) -> Result<String> {
         let style = self.setup.style;
-        let Some(layout) = style.citation.layouts.last() else {
-            return Ok(String::new());
-        };
         self.cites.clear();
         let mut pieces = Vec::with_capacity(cites.len());
         for cite in cites {
             let is_first = pieces.is_empty();
-            pieces.extend(self.piece(cite, layout, is_first, false)?);
+            pieces.extend(self.piece(cite, is_first, false)?);
         }
-        if pieces.is_empty() {
+        let (Some(layout), false) = (style.citation.layouts.last(), pieces.is_empty()) else {
             return Ok(String::new());
-        }
+        };
         self.group(&mut pieces);
 
         self.start(layout);
@@ -71,11 +70,12 @@ impl<'a> Renderer<'a> {
                 let options = &style.citation_options;
                 let delimiter = options.year_suffix_delimiter;
                 let delimiter = delimiter.or(options.cite_group_delimiter);
-                let delimiter = style.strings.get(delimiter.unwrap_or(layout.delimiter));
+                let delimiter = delimiter.unwrap_or(before_it.layout.delimiter);
+                let delimiter = style.strings.get(delimiter);
                 self.add_suffix(&full, delimiter);
                 is_collapsed = true;
                 before = Some(full);
-                self.add_range(&mut full_before, &mut before, &mut rest, layout);
+                self.add_range(&mut full_before, &mut before, &mut rest);
                 continue;
             }
             let mut piece = full;
@@ -89,7 +89,7 @@ impl<'a> Renderer<'a> {
             };
             if is_member && collapse.is_some_and(Collapse::is_by_year) {
                 is_collapsed = true;
-                match self.piece(piece.cite, layout, false, true)? {
+                match self.piece(piece.cite, false, true)? {
                     Some(shorter) => {
                         piece = Piece {
                             group: piece.group,
@@ -100,11 +100,12 @@ impl<'a> Renderer<'a> {
                     None => continue,
                 }
             }
-            self.add(before.as_ref(), joint, &piece, layout);
+            self.add(before.as_ref(), joint, &piece);
             before = Some(piece);
-            self.add_range(&mut full_before, &mut before, &mut rest, layout);
+            self.add_range(&mut full_before, &mut before, &mut rest);
         }
-        Ok(self.finish(layout, true))
+        let last = before.map_or(layout, |before| before.layout);
+        Ok(self.finish(layout, last.suffix, true))
     }
 
     /// Adds the end of a range that begins with the last cite, if there is one.
@@ -113,7 +114,6 @@ impl<'a> Renderer<'a> {
         full_before: &mut Option<Piece<'c, 'r>>,
         before: &mut Option<Piece<'c, 'r>>,
         rest: &mut &[Piece<'c, 'r>],
-        layout: &Layout,
     ) {
         let Some(first) = *full_before else {
             return;
@@ -133,7 +133,7 @@ impl<'a> Renderer<'a> {
             return;
         }
         if is_numeric {
-            self.add(before.as_ref(), Joint::Range, &last, layout);
+            self.add(before.as_ref(), Joint::Range, &last);
         } else {
             self.add_suffix(&last, "–");
         }
@@ -147,13 +147,15 @@ impl<'a> Renderer<'a> {
     fn piece<'c, 'r>(
         &mut self,
         cite: &'c Cite<'r>,
-        layout: &Layout,
         is_first: bool,
         without_names: bool,
-    ) -> Result<Option<Piece<'c, 'r>>> {
+    ) -> Result<Option<Piece<'c, 'r>>>
+    where
+        'a: 'c,
+    {
         // The output functions of the renderer write to its buffer.
         std::mem::swap(&mut self.cites, &mut self.buffer);
-        let result = self.write_piece(cite, layout, is_first, without_names);
+        let result = self.write_piece(cite, is_first, without_names);
         std::mem::swap(&mut self.cites, &mut self.buffer);
         result
     }
@@ -161,10 +163,16 @@ impl<'a> Renderer<'a> {
     fn write_piece<'c, 'r>(
         &mut self,
         cite: &'c Cite<'r>,
-        layout: &Layout,
         is_first: bool,
         without_names: bool,
-    ) -> Result<Option<Piece<'c, 'r>>> {
+    ) -> Result<Option<Piece<'c, 'r>>>
+    where
+        'a: 'c,
+    {
+        let section = &self.setup.style.citation;
+        let Some((layout, language)) = self.setup.layout(section, cite.reference) else {
+            return Ok(None);
+        };
         let start = self.buffer.place();
         self.affix(cite.prefix)?;
         if needs_space_behind(cite.prefix) {
@@ -183,7 +191,7 @@ impl<'a> Renderer<'a> {
             capitalize: starts_sentence && self.setup.style.uses_notes(),
             without_names,
         };
-        self.item(cite, layout, part)?;
+        self.item(cite, (layout, language), part)?;
         let end = self.buffer.place();
         let names = self.memory.names();
         let year_suffix = self.memory.year_suffix.clone();
@@ -199,6 +207,7 @@ impl<'a> Renderer<'a> {
         }
         Ok(Some(Piece {
             cite,
+            layout,
             all: (start, self.buffer.place()),
             own: (own, end),
             names: (names.start, names.end),
@@ -229,7 +238,7 @@ impl<'a> Renderer<'a> {
     }
 
     /// Adds a cite with the delimiter in front of it.
-    fn add(&mut self, before: Option<&Piece>, joint: Joint, piece: &Piece, layout: &Layout) {
+    fn add(&mut self, before: Option<&Piece>, joint: Joint, piece: &Piece) {
         let style = self.setup.style;
         let options = &style.citation_options;
         let after_collapse = options.after_collapse_delimiter;
@@ -241,13 +250,15 @@ impl<'a> Renderer<'a> {
                     let after_locator = after_collapse.filter(|_| has_locator);
                     match after_locator.or(options.cite_group_delimiter) {
                         Some(delimiter) => style.strings.get(delimiter),
-                        None if style.uses_notes() => style.strings.get(layout.delimiter),
+                        None if style.uses_notes() => style.strings.get(before.layout.delimiter),
                         None => ", ",
                     }
                 }
                 Joint::Group { after_collapsed } => {
                     let special = after_collapse.filter(|_| after_collapsed);
-                    style.strings.get(special.unwrap_or(layout.delimiter))
+                    style
+                        .strings
+                        .get(special.unwrap_or(before.layout.delimiter))
                 }
             };
             self.buffer

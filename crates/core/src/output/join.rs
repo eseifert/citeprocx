@@ -120,7 +120,7 @@ mod tests {
             shown.push(match mark.kind {
                 MarkKind::Open(_) => '<',
                 MarkKind::Close => '>',
-                MarkKind::Quote(_) => '[',
+                MarkKind::Quote(..) => '[',
                 MarkKind::CloseQuote => ']',
                 _ => '#',
             });
@@ -129,7 +129,7 @@ mod tests {
     }
 
     fn quoted(buffer: &mut Buffer, text: &str) {
-        buffer.mark(MarkKind::Quote(Quote::Element));
+        buffer.mark(MarkKind::Quote(Quote::Element, 0));
         buffer.mark(MarkKind::Open(Look::Style(FontStyle::Italic)));
         buffer.content(text);
         buffer.mark(MarkKind::Close);

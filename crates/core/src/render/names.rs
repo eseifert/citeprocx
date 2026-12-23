@@ -209,7 +209,7 @@ impl<'a> Walker<'a> {
             let mut labels = [&names.label_before, &names.label_after]
                 .into_iter()
                 .flatten();
-            let locale = &self.setup.locale;
+            let locale = self.locale;
             let form = self.current_labels().form;
             let has_terms = labels.all(|label| {
                 let form = form.unwrap_or(label.form);
@@ -288,7 +288,7 @@ impl<'a> Walker<'a> {
             Plural::Contextual => list.names.len() > 1,
         };
         let form = self.current_labels().form.unwrap_or(label.form);
-        self.styled(&label.look, self.setup.locale.term(term, form, plural))
+        self.styled(&label.look, self.locale.term(term, form, plural))
     }
 
     /// Adds text with a look of its own. Empty text leaves nothing behind.
@@ -347,7 +347,7 @@ impl<'a> Walker<'a> {
             self.name(names, options, name, last, given(last))?;
             return Ok(());
         }
-        let term = setup.locale.term(names.et_al.term, TermForm::Long, false);
+        let term = self.locale.term(names.et_al.term, TermForm::Long, false);
         if term.is_empty() || self.item.sort.is_some() {
             return Ok(());
         }
@@ -379,7 +379,7 @@ impl<'a> Walker<'a> {
         count: usize,
         last_inverted: bool,
     ) {
-        let term = |form| self.setup.locale.term(Term::And, form, false);
+        let term = |form| self.locale.term(Term::And, form, false);
         let and = match options.and {
             Some(And::Text) => term(TermForm::Long),
             Some(And::Symbol) => match term(TermForm::Symbol) {
@@ -616,7 +616,7 @@ impl<'a> Walker<'a> {
 
     /// What stands between a particle and the family name.
     fn space_behind_particle(&self) -> &'static str {
-        if self.item.sort.is_none() && self.setup.locale.binds_particles() {
+        if self.item.sort.is_none() && self.locale.binds_particles() {
             "\u{a0}"
         } else {
             " "

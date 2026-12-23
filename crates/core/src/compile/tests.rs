@@ -516,15 +516,16 @@ fn allows_layouts_by_language_in_csl_m() {
         compile_file(&file(version, "", "").replace("<layout", &format!("{extra}<layout")))
     };
     let style = compile("1.1mlz1", german).unwrap();
-    let locales: Vec<_> = style
-        .citation
-        .layouts
-        .iter()
-        .map(|l| style.strings.get(l.locales))
-        .collect();
-    assert_eq!(locales, ["de fr", ""]);
+    let languages: Vec<_> = style.citation.layouts.iter().map(|l| l.languages).collect();
+    assert_eq!(languages, [Some(0), None]);
+    assert_eq!(style.locales(None), ["en-US", "de-DE", "fr-FR"]);
     assert!(compile("1.0", german).is_err());
     assert!(compile("1.1mlz1", "<layout/>").is_err());
+    let unknown = compile("1.1mlz1", "<layout locale='German de'/>").unwrap();
+    assert_eq!(unknown.warnings().len(), 1);
+    let codes: Vec<String> = ('a'..='z').map(|c| format!("a{c} b{c} c{c}")).collect();
+    let many = format!("<layout locale='{}'/>", codes.join(" "));
+    assert!(compile("1.1mlz1", &many).is_err());
     let only_german = file("1.1mlz1", "", "").replace("<layout", "<layout locale='de'");
     assert!(compile_file(&only_german).is_err());
 }

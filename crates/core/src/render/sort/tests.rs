@@ -1,5 +1,6 @@
 use super::*;
 use crate::error::Limits;
+use crate::lang::Lang;
 use crate::locale::Locale;
 use crate::reference::Reference;
 use crate::style::StyleFile;
@@ -16,7 +17,12 @@ fn sort(options: &str, macros: &str, keys: &str, references: &str) -> String {
     let Ok(StyleFile::Independent(style)) = StyleFile::parse(style.as_bytes(), &limits) else {
         panic!("bad style");
     };
-    let setup = Setup::new(&style, Locale::default(), limits.clone());
+    let setup = Setup::new(
+        &style,
+        &Lang::default(),
+        |_| Locale::default(),
+        limits.clone(),
+    );
     let references = Reference::parse_all(references.as_bytes(), &limits).unwrap();
     let section = style.bibliography.as_ref().unwrap();
     let (mut memory, mut out) = (Memory::default(), Buffer::default());

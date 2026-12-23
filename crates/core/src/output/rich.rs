@@ -111,10 +111,11 @@ const TAGS: [(&str, Pair, Option<MarkKind>); 16] = [
 ];
 
 fn quote(inner: bool) -> MarkKind {
-    MarkKind::Quote(Quote::Text {
+    let quote = Quote::Text {
         inner,
         nested_inner: false,
-    })
+    };
+    MarkKind::Quote(quote, 0)
 }
 
 impl Token {
@@ -251,11 +252,13 @@ impl Buffer {
                 continue;
             }
             let mut mark = token.mark;
-            if let MarkKind::Quote(Quote::Text {
-                inner,
-                nested_inner,
-            }) = &mut mark
+            if let MarkKind::Quote(quote, language) = &mut mark
+                && let Quote::Text {
+                    inner,
+                    nested_inner,
+                } = quote
             {
+                *language = self.language;
                 let is_inner = matches!(token.pair, Pair::Single | Pair::Inner);
                 *nested_inner = *first.get_or_insert(is_inner) != is_inner;
                 if matches!(token.pair, Pair::Double | Pair::Single) {
@@ -291,7 +294,7 @@ mod tests {
             shown.push_str(&buffer.text[start..mark.at as usize]);
             start = mark.at as usize;
             shown.push(match mark.kind {
-                MarkKind::Quote(quote) => {
+                MarkKind::Quote(quote, _) => {
                     let is_inner = matches!(quote, Quote::Text { inner: true, .. });
                     closers.push(if is_inner { '}' } else { ']' });
                     if is_inner { '{' } else { '[' }

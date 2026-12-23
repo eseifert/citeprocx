@@ -60,7 +60,8 @@ pub enum MarkKind {
     Plain,
     /// Text whose case must stay as it is.
     KeepCase,
-    Quote(Quote),
+    /// Comes with the number of the language.
+    Quote(Quote, u8),
     /// The end of the last mark that is still open, except a quote.
     Close,
     CloseQuote,
@@ -78,6 +79,8 @@ pub struct Buffer {
     pub text: String,
     /// Sorted by position.
     pub marks: Vec<Mark>,
+    /// The number of the language whose quotation marks new text gets.
+    pub language: u8,
     scratch: rich::Scratch,
 }
 
@@ -92,6 +95,7 @@ impl Buffer {
     pub fn clear(&mut self) {
         self.text.clear();
         self.marks.clear();
+        self.language = 0;
     }
 
     pub fn place(&self) -> Place {
@@ -216,7 +220,7 @@ impl Buffer {
         let last = self.marks.iter().rev().find(|mark| {
             match mark.kind {
                 MarkKind::Close => depth += 1,
-                MarkKind::Seam { .. } | MarkKind::Quote(_) | MarkKind::CloseQuote => {}
+                MarkKind::Seam { .. } | MarkKind::Quote(..) | MarkKind::CloseQuote => {}
                 _ => depth -= 1,
             }
             depth <= 0
@@ -287,7 +291,7 @@ impl Buffer {
         }
         self.affix(prefix);
         if format.quotes {
-            self.mark(MarkKind::Quote(Quote::Element));
+            self.mark(MarkKind::Quote(Quote::Element, self.language));
         }
         for look in looks(format).into_iter().flatten() {
             self.mark(MarkKind::Open(look));
