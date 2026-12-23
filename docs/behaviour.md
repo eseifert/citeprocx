@@ -67,7 +67,7 @@ A space is added between a cite and its prefix or suffix where a word would othe
 
 A locator can start with one of the abbreviated labels `app.`, `art.`, `bk.`, `ch.`, `col.`, `fig.`, `fol.`, `l.`, `n.`, `no.`, `op.`, `p.`, `pp.`, `para.`, `pt.`, `r.`, `sec.`, `supp.`, `sv.`, `tbl.`, `tit.`, `vol.` and `vrs.`, which then replaces the given label. Labels further inside are ordinary text.
 
-With `second-field-align`, the first element of the layout goes into the left margin (`csl-left-margin`) and the rest next to it (`csl-right-inline`). An element counts even if it is a `cs:group` or a macro that contains more than one field, but `cs:choose` does not. The suffix of the layout belongs to the text next to the margin. This follows citeproc-js.
+With `second-field-align`, the first element of the layout goes into the left margin (`csl-left-margin`) and the rest next to it (`csl-right-inline`). An element counts even if it is a `cs:group` or a macro that contains more than one field, but `cs:choose` does not. If an entry ends with a block, whether from this option or from `display`, the suffix of the layout belongs to this block. This follows citeproc-js.
 
 Spaces at the end are left out in citations and in entries with `second-field-align`, but kept in other entries.
 

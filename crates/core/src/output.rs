@@ -184,8 +184,8 @@ impl Buffer {
         }
     }
 
-    /// Adds the suffix of the layout. It continues a text that is aligned next
-    /// to the margin instead of starting a new line.
+    /// Adds the suffix of the layout. If the text ends with a block, it belongs
+    /// to this block instead of starting a new line.
     pub fn layout_suffix(&mut self, suffix: &str) {
         let mut depth = 0;
         let last = self.marks.iter().rev().find(|mark| {
@@ -196,8 +196,8 @@ impl Buffer {
             }
             depth <= 0
         });
-        let aligned = MarkKind::Open(Look::Display(Display::RightInline));
-        let continues = last.is_some_and(|mark| mark.kind == aligned)
+        let is_block = |mark: &Mark| matches!(mark.kind, MarkKind::Open(Look::Display(_)));
+        let continues = last.is_some_and(is_block)
             && self
                 .marks
                 .pop_if(|mark| mark.kind == MarkKind::Close)

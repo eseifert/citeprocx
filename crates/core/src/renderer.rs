@@ -346,7 +346,7 @@ mod tests {
             (choose, aligned),
             (
                 format!("<group>{number}{title}</group>"),
-                format!("{left}2. C</div>."),
+                format!("{left}2. C.</div>"),
             ),
             (
                 format!("<text variable='volume'/>{number}{title}"),
@@ -358,7 +358,7 @@ mod tests {
             ),
             (
                 format!("{number}<text variable='title' display='block'/>"),
-                "2. <div class=\"csl-block\">C</div>.".to_owned(),
+                "2. <div class=\"csl-block\">C.</div>".to_owned(),
             ),
         ] {
             let layout = format!("<layout suffix='. '>{content}</layout>");
