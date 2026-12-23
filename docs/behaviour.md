@@ -20,3 +20,19 @@ When sources disagree, citeprocx follows the explicit text of the CSL specificat
 A plain style is one with `version="1.0"`, a CSL-M style has `version="1.1mlz1"`. All published styles compile under these rules. The errors only concern plain styles that violate the CSL schema, where silently rendering something else would hide the mistake. CSL-M gets warnings instead because published files contain these violations.
 
 Names that are unknown today may come from a later version of CSL, so they do not stop a style from working.
+
+## Reading references
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| `raw` date in words, such as `Dec 15, 2005` or `c. 1999` | finds the date in it | shows the text as it is |
+| `raw` date with impossible parts, such as `2005-13-40` | uses some of the parts | shows the text as it is |
+| `raw` date with a time after a space, such as `2005-12-15 10:10` | reads the 10th as the day | ignores the time |
+| Date given as a string instead of an object | counts as missing | reads it like `raw` |
+| Zeros in `date-parts`, such as `[2005, 0, 0]` | renders the zeros | unknown month and day |
+| `circa` with the text `"0"` | uncertain | not uncertain |
+| `season` with a text such as `"spring"` | shows the text | ignored |
+
+Numeric dates, ranges such as `2004/2006`, the marks `~` and `?`, open ranges and seasons as months 13 to 24 are read as in citeproc-js.
+
+Fields whose value makes no sense for their variable, such as a list where a text belongs, are left out. Malformed JSON and references without an `id` are errors.
