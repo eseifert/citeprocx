@@ -44,6 +44,8 @@ fn file(paths: &Paths, jobs: &[Value]) -> Result<PathBuf, String> {
     let adapter = paths.root.join("conformance/engines/citeproc-js");
     let mut files = vec![
         paths.root.join("conformance/engines.json"),
+        // It pins the style modules.
+        paths.root.join("conformance/upstream.json"),
         adapter.join("main.mjs"),
         adapter.join("serve.mjs"),
         paths.upstream.join("citeproc-js/citeproc_commonjs.js"),

@@ -27,6 +27,7 @@ const USAGE: &str = "usage: conformance COMMAND
   suite ENGINE [FILTER]        run the test suite; with FILTER, show differences
   csl-m ENGINE [FILTER]        run the tests of CSL-M in the same way
   styles ENGINE...             compare with citeproc-js over the styles repository
+  csl-m-styles ENGINE...       compare with it over the published styles of CSL-M
   bench ENGINE STYLE COUNT [document|append]
                                measure speed and memory
   prepare                      install the engines for other languages
@@ -46,7 +47,12 @@ fn main() -> ExitCode {
         ["suite", engine, filter] => suite(&paths, Suite::Official, engine, Some(filter)),
         ["csl-m", engine] => suite(&paths, Suite::CslM, engine, None),
         ["csl-m", engine, filter] => suite(&paths, Suite::CslM, engine, Some(filter)),
-        ["styles", ref engines @ ..] if !engines.is_empty() => styles(&paths, engines),
+        ["styles", ref engines @ ..] if !engines.is_empty() => {
+            styles(&paths, "styles", "sample.json", engines)
+        }
+        ["csl-m-styles", ref engines @ ..] if !engines.is_empty() => {
+            styles(&paths, "csl-m-styles", "legal.json", engines)
+        }
         ["bench", engine, style, count] => bench(&paths, engine, style, count, Work::Document),
         ["bench", engine, style, count, "document"] => {
             bench(&paths, engine, style, count, Work::Document)
@@ -290,9 +296,10 @@ fn suite(paths: &Paths, suite: Suite, engine: &str, filter: Option<&str>) -> Res
 
 /// Renders one document in every independent style and compares the result
 /// with citeproc-js.
-fn styles(paths: &Paths, engines: &[&str]) -> Result<(), String> {
-    let sample = read_json(&paths.root.join("conformance/data/sample.json"))?;
-    let dir = paths.upstream.join("styles");
+/// Renders the same document in all styles of a directory.
+fn styles(paths: &Paths, kind: &str, sample: &str, engines: &[&str]) -> Result<(), String> {
+    let sample = read_json(&paths.root.join("conformance/data").join(sample))?;
+    let dir = paths.upstream.join(kind);
     let mut names = Vec::new();
     for entry in std::fs::read_dir(&dir)
         .map_err(|e| format!("{}: {e}", dir.display()))?
@@ -313,6 +320,7 @@ fn styles(paths: &Paths, engines: &[&str]) -> Result<(), String> {
             "style": style,
             "items": sample["items"],
             "citations": sample["citations"],
+            "modules": kind == "csl-m-styles",
         }));
     }
     let ask = |engine: &str| -> Result<Vec<Value>, String> {
@@ -324,14 +332,14 @@ fn styles(paths: &Paths, engines: &[&str]) -> Result<(), String> {
         ))
     };
     let reference = reference::answers(paths, &jobs)?;
-    engines
-        .iter()
-        .try_for_each(|engine| compare_styles(paths, engine, &names, &reference, &ask(engine)?))
+    engines.iter().try_for_each(|engine| {
+        compare_styles(paths, (kind, engine), &names, &reference, &ask(engine)?)
+    })
 }
 
 fn compare_styles(
     paths: &Paths,
-    engine: &str,
+    (kind, engine): (&str, &str),
     names: &[String],
     reference: &[Value],
     answers: &[Value],
@@ -387,7 +395,7 @@ fn compare_styles(
     for (cause, count) in causes {
         println!("  {count} x {cause}");
     }
-    save(paths, "styles", engine, &Value::Object(report))
+    save(paths, kind, engine, &Value::Object(report))
 }
 
 fn number(count: &str) -> Result<usize, String> {

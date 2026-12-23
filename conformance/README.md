@@ -16,6 +16,7 @@ cargo run --release -p conformance -- suite citeprocx          # run the officia
 cargo run --release -p conformance -- suite weavon sort_       # show the differences of some tests
 cargo run --release -p conformance -- csl-m citeprocx          # run the tests of CSL-M
 cargo run --release -p conformance -- styles weavon hayagriva  # compare with citeproc-js over all styles
+cargo run --release -p conformance -- csl-m-styles citeprocx   # the same for the published styles of CSL-M
 cargo run --release -p conformance -- bench weavon apa 1000    # measure time and memory
 cargo run --release -p conformance -- prepare                  # install the engines for other languages
 cargo run --release -p conformance -- ranking                  # compare the conformance, speed and memory of all engines
@@ -43,10 +44,12 @@ Most of these tests do not say which version of a translated field they want, al
 
 citeproc-js itself passes 294 of them. Of the other 15, at least two need the abbreviation lists of Jurism, which are not part of the tests, and several expect older versions of the locale files, such as "tran." instead of "trans.".
 
+The tests use small styles written for them. `csl-m-styles` renders one document with cases, statutes, treaties and Japanese references in the 45 published styles for Jurism, with the style modules. 30 of these styles are written in CSL-M, the others in plain CSL. citeprocx agrees with citeproc-js on 1,096 of 1,170 citations and 875 of 944 entries. A part of the differences comes from the data of Jurism in plain styles, where citeprocx only does what CSL 1.0.2 says. The others are listed in [docs/behaviour.md](../docs/behaviour.md), or depend in citeproc-js on what it has rendered before.
+
 ## Known failures
 
 `known-failures.json` lists the tests of the CSL project that citeprocx fails, under the reason for each, and `known-failures-csl-m.json` does the same for those of CSL-M. There, "accepted" marks the tests that are not meant to pass. `suite citeprocx` and `csl-m citeprocx` end with an error if any other test fails, and also if a listed test passes, so the list can only be right or be noticed. A commit that makes tests pass removes them from the list. The number of failures must not grow, unless a deviation is on purpose and stands in [docs/behaviour.md](../docs/behaviour.md).
 
 ## Licences of the test data
 
-The test suite states no licence, citeproc-js is CPAL or AGPL, and the styles and locales are CC BY-SA 3.0. The CSL-M modules declare CC0 for the repository but CC BY-SA 3.0 in each file, so they are treated as CC BY-SA. They are downloaded to `target/upstream` and must not be committed. `data/sample.json` was written for this project.
+The test suite states no licence, citeproc-js is CPAL or AGPL, and the styles and locales are CC BY-SA 3.0. The CSL-M modules declare CC0 for the repository but CC BY-SA 3.0 in each file, so they are treated as CC BY-SA. They are downloaded to `target/upstream` and must not be committed. `data/sample.json` and `data/legal.json` were written for this project, and the people and cases in them are invented.

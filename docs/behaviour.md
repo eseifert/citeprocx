@@ -101,6 +101,7 @@ In a CSL-M style, the `section` of a reference with the type `bill`, `gazette`, 
 | A label that has no abbreviation, such as `canon`, behind a section | `sec. 12 undefined 4` | `sec. 12 canon. 4` |
 | `sec. 12-14` or `sec. 12, 13` with a locator that continues it, such as `(4)` | plural label | singular label |
 | Cites that only differ in the section of the law | are ambiguous | are not |
+| `section` of a law in an entry, if the data has no label such as `sec.` | shows `sec.` | shows the text of the data |
 
 `first-reference-note-number` is empty in the note that has the first cite itself, because the specification calls it the number of a preceding note.
 
@@ -322,6 +323,7 @@ The condition `locale` compares languages in the same way, and its branch follow
 | Dates and quotation marks in a branch with the condition `locale` | only names of months change | everything follows the language |
 | `locale="de fr" match="none"` for an English reference | German terms | the language does not change |
 | The condition `locale="de"` for `de>en` | false | true, as in a layout |
+| Dates in a style whose first layout is for another language, such as Russian | in the Russian order and with `г.`, even in English entries | in the language of the entry |
 | `language` written as `DE` | not found in any list | the same as `de` |
 
 ### Translations and reprints in CSL-M
