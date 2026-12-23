@@ -202,6 +202,29 @@ fn renders_citations_without_adding_them() {
     assert_eq!(document.update(), Ok(Changes::default()));
 }
 
+#[test]
+fn sorts_cites_that_never_stood_together() {
+    let sorted = format!("<sort><key variable='title'/></sort><layout>{TITLE}</layout>");
+    let style = style(&sorted, &format!("<layout>{TITLE}</layout>"));
+    let mut document = document(&style);
+    for id in ["b", "a"] {
+        document.push_citation(cite(id)).unwrap();
+    }
+    document.update().unwrap();
+    // One cite needs no sort key.
+    assert!(
+        document
+            .sources
+            .iter()
+            .flatten()
+            .all(|s| s.keys[0].is_none())
+    );
+    assert_eq!(document.render_citation(&cite("b a")).unwrap(), "ab");
+    document.push_citation(cite("b a")).unwrap();
+    document.update().unwrap();
+    assert_eq!(document.citation(2), Some("ab"));
+}
+
 /// Updates the document and counts the cites and entries that are rendered.
 fn count(document: &mut Document) -> usize {
     document.renderer.count = 0;

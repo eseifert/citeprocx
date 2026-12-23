@@ -98,11 +98,36 @@ impl Document<'_> {
                 if self.renderer.setup.needs.citation_keys.citation_number {
                     source.keys[0] = None;
                 }
-                source.add_keys(&mut self.renderer, &self.style.citation, 0)?;
             }
+        }
+        for placed in &self.citations {
+            add_cite_keys(
+                &mut self.sources,
+                &mut self.renderer,
+                &self.style.citation,
+                placed,
+            )?;
         }
         Ok(order)
     }
+}
+
+/// Renders the sort keys that a citation needs. One with a single cite needs
+/// none, and most citations are of this kind.
+pub(super) fn add_cite_keys(
+    sources: &mut [Option<Source>],
+    renderer: &mut Renderer,
+    section: &Section,
+    placed: &Placed,
+) -> Result<()> {
+    if let [_, _, ..] = placed.sources[..] {
+        for &place in &placed.sources {
+            if let Some(Some(source)) = sources.get_mut(place as usize) {
+                source.add_keys(renderer, section, 0)?;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// The cites of a citation in the order of the style.

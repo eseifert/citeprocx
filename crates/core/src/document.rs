@@ -450,6 +450,8 @@ impl<'a> Document<'a> {
             let message = "a reference is neither cited nor listed as uncited";
             return Err(Error::request(message));
         }
+        let section = &self.style.citation;
+        arrange::add_cite_keys(&mut self.sources, &mut self.renderer, section, &placed)?;
         let mut cites = arrange::cites(self.style, &self.sources, &self.sorter, &placed);
         let near = self.style.citation_options.near_note_distance;
         Tracker::new(self.sources.len(), near).assign(citation.note, &mut cites);
