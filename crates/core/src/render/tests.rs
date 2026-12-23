@@ -155,6 +155,18 @@ fn date(issued: &str, layout: &str) -> String {
 }
 
 #[test]
+fn narrows_spaces_at_french_marks() {
+    for (text, expected) in [
+        ("a : b « c » !", "a_: b «_c_»_!"),
+        ("a: b (c ;)", "a: b (c_;)"),
+        ("« ", "«_"),
+        ("ab", "ab"),
+    ] {
+        assert_eq!(with_narrow_spaces(text).replace('\u{202f}', "_"), expected);
+    }
+}
+
+#[test]
 fn splits_dates_off_locators() {
     for (extra, year, text) in [
         ("2010-12-01", Some(2010), ""),

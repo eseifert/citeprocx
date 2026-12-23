@@ -58,7 +58,7 @@ Fields whose value makes no sense for their variable, such as a list where a tex
 | A delimiter that starts with punctuation behind a suffix with other punctuation, such as `:` behind `;` | both are kept, as in `;:` | one is kept, by the same rules as between a suffix and a prefix, for which both processors agree |
 | A prefix `; ` behind a period that two nested elements both have as their suffix | is left out, as in `A. B` | is kept, as in `A.; B` and behind a single suffix |
 | Two spaces in a row | become a no-break space and a space | are kept |
-| A plain space inside of French quotation marks or in front of `;`, `:`, `?` and `!` in the text of a reference | becomes a narrow no-break space in most cases | is kept, because the text belongs to the user |
+| A plain space inside of French quotation marks or in front of `;`, `:`, `?` and `!` in the text of a reference | becomes a narrow no-break space in most cases | is kept, because the text belongs to the user. In a CSL-M style it becomes narrow, as the tests of CSL-M expect |
 
 `cs:text` reads the markup in a number variable, `cs:number` shows it as it is. This follows the test suite.
 
