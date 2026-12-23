@@ -165,7 +165,12 @@ fn save(paths: &Paths, kind: &str, engine: &str, report: &Value) -> Result<(), S
     Ok(())
 }
 
-fn suite(paths: &Paths, engine: &str, filter: Option<&str>) -> Result<(), String> {
+/// Runs all fixtures of the test suite with `filter` in their name.
+fn answers(
+    paths: &Paths,
+    engine: &str,
+    filter: Option<&str>,
+) -> Result<Vec<(fixture::Fixture, Value)>, String> {
     let dir = paths.upstream.join("test-suite/processor-tests/humans");
     let mut fixtures = fixture::read_all(&dir)?;
     if let Some(filter) = filter {
@@ -178,18 +183,34 @@ fn suite(paths: &Paths, engine: &str, filter: Option<&str>) -> Result<(), String
     };
     let jobs: Vec<Value> = fixtures.iter().map(job).collect();
     let answers = ask_all(&spec, &jobs, workers(), Duration::from_secs(20));
+    Ok(fixtures.into_iter().zip(answers).collect())
+}
 
+fn verdict(fixture: &fixture::Fixture, answer: &Value) -> Verdict {
+    match answer["error"].as_str() {
+        Some(_) => Verdict::Different,
+        None => compare::fixture(fixture, answer),
+    }
+}
+
+/// How many tests of the suite an engine passes, and how many there are.
+fn rating(paths: &Paths, engine: &str) -> Result<(usize, usize), String> {
+    let answers = answers(paths, engine, None)?;
+    let passed = answers
+        .iter()
+        .filter(|(f, a)| verdict(f, a) != Verdict::Different);
+    Ok((passed.count(), answers.len()))
+}
+
+fn suite(paths: &Paths, engine: &str, filter: Option<&str>) -> Result<(), String> {
+    let answers = answers(paths, engine, filter)?;
     let mut groups: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
     let mut report = serde_json::Map::new();
-    let mut failed: BTreeSet<&str> = fixtures.iter().map(|f| f.name.as_str()).collect();
+    let mut failed: BTreeSet<&str> = answers.iter().map(|(f, _)| f.name.as_str()).collect();
     let (mut exact, mut equivalent, mut errors) = (0, 0, 0);
-    for (f, answer) in fixtures.iter().zip(&answers) {
+    for (f, answer) in &answers {
         let error = answer["error"].as_str();
-        let verdict = if error.is_some() {
-            Verdict::Different
-        } else {
-            compare::fixture(f, answer)
-        };
+        let verdict = verdict(f, answer);
         let group = groups
             .entry(f.name.split('_').next().unwrap_or_default())
             .or_default();
@@ -220,7 +241,7 @@ fn suite(paths: &Paths, engine: &str, filter: Option<&str>) -> Result<(), String
             report.insert(f.name.clone(), json!({ "state": state }));
         }
     }
-    let total = fixtures.len();
+    let total = answers.len();
     let passed = exact + equivalent;
     println!(
         "{engine}: {passed} of {total} pass ({exact} exact, {equivalent} equivalent), {errors} errors"

@@ -1,9 +1,9 @@
-//! Compares the speed and memory of all engines in one table.
+//! Compares the speed, memory and conformance of all engines in one table.
 
 use std::process::Command;
 
 use crate::engine::{self, Paths};
-use crate::{Work, measure, run};
+use crate::{Work, measure, rating, run};
 
 /// An author-date style, a style with long notes and a numeric one. The first
 /// decides the rank, because not all engines can render the others.
@@ -17,6 +17,8 @@ struct Row {
     name: String,
     language: String,
     version: String,
+    /// The number of passed tests and of all tests in the suite.
+    passed: (usize, usize),
     /// Milliseconds for each style, and the reason if there is none.
     times: Vec<Result<f64, String>>,
     /// The largest peak of all styles in MB.
@@ -70,6 +72,7 @@ pub fn print(paths: &Paths, count: usize) -> Result<(), String> {
             name: name.clone(),
             language: text("language"),
             version: text("version"),
+            passed: rating(paths, name)?,
             times: Vec::new(),
             memory: 0.0,
         };
@@ -101,13 +104,14 @@ fn table(rows: &[Row]) -> String {
             text
         }
     };
-    let mut table = String::from("| Rank | Engine | Language | Version |");
+    let mut table = String::from("| Rank | Engine | Language | Version | Test suite |");
     for (_, title) in STYLES {
         table += &format!(" {title} |");
     }
-    table += " Peak memory |\n|---:|---|---|---|";
+    table += " Peak memory |\n|---:|---|---|---|---:|";
     table += &"---:|".repeat(STYLES.len() + 1);
     let best_memory = least(&mut rows.iter().filter(|r| r.memory > 0.0).map(|r| r.memory));
+    let most_passed = rows.iter().map(|r| r.passed.0).max().unwrap_or(0);
     for (index, row) in rows.iter().enumerate() {
         let is_ranked = row.key().is_finite();
         let rank = if is_ranked {
@@ -120,6 +124,15 @@ fn table(rows: &[Row]) -> String {
             name => name,
         };
         table += &format!("\n| {rank} | {name} | {} | {} |", row.language, row.version);
+        let (passed, all) = row.passed;
+        // Rounded down, so that only an engine without failures gets 100%.
+        let share = (passed * 1000).checked_div(all).unwrap_or(0);
+        let share = format!("{passed} ({}.{}%)", share / 10, share % 10);
+        table += &if passed == most_passed {
+            format!(" **{share}** |")
+        } else {
+            format!(" {share} |")
+        };
         for (column, time) in row.times.iter().enumerate() {
             let mut times = rows.iter().filter_map(|r| r.times[column].as_ref().ok());
             let best = least(&mut times.by_ref().copied());
@@ -141,11 +154,12 @@ fn table(rows: &[Row]) -> String {
 mod tests {
     use super::*;
 
-    fn row(name: &str, times: [Result<f64, String>; 3], memory: f64) -> Row {
+    fn row(name: &str, passed: usize, times: [Result<f64, String>; 3], memory: f64) -> Row {
         Row {
             name: name.to_owned(),
             language: "L".to_owned(),
             version: "1".to_owned(),
+            passed: (passed, 800),
             times: times.to_vec(),
             memory,
         }
@@ -154,18 +168,23 @@ mod tests {
     #[test]
     fn marks_the_best_values() {
         let rows = [
-            row("citeprocx", [Ok(9.96), Ok(20.0), Ok(5.0)], 18.0),
-            row("other", [Ok(100.0), Ok(15.0), Ok(50.0)], 12.0),
-            row("third", [Err("no".to_owned()), Ok(300.0), Ok(50.0)], 30.0),
+            row("citeprocx", 700, [Ok(9.96), Ok(20.0), Ok(5.0)], 18.0),
+            row("other", 799, [Ok(100.0), Ok(15.0), Ok(50.0)], 12.0),
+            row(
+                "third",
+                0,
+                [Err("no".to_owned()), Ok(300.0), Ok(50.0)],
+                30.0,
+            ),
         ];
         let table = table(&rows);
         let lines: Vec<&str> = table.lines().skip(2).collect();
         assert_eq!(
             lines,
             [
-                "| 1 | **citeprocx** | L | 1 | **10.0 ms** | 20 ms | **5.0 ms** | 18 MB |",
-                "| 2 | other | L | 1 | 100 ms | **15 ms** | 50 ms | **12 MB** |",
-                "| – | third | L | 1 | fails | 300 ms | 50 ms | 30 MB |",
+                "| 1 | **citeprocx** | L | 1 | 700 (87.5%) | **10.0 ms** | 20 ms | **5.0 ms** | 18 MB |",
+                "| 2 | other | L | 1 | **799 (99.8%)** | 100 ms | **15 ms** | 50 ms | **12 MB** |",
+                "| – | third | L | 1 | 0 (0.0%) | fails | 300 ms | 50 ms | 30 MB |",
             ]
         );
     }
