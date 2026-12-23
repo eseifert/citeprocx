@@ -1,7 +1,8 @@
 //! Decides which branch of `cs:choose` is rendered.
 
 use super::Walker;
-use crate::condition::{Condition, Match, Position, Test};
+use crate::condition::{Condition, Context, Match, Position, Test};
+use crate::date::DatePoint;
 use crate::document::Standing;
 use crate::error::Result;
 use crate::reference::Field;
@@ -41,18 +42,20 @@ impl Walker<'_> {
         let tests = self.setup.style.tests.get(first..);
         let tests = tests.and_then(|tests| tests.get(..condition.count as usize));
         // One result ends the search. For `all` it is a test that fails.
-        let ends_search = condition.matches != Match::All;
+        let ends_search = !matches!(condition.matches, Match::All | Match::Nand);
+        let result = matches!(condition.matches, Match::Any | Match::Nand);
         for &one in tests.unwrap_or_default() {
             self.charge(1)?;
             if test(self, one)? == ends_search {
-                return Ok(condition.matches == Match::Any);
+                return Ok(result);
             }
         }
-        Ok(condition.matches != Match::Any)
+        Ok(!result)
     }
 
     fn test(&mut self, test: Test) -> bool {
         let item = self.item;
+        let strings = &self.setup.style.strings;
         match test {
             Test::Disambiguate => {
                 let count = item.detail.map_or(0, |detail| detail.conditions);
@@ -87,9 +90,43 @@ impl Walker<'_> {
                 item.reference.field(variable),
                 Some(Field::Names { count: 2.., .. })
             ),
-            // Most of CSL-M follows.
+            Test::HasSubunit(variable) => match item.reference.field(variable) {
+                Some(&Field::Names { first, count }) => {
+                    let names = item.reference.names(first, count);
+                    let mut names = names.iter().map(|name| item.reference.get(name.literal));
+                    names.any(|name| name.contains('|'))
+                }
+                _ => item.text(variable).contains('|'),
+            },
+            Test::Context(context) => match context {
+                Context::Citation => !item.in_bibliography,
+                Context::Bibliography => item.in_bibliography,
+                Context::Alternative => false,
+            },
+            Test::HasYearOnly(variable) => {
+                let date = self.date_point(variable);
+                date.is_some_and(|date| date.month == 0 && date.season == 0)
+            }
+            Test::HasMonthOrSeasonOnly(variable) => {
+                let date = self.date_point(variable);
+                date.is_some_and(|date| (date.month > 0 || date.season > 0) && date.day == 0)
+            }
+            Test::HasDay(variable) => self.date_point(variable).is_some_and(|date| date.day > 0),
+            Test::Country(country) => item.text(Variable::Country) == strings.get(country),
+            Test::Jurisdiction(jurisdiction) => {
+                item.text(Variable::Jurisdiction).trim() == strings.get(jurisdiction)
+            }
+            Test::Genre(genre) => item.text(Variable::Genre).trim() == strings.get(genre),
+            Test::CourtClass(class) => self.court_class() == strings.get(class),
+            // The rest of CSL-M follows.
             _ => false,
         }
+    }
+
+    /// The start of a date that has at least a year.
+    fn date_point(&self, variable: Variable) -> Option<DatePoint> {
+        let (date, _) = self.item.date(variable)?;
+        Some(date.start).filter(|start| !start.is_empty())
     }
 
     fn has(&self, variable: Variable) -> bool {
@@ -99,6 +136,7 @@ impl Walker<'_> {
                 let date = self.item.date(variable);
                 date.is_some_and(|(date, text)| !date.start.is_empty() || !text.is_empty())
             }
+            _ if variable == Variable::CourtClass => !self.court_class().is_empty(),
             _ => !self.item.text(variable).is_empty(),
         }
     }

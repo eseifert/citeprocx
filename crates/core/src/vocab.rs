@@ -186,6 +186,7 @@ Variable {
     AltContainerTitle = "alt-container-title",
     AltTitle = "alt-title",
     Country = "country",
+    CourtClass = "court-class",
     DocumentName = "document-name",
     FirstContainerReferenceNoteNumber = "first-container-reference-note-number",
     GazetteFlag = "gazette-flag",

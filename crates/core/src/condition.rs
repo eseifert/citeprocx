@@ -15,6 +15,8 @@ Match {
     Any = "any",
     /// No test succeeds.
     None = "none",
+    /// CSL-M: at least one test fails.
+    Nand = "nand",
 }
 }
 
@@ -141,8 +143,10 @@ pub fn read(
     mut warn: impl FnMut(usize, String),
 ) -> Result<Condition> {
     let first = tests.len() as u32;
+    let rule =
+        |value: &str| Match::parse(value).filter(|rule| csl_m.is_some() || *rule != Match::Nand);
     let matches = match attributes.iter().find(|a| a.name == "match") {
-        Some(a) => word(a, Match::parse)?,
+        Some(a) => word(a, rule)?,
         None => Match::All,
     };
     let (mut types, mut has_unknown_type) = (ItemTypes::default(), false);

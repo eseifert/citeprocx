@@ -144,6 +144,10 @@ impl<'a> Item<'a> {
         match variable {
             Variable::Locator => self.locator.trim(),
             Variable::LocatorExtra => split_date(self.locator_extra).1,
+            Variable::Country => {
+                let jurisdiction = field(Variable::Jurisdiction);
+                jurisdiction.split(':').next().unwrap_or_default().trim()
+            }
             Variable::CitationNumber => self.citation_number,
             Variable::FirstReferenceNoteNumber => self.first_note,
             // A suffix in the data was made for another document.
@@ -774,6 +778,13 @@ impl<'a> Walker<'a> {
         has_value
     }
 
+    /// CSL-M: the class that the style gives to the court of a reference.
+    fn court_class(&self) -> &'a str {
+        let court = self.item.text(Variable::Authority);
+        let country = self.item.text(Variable::Country);
+        self.setup.locale.court_class(country, court.trim())
+    }
+
     /// The text of a variable for `cs:text`.
     fn variable(&mut self, variable: Variable, short: bool) -> &'a str {
         let short = match variable {
@@ -781,7 +792,9 @@ impl<'a> Walker<'a> {
             Variable::ContainerTitle if short => self.item.text(Variable::ContainerTitleShort),
             _ => "",
         };
-        let text = if short.is_empty() {
+        let text = if variable == Variable::CourtClass {
+            self.court_class()
+        } else if short.is_empty() {
             self.item.text(variable)
         } else {
             short

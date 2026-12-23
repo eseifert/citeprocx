@@ -243,6 +243,16 @@ impl Locale {
     }
 
     /// Whether only the first day of a month is an ordinal, as in French.
+    /// CSL-M: the class of a court in a country, or an empty text.
+    pub(crate) fn court_class(&self, country: &str, court: &str) -> &str {
+        let mut classes = self.court_classes.iter();
+        let class = classes.find(|class| {
+            let mut courts = self.strings.get(class.courts).split_ascii_whitespace();
+            self.strings.get(class.country) == country && courts.any(|one| one == court)
+        });
+        class.map_or("", |class| self.strings.get(class.name))
+    }
+
     pub(crate) fn limits_day_ordinals(&self) -> bool {
         self.options.limit_day_ordinals_to_day_1.unwrap_or(false)
     }

@@ -201,6 +201,18 @@ A dash between single letters behind digits is part of the number, as in `12a-c`
 
 Hyphens in ranges become dashes even if the style does not set `page-range-format`. The specification asks for this only with that option, but the test suite and citeproc-js do it always.
 
+### Conditions of CSL-M
+
+`match="nand"` is true if at least one test fails. The specification of CSL-M does not mention it, but its tests use it. `country` is the part of `jurisdiction` in front of the first `:`, and `jurisdiction` must be equal as a whole. If several `cs:court-class` match, the first one counts.
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| `country="us"` for a reference without a jurisdiction | true | false, as the specification of CSL-M says |
+| `genre` | true for every value, and the text behind it is broken | compares the value |
+| `has-year-only` for a date that is only a text | true | false, because it has no year |
+| `is-plural="author editor" match="any"` | false if one of them has a single name | true if one of them has several names |
+| `is-multiple` for `5 vols.` | false | true, because it contains a space, as the specification of CSL-M says |
+
 ### Labels in numbers of CSL-M
 
 In a CSL-M style, `locator`, `number`, `page` and `page-first` can contain labels, as in `ch. 10 para. 1-6`. The abbreviations are those of locators and `rn.`, `sch.`, `subch.`, `subpara.` and `subsec.`. A space must follow the period.
@@ -224,7 +236,6 @@ The specification of CSL-M gives only a part of these rules. The others follow i
 | `label-form` on `cs:number` | has no effect | changes the labels inside of the number, as the specification of CSL-M says |
 | A label behind a macro with `label-form` | keeps the form of the macro | has its own form |
 | `label-capitalize-if-first="false"` | is the same as `true` | has no effect |
-| `is-multiple` for `5 vols.` | false | true, because it contains a space, as the specification of CSL-M says |
 
 ### Groups with a test in CSL-M
 
