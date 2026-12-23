@@ -57,7 +57,7 @@ fn find_separator<'a>(text: &'a str, and: &str) -> Option<(usize, usize, Separat
             ',' => return Some((at, at + 1, Separator::Comma)),
             '&' => return Some((at, at + 1, Separator::Ampersand)),
             // The input can protect a hyphen that is no range with "\-".
-            _ if is_dash(c) && !escaped => {
+            _ if is_dash(c) && !escaped && !is_within_suffix(text, at) => {
                 let behind = rest.trim_start_matches(is_dash);
                 let end = text.len() - behind.len();
                 return Some((at, end, Separator::Dash(text.get(at..end)?)));
@@ -79,6 +79,18 @@ fn find_separator<'a>(text: &'a str, and: &str) -> Option<(usize, usize, Separat
     None
 }
 
+/// Whether the dash at this place stands between letters behind digits, as in
+/// "12a-c". This is one number, but "5-c" is a range.
+fn is_within_suffix(text: &str, at: usize) -> bool {
+    let (front, behind) = text.split_at_checked(at).unwrap_or_default();
+    let digits = front.trim_end_matches(char::is_alphabetic);
+    let mut behind = behind.chars().skip(1);
+    digits.len() < front.len()
+        && digits.ends_with(|c: char| c.is_ascii_digit())
+        && behind.next().is_some_and(char::is_alphabetic)
+        && !behind.next().is_some_and(char::is_alphanumeric)
+}
+
 /// The digits of a number and the letters around them, as in "L2d".
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Affixed<'a> {
@@ -94,8 +106,10 @@ fn affixed(text: &str) -> Option<Affixed<'_>> {
     let (front, suffix) = text.split_at_checked(end)?;
     let digits = front.trim_end_matches(is_digit).len();
     let (prefix, digits) = front.split_at_checked(digits)?;
-    let is_plain =
-        prefix.chars().all(char::is_alphanumeric) && suffix.chars().all(char::is_alphabetic);
+    let letters = suffix.strip_prefix(':').filter(|rest| !rest.is_empty());
+    let mut letters = letters.unwrap_or(suffix).chars();
+    let is_plain = prefix.chars().all(char::is_alphanumeric)
+        && letters.all(|c| c.is_alphabetic() || is_dash(c));
     is_plain.then_some(Affixed {
         prefix,
         digits,
@@ -325,7 +339,7 @@ mod tests {
     fn knows_what_is_numeric() {
         for text in [
             "5", "5a", "L2d", "8n12", "2nd", "iv", "1/2", "1-3", "1 - 3", "2,3", "1–3", "2 & 4",
-            "1 and 3",
+            "1 and 3", "12a-c", "12:xx", "3a-c, 5",
         ] {
             assert!(is_numeric(text, ""), "{text}");
         }
@@ -339,6 +353,7 @@ mod tests {
             "1-",
             "-5",
             "1 3",
+            "12:3",
             "3 (2)",
             "1-B",
         ] {
@@ -353,7 +368,14 @@ mod tests {
         ] {
             assert!(is_plural(text, "et"), "{text}");
         }
-        for text in ["", "1", "3\\-5", "Michaelson-Morely", "2, some more"] {
+        for text in [
+            "",
+            "1",
+            "12a-c",
+            "3\\-5",
+            "Michaelson-Morely",
+            "2, some more",
+        ] {
             assert!(!is_plural(text, "et"), "{text}");
         }
     }
