@@ -51,14 +51,6 @@
     "name_MixedFormatsWithDecorationsPlusEtAlDecorations",
     "name_VietnameseHungarianSimple"
   ],
-  "not supported yet: references that share a container": [
-    "consolidation_ChapterItemBibliographySubsequent",
-    "consolidation_ChapterItemConsolidation",
-    "consolidation_ChapterItemCount",
-    "consolidation_LegalItemConsolidation",
-    "consolidation_TwoStageChapterSubsequent",
-    "consolidation_TwoStateFirstRef"
-  ],
   "not supported yet: the condition cite-form": [
     "abbrevs_CiteFormFlag",
     "abbrevs_CiteFormFlagDisambig"

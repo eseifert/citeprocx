@@ -8,7 +8,7 @@
 macro_rules! words {
     ($(#[$meta:meta])* $name:ident { $($(#[$inner:meta])* $variant:ident = $text:literal,)* }) => {
         $(#[$meta])*
-        #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
         #[repr(u8)]
         pub enum $name { $($(#[$inner])* $variant,)* }
 
@@ -294,6 +294,10 @@ impl ItemTypes {
 
     pub fn is_empty(self) -> bool {
         self.0 == 0
+    }
+
+    pub fn with(self, others: Self) -> Self {
+        ItemTypes(self.0 | others.0)
     }
 
     /// Reads a list whose items are separated by spaces. Types that this

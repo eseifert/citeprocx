@@ -2,7 +2,7 @@
 
 use std::ops::Range;
 
-use crate::condition::{Condition, Test};
+use crate::condition::{Condition, Position, Test};
 use crate::options::SortBy;
 use crate::style::{Kind, Section, Style};
 use crate::vocab::Variable;
@@ -15,6 +15,8 @@ pub struct Facts {
     pub first_note: bool,
     /// Something depends on whether a cite is the first one of its reference.
     pub position: bool,
+    /// CSL-M: something depends on other references from the same container.
+    pub container: bool,
     /// Tests for `disambiguate`.
     pub conditions: bool,
 }
@@ -111,6 +113,9 @@ fn add_tests(style: &Style, condition: Condition, is_outer: bool, facts: &mut Fa
     for test in tests.unwrap_or_default() {
         match *test {
             Test::Disambiguate => facts.conditions = true,
+            Test::Position(Position::ContainerSubsequent)
+            | Test::ContainerSubsequent(_)
+            | Test::ContainerMultiple(_) => facts.container = true,
             Test::Position(_) => facts.position = true,
             Test::Variable(variable) | Test::IsNumeric(variable) | Test::IsMultiple(variable) => {
                 facts.add(variable);
@@ -128,6 +133,7 @@ impl Facts {
             Variable::CitationNumber => self.citation_number = true,
             Variable::YearSuffix => self.year_suffix = true,
             Variable::FirstReferenceNoteNumber => self.first_note = true,
+            Variable::FirstContainerReferenceNoteNumber => self.container = true,
             _ => {}
         }
     }

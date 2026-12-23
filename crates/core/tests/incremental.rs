@@ -89,7 +89,7 @@ const STYLES: [(&str, &str); 6] = [
           <text variable='citation-label'/></layout></bibliography></style>",
     ),
     (
-        "parallel cites",
+        "parallel cites and containers",
         "<style xmlns='http://purl.org/net/xbiblio/csl' class='note' version='1.1mlz1'>
         <info><title>T</title><id>i</id></info>
         <citation><layout delimiter='; '><group delimiter=' '>
@@ -98,8 +98,12 @@ const STYLES: [(&str, &str); 6] = [
           <choose><if position='ibid'><text value='ibid'/></if></choose>
           <group parallel-last-to-first='issued'><text variable='title'/></group>
           <group parallel-last='issued'><text variable='issued'/></group></group>
+          <text variable='first-container-reference-note-number' prefix='container '/>
         </layout></citation>
-        <bibliography><layout><text variable='title'/></layout></bibliography></style>",
+        <bibliography consolidate-containers='chapter'><layout>
+          <choose><if container-multiple='true'><text variable='container-title'/></if>
+          <else><text variable='citation-number'/><text variable='title'/></else></choose>
+        </layout></bibliography></style>",
     ),
 ];
 
@@ -132,11 +136,13 @@ fn reference(id: usize, random: &mut Random) -> String {
         .collect();
     format!(
         r#"{{"id": {id}, "title": "T{}", "author": [{}], "issued": {{"date-parts": [[{}]]}},
-            "seeAlso": [{}]}}"#,
+            "seeAlso": [{}], "type": "{}", "container-title": "{}"}}"#,
         random.below(8),
         names.join(","),
         random.pick(&["2000", "2000", "2001"]),
         random.pick(&["", "1, 2, 3", "4, 5, 6, 7, 8, 9"]),
+        random.pick(&["chapter", "chapter", "bill"]),
+        random.pick(&["C", "D"]),
     )
 }
 

@@ -34,6 +34,8 @@ pub struct Cite<'a> {
     /// The number of the reference in the bibliography, starting with one.
     pub number: u32,
     pub detail: Option<&'a Detail>,
+    /// CSL-M: a number for the container of the reference.
+    pub container: Option<u32>,
     /// CSL-M: set by [`Renderer::citation`].
     pub near: Near<'a>,
 }
@@ -51,6 +53,7 @@ impl<'a> Cite<'a> {
             suffix: "",
             number: 0,
             detail: None,
+            container: None,
             near: Near::default(),
         }
     }
@@ -245,16 +248,20 @@ impl<'a> Renderer<'a> {
         part: Part,
     ) -> Result<Place> {
         let number = cite.number.to_string();
-        let first_note = match cite.standing.first_note {
+        let note = |note: u32| match note {
             0 => String::new(),
             note => note.to_string(),
         };
+        let first_note = note(cite.standing.first_note);
+        let first_container_note = note(cite.standing.in_container.first_note);
         let item = Item {
             locator: cite.locator,
             label: cite.label,
             locator_extra: cite.locator_extra,
             citation_number: &number,
             first_note: &first_note,
+            first_container_note: &first_container_note,
+            in_container: cite.standing.in_container,
             detail: cite.detail,
             language,
             ..Item::new(cite.reference)

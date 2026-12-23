@@ -2,7 +2,7 @@
 
 use std::cmp::Ordering;
 
-use super::{Document, Placed, Room, Source, source_at};
+use super::{Document, Placed, Room, Source, Standing, source_at};
 use crate::error::Result;
 use crate::options::SortKey;
 use crate::render::sort::Sorter;
@@ -15,6 +15,11 @@ impl Source {
         renderer::Cite {
             number: self.number,
             detail: self.detail.as_deref(),
+            standing: Standing {
+                in_container: self.in_container,
+                ..Standing::FIRST
+            },
+            container: self.container,
             ..renderer::Cite::new(&self.reference)
         }
     }
@@ -38,6 +43,15 @@ impl Source {
         }
         Ok(())
     }
+}
+
+/// CSL-M: how references are divided among the entries of the bibliography.
+#[derive(Default)]
+struct Entries {
+    listed: Vec<u32>,
+    /// References that share the entry of another one, which comes second.
+    shared: Vec<(u32, u32)>,
+    excluded: Vec<u32>,
 }
 
 impl Document<'_> {
@@ -78,19 +92,21 @@ impl Document<'_> {
             }
             self.sort(&mut order, &section.sort);
         }
-        let entries = self.entries(&order);
-        // The others come last, so that the numbers of the entries have no gaps.
-        let (listed, others) = match &entries {
-            Some((listed, others)) => (listed, others.as_slice()),
-            None => (&order, [].as_slice()),
-        };
-        for (number, &place) in (1..).zip(listed.iter().chain(others)) {
-            if let Some(Some(source)) = self.sources.get_mut(place as usize) {
-                source.number = number;
-                if self.renderer.setup.needs.citation_keys.citation_number {
-                    source.keys[0] = None;
+        let entries = self.style.csl_m.then(|| self.entries(&order));
+        match &entries {
+            Some(entries) => {
+                // The numbers of the entries should have no gaps.
+                let numbered = entries.listed.iter().chain(&entries.excluded);
+                (1..)
+                    .zip(numbered)
+                    .for_each(|(n, &p)| self.set_number(p, n));
+                for &(place, first) in &entries.shared {
+                    let first = source_at(&self.sources, first);
+                    let number = first.map_or(0, |source| source.number);
+                    self.set_number(place, number);
                 }
             }
+            None => (1..).zip(&order).for_each(|(n, &p)| self.set_number(p, n)),
         }
         for placed in &self.citations {
             add_cite_keys(
@@ -100,16 +116,21 @@ impl Document<'_> {
                 room,
             )?;
         }
-        Ok((order, entries.map(|(entries, _)| entries)))
+        Ok((order, entries.map(|entries| entries.listed)))
     }
 
-    /// CSL-M: splits the references into those with an entry in the
-    /// bibliography and those without.
-    fn entries(&self, order: &[u32]) -> Option<(Vec<u32>, Vec<u32>)> {
-        let options = &self.style.csl_m_options;
-        if options.exclude_types.is_empty() && options.exclude_with_fields.is_empty() {
-            return None;
+    fn set_number(&mut self, place: u32, number: u32) {
+        if let Some(Some(source)) = self.sources.get_mut(place as usize) {
+            source.number = number;
+            if self.renderer.setup.needs.citation_keys.citation_number {
+                source.keys[0] = None;
+            }
         }
+    }
+
+    /// CSL-M: finds the references with an entry in the bibliography.
+    fn entries(&mut self, order: &[u32]) -> Entries {
+        let options = &self.style.csl_m_options;
         let fields = self.style.strings.get(options.exclude_with_fields);
         let fields = fields.split_ascii_whitespace().filter_map(Variable::parse);
         let fields: Vec<Variable> = fields.collect();
@@ -120,7 +141,22 @@ impl Document<'_> {
                     && !fields.iter().any(|&v| reference.field(v).is_some())
             })
         };
-        Some(order.iter().copied().partition(has_entry))
+        let (mut all, excluded): (Vec<u32>, Vec<u32>) = order.iter().copied().partition(has_entry);
+        let candidates = all.len();
+        // They still count for the containers.
+        all.extend_from_slice(&excluded);
+        let firsts = self.find_containers(&all);
+        let mut entries = Entries {
+            excluded,
+            ..Entries::default()
+        };
+        for (&place, first) in all.iter().zip(firsts).take(candidates) {
+            match first {
+                Some(first) => entries.shared.push((place, first)),
+                None => entries.listed.push(place),
+            }
+        }
+        entries
     }
 }
 

@@ -22,7 +22,7 @@ fn is_at(standing: Standing, tested: Position) -> bool {
         Position::IbidWithLocator => standing.position == Position::IbidWithLocator,
         Position::NearNote => is_repeated && standing.is_near,
         Position::FarNote => is_repeated && !standing.is_near,
-        Position::ContainerSubsequent => false,
+        Position::ContainerSubsequent => standing.in_container.follows,
     }
 }
 
@@ -139,6 +139,8 @@ impl Walker<'_> {
                 self.found_language = found.or(self.found_language);
                 found.is_some()
             }
+            Test::ContainerMultiple(expected) => item.in_container.is_one_of_many == expected,
+            Test::ContainerSubsequent(expected) => item.in_container.follows == expected,
             // The rest of CSL-M follows.
             _ => false,
         }

@@ -2,10 +2,12 @@
 
 mod ambiguity;
 mod arrange;
+mod container;
 mod position;
 
 use std::collections::BTreeMap;
 
+pub use container::InContainer;
 pub use position::Standing;
 use position::{Tracker, split_locator};
 
@@ -124,6 +126,10 @@ struct Source {
     made_from: Option<EntryInput>,
     /// The names of the entry, for the next one.
     names: EntryNames,
+    /// CSL-M: the place of the first reference from the same container, if
+    /// the style can ask for it.
+    container: Option<u32>,
+    in_container: InContainer,
 }
 
 /// Everything that the text of an entry depends on.
@@ -134,6 +140,8 @@ struct EntryInput {
     number: u32,
     /// Place, revision and number of the entry before, if its names matter.
     before: Option<(u32, u64, u32)>,
+    /// Empty if the style does not ask for it.
+    in_container: InContainer,
 }
 
 /// Everything that the text of a cite depends on, except what the user has
@@ -331,6 +339,8 @@ impl<'a> Document<'a> {
                 text: None,
                 made_from: None,
                 names: EntryNames::default(),
+                container: None,
+                in_container: InContainer::default(),
             };
             if let Some(&place) = self.ids.get(&id) {
                 if let Some(Some(old)) = self.sources.get_mut(place as usize) {
@@ -515,7 +525,7 @@ impl<'a> Document<'a> {
         let facts = self.renderer.setup.needs.citation;
         let near = self.style.citation_options.near_note_distance;
         let mut tracker = Tracker::new(self.sources.len(), near);
-        let has_standing = facts.position || facts.first_note;
+        let has_standing = facts.position || facts.first_note || facts.container;
         let mut new = Vec::new();
         let section = (&self.style.citation, self.renderer.setup.needs.near);
         let mut cites = Vec::new();
@@ -571,6 +581,11 @@ impl<'a> Document<'a> {
                 revision: source.revision,
                 number: number(source),
                 before: compared.map(|(place, source)| (place, source.revision, number(source))),
+                in_container: if facts.container {
+                    source.in_container
+                } else {
+                    InContainer::default()
+                },
             };
             if source.made_from != Some(input) {
                 let last = new.last().filter(|last| last.index + 1 == index);

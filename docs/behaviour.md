@@ -97,6 +97,20 @@ If the names of an entry repeat those of the entry before, `subsequent-author-su
 
 An empty `subsequent-author-substitute` turns the first entry of an author into a heading. The space between the names and the rest is left out of the other entries, while citeproc-js keeps it in front of their first block.
 
+### Containers in CSL-M
+
+- `consolidate-containers` on `cs:bibliography` has a list of types. References with one of these types share an entry if they are from the same container, which means that `type`, `container-title`, `publisher` and `edition` are the same. The entry shows the first of them in the order of the bibliography.
+- References with the types `bill`, `gazette`, `legislation`, `regulation` and `treaty` always share an entry if they are parts of one law. For them, `title`, `container-title`, `jurisdiction`, `volume`, `genre`, `issued` and `original-date` must be the same.
+- The conditions `container-multiple` and `container-subsequent`, the position `container-subsequent` and the variable `first-container-reference-note-number` work for the types in `consolidate-containers` and in `track-containers` on `cs:style`. The variable has no value in the first cite from a container.
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| `citation-number` of a reference that shares an entry | a number that no entry has | the number of the entry |
+| References without a `container-title` | are from the same container | have no container |
+| Position `container-subsequent` for parts of a law whose type is not in one of the lists | true | false, as the specification of CSL-M says |
+| `container-multiple` for parts of a law whose type is in one of the lists | false | true, as the specification of CSL-M says |
+| `container-multiple` in a citation | an error | the same as in the bibliography |
+
 ### References without an entry in CSL-M
 
 With `exclude-types` on `cs:bibliography`, references of these types have no entry in the bibliography. `exclude-with-fields` does the same for references that have one of these variables. The specification of CSL-M has withdrawn it, but its test suite still has a test for it.

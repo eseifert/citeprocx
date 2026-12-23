@@ -28,7 +28,7 @@ use trial::{Lead, Verdict};
 use crate::abbreviations::{Abbreviations, split};
 use crate::csl_m::Extra;
 use crate::date::Date;
-use crate::document::Standing;
+use crate::document::{InContainer, Standing};
 use crate::error::{Error, Limits, Result};
 use crate::format::{Format, TextCase};
 use crate::lang::Lang;
@@ -161,6 +161,9 @@ pub struct Item<'a> {
     pub standing: Option<Standing>,
     /// The number of the note with the first cite, or an empty text.
     pub first_note: &'a str,
+    pub in_container: InContainer,
+    /// The number of the note with the first cite from the container.
+    pub first_container_note: &'a str,
     /// What tells the cite from others.
     pub detail: Option<&'a Detail>,
     /// Name options can differ between citations and the bibliography.
@@ -193,6 +196,8 @@ impl<'a> Item<'a> {
             citation_number: "",
             standing: None,
             first_note: "",
+            in_container: InContainer::default(),
+            first_container_note: "",
             detail: None,
             in_bibliography: false,
             substitute: None,
@@ -241,6 +246,7 @@ impl<'a> Item<'a> {
             }
             Variable::CitationNumber => self.citation_number,
             Variable::FirstReferenceNoteNumber => self.first_note,
+            Variable::FirstContainerReferenceNoteNumber => self.first_container_note,
             // A suffix in the data was made for another document.
             Variable::YearSuffix => self.year_suffix(),
             Variable::PageFirst if field(variable).is_empty() => {

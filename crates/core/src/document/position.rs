@@ -1,5 +1,8 @@
 //! Compares cites with those that stand before them.
 
+use std::collections::HashMap;
+
+use super::container::InContainer;
 use crate::condition::Position;
 use crate::number::labels;
 use crate::renderer::Cite;
@@ -13,6 +16,7 @@ pub struct Standing {
     pub is_near: bool,
     /// The note with the first cite of the reference, or zero.
     pub first_note: u32,
+    pub in_container: InContainer,
 }
 
 impl Standing {
@@ -20,13 +24,18 @@ impl Standing {
         position: Position::First,
         is_near: false,
         first_note: 0,
+        in_container: InContainer {
+            is_one_of_many: false,
+            follows: false,
+            first_note: 0,
+        },
     };
 
     /// A cite in the style's shortest form that still names the reference.
     pub const REPEATED: Self = Standing {
         position: Position::Subsequent,
         is_near: true,
-        first_note: 0,
+        ..Standing::FIRST
     };
 }
 
@@ -43,6 +52,8 @@ struct Seen {
 #[derive(Debug)]
 struct Stream<'s> {
     seen: Vec<Option<Seen>>,
+    /// CSL-M: the note with the first cite from each container.
+    containers: HashMap<u32, u32>,
     before: Option<Before<'s>>,
 }
 
@@ -69,6 +80,7 @@ impl<'s> Tracker<'s> {
     pub fn new(count: usize, near_note_distance: u16) -> Self {
         let stream = || Stream {
             seen: vec![None; count],
+            containers: HashMap::new(),
             before: None,
         };
         Tracker {
@@ -103,6 +115,7 @@ impl<'s> Tracker<'s> {
             let Some(seen) = stream.seen.get_mut(cite.source as usize) else {
                 continue;
             };
+            let in_container = cite.standing.in_container;
             cite.standing = match seen {
                 None => {
                     *seen = Some(Seen {
@@ -118,9 +131,20 @@ impl<'s> Tracker<'s> {
                         position: repeat([last, start], cite),
                         is_near: distance.is_some_and(|distance| distance <= self.near),
                         first_note: seen.first,
+                        ..Standing::FIRST
                     }
                 }
             };
+            if let Some(container) = cite.container {
+                let known = stream.containers.insert(container, note);
+                // The first one stays.
+                known.map(|first| stream.containers.insert(container, first));
+                cite.standing.in_container = InContainer {
+                    follows: known.is_some(),
+                    first_note: known.unwrap_or(0),
+                    ..in_container
+                };
+            }
             last = Some(*cite);
             if !cite.near.follows {
                 start = last;

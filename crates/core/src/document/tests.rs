@@ -390,3 +390,48 @@ fn csl_m_can_leave_references_out_of_the_bibliography() {
     assert_eq!(show("exclude-with-fields='genre title'"), "1 2 4 3 | 1 2 3");
     assert_eq!(show("exclude-types='unknown'"), "1 2 3 4 | 1 2 3 4");
 }
+
+#[test]
+fn chapters_know_their_container() {
+    let items = r#"[
+        {"id": "a", "type": "chapter", "title": "a", "container-title": "C"},
+        {"id": "b", "type": "chapter", "title": "b", "container-title": "C"},
+        {"id": "c", "type": "chapter", "title": "c", "container-title": "D"},
+        {"id": "d", "type": "chapter", "title": "d"},
+        {"id": "e", "type": "chapter", "title": "e"},
+        {"id": "f", "type": "chapter", "title": "f", "container-title": "C", "edition": "2"},
+        {"id": "g", "type": "book", "title": "g", "container-title": "C"},
+        {"id": "h", "type": "chapter", "title": "h", "container-title": "C"}]"#;
+    let test = "<text variable='title'/><choose><if container-multiple='true'>\
+         <text value='*'/></if></choose>\
+         <choose><if position='container-subsequent'><text value='+'/></if>\
+         <else-if container-subsequent='true'><text value='+'/></else-if></choose>\
+         <text variable='first-container-reference-note-number'/>";
+    let show = |attributes| csl_m(attributes, "", test, items);
+    let citations = "a* b*+1 c d e f g h*+1 | ";
+    for (attributes, expected) in [
+        ("", "a b c d e f g h | a b c d e f g h".to_owned()),
+        (
+            "track-containers='chapter'",
+            citations.to_owned() + "a* b*+ c d e f g h*+",
+        ),
+        (
+            "consolidate-containers='chapter'",
+            citations.to_owned() + "a* c d e f g",
+        ),
+    ] {
+        assert_eq!(show(attributes), expected);
+    }
+}
+
+#[test]
+fn sections_of_a_law_share_an_entry() {
+    let items = r#"[
+        {"id": "a", "type": "legislation", "title": "L", "section": "1", "jurisdiction": "us"},
+        {"id": "b", "type": "book", "title": "L"},
+        {"id": "c", "type": "legislation", "title": "L", "section": "2", "jurisdiction": "us"},
+        {"id": "d", "type": "legislation", "title": "L", "jurisdiction": "de"},
+        {"id": "e", "type": "bill"}, {"id": "f", "type": "bill"}]"#;
+    // They have the same number.
+    assert_eq!(csl_m("", "", NUMBER, items), "1 2 1 3 4 5 | 1 2 3 4 5");
+}
