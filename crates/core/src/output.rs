@@ -126,6 +126,55 @@ impl Buffer {
         marks.for_each(|mark| mark.at -= removed);
     }
 
+    /// Puts the text from `start` to `end` in the left margin and the text
+    /// behind it next to it, unless the style lays out blocks on its own.
+    pub fn align_second_field(&mut self, start: Place, end: Place) {
+        let is_block = |mark: &Mark| matches!(mark.kind, MarkKind::Open(Look::Display(_)));
+        if self.marks.iter().any(is_block) {
+            return;
+        }
+        let ends = self.place();
+        for (from, to, display) in [
+            // From back to front, so that the places stay valid.
+            (end, ends, Display::RightInline),
+            (start, end, Display::LeftMargin),
+        ] {
+            if from.text < to.text && from.marks <= to.marks && to.marks <= self.marks.len() {
+                let mark = |place: Place, kind| Mark {
+                    at: place.text as u32,
+                    kind,
+                };
+                self.marks.insert(to.marks, mark(to, MarkKind::Close));
+                let open = MarkKind::Open(Look::Display(display));
+                self.marks.insert(from.marks, mark(from, open));
+            }
+        }
+    }
+
+    /// Adds the suffix of the layout. It continues a text that is aligned next
+    /// to the margin instead of starting a new line.
+    pub fn layout_suffix(&mut self, suffix: &str) {
+        let mut depth = 0;
+        let last = self.marks.iter().rev().find(|mark| {
+            match mark.kind {
+                MarkKind::Close => depth += 1,
+                MarkKind::Seam { .. } | MarkKind::Quote(_) | MarkKind::CloseQuote => {}
+                _ => depth -= 1,
+            }
+            depth <= 0
+        });
+        let aligned = MarkKind::Open(Look::Display(Display::RightInline));
+        let continues = last.is_some_and(|mark| mark.kind == aligned)
+            && self
+                .marks
+                .pop_if(|mark| mark.kind == MarkKind::Close)
+                .is_some();
+        self.affix(suffix);
+        if continues {
+            self.mark(MarkKind::Close);
+        }
+    }
+
     pub fn mark(&mut self, kind: MarkKind) {
         // The limit on the size of the output is far below 4 GiB.
         let at = self.text.len() as u32;

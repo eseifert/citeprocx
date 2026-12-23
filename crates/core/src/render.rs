@@ -149,13 +149,14 @@ pub struct Memory {
 }
 
 /// Renders the elements `nodes` for a cite and adds the result to `out`.
+/// Returns the place where the first of them ends.
 pub fn render(
     setup: &Setup,
     item: &Item,
     nodes: Range<u32>,
     memory: &mut Memory,
     out: &mut Buffer,
-) -> Result<()> {
+) -> Result<Place> {
     memory.frames.clear();
     memory.used.clear();
     let mut walker = Walker {
@@ -182,8 +183,9 @@ struct Walker<'a> {
 }
 
 impl<'a> Walker<'a> {
-    fn run(&mut self, nodes: Range<u32>) -> Result<()> {
+    fn run(&mut self, nodes: Range<u32>) -> Result<Place> {
         let place = self.out.place();
+        let (mut first_depth, mut first_end) = (None, None);
         self.memory.frames.push(Frame {
             kind: FrameKind::Root,
             node: nodes.start,
@@ -198,7 +200,14 @@ impl<'a> Walker<'a> {
             called: false,
             valued: false,
         });
-        while let Some(frame) = self.memory.frames.last_mut() {
+        loop {
+            let depth = self.memory.frames.len();
+            if first_end.is_none() && first_depth.is_some_and(|first| depth <= first) {
+                first_end = Some(self.out.place());
+            }
+            let Some(frame) = self.memory.frames.last_mut() else {
+                break;
+            };
             let index = frame.next;
             let node = self.setup.style.nodes.get(index as usize);
             let is_replaced = matches!(frame.kind, FrameKind::Substitute)
@@ -206,13 +215,17 @@ impl<'a> Walker<'a> {
             match node.filter(|_| index < frame.end && !is_replaced) {
                 Some(node) => {
                     frame.next = node.end.max(index + 1);
+                    if first_depth.is_none() && !matches!(node.kind, Kind::Choose | Kind::Branch(_))
+                    {
+                        first_depth = Some(depth);
+                    }
                     self.charge(1)?;
                     self.node(index, node)?;
                 }
                 None => self.finish(),
             }
         }
-        Ok(())
+        Ok(first_end.unwrap_or(place))
     }
 
     /// Counts work and checks the limits.

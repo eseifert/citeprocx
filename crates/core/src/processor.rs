@@ -4,7 +4,7 @@ use crate::error::{Error, Limits, Result};
 use crate::lang::Lang;
 use crate::locale::Locale;
 use crate::output::write::{OutputFormat, write};
-use crate::output::{Buffer, join};
+use crate::output::{Buffer, Place, join};
 use crate::reference::Reference;
 use crate::render::{Item, Memory, Setup, render};
 use crate::style::{Layout, Section, Style};
@@ -130,29 +130,42 @@ impl<'a> Processor<'a> {
         let Some(layout) = section.and_then(|Section { layouts, .. }| layouts.last()) else {
             return Ok(String::new());
         };
-        self.start(layout);
+        let start = self.start(layout);
         let first = self.buffer.place();
         let cite = Cite {
             number,
             ..Cite::new(reference)
         };
-        self.item(&cite, layout, true, false)?;
+        let first_field_end = self.item(&cite, layout, true, false)?;
         if !self.buffer.has_text_since(first) {
             return Ok(String::new());
+        }
+        if self
+            .setup
+            .style
+            .bibliography_options
+            .second_field_align
+            .is_some()
+        {
+            self.buffer.align_second_field(start, first_field_end);
         }
         Ok(self.finish(layout))
     }
 
-    fn start(&mut self, layout: &Layout) {
+    /// Returns the place behind the format and in front of the prefix.
+    fn start(&mut self, layout: &Layout) -> Place {
         self.buffer.clear();
         self.buffer.open(&layout.format, "");
+        let start = self.buffer.place();
         let prefix = self.setup.style.strings.get(layout.prefix);
         self.buffer.affix(prefix);
+        start
     }
 
     fn finish(&mut self, layout: &Layout) -> String {
         let suffix = self.setup.style.strings.get(layout.suffix);
-        self.buffer.affix(suffix);
+        // Nothing follows that a space could separate.
+        self.buffer.layout_suffix(suffix.trim_end_matches(' '));
         self.buffer.close(&layout.format, "");
         let in_quote = self.setup.locale.punctuation_in_quote();
         join(&self.buffer, &mut self.joined, in_quote);
@@ -167,7 +180,7 @@ impl<'a> Processor<'a> {
         layout: &Layout,
         in_bibliography: bool,
         capitalize: bool,
-    ) -> Result<()> {
+    ) -> Result<Place> {
         let (label, locator) = split_locator(cite.locator.trim());
         let label = label.or_else(|| Term::locator(cite.label.trim()));
         let number = cite.number.map(|n| n.to_string()).unwrap_or_default();
@@ -266,13 +279,28 @@ mod tests {
 
     /// Renders one citation. The function changes the cites before.
     fn citation(class: &str, layout: &str, change: impl Fn(&mut [Cite])) -> String {
+        let bibliography = "<bibliography><layout><text variable='title'/></layout></bibliography>";
+        render(class, layout, bibliography, change).0
+    }
+
+    /// Renders the second reference as an entry of the bibliography.
+    fn entry(options: &str, layout: &str) -> String {
+        let bibliography = format!("<bibliography {options}>{layout}</bibliography>");
+        let citation = "<layout><text variable='title'/></layout>";
+        render("note", citation, &bibliography, |_| ()).1
+    }
+
+    fn render(
+        class: &str,
+        layout: &str,
+        bibliography: &str,
+        change: impl Fn(&mut [Cite]),
+    ) -> (String, String) {
         let limits = Limits::default();
         let style = format!(
             "<style {NAMESPACE} class='{class}' version='1.0'><info><title>T</title><id>i</id></info>\
              <locale><style-options punctuation-in-quote='true'/></locale>\
-             <citation>{layout}</citation>\
-             <bibliography><layout suffix='.'><text variable='citation-number'/>\
-             <text variable='title' prefix=' '/></layout></bibliography></style>"
+             <citation>{layout}</citation>{bibliography}</style>"
         );
         let locale = format!(
             "<locale {NAMESPACE} xml:lang='en-US'><terms><term name='ibid'>ibid.</term>\
@@ -290,8 +318,7 @@ mod tests {
         let format = OutputFormat::Html;
         let mut processor = Processor::new(&style, None, &[&locale], format, limits);
         let entry = processor.bibliography_entry(&references[1], Some(2));
-        assert_eq!(entry.unwrap(), "2 C.");
-        processor.citation(&cites).unwrap()
+        (processor.citation(&cites).unwrap(), entry.unwrap())
     }
 
     const TITLE: &str =
@@ -305,6 +332,46 @@ mod tests {
         assert_eq!(citation("in-text", &quoted, |_| ()), "(“A &#38; B”; “C.”");
         let nothing = "<layout prefix='('><text variable='scale'/></layout>";
         assert_eq!(citation("in-text", nothing, |_| ()), "");
+    }
+
+    #[test]
+    fn aligns_the_second_field() {
+        let number = "<text variable='citation-number' suffix='. '/>";
+        let title = "<text variable='title'/>";
+        let left = "<div class=\"csl-left-margin\">";
+        let right = "<div class=\"csl-right-inline\">";
+        let aligned = format!("{left}2. </div>{right}C.</div>");
+        let choose = format!("<choose><if type='book' match='none'>{number}{title}</if></choose>");
+        for (content, expected) in [
+            (format!("{number}{title}"), aligned.clone()),
+            (choose, aligned),
+            (
+                format!("<group>{number}{title}</group>"),
+                format!("{left}2. C</div>."),
+            ),
+            (
+                format!("<text variable='volume'/>{number}{title}"),
+                format!("{right}2. C.</div>"),
+            ),
+            (
+                format!("{number}<text variable='title' display='right-inline'/>"),
+                format!("2. {right}C.</div>"),
+            ),
+            (
+                format!("{number}<text variable='title' display='block'/>"),
+                "2. <div class=\"csl-block\">C</div>.".to_owned(),
+            ),
+        ] {
+            let layout = format!("<layout suffix='. '>{content}</layout>");
+            assert_eq!(entry("second-field-align='flush'", &layout), expected);
+        }
+        let layout =
+            format!("<layout prefix='(' suffix=')' font-weight='bold'>{number}{title}</layout>");
+        assert_eq!(entry("", &layout), "<b>(2. C)</b>");
+        assert_eq!(
+            entry("second-field-align='margin'", &layout),
+            format!("<b>{left}(2. </div>{right}C)</div></b>")
+        );
     }
 
     #[test]
