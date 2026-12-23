@@ -159,13 +159,6 @@ fn read_job(line: &str) -> Result<Job, String> {
     })
 }
 
-/// The largest resident memory of this process so far, in kB.
-fn peak_kb() -> Option<u64> {
-    let status = std::fs::read_to_string("/proc/self/status").ok()?;
-    let line = status.lines().find(|l| l.starts_with("VmHWM:"))?;
-    line.split_whitespace().nth(1)?.parse().ok()
-}
-
 /// Answers jobs until standard input ends.
 pub fn serve(mut engine: impl Engine) {
     std::panic::set_hook(Box::new(|_| {}));
@@ -191,7 +184,6 @@ pub fn serve(mut engine: impl Engine) {
                 "bibliography": o.bibliography,
                 "append_us": o.append_us,
                 "elapsed_us": elapsed,
-                "peak_kb": peak_kb(),
             }),
             Ok(Err(e)) => json!({ "error": e }),
             Err(p) => {

@@ -120,8 +120,11 @@ impl Process {
                 .is_ok()
         });
         let problem = match receive.recv_timeout(timeout) {
-            Ok(line) => match serde_json::from_str(&line) {
-                Ok(answer) => return answer,
+            Ok(line) => match serde_json::from_str::<Value>(&line) {
+                Ok(mut answer) => {
+                    answer["peak_kb"] = peak_kb(child.id()).into();
+                    return answer;
+                }
                 Err(e) => format!("bad answer: {e}"),
             },
             Err(RecvTimeoutError::Timeout) => format!("timeout after {} s", timeout.as_secs()),
@@ -144,6 +147,22 @@ impl Drop for Process {
     fn drop(&mut self) {
         self.stop();
     }
+}
+
+/// The largest resident memory that a process or one of its descendants has had
+/// so far, in kB. All engines are measured like this, from the outside.
+fn peak_kb(pid: u32) -> u64 {
+    let read = |file: &str| std::fs::read_to_string(format!("/proc/{pid}/{file}"));
+    let status = read("status").unwrap_or_default();
+    let own = status
+        .lines()
+        .find_map(|line| line.strip_prefix("VmHWM:"))
+        .and_then(|value| value.split_whitespace().next()?.parse::<u64>().ok());
+    let children = read(&format!("task/{pid}/children")).unwrap_or_default();
+    let children = children
+        .split_whitespace()
+        .filter_map(|id| id.parse::<u32>().ok());
+    children.map(peak_kb).chain(own).max().unwrap_or(0)
 }
 
 /// Runs jobs on several processes of one engine. Answers keep the job order.

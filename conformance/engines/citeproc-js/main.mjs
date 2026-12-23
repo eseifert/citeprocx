@@ -2,10 +2,14 @@
 // citeproc-js is CPAL/AGPL licensed. It is downloaded for testing and never
 // copied into this repository. Protocol: see conformance/adapter/src/lib.rs.
 import { createRequire } from "node:module";
-import { readFileSync, writeSync } from "node:fs";
+import { readFileSync } from "node:fs";
+import { serve } from "./serve.mjs";
 
 const [enginePath, locales] = Deno.args;
-const CSL = createRequire(import.meta.url)(enginePath);
+// Its fork citeproc-ts has the same interface, but comes as a module.
+const CSL = enginePath.endsWith(".mjs")
+  ? (await import(enginePath)).CSL
+  : createRequire(import.meta.url)(enginePath);
 console.log = console.warn = () => {};
 
 const localeCache = new Map();
@@ -65,27 +69,4 @@ function render(job) {
   return out;
 }
 
-const encoder = new TextEncoder();
-function answer(value) {
-  const bytes = encoder.encode(JSON.stringify(value) + "\n");
-  for (let at = 0; at < bytes.length;) at += writeSync(1, bytes, at);
-}
-
-let pending = "";
-for await (const chunk of Deno.stdin.readable.pipeThrough(new TextDecoderStream())) {
-  pending += chunk;
-  const lines = pending.split("\n");
-  pending = lines.pop();
-  for (const line of lines) {
-    try {
-      const job = JSON.parse(line);
-      const start = performance.now();
-      const out = render(job);
-      out.elapsed_us = (performance.now() - start) * 1000;
-      out.peak_kb = Math.round(Deno.memoryUsage().rss / 1024);
-      answer(out);
-    } catch (e) {
-      answer({ error: String(e?.message ?? e) });
-    }
-  }
-}
+await serve(render);
