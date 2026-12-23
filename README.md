@@ -2,7 +2,7 @@
 
 A processor for the [Citation Style Language](https://citationstyles.org/) in Rust. It turns bibliographic data and a citation style into formatted citations and bibliographies.
 
-**Status:** early development. The processor reads styles, locales and references and renders documents with citations and a sorted bibliography, but it only tells ambiguous cites apart with year suffixes yet. There are also tools that compare CSL engines with each other and with the official test suite (see [conformance](conformance/README.md) and the [first results](docs/engine-comparison.md)).
+**Status:** early development. The processor reads styles, locales and references and renders documents with citations and a sorted bibliography, but the disambiguation of cites is not complete yet. There are also tools that compare CSL engines with each other and with the official test suite (see [conformance](conformance/README.md) and the [first results](docs/engine-comparison.md)).
 
 ## Goals
 

@@ -15,7 +15,7 @@ pub mod substitute;
 
 use std::ops::Range;
 
-use detail::Detail;
+use detail::{Detail, NameList};
 use substitute::{EntryNames, Substitute};
 
 use crate::document::Standing;
@@ -217,6 +217,10 @@ pub struct Memory {
     name_list: Option<Range<Place>>,
     /// The same names as text, for the next entry.
     pub entry_names: EntryNames,
+    /// All lists of names, if the cite is compared with others.
+    pub lists: Vec<NameList>,
+    /// The work that was needed.
+    pub work: usize,
     frames: Vec<Frame>,
     /// Variables that stand in for empty names and are left out from then on.
     used: Vec<Variable>,
@@ -272,6 +276,7 @@ impl<'a> Walker<'a> {
         memory.first_names = FirstNames::None;
         memory.shown_names.clear();
         memory.name_list = None;
+        memory.lists.clear();
         memory.entry_names = EntryNames::default();
         let has_suffix = !item.year_suffix().is_empty() && item.sort.is_none();
         Walker {
@@ -339,6 +344,7 @@ impl<'a> Walker<'a> {
             let message = format!("one cite needs more than {} steps", limits.render_steps);
             return Err(Error::rendering(message));
         }
+        self.memory.work = self.work;
         self.check_size(0)
     }
 

@@ -1,5 +1,6 @@
 //! `cs:names`.
 
+use super::detail::{Given, NameList, NamesDetail};
 use super::{FirstNames, FrameKind, Piece, Walker};
 use crate::condition::Position;
 use crate::error::Result;
@@ -31,9 +32,10 @@ struct Shown {
 }
 
 impl Shown {
-    fn new(count: usize, options: &NameOptions) -> Self {
+    fn new(count: usize, options: &NameOptions, detail: Option<&NamesDetail>) -> Self {
         let get = |option: Option<u16>| option.map_or(0, usize::from);
         let (min, first) = (get(options.et_al_min), get(options.et_al_use_first));
+        let first = first.max(detail.map_or(0, |detail| detail.shown));
         if min == 0 || options.et_al_use_first.is_none() || count < min || count <= first {
             return Shown {
                 first: count,
@@ -175,6 +177,17 @@ impl<'a> Walker<'a> {
         options
     }
 
+    /// The names that must be shown to tell this cite from others.
+    fn names_detail(&self, variable: Variable) -> Option<&'a NamesDetail> {
+        let detail = self.item.detail.filter(|_| self.item.sort.is_none());
+        detail.and_then(|detail| detail.names(variable))
+    }
+
+    fn shown(&self, options: &NameOptions, list: &List) -> Shown {
+        let detail = self.names_detail(list.variable);
+        Shown::new(list.names.len(), options, detail)
+    }
+
     /// Renders all variables of a `cs:names`.
     fn lists(&mut self, names: &Names, options: &NameOptions) -> Result<()> {
         let first = names.first_variable as usize;
@@ -234,7 +247,7 @@ impl<'a> Walker<'a> {
             for &variable in variables {
                 let list = list(variable);
                 if self.call(variable, !list.names.is_empty()) {
-                    count += Shown::new(list.names.len(), options).count();
+                    count += self.shown(options, &list).count();
                 }
             }
             if count > 0 {
@@ -263,7 +276,7 @@ impl<'a> Walker<'a> {
     /// Renders the names of one variable with their label.
     fn list(&mut self, names: &Names, options: &NameOptions, list: &List) -> Result<()> {
         if options.form == Some(NameForm::Count) {
-            let count = Shown::new(list.names.len(), options).count();
+            let count = self.shown(options, list).count();
             self.out.content(&count.to_string());
             return Ok(());
         }
@@ -272,7 +285,7 @@ impl<'a> Walker<'a> {
         self.out
             .open(&names.name.format, strings.get(names.name.prefix));
         let content = self.out.place();
-        self.all_names(names, options, list.names)?;
+        self.all_names(names, options, list)?;
         if self.records_names() {
             let first = self.memory.name_list.take();
             let start = first.map_or(content, |first| first.start);
@@ -313,12 +326,26 @@ impl<'a> Walker<'a> {
         Ok(())
     }
 
-    fn all_names(&mut self, names: &Names, options: &NameOptions, list: &[Name]) -> Result<()> {
+    fn all_names(&mut self, names: &Names, options: &NameOptions, list: &List) -> Result<()> {
         let setup = self.setup;
+        let detail = self.names_detail(list.variable);
+        let shown = self.shown(options, list);
+        let is_new = |known: &NameList| known.variable != list.variable;
+        if self.item.is_compared && self.memory.lists.iter().all(is_new) {
+            self.memory.lists.push(NameList {
+                variable: list.variable,
+                count: list.names.len(),
+                shown: shown.first,
+                is_short: options.form == Some(NameForm::Short),
+                has_initials: options.initialize_with.is_some()
+                    && options.initialize != Some(false),
+            });
+        }
+        let given = |index| detail.map_or(Given::Unchanged, |detail| detail.given(index));
+        let list = list.names;
         let delimiter = options
             .delimiter
             .map_or(", ", |d| setup.style.strings.get(d));
-        let shown = Shown::new(list.len(), options);
         let mut last_inverted = false;
         for (i, name) in list.iter().take(shown.first).enumerate() {
             self.charge(1)?;
@@ -329,7 +356,7 @@ impl<'a> Walker<'a> {
                     self.out.affix(delimiter);
                 }
             }
-            last_inverted = self.name(names, options, name, i)?;
+            last_inverted = self.name(names, options, name, i, given(i))?;
         }
         if !shown.is_cut || shown.first == 0 {
             return Ok(());
@@ -337,7 +364,8 @@ impl<'a> Walker<'a> {
         if let (true, Some(name)) = (shown.last, list.last()) {
             self.out.affix(delimiter);
             self.out.content("… ");
-            self.name(names, options, name, list.len() - 1)?;
+            let last = list.len() - 1;
+            self.name(names, options, name, last, given(last))?;
             return Ok(());
         }
         let term = setup.locale.term(names.et_al.term, TermForm::Long, false);
@@ -417,7 +445,20 @@ impl<'a> Walker<'a> {
         options: &NameOptions,
         name: &Name,
         position: usize,
+        given: Given,
     ) -> Result<bool> {
+        let options = &match given {
+            Given::Unchanged => *options,
+            Given::Initials => NameOptions {
+                form: Some(NameForm::Long),
+                ..*options
+            },
+            Given::Full => NameOptions {
+                form: Some(NameForm::Long),
+                initialize: Some(false),
+                ..*options
+            },
+        };
         let start = self.out.place();
         let is_inverted = self.write_name(names, options, name, position)?;
         if self.records_names() {

@@ -103,7 +103,7 @@ struct Source {
     /// The sort keys for citations and for the bibliography.
     keys: [Option<Keys>; 2],
     /// The short form without any detail, if it is known.
-    short_form: Option<Box<str>>,
+    short_form: Option<ambiguity::ShortForm>,
     detail: Detail,
     text: Option<String>,
 }

@@ -46,14 +46,19 @@ fn reference(id: usize, line: &str) -> Reference {
 }
 
 fn document<'a>(style: &'a Style, references: &[&str]) -> Document<'a> {
+    let mut document = open(style, references, Limits::default());
+    document.update().unwrap();
+    document
+}
+
+fn open<'a>(style: &'a Style, references: &[&str], limits: Limits) -> Document<'a> {
     let format = OutputFormat::Plain;
-    let mut document = Document::new(style, None, &[], format, Limits::default());
+    let mut document = Document::new(style, None, &[], format, limits);
     for (id, line) in references.iter().enumerate() {
         document.add_references([reference(id, line)]);
         let cites = vec![Cite::new(id.to_string())];
         document.push_citation(Citation { cites, note: 0 }).unwrap();
     }
-    document.update().unwrap();
     document
 }
 
@@ -119,4 +124,94 @@ fn suffixes_need_the_option() {
     let style = style("", &citation, "<layout/>");
     let document = document(&style, &["A | A | 2000", "B | A | 2000"]);
     assert_eq!(citations(&document), ["2000", "2000"]);
+}
+
+const NAMES: &str = "disambiguate-add-names='true' et-al-min='3' et-al-use-first='1'";
+const GIVEN: &str = "disambiguate-add-givenname='true'";
+const INITIALS: &str = "<names variable='author'><name form='short' initialize-with='.'/></names>";
+
+/// Renders cites of references with these names, all of the same year.
+fn cites(options: &str, citation: &str, names: &[&str]) -> Vec<String> {
+    let style = style(options, citation, "<layout/>");
+    let lines: Vec<String> = names.iter().map(|n| format!("T | {n} | 1")).collect();
+    let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+    citations(&document(&style, &lines))
+}
+
+#[test]
+fn adds_only_names_that_help() {
+    // There is no locale here, so nothing stands for "et al.".
+    let names = [
+        "A; B; C; D",
+        "A; B; C; D",
+        "A; B; E; D",
+        "A; F; C; D",
+        "G; B; C",
+    ];
+    assert_eq!(
+        cites(NAMES, AUTHOR, &names),
+        ["A, B, C", "A, B, C", "A, B, E", "A, F", "G"]
+    );
+    assert_eq!(
+        cites("et-al-min='3' et-al-use-first='1'", AUTHOR, &names)[0],
+        "A"
+    );
+    // The first cite ends where the second one goes on.
+    let names = ["A; B; C", "A; B; C; D"];
+    assert_eq!(cites(NAMES, AUTHOR, &names), ["A, B, C", "A, B, C, D"]);
+}
+
+#[test]
+fn expands_given_names_step_by_step() {
+    let names = ["Doe Ann", "Doe Al", "Doe Bob", "Roe Ann"];
+    assert_eq!(
+        cites(GIVEN, INITIALS, &names),
+        ["Ann Doe", "Al Doe", "B. Doe", "Roe"]
+    );
+    assert_eq!(
+        cites(GIVEN, AUTHOR, &names),
+        ["Ann Doe", "Al Doe", "Bob Doe", "Roe"]
+    );
+    let limited = format!("{GIVEN} givenname-disambiguation-rule='by-cite'");
+    let same = ["Doe Ann", "Doe Ann"];
+    assert_eq!(cites(&limited, INITIALS, &same), ["Doe", "Doe"]);
+    let rule = format!("{GIVEN} givenname-disambiguation-rule='primary-name'");
+    let second = ["Doe; Roe Ann", "Doe; Roe Bob"];
+    assert_eq!(cites(&rule, INITIALS, &second), ["Doe, Roe", "Doe, Roe"]);
+    assert_eq!(
+        cites(GIVEN, INITIALS, &second),
+        ["Doe, A. Roe", "Doe, B. Roe"]
+    );
+}
+
+#[test]
+fn expands_added_names() {
+    let options = format!("{NAMES} {GIVEN}");
+    let names = ["A; B; Doe Ann", "A; B; Doe Bob"];
+    assert_eq!(
+        cites(&options, INITIALS, &names),
+        ["A, B, A. Doe", "A, B, B. Doe"]
+    );
+}
+
+#[test]
+fn entries_show_what_the_cites_show() {
+    let options = format!("{NAMES} {GIVEN}");
+    let entry = "<layout><names variable='author'>\
+                 <name initialize-with='.' et-al-min='3' et-al-use-first='1'/></names></layout>";
+    let style = style(&options, INITIALS, entry);
+    let document = document(&style, &["T | A; Doe Ann; B | 1", "T | A; Doe Al; B | 1"]);
+    assert_eq!(entries(&document), ["A, Ann Doe", "A, Al Doe"]);
+}
+
+#[test]
+fn counts_the_work() {
+    let style = style(NAMES, AUTHOR, "<layout/>");
+    let lines = ["T | A; B; C | 1", "T | A; D; C | 1"];
+    let limits = Limits {
+        disambiguation_steps: 5,
+        ..Limits::default()
+    };
+    let error = open(&style, &lines, limits).update().unwrap_err();
+    assert!(error.message().contains("more than 5 steps"), "{error}");
 }

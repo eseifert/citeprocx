@@ -3,28 +3,75 @@
 
 use std::collections::BTreeMap;
 
-use super::{Document, source_at};
-use crate::error::Result;
-use crate::render::detail::{Detail, year_suffix};
-use crate::renderer;
+use super::{Document, Source, source_at};
+use crate::error::{Error, Result};
+use crate::options::GivennameRule;
+use crate::person::Person;
+use crate::reference::{Field, Name, Reference};
+use crate::render::detail::{Detail, Given, NameList, year_suffix};
+use crate::renderer::{self, Renderer};
+use crate::vocab::Variable;
+
+/// The cite that is compared with others, without any detail.
+#[derive(Debug)]
+pub(super) struct ShortForm {
+    text: Box<str>,
+    lists: Box<[NameList]>,
+}
+
+/// A reference and the detail that has been found for it so far.
+#[derive(Debug)]
+struct Member<'s> {
+    source: &'s Source,
+    lists: &'s [NameList],
+    place: u32,
+    /// The position in the bibliography.
+    rank: usize,
+    detail: Detail,
+}
+
+/// References whose cites all look the same. The names in front of `name` in
+/// the list with the number `list` do not help.
+#[derive(Debug)]
+struct Set<'s> {
+    members: Vec<Member<'s>>,
+    list: usize,
+    name: usize,
+}
 
 impl Document<'_> {
     /// Sets the details of all references in the bibliography, whose order is
     /// also the order of the letters behind the years.
     pub(super) fn disambiguate(&mut self, order: &[u32]) -> Result<()> {
-        if !self.style.citation_options.disambiguate_add_year_suffix {
+        let options = &self.style.citation_options;
+        let has_suffix = options.disambiguate_add_year_suffix;
+        if !has_suffix && !options.disambiguate_add_names && !options.disambiguate_add_givenname {
             return Ok(());
         }
         self.add_short_forms(order)?;
+        let mut work = Work {
+            most: self.renderer.setup.limits.disambiguation_steps,
+            done: 0,
+        };
+        let sets = ambiguous(&self.sources, order);
+        let mut splitter = Splitter {
+            renderer: &mut self.renderer,
+            work: &mut work,
+        };
         let mut details = Vec::new();
-        for set in self.ambiguous(order) {
-            for (index, place) in set.into_iter().enumerate() {
-                let detail = Detail {
-                    year_suffix: year_suffix(index),
-                };
-                details.push((place, detail));
+        for set in sets {
+            for mut set in splitter.by_names(set)? {
+                set.sort_by_key(|member| member.rank);
+                let needs_suffix = has_suffix && set.len() > 1;
+                for (index, mut member) in set.into_iter().enumerate() {
+                    if needs_suffix {
+                        member.detail.year_suffix = year_suffix(index);
+                    }
+                    details.push((member.place, member.detail));
+                }
             }
         }
+
         for source in self.sources.iter_mut().flatten() {
             source.detail = Detail::default();
         }
@@ -36,6 +83,7 @@ impl Document<'_> {
         Ok(())
     }
 
+    /// Renders short forms that are missing.
     fn add_short_forms(&mut self, order: &[u32]) -> Result<()> {
         let has_number = self.renderer.setup.needs.citation.citation_number;
         for &place in order {
@@ -45,28 +93,223 @@ impl Document<'_> {
             if source.short_form.is_some() && !has_number {
                 continue;
             }
-            let cite = renderer::Cite {
-                detail: None,
-                ..source.cite()
-            };
-            let text = self.renderer.short_form(&cite);
-            let text = text.map_err(|e| e.within("reference", source.reference.id()))?;
-            source.short_form = Some(text.into());
+            let form = render(&mut self.renderer, source, None)?;
+            source.short_form = Some(ShortForm {
+                text: form.text.into(),
+                lists: form.lists.into(),
+            });
         }
         Ok(())
     }
+}
 
-    /// The sets of references with the same short form.
-    fn ambiguous(&self, order: &[u32]) -> Vec<Vec<u32>> {
-        let mut sets: BTreeMap<&str, Vec<u32>> = BTreeMap::new();
-        for &place in order {
-            let source = source_at(&self.sources, place);
-            let text = source.and_then(|source| source.short_form.as_deref());
-            if let Some(text) = text.filter(|text| !text.is_empty()) {
-                sets.entry(text).or_default().push(place);
+fn render<'r>(
+    renderer: &'r mut Renderer,
+    source: &Source,
+    detail: Option<&Detail>,
+) -> Result<renderer::ShortForm<'r>> {
+    let cite = renderer::Cite {
+        detail,
+        ..source.cite()
+    };
+    let form = renderer.short_form(&cite);
+    form.map_err(|e| e.within("reference", source.reference.id()))
+}
+
+/// The sets of references with the same short form.
+fn ambiguous<'s>(sources: &'s [Option<Source>], order: &[u32]) -> Vec<Vec<Member<'s>>> {
+    let mut sets: BTreeMap<&str, Vec<(usize, u32)>> = BTreeMap::new();
+    for (rank, &place) in order.iter().enumerate() {
+        let form = source_at(sources, place).and_then(|s| s.short_form.as_ref());
+        if let Some(form) = form.filter(|form| !form.text.is_empty()) {
+            sets.entry(&form.text).or_default().push((rank, place));
+        }
+    }
+    let member = |(rank, place): (usize, u32)| {
+        let source = source_at(sources, place)?;
+        Some(Member {
+            source,
+            lists: &source.short_form.as_ref()?.lists,
+            place,
+            rank,
+            detail: Detail::default(),
+        })
+    };
+    let sets = sets.into_values().filter(|set| set.len() > 1);
+    sets.map(|set| set.into_iter().filter_map(member).collect())
+        .collect()
+}
+
+/// Counts the steps for a whole document.
+#[derive(Debug)]
+struct Work {
+    most: usize,
+    done: usize,
+}
+
+impl Work {
+    fn charge(&mut self, steps: usize) -> Result<()> {
+        self.done = self.done.saturating_add(steps);
+        if self.done > self.most {
+            let most = self.most;
+            let message = format!("it takes more than {most} steps to tell the cites apart");
+            return Err(Error::rendering(message));
+        }
+        Ok(())
+    }
+}
+
+/// Splits sets of equal cites into smaller ones by showing more.
+struct Splitter<'d, 'a> {
+    renderer: &'d mut Renderer<'a>,
+    work: &'d mut Work,
+}
+
+impl Splitter<'_, '_> {
+    /// Expands given names and adds hidden names, one after the other. A set
+    /// only keeps what split it from others.
+    fn by_names<'s>(&mut self, members: Vec<Member<'s>>) -> Result<Vec<Vec<Member<'s>>>> {
+        let mut open = vec![Set {
+            members,
+            list: 0,
+            name: 0,
+        }];
+        let mut done = Vec::new();
+        while let Some(mut set) = open.pop() {
+            match self.by_next_name(&mut set)? {
+                Some(parts) => open.extend(parts),
+                None => done.push(set.members),
             }
         }
-        sets.into_values().filter(|set| set.len() > 1).collect()
+        Ok(done)
+    }
+
+    /// Finds the next name that splits the set.
+    fn by_next_name<'s>(&mut self, set: &mut Set<'s>) -> Result<Option<Vec<Set<'s>>>> {
+        let options = &self.renderer.setup.style.citation_options;
+        let (adds_names, adds_given) = (
+            options.disambiguate_add_names,
+            options.disambiguate_add_givenname,
+        );
+        let (rule_for_all, most) = match options.givenname_rule {
+            GivennameRule::ByCite | GivennameRule::AllNames => (true, Given::Full),
+            GivennameRule::AllNamesWithInitials => (true, Given::Initials),
+            GivennameRule::PrimaryName => (false, Given::Full),
+            GivennameRule::PrimaryNameWithInitials => (false, Given::Initials),
+        };
+        if !(adds_names || adds_given) {
+            return Ok(None);
+        }
+        while set.members.len() > 1 {
+            let lists = set.members.iter().filter_map(|m| m.lists.get(set.list));
+            let mut most_names = 0;
+            // The cites look the same, so they show the same number of names.
+            let mut most_shown = usize::MAX;
+            for list in lists {
+                most_names = most_names.max(list.count);
+                most_shown = most_shown.min(list.shown);
+            }
+            if most_names == 0 {
+                return Ok(None);
+            }
+            let is_hidden = set.name >= most_shown;
+            if set.name >= most_names || (is_hidden && !adds_names) {
+                set.list += 1;
+                set.name = 0;
+                continue;
+            }
+            self.work.charge(set.members.len())?;
+            let shown = if is_hidden { set.name + 1 } else { 0 };
+            if is_hidden && set.has_other_names(true) {
+                let parts = self.split(set, shown, None)?;
+                if parts.is_some() {
+                    return Ok(parts);
+                }
+            }
+            let expands = adds_given && (rule_for_all || (set.list == 0 && set.name == 0));
+            if expands && set.has_other_names(false) {
+                for given in [Given::Initials, Given::Full] {
+                    let mut lists = set.members.iter().filter_map(|m| m.lists.get(set.list));
+                    if given > most || !lists.any(|list| list.steps().contains(&given)) {
+                        continue;
+                    }
+                    let parts = self.split(set, shown, Some(given))?;
+                    if parts.is_some() {
+                        return Ok(parts);
+                    }
+                }
+            }
+            set.name += 1;
+        }
+        Ok(None)
+    }
+
+    /// Shows more of the next name in all cites. If they still look the same,
+    /// nothing changes.
+    fn split<'s>(
+        &mut self,
+        set: &mut Set<'s>,
+        shown: usize,
+        given: Option<Given>,
+    ) -> Result<Option<Vec<Set<'s>>>> {
+        let mut parts: BTreeMap<Box<str>, Vec<usize>> = BTreeMap::new();
+        let mut details = Vec::with_capacity(set.members.len());
+        for (index, member) in set.members.iter().enumerate() {
+            let mut detail = member.detail.clone();
+            if let Some(list) = member.lists.get(set.list) {
+                let names = detail.names_mut(list.variable);
+                names.shown = names.shown.max(shown);
+                if let Some(given) = given {
+                    names.set_given(set.name, given);
+                }
+            }
+            let form = render(self.renderer, member.source, Some(&detail))?;
+            self.work.charge(form.work)?;
+            match parts.get_mut(form.text) {
+                Some(part) => part.push(index),
+                None => _ = parts.insert(form.text.into(), vec![index]),
+            }
+            details.push(detail);
+        }
+        if parts.len() < 2 {
+            return Ok(None);
+        }
+        let mut members: Vec<Option<Member>> = std::mem::take(&mut set.members)
+            .into_iter()
+            .zip(details)
+            .map(|(member, detail)| Some(Member { detail, ..member }))
+            .collect();
+        let mut take = |index: usize| members.get_mut(index).and_then(Option::take);
+        let sets = parts.into_values().map(|part| Set {
+            members: part.into_iter().filter_map(&mut take).collect(),
+            list: set.list,
+            name: set.name,
+        });
+        Ok(Some(sets.collect()))
+    }
+}
+
+impl Set<'_> {
+    /// Whether the members differ in the next name. For a hidden name, it also
+    /// makes a difference whether others follow. This only saves time, as
+    /// rendering decides in the end.
+    fn has_other_names(&self, is_hidden: bool) -> bool {
+        let mut names = self.members.iter().map(|member| {
+            let list = member.lists.get(self.list)?;
+            let reference = &member.source.reference;
+            let names = names_of(reference, list.variable);
+            let person = Person::new(reference, names.get(self.name)?);
+            Some((person, is_hidden && self.name + 1 == names.len()))
+        });
+        let first = names.next();
+        names.any(|name| Some(name) != first)
+    }
+}
+
+fn names_of(reference: &Reference, variable: Variable) -> &[Name] {
+    match reference.field(variable) {
+        Some(&Field::Names { first, count }) => reference.names(first, count),
+        _ => &[],
     }
 }
 

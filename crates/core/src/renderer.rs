@@ -9,7 +9,7 @@ use crate::locale::Locale;
 use crate::output::write::{OutputFormat, write};
 use crate::output::{Buffer, Place, join};
 use crate::reference::Reference;
-use crate::render::detail::Detail;
+use crate::render::detail::{Detail, NameList};
 use crate::render::sort::Keys;
 use crate::render::substitute::{EntryNames, Substitute};
 use crate::render::{Item, Memory, Setup, render};
@@ -58,6 +58,14 @@ pub struct Renderer<'a> {
     cites: Buffer,
     buffer: Buffer,
     joined: Buffer,
+}
+
+/// See [`Renderer::short_form`].
+pub struct ShortForm<'r> {
+    pub text: &'r str,
+    pub lists: &'r [NameList],
+    /// The steps that it took to render it.
+    pub work: usize,
 }
 
 /// The part of the document for which something is rendered.
@@ -124,7 +132,7 @@ impl<'a> Renderer<'a> {
 
     /// Renders the shortest cite of a reference, which shows whether it can be
     /// confused with others. The text has no format and no affixes.
-    pub fn short_form(&mut self, cite: &Cite) -> Result<&str> {
+    pub fn short_form(&mut self, cite: &Cite) -> Result<ShortForm<'_>> {
         self.buffer.clear();
         if let Some(layout) = self.setup.style.citation.layouts.last() {
             let cite = Cite {
@@ -133,7 +141,11 @@ impl<'a> Renderer<'a> {
             };
             self.item(&cite, layout, Part::ShortForm)?;
         }
-        Ok(&self.buffer.text)
+        Ok(ShortForm {
+            text: &self.buffer.text,
+            lists: &self.memory.lists,
+            work: self.memory.work,
+        })
     }
 
     /// Renders the sort keys that a section of the style has for a reference.

@@ -87,10 +87,15 @@ A range of citation numbers has at least three numbers, and its cites may only d
 
 Cites are ambiguous if their short forms are equal. This is the text of a repeated cite without locator, affixes, format and access date. References that only stand in the bibliography count as well.
 
+Ambiguous cites are told apart in the order of the specification: first the names that are shown anyway are expanded, then hidden names are added one by one and expanded if necessary. Whenever this splits a set of equal cites, the smaller sets go on from there. A set only keeps the names that split it from others, so names that did not help in the end are hidden again. The bibliography shows these names as well.
+
+The work for this is limited by `Limits::disambiguation_steps`. A document that needs more is refused with an error.
+
 | Input | citeproc-js | citeprocx |
 |---|---|---|
 | Year suffix for a range of years | not shown | behind the first year, as the specification says: `1999a–2001` |
 | Year suffix without `cs:text` for it, if the year has affixes | repeats the affixes of the year: `1999.a.` | stands directly behind the year: `1999a.` |
+| Names that only differ in a suffix such as "Jr." | stay ambiguous | the full name with the suffix is shown |
 
 A `year-suffix` in the reference data is ignored, as in citeproc-js, because the letters depend on the document.
 
