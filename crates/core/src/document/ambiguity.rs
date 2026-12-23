@@ -462,7 +462,7 @@ impl Splitter<'_, '_> {
                 let names = detail.names_mut(list.variable);
                 names.shown = names.shown.max(shown);
                 if let Some(given) = given {
-                    names.set_given(name, given);
+                    names.given.set(name, given);
                 }
             }
         })?;

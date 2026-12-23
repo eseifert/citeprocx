@@ -19,8 +19,18 @@ pub struct NamesDetail {
     pub variable: Variable,
     /// So many names are shown, even if fewer stand in front of "et al.".
     pub shown: usize,
-    /// How much is shown of each given name. The rest is not changed.
-    pub given: Vec<Given>,
+    /// How much is shown of each given name.
+    pub given: GivenNames,
+}
+
+/// How much is shown of each given name in a list. Names that were not set are
+/// not changed.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct GivenNames {
+    /// Two bits for each of the first names. Most lists need no more, and every
+    /// edit builds the details of a document anew.
+    first: u64,
+    rest: Vec<Given>,
 }
 
 /// Each value shows more of a given name than the one before.
@@ -45,23 +55,38 @@ impl Detail {
             self.names.push(NamesDetail {
                 variable,
                 shown: 0,
-                given: Vec::new(),
+                given: GivenNames::default(),
             });
         }
         &mut self.names[index]
     }
 }
 
-impl NamesDetail {
-    pub fn given(&self, index: usize) -> Given {
-        self.given.get(index).copied().unwrap_or_default()
+impl GivenNames {
+    /// So many names fit into `first`.
+    const FIRST: usize = 32;
+
+    pub fn get(&self, index: usize) -> Given {
+        match index.checked_sub(Self::FIRST) {
+            Some(index) => self.rest.get(index).copied().unwrap_or_default(),
+            None => match (self.first >> (2 * index)) & 3 {
+                0 => Given::Unchanged,
+                1 => Given::Initials,
+                _ => Given::Full,
+            },
+        }
     }
 
-    pub fn set_given(&mut self, index: usize, given: Given) {
-        if self.given.len() <= index {
-            self.given.resize(index + 1, Given::Unchanged);
+    pub fn set(&mut self, index: usize, given: Given) {
+        let Some(index) = index.checked_sub(Self::FIRST) else {
+            self.first &= !(3 << (2 * index));
+            self.first |= (given as u64) << (2 * index);
+            return;
+        };
+        if self.rest.len() <= index {
+            self.rest.resize(index + 1, Given::Unchanged);
         }
-        if let Some(known) = self.given.get_mut(index) {
+        if let Some(known) = self.rest.get_mut(index) {
             *known = given;
         }
     }
@@ -115,6 +140,19 @@ pub fn suffix_number(letters: &str) -> Option<usize> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stores_what_is_shown_of_each_name() {
+        let mut names = GivenNames::default();
+        let all = [Given::Full, Given::Initials, Given::Unchanged];
+        let given = |index: usize| all[index % 3];
+        for index in 0..70 {
+            names.set(index, Given::Full);
+            names.set(index, given(index));
+            assert_eq!(names.get(index + 1), Given::Unchanged);
+        }
+        assert!((0..70).all(|index| names.get(index) == given(index)));
+    }
 
     #[test]
     fn counts_with_letters() {

@@ -318,7 +318,7 @@ impl<'a> Walker<'a> {
                     && options.initialize != Some(false),
             });
         }
-        let given = |index| detail.map_or(Given::Unchanged, |detail| detail.given(index));
+        let given = |index| detail.map_or(Given::Unchanged, |detail| detail.given.get(index));
         let list = list.names;
         let delimiter = options
             .delimiter

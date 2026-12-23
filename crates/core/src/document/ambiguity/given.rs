@@ -91,8 +91,8 @@ impl Splitter<'_, '_> {
                     continue;
                 };
                 let known = member.detail.names_mut(shown.list.variable);
-                if known.given(shown.name as usize) < given {
-                    known.set_given(shown.name as usize, given);
+                if known.given.get(shown.name as usize) < given {
+                    known.given.set(shown.name as usize, given);
                     if let Some(is_changed) = is_changed.get_mut(shown.member as usize) {
                         *is_changed = true;
                     }
