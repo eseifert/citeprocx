@@ -129,10 +129,7 @@ mod tests {
     }
 
     fn quoted(buffer: &mut Buffer, text: &str) {
-        buffer.mark(MarkKind::Quote(Quote {
-            inner: false,
-            nested_inner: false,
-        }));
+        buffer.mark(MarkKind::Quote(Quote::Element));
         buffer.mark(MarkKind::Open(Look::Style(FontStyle::Italic)));
         buffer.content(text);
         buffer.mark(MarkKind::Close);

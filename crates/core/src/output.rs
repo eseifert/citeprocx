@@ -6,6 +6,7 @@
 //! place, so rendering needs no tree and hardly ever allocates.
 
 mod join;
+pub mod rich;
 
 use crate::format::{
     Display, FontStyle, FontVariant, FontWeight, Format, TextDecoration, VerticalAlign,
@@ -22,15 +23,20 @@ pub enum Look {
     Style(FontStyle),
 }
 
-/// Quotation marks. Which character they become depends on the quotation
-/// marks around them.
+/// Quotation marks. Which character they become depends on the elements around
+/// them that have quotation marks as well.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Quote {
-    /// The input uses the inner quotation marks of the language, or straight
-    /// ones of the kind that comes second in its text.
-    pub inner: bool,
-    /// The same, but within other quotation marks.
-    pub nested_inner: bool,
+pub enum Quote {
+    /// Around an element of the style.
+    Element,
+    /// In the text of a reference.
+    Text {
+        /// The input has the inner marks of the language, or straight ones of
+        /// the kind that comes second in its text.
+        inner: bool,
+        /// The same for text that stands in an element with quotation marks.
+        nested_inner: bool,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -67,6 +73,7 @@ pub struct Buffer {
     pub text: String,
     /// Sorted by position.
     pub marks: Vec<Mark>,
+    scratch: rich::Scratch,
 }
 
 /// A state of the buffer to which it can be cut back.
@@ -128,10 +135,7 @@ impl Buffer {
             }
         }
         if format.quotes {
-            self.mark(MarkKind::Quote(Quote {
-                inner: false,
-                nested_inner: false,
-            }));
+            self.mark(MarkKind::Quote(Quote::Element));
         }
         for look in looks(format).into_iter().flatten() {
             if !matches!(look, Look::Display(_)) {
