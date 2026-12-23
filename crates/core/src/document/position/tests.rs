@@ -14,9 +14,11 @@ fn positions(citations: &[(u32, &str)]) -> String {
     for (note, cites) in citations {
         let cites = cites.split_whitespace().map(|cite| {
             let (source, locator) = cite.split_at(1);
+            let (locator, locator_extra) = locator.split_once('|').unwrap_or((locator, ""));
             Cite {
                 source: u32::from(source.as_bytes()[0] - b'A'),
                 locator,
+                locator_extra,
                 ..Cite::new(&reference)
             }
         });
@@ -43,6 +45,8 @@ fn follows_the_locators() {
         positions(&[(1, "A A A1 A1 A2 A")]),
         "first,ibid~1,ibid+~1,ibid~1,ibid+~1,later~1"
     );
+    // The same page in another version.
+    assert_eq!(positions(&[(1, "A1|a A2|a A2|b")]), "first,ibid+~1,later~1");
 }
 
 #[test]

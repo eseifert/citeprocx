@@ -9,7 +9,6 @@ use crate::date_format::{Date, DatePart, DatePartForm, DatePartName, DateParts};
 use crate::error::Result;
 use crate::format::Format;
 use crate::locale::{DateFormat, Locale};
-use crate::reference::DateField;
 use crate::strings::{Strings, Sym};
 use crate::style::{Node, Style};
 use crate::vocab::{Term, TermForm, Variable};
@@ -165,19 +164,13 @@ impl Walker<'_> {
         if is_visit && self.item.is_compared {
             return Ok(());
         }
-        let reference = self.item.reference;
-        let Some(DateField {
-            date: value,
-            literal,
-        }) = reference.date(variable)
-        else {
+        let Some((value, literal)) = self.item.date(variable) else {
             self.call(variable, false);
             return Ok(());
         };
         if value.start.is_empty() {
-            let text = reference.get(*literal);
-            return if self.call(variable, !text.is_empty()) {
-                self.leaf(node, text)
+            return if self.call(variable, !literal.is_empty()) {
+                self.leaf(node, literal)
             } else {
                 Ok(())
             };
@@ -200,9 +193,9 @@ impl Walker<'_> {
         let piece = self.begin(&node);
         if self.item.sort.is_some() {
             let has = |name| pattern.parts.iter().any(|p| p.name == name) && pattern.shows(name);
-            self.date_key(value, has);
+            self.date_key(&value, has);
         } else {
-            self.date_or_range(&pattern, value)?;
+            self.date_or_range(&pattern, &value)?;
         }
         self.wants_suffix |= is_visit && wants_suffix;
         // A date without any of the parts that the style shows is empty.

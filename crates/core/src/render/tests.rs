@@ -146,6 +146,24 @@ fn date(issued: &str, layout: &str) -> String {
 }
 
 #[test]
+fn splits_dates_off_locators() {
+    for (extra, year, text) in [
+        ("2010-12-01", Some(2010), ""),
+        ("2010-12-01 a b", Some(2010), "a b"),
+        ("2010-12-01, a", Some(2010), "a"),
+        (" 2010-12-01", None, "2010-12-01"),
+        ("2010-12", None, "2010-12"),
+        ("2010-13-01", None, "2010-13-01"),
+        ("2010-1-1", None, "2010-1-1"),
+        ("2010-12-ü1", None, "2010-12-ü1"),
+        ("", None, ""),
+    ] {
+        let (date, rest) = split_date(extra);
+        assert_eq!((date.map(|d| d.start.year), rest), (year, text), "{extra}");
+    }
+}
+
+#[test]
 fn renders_localized_dates() {
     let text = "<date variable='issued' form='text'/>";
     for (issued, expected) in [

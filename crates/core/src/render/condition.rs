@@ -5,7 +5,7 @@ use crate::condition::{Condition, Match, Position, Test};
 use crate::document::Standing;
 use crate::error::Result;
 use crate::reference::Field;
-use crate::vocab::Variable;
+use crate::vocab::{Variable, VariableKind};
 
 /// Whether a test for a position is true. Some positions include others.
 fn is_at(standing: Standing, tested: Position) -> bool {
@@ -66,8 +66,8 @@ impl Walker<'_> {
             Test::Variable(variable) => self.has(variable),
             Test::IsNumeric(variable) => self.is_numeric(variable),
             Test::IsUncertainDate(variable) => {
-                let field = item.reference.date(variable);
-                field.is_some_and(|field| field.date.uncertain)
+                let date = item.date(variable);
+                date.is_some_and(|(date, _)| date.uncertain)
             }
             Test::Locator(label) => item.label == label,
             Test::Position(position) => {
@@ -95,9 +95,9 @@ impl Walker<'_> {
     fn has(&self, variable: Variable) -> bool {
         match self.item.reference.field(variable) {
             Some(Field::Names { count, .. }) => *count > 0,
-            Some(Field::Date(_)) => {
-                let field = self.item.reference.date(variable);
-                field.is_some_and(|f| !f.date.start.is_empty() || !f.literal.is_empty())
+            _ if variable.kind() == VariableKind::Date => {
+                let date = self.item.date(variable);
+                date.is_some_and(|(date, text)| !date.start.is_empty() || !text.is_empty())
             }
             _ => !self.item.text(variable).is_empty(),
         }

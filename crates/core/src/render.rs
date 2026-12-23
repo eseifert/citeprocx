@@ -19,6 +19,7 @@ use std::ops::Range;
 use detail::{Detail, NameList};
 use substitute::{EntryNames, Substitute};
 
+use crate::date::Date;
 use crate::document::Standing;
 use crate::error::{Error, Limits, Result};
 use crate::format::{Format, TextCase};
@@ -71,6 +72,8 @@ pub struct Item<'a> {
     pub reference: &'a Reference,
     pub locator: &'a str,
     pub label: Term,
+    /// CSL-M: the date and the text behind the locator.
+    pub locator_extra: &'a str,
     /// Empty if the references are not numbered.
     pub citation_number: &'a str,
     /// Where a cite stands in the document. Unset in the bibliography.
@@ -101,6 +104,7 @@ impl<'a> Item<'a> {
             reference,
             locator: "",
             label: Term::Page,
+            locator_extra: "",
             citation_number: "",
             standing: None,
             first_note: "",
@@ -119,6 +123,15 @@ impl<'a> Item<'a> {
         self.detail.map_or("", |detail| &detail.year_suffix)
     }
 
+    /// A date and its text if it could not be read.
+    fn date(&self, variable: Variable) -> Option<(Date, &'a str)> {
+        if variable == Variable::LocatorDate {
+            return Some((split_date(self.locator_extra).0?, ""));
+        }
+        let field = self.reference.date(variable)?;
+        Some((field.date, self.reference.get(field.literal)))
+    }
+
     /// The text of a variable, or an empty one if it has none.
     fn text(&self, variable: Variable) -> &'a str {
         let field = |variable| match self.reference.field(variable) {
@@ -127,6 +140,7 @@ impl<'a> Item<'a> {
         };
         match variable {
             Variable::Locator => self.locator.trim(),
+            Variable::LocatorExtra => split_date(self.locator_extra).1,
             Variable::CitationNumber => self.citation_number,
             Variable::FirstReferenceNoteNumber => self.first_note,
             // A suffix in the data was made for another document.
@@ -205,6 +219,30 @@ enum FirstNames {
         content: Place,
         end: Place,
     },
+}
+
+/// Splits what stands behind the "|" of a locator into a date and a text.
+fn split_date(extra: &str) -> (Option<Date>, &str) {
+    // Anything else would be a guess.
+    let is_complete = |text: &&str| {
+        let mut bytes = text.bytes().enumerate();
+        bytes.all(|(i, b)| {
+            if i == 4 || i == 7 {
+                b == b'-'
+            } else {
+                b.is_ascii_digit()
+            }
+        })
+    };
+    let date = extra.get(..10).filter(is_complete).and_then(Date::parse);
+    match date.filter(|date| date.start.day > 0 && date.start.month > 0) {
+        Some(date) => {
+            let text = extra.get(10..).unwrap_or_default().trim_start();
+            let text = text.strip_prefix(',').unwrap_or(text);
+            (Some(date), text.trim())
+        }
+        None => (None, extra.trim()),
+    }
 }
 
 /// Memory that is used again for every cite.

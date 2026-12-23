@@ -25,6 +25,8 @@ pub struct Cite<'a> {
     pub standing: Standing,
     pub locator: &'a str,
     pub label: Term,
+    /// CSL-M: what stands behind the "|" of the locator.
+    pub locator_extra: &'a str,
     pub prefix: &'a str,
     pub suffix: &'a str,
     /// The number of the reference in the bibliography, starting with one.
@@ -40,11 +42,16 @@ impl<'a> Cite<'a> {
             standing: Standing::FIRST,
             locator: "",
             label: Term::Page,
+            locator_extra: "",
             prefix: "",
             suffix: "",
             number: 0,
             detail: None,
         }
+    }
+
+    fn has_locator(&self) -> bool {
+        !self.locator.is_empty() || !self.locator_extra.is_empty()
     }
 }
 
@@ -221,6 +228,7 @@ impl<'a> Renderer<'a> {
         let item = Item {
             locator: cite.locator,
             label: cite.label,
+            locator_extra: cite.locator_extra,
             citation_number: &number,
             first_note: &first_note,
             detail: cite.detail,

@@ -186,11 +186,12 @@ pub(super) fn cites<'s>(
 ) {
     out.clear();
     out.extend(placed.cites.iter().filter_map(|known| {
-        let [locator, prefix, suffix] = known.texts();
+        let [locator, locator_extra, prefix, suffix] = known.texts();
         Some(renderer::Cite {
             source: known.source,
             locator,
             label: known.label,
+            locator_extra,
             prefix,
             suffix,
             ..source_at(sources, known.source)?.cite()

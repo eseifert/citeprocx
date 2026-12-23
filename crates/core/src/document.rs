@@ -160,16 +160,22 @@ struct Known {
 struct Written {
     /// Without the id.
     cite: Cite,
-    /// The part of the locator without a label in front of it.
-    locator: (usize, usize),
+    /// The parts of the locator without its label: the locator itself and, in
+    /// CSL-M, the text behind the first "|".
+    locator: [(usize, usize); 2],
 }
 
 impl Known {
     fn new(source: u32, cite: &Cite, csl_m: bool) -> Self {
         let (label, locator) = split_locator(&cite.locator, &cite.label, csl_m);
-        // It is a part of the text, so it cannot start in front of it.
-        let start = locator.as_ptr() as usize - cite.locator.as_ptr() as usize;
-        let locator = (start, start + locator.len());
+        // It is the end of the text, apart from spaces.
+        let end = cite.locator.trim_end().len();
+        let start = end - locator.len();
+        let bar = locator.find('|').filter(|_| csl_m);
+        let locator = match bar.map(|bar| start + bar) {
+            Some(bar) => [(start, bar), (bar + 1, end)],
+            None => [(start, end), (end, end)],
+        };
         let cite = Cite {
             id: String::new(),
             ..cite.clone()
@@ -182,14 +188,15 @@ impl Known {
         }
     }
 
-    /// The locator, the prefix and the suffix.
-    fn texts(&self) -> [&str; 3] {
+    /// The locator, the text behind its "|", the prefix and the suffix.
+    fn texts(&self) -> [&str; 4] {
         let Some(written) = &self.written else {
-            return [""; 3];
+            return [""; 4];
         };
-        let (cite, (start, end)) = (&written.cite, written.locator);
-        let locator = cite.locator.get(start..end).unwrap_or_default();
-        [locator, &cite.prefix, &cite.suffix]
+        let cite = &written.cite;
+        let part = |(start, end)| cite.locator.get(start..end).unwrap_or_default();
+        let [locator, extra] = written.locator.map(part);
+        [locator, extra, &cite.prefix, &cite.suffix]
     }
 }
 

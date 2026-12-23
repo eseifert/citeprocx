@@ -234,7 +234,7 @@ impl<'a> Renderer<'a> {
         let options = &style.citation_options;
         let after_collapse = options.after_collapse_delimiter;
         if let Some(before) = before {
-            let has_locator = !before.cite.locator.is_empty();
+            let has_locator = before.cite.has_locator();
             let delimiter = match joint {
                 Joint::Range => "–",
                 Joint::Member => {
@@ -278,7 +278,7 @@ impl<'a> Renderer<'a> {
             let year = text(&self.cites, (piece.own.0, start));
             // Letters with something around them would look strange alone.
             let letters = piece.cite.detail.map_or("", |detail| &detail.year_suffix);
-            let is_plain = piece.cite.locator.is_empty()
+            let is_plain = !piece.cite.has_locator()
                 && year.ends_with(|c: char| c.is_ascii_digit())
                 && text(&self.cites, (start, end)) == letters
                 && text(&self.cites, (end, piece.own.1)).is_empty();
@@ -311,7 +311,7 @@ impl<'a> Renderer<'a> {
             let number = piece.cite.number.to_string();
             text(&self.cites, piece.own).split_once(number.as_str())
         };
-        let is_plain = |cite: &Cite| cite.locator.is_empty() && cite.suffix.is_empty();
+        let is_plain = |cite: &Cite| !cite.has_locator() && cite.suffix.is_empty();
         let expected = around(first);
         if expected.is_none() || !is_plain(first.cite) {
             return 0;

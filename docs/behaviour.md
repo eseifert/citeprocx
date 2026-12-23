@@ -78,6 +78,15 @@ A locator can start with one of the abbreviated labels `app.`, `art.`, `bk.`, `c
 
 A CSL-M style shows the locator only the first time it asks for it. The condition `variable="locator"` stays true, as the specification of CSL-M says.
 
+The locator of a CSL-M style can contain a date and another text behind a `|`, as in `123|2010-12-01 extra`. They become `locator-date` and `locator-extra`. If they differ from those of the cite before, the position is `subsequent` and not `ibid`.
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| `123\|2010-12-01` in a plain style | is split as well | is an ordinary text |
+| An impossible date, such as `123\|2010-13-45` | shows a part of it | is the text `locator-extra` |
+| The same page with another date, `123\|2010-12-01` and then `123\|2011-12-01` | `ibid`, which hides the new date | `subsequent` |
+| `locator-date` or `locator-extra` in the reference data | replaces the date of the cite | is ignored |
+
 With `second-field-align`, the first element of the layout goes into the left margin (`csl-left-margin`) and the rest next to it (`csl-right-inline`). An element counts even if it is a `cs:group` or a macro that contains more than one field, but `cs:choose` does not. If an affix behind it starts with a punctuation mark, this mark stays in the margin, as in `[8],`. If an entry ends with a block, whether from this option or from `display`, the suffix of the layout belongs to this block. This follows citeproc-js.
 
 `display` only has an effect on the outermost elements of the layout, also within `cs:choose`. Within a group or a macro it is ignored. This follows citeproc-js.

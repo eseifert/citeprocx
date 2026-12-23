@@ -134,7 +134,10 @@ fn repeat(last: Option<&Cite>, cite: &Cite) -> Position {
     let Some(last) = last.filter(|last| last.source == cite.source) else {
         return Position::Subsequent;
     };
-    if last.locator == cite.locator && last.label == cite.label {
+    if last.locator_extra != cite.locator_extra {
+        // "Ibid." would hide that the version is another one.
+        Position::Subsequent
+    } else if last.locator == cite.locator && last.label == cite.label {
         Position::Ibid
     } else if cite.locator.is_empty() {
         // A reader could not tell that the locator no longer applies.

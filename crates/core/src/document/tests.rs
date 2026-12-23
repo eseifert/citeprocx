@@ -319,3 +319,33 @@ fn returns_removed_citations_as_they_were() {
     document.push_citation(citation.clone()).unwrap();
     assert_eq!(document.remove_citation(0), Ok(citation));
 }
+
+#[test]
+fn splits_locators_of_csl_m() {
+    let parts = |locator: &str, csl_m| {
+        let cite = Cite {
+            locator: locator.to_owned(),
+            ..Cite::new("a")
+        };
+        let known = Known::new(0, &cite, csl_m);
+        let [locator, extra, ..] = known.texts();
+        (known.label, locator.to_owned(), extra.to_owned())
+    };
+    for (text, label, locator, extra) in [
+        (
+            " ch.  5 |2010-12-01 x ",
+            Term::Chapter,
+            "5 ",
+            "2010-12-01 x",
+        ),
+        ("5|a|b", Term::Page, "5", "a|b"),
+        ("|a", Term::Page, "", "a"),
+        ("5|", Term::Page, "5", ""),
+        ("  ", Term::Page, "", ""),
+        ("n. |", Term::Note, "", ""),
+    ] {
+        let expected = (label, locator.to_owned(), extra.to_owned());
+        assert_eq!(parts(text, true), expected, "{text}");
+    }
+    assert_eq!(parts("5|a", false).1, "5|a");
+}
