@@ -1,5 +1,6 @@
 //! Adapter for citeprocx.
 
+use std::mem;
 use std::time::Instant;
 
 use citeprocx::{Cite, Document, Limits, Locale, OutputFormat, Reference, StyleFile};
@@ -75,7 +76,7 @@ fn or_nothing(text: &str) -> &str {
 }
 
 impl Engine for Citeprocx {
-    fn render(&mut self, job: &Job) -> Result<Output, String> {
+    fn render(&mut self, job: &mut Job) -> Result<Output, String> {
         let limits = Limits::default();
         let style = match StyleFile::parse(job.style.as_bytes(), &limits) {
             Ok(StyleFile::Independent(style)) => style,
@@ -87,9 +88,13 @@ impl Engine for Citeprocx {
         let files = files.map(|xml| Locale::parse(xml.as_bytes(), &limits));
         let files: Vec<Locale> = files.collect::<Result<_, _>>().map_err(|e| e.to_string())?;
         let files: Vec<&Locale> = files.iter().collect();
-        let references = Reference::parse_all(job.items.as_bytes(), &limits);
+        let references = Reference::parse_all(mem::take(&mut job.items).as_bytes(), &limits);
         let references = references.map_err(|e| e.to_string())?;
-        let ids: Vec<String> = references.iter().map(|r| r.id().to_owned()).collect();
+        // Only citations without a document need them.
+        let ids: Vec<String> = match job.work {
+            Work::Clusters(..) => references.iter().map(|r| r.id().to_owned()).collect(),
+            _ => Vec::new(),
+        };
         let mut document = Document::new(&style, None, &files, OutputFormat::Html, limits);
         document.add_references(references);
 
@@ -119,8 +124,8 @@ impl Engine for Citeprocx {
                 *bibliography
             }
             Work::Append(citations) => {
-                for one in citations {
-                    let new = citation(one);
+                for one in citations.iter() {
+                    let new = citation(&one);
                     let start = Instant::now();
                     document.push_citation(new).map_err(error)?;
                     document.update().map_err(error)?;
@@ -130,11 +135,11 @@ impl Engine for Citeprocx {
                 true
             }
             Work::Steps(steps, bibliography) => {
-                self.whole(&mut document, &final_document(steps), &mut out)?;
+                self.whole(&mut document, final_document(steps).into_iter(), &mut out)?;
                 *bibliography
             }
             Work::Document(citations) => {
-                self.whole(&mut document, citations, &mut out)?;
+                self.whole(&mut document, citations.iter(), &mut out)?;
                 true
             }
         };
@@ -162,11 +167,11 @@ impl Citeprocx {
     fn whole(
         &self,
         document: &mut Document,
-        citations: &[Citation],
+        citations: impl Iterator<Item = Citation>,
         out: &mut Output,
     ) -> Result<(), String> {
         for one in citations {
-            let pushed = document.push_citation(citation(one));
+            let pushed = document.push_citation(citation(&one));
             pushed.map_err(|e| e.to_string())?;
         }
         document.update().map_err(|e| e.to_string())?;

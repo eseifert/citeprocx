@@ -37,15 +37,14 @@ fn cluster(c: &Citation) -> ClusterInput {
 }
 
 impl Engine for Adapter {
-    fn render(&mut self, job: &Job) -> Result<Output, String> {
+    fn render(&mut self, job: &mut Job) -> Result<Output, String> {
         let e = |e: citeproc::engine::EngineError| format!("{e:?}");
         let locales = job.locales.iter();
         let locales = locales.map(|(tag, xml)| (tag.clone(), Arc::new(xml.clone())));
         let fetcher = Arc::new(MapLocaleFetcher::from_arc_map(locales.collect()));
         let mut engine = Fork::new(&job.style, None, false, Some(fetcher)).map_err(e)?;
         engine.set_output_format(OutputFormatKind::Html);
-        let items: Vec<Reference> =
-            serde_json::from_str(job.items).map_err(|e| e.to_string())?;
+        let items: Vec<Reference> = serde_json::from_str(&std::mem::take(&mut job.items)).map_err(|e| e.to_string())?;
         engine.update_items(items);
 
         let mut out = Output::default();
@@ -82,7 +81,7 @@ impl Engine for Adapter {
             }
             Work::Document(d) => {
                 let done = engine
-                    .rebuild_processor_state(d.iter().map(cluster).collect(), None)
+                    .rebuild_processor_state(d.iter().map(|c| cluster(&c)).collect(), None)
                     .map_err(e)?;
                 out.citations = done.into_iter().map(|c| c.2).collect();
                 true
@@ -90,8 +89,8 @@ impl Engine for Adapter {
             Work::Append(d) => {
                 let mut texts = HashMap::new();
                 let mut before = Vec::new();
-                for c in d {
-                    let input = cluster(c);
+                for c in d.iter() {
+                    let input = cluster(&c);
                     let start = Instant::now();
                     let result = engine
                         .process_citation_cluster(input, &before, &[])

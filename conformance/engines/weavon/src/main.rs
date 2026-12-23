@@ -18,7 +18,7 @@ const DEPTH: usize = 200;
 struct Weavon;
 
 impl Engine for Weavon {
-    fn render(&mut self, job: &Job) -> Result<Output, String> {
+    fn render(&mut self, job: &mut Job) -> Result<Output, String> {
         let mut context = Context::pure();
         context.limits.max_nesting_depth = DEPTH;
         let style = parse_style(&mut context, &job.style).map_err(|e| e.to_string())?;
@@ -34,36 +34,31 @@ impl Engine for Weavon {
         };
         let locale = merge_locales(&style, &language, &base);
 
-        let references = weavon_citeproc::csljson::read_references(job.items, DEPTH)
+        let references = weavon_citeproc::csljson::read_references(&std::mem::take(&mut job.items), DEPTH)
             .map_err(|e| e.to_string())?
             .into_iter()
             .map(|r| to_inlines(r, &locale))
             .collect::<Result<Vec<_>, String>>()?;
 
-        let (document, bibliography, standalone) = match &job.work {
-            Work::Clusters(clusters, b) => (
-                clusters
-                    .iter()
-                    .map(|c| Citation { id: String::new(), note: 0, items: c.clone() })
-                    .collect(),
-                *b,
-                true,
-            ),
-            Work::Steps(steps, b) => (final_document(steps), *b, false),
-            Work::Document(d) => (d.clone(), true, false),
+        let standalone = matches!(job.work, Work::Clusters(..));
+        let read = |c: Citation| {
+            Ok(cp::Citation {
+                reset_position: standalone,
+                note_number: (c.note > 0).then_some(i64::from(c.note)),
+                items: c.items.iter().map(|i| cite(i, &locale)).collect::<Result<_, _>>()?,
+                ..Default::default()
+            })
+        };
+        let (citations, bibliography): (Result<Vec<_>, String>, bool) = match &job.work {
+            Work::Clusters(clusters, b) => {
+                let single = |c: &Vec<Value>| Citation { id: String::new(), note: 0, items: c.clone() };
+                (clusters.iter().map(single).map(read).collect(), *b)
+            }
+            Work::Steps(steps, b) => (final_document(steps).into_iter().map(read).collect(), *b),
+            Work::Document(d) => (d.iter().map(read).collect(), true),
             Work::Append(_) => return Err("unsupported: incremental editing".into()),
         };
-        let citations = document
-            .iter()
-            .map(|c| {
-                Ok(cp::Citation {
-                    reset_position: standalone,
-                    note_number: (c.note > 0).then_some(i64::from(c.note)),
-                    items: c.items.iter().map(|i| cite(i, &locale)).collect::<Result<_, _>>()?,
-                    ..Default::default()
-                })
-            })
-            .collect::<Result<Vec<_>, String>>()?;
+        let citations = citations?;
 
         let result = cp::citeproc(
             RenderOptions::default(),

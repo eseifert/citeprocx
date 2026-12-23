@@ -21,14 +21,14 @@ use hayagriva::{
 struct Hayagriva;
 
 impl Engine for Hayagriva {
-    fn render(&mut self, job: &Job) -> Result<Output, String> {
+    fn render(&mut self, job: &mut Job) -> Result<Output, String> {
         let Style::Independent(style) = Style::from_xml(&job.style).map_err(|e| e.to_string())?
         else {
             return Err("dependent style".into());
         };
         let locales = job.locales.values().map(|xml| LocaleFile::from_xml(xml));
         let locales: Vec<Locale> = locales.flatten().map(Locale::from).collect();
-        let items: Vec<Item> = serde_json::from_str(job.items).map_err(|e| e.to_string())?;
+        let items: Vec<Item> = serde_json::from_str(&std::mem::take(&mut job.items)).map_err(|e| e.to_string())?;
         let ids: Vec<String> = items
             .iter()
             .map(|i| i.id().unwrap_or_default().into())
@@ -43,12 +43,7 @@ impl Engine for Hayagriva {
                     .collect(),
                 *b,
             ),
-            Work::Document(c) => (
-                c.iter()
-                    .map(|c| (c.items.clone(), c.note as usize))
-                    .collect(),
-                true,
-            ),
+            Work::Document(c) => (c.iter().map(|c| (c.items, c.note as usize)).collect(), true),
             Work::Append(_) => return Err("unsupported: incremental editing".into()),
         };
 
@@ -92,13 +87,7 @@ impl Engine for Hayagriva {
                 .filter(|(_, cited)| !**cited)
                 .map(|(i, _)| CitationItem::new(i, None, None, true, None))
                 .collect();
-            driver.citation(CitationRequest::new(
-                hidden,
-                &style,
-                None,
-                &locales,
-                None,
-            ));
+            driver.citation(CitationRequest::new(hidden, &style, None, &locales, None));
         }
 
         let rendered = driver.finish(BibliographyRequest::new(&style, None, &locales));

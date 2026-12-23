@@ -33,6 +33,21 @@ impl Citation {
     }
 }
 
+/// The citations of a document as a JSON array. They stay text until an engine
+/// asks for them, because all of them would count as the memory of the engine.
+#[derive(Clone, Debug)]
+pub struct Citations(String);
+
+impl Citations {
+    pub fn iter(&self) -> impl ExactSizeIterator<Item = Citation> {
+        let all: Vec<&RawValue> = serde_json::from_str(&self.0).unwrap_or_default();
+        all.into_iter().enumerate().map(|(index, raw)| {
+            let value = serde_json::from_str(raw.get()).unwrap_or_default();
+            Citation::read(&value, index)
+        })
+    }
+}
+
 /// One editing step: a citation, and the citations before and after it.
 #[derive(Clone, Debug)]
 pub struct Step {
@@ -49,16 +64,17 @@ pub enum Work {
     /// Editing steps, as a word processor would send them.
     Steps(Vec<Step>, bool),
     /// A whole document at once, always with its bibliography.
-    Document(Vec<Citation>),
+    Document(Citations),
     /// A whole document, one appended citation at a time.
-    Append(Vec<Citation>),
+    Append(Citations),
 }
 
-pub struct Job<'j> {
+pub struct Job {
     pub style: String,
     /// The references as a JSON array. It stays text, because every engine has
     /// its own types, and another copy would count as the memory of the engine.
-    pub items: &'j str,
+    /// For the same reason, an engine takes it out and drops it when it is read.
+    pub items: String,
     /// Locale files by their language: American English, and all with the
     /// language of the style.
     pub locales: HashMap<String, String>,
@@ -77,7 +93,7 @@ pub struct Output {
 }
 
 pub trait Engine {
-    fn render(&mut self, job: &Job) -> Result<Output, String>;
+    fn render(&mut self, job: &mut Job) -> Result<Output, String>;
 }
 
 /// The text of a JSON string or number.
@@ -112,7 +128,7 @@ pub fn final_document(steps: &[Step]) -> Vec<Citation> {
         .collect()
 }
 
-fn read_job(line: &str) -> Result<Job<'_>, String> {
+fn read_job(line: &str) -> Result<Job, String> {
     let fields: BTreeMap<String, &RawValue> =
         serde_json::from_str(line).map_err(|e| e.to_string())?;
     let field = |key: &str| {
@@ -120,8 +136,8 @@ fn read_job(line: &str) -> Result<Job<'_>, String> {
         field.transpose().map_err(|e| format!("{key}: {e}"))
     };
     let field = |key: &str| Ok::<Value, String>(field(key)?.unwrap_or_default());
+    let raw = |key: &str| fields.get(key).map_or("[]", |raw| raw.get()).to_owned();
     let list = |v: &Value| v.as_array().cloned().unwrap_or_default();
-    let citations = field("citations")?;
     let bibliography = field("bibliography")?.as_bool().unwrap_or(false);
     let context = |v: &Value| {
         list(v)
@@ -135,11 +151,12 @@ fn read_job(line: &str) -> Result<Job<'_>, String> {
             .collect::<Vec<_>>()
     };
     let work = match field("work")?.as_str() {
-        Some("clusters") => {
-            Work::Clusters(list(&citations).iter().map(list).collect(), bibliography)
-        }
+        Some("clusters") => Work::Clusters(
+            list(&field("citations")?).iter().map(list).collect(),
+            bibliography,
+        ),
         Some("steps") => Work::Steps(
-            list(&citations)
+            list(&field("citations")?)
                 .iter()
                 .enumerate()
                 .map(|(i, s)| Step {
@@ -151,11 +168,7 @@ fn read_job(line: &str) -> Result<Job<'_>, String> {
             bibliography,
         ),
         Some(kind @ ("document" | "append")) => {
-            let citations = list(&citations)
-                .iter()
-                .enumerate()
-                .map(|(i, c)| Citation::read(c, i))
-                .collect();
+            let citations = Citations(raw("citations"));
             if kind == "append" {
                 Work::Append(citations)
             } else {
@@ -168,7 +181,7 @@ fn read_job(line: &str) -> Result<Job<'_>, String> {
     Ok(Job {
         locales: read_locales(&style),
         style,
-        items: fields.get("items").map_or("[]", |raw| raw.get()),
+        items: raw("items"),
         work,
     })
 }
@@ -182,9 +195,10 @@ pub fn serve(mut engine: impl Engine) {
         let start = Instant::now();
         let mut elapsed = 0.0;
         let result = catch_unwind(AssertUnwindSafe(|| {
-            let job = read_job(&line)?;
+            let mut job = read_job(&line)?;
+            drop(line);
             let start = Instant::now();
-            let output = engine.render(&job);
+            let output = engine.render(&mut job);
             elapsed = start.elapsed().as_secs_f64() * 1e6;
             output
         }));
