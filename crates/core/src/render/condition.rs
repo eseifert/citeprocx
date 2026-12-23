@@ -147,8 +147,9 @@ impl Walker<'_> {
                 let date = self.item.date(variable);
                 date.is_some_and(|(date, text)| !date.start.is_empty() || !text.is_empty())
             }
-            _ if variable == Variable::CourtClass => !self.court_class().is_empty(),
-            _ => !self.item.text(variable).is_empty(),
+            // It has no text, but it is there.
+            _ if variable == Variable::Authority => !self.item.text(variable).is_empty(),
+            _ => !self.value(variable).is_empty(),
         }
     }
 }

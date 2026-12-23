@@ -78,6 +78,8 @@ pub struct Job {
     /// Locale files by their language: American English, and all with the
     /// language of the style.
     pub locales: HashMap<String, String>,
+    /// Lists of short forms as JSON.
+    pub abbreviations: Option<String>,
     pub work: Work,
 }
 
@@ -177,11 +179,13 @@ fn read_job(line: &str) -> Result<Job, String> {
         }
         other => return Err(format!("unknown work {other:?}")),
     };
+    let abbreviations = fields.get("abbreviations").map(|raw| raw.get().to_owned());
     let style = field("style")?.as_str().unwrap_or_default().to_owned();
     Ok(Job {
         locales: read_locales(&style),
         style,
         items: raw("items"),
+        abbreviations: abbreviations.filter(|json| json != "null"),
         work,
     })
 }

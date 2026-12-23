@@ -3,7 +3,9 @@
 use std::mem;
 use std::time::Instant;
 
-use citeprocx::{Cite, Document, Limits, Locale, OutputFormat, Reference, StyleFile};
+use citeprocx::{
+    Abbreviations, Cite, Document, Limits, Locale, OutputFormat, Reference, StyleFile,
+};
 use conformance_adapter::{
     Citation, Engine, Job, Output, Value, Work, final_document, serve, text,
 };
@@ -96,10 +98,14 @@ impl Engine for Citeprocx {
             _ => Vec::new(),
         };
         let mut document = Document::new(&style, None, &files, OutputFormat::Html, limits);
+        let error = |e: citeprocx::Error| e.to_string();
+        if let Some(json) = &job.abbreviations {
+            let lists = Abbreviations::parse(json.as_bytes(), &Limits::default());
+            document.set_abbreviations(lists.map_err(error)?);
+        }
         document.add_references(references);
 
         let mut out = Output::default();
-        let error = |e: citeprocx::Error| e.to_string();
         let bibliography = match &job.work {
             Work::Clusters(clusters, bibliography) => {
                 let all = ids.iter().map(String::as_str);

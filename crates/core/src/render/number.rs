@@ -272,7 +272,7 @@ impl<'a> Walker<'a> {
             Variable::Locator => Some(self.item.label),
             _ => variable.term(),
         };
-        let text = self.item.text(variable);
+        let text = self.value(variable);
         if !self.setup.style.csl_m || !can_have_labels(variable) || variable == Variable::Locator {
             return (default, text);
         }

@@ -296,6 +296,29 @@ If the names of `editor` and `translator` are the same but the term `editortrans
 
 `year-suffix` does not count as an empty variable when `cs:group` decides whether it is left out. The specification makes no exception, but many styles put it behind the term for "no date", which would never appear. The test suite and citeproc-js agree.
 
+## Abbreviation lists
+
+`Document::set_abbreviations` takes lists of short forms in the format of Juris-M: a jurisdiction or `default`, then a category, then the long and the short form. A reference uses the list of its `jurisdiction`, such as `us:ny`, then `us` and then `default`. Codes with more than 128 bytes only use `default`. The lists work with every style, because users also want them for the names of journals.
+
+| Category | Used for |
+|---|---|
+| `container-title`, `collection-title` | these variables with `form="short"`, and `archive` with the first of them |
+| `title` | `title`, `title-short`, `event`, `genre` and `medium` with `form="short"` |
+| `place` | `publisher-place`, `event-place`, `archive-place`, `jurisdiction` and `country` with `form="short"`. For the last two, the long form can be in upper case |
+| `institution-part` | `publisher` with `form="short"` |
+| `number` | `volume`, `issue`, `number`, `page`, `edition` and other numbers in every form |
+| `hereinafter` | the variable `hereinafter`, by the `id` of the reference |
+
+An entry comes before `title-short` and `container-title-short` of the reference, and stands in for them if they are missing. `!publisher,genre>>>Text` as the short form leaves out these variables in the rest of the cite. The number in `#1>>>Text`, which the condition `cite-form` reads in citeproc-js, has no effect. No published style uses it.
+
+This follows the output of citeproc-js, because no specification describes the lists. The differences are:
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| `title-short` with `form="short"`, if there are entries for `title` and for `title-short` | the entry for `title`, but for legal cases that for `title-short` | the entry for `title-short` |
+| The long forms `us` and `us:ny` in lower case | not found | found |
+| `!publisher>>>Text` for a number | shown as it is | read as for other variables |
+
 ### Institutions in CSL-M
 
 A name that is a `literal` or has `isInstitution` is that of an institution. Its parts are separated by `|`, and `cs:institution` chooses among them and gives them their look. The affixes and formats of `cs:name` only apply to institutions if there is no `cs:institution`. `cs:names` also takes a variable with a plain text, such as `authority`, for the name of an institution. As a name, `authority` has no text for `cs:text`.

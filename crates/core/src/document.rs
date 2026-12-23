@@ -9,6 +9,7 @@ use std::collections::BTreeMap;
 pub use position::Standing;
 use position::{Tracker, split_locator};
 
+use crate::abbreviations::Abbreviations;
 use crate::error::{Error, Limits, Result, quote};
 use crate::lang::Lang;
 use crate::locale::Locale;
@@ -267,6 +268,22 @@ impl<'a> Document<'a> {
             order: Vec::new(),
             revision: 0,
         }
+    }
+
+    /// Sets the short forms that the user has chosen. They replace those from
+    /// an earlier call.
+    pub fn set_abbreviations(&mut self, abbreviations: Abbreviations) {
+        self.renderer.setup.abbreviations = Some(abbreviations);
+        for source in self.sources.iter_mut().flatten() {
+            self.revision += 1;
+            source.revision = self.revision;
+            source.keys = [None, None];
+            source.rank = None;
+            source.short_form = None;
+            source.detail = None;
+            source.made_from = None;
+        }
+        self.forms.iter_mut().for_each(Vec::clear);
     }
 
     /// Adds references. One with a known `id` replaces the old one. They only

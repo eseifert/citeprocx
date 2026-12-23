@@ -1,6 +1,8 @@
 //! An edited document must look exactly like a new one with the same content.
 
-use citeprocx::{Citation, Cite, Document, Limits, OutputFormat, Reference, Style, StyleFile};
+use citeprocx::{
+    Abbreviations, Citation, Cite, Document, Limits, OutputFormat, Reference, Style, StyleFile,
+};
 
 /// Everything that depends on other cites, in different combinations.
 const STYLES: [(&str, &str); 5] = [
@@ -284,4 +286,36 @@ fn check(name: &str, style: &str, seed: u64) {
         before = now;
     }
     assert_eq!(document.update(), Ok(Default::default()), "{name}");
+}
+
+#[test]
+fn new_abbreviations_change_the_whole_document() {
+    let limits = Limits::default();
+    let style = "<style xmlns='http://purl.org/net/xbiblio/csl' class='note' version='1.0'>
+        <info><title>T</title><id>i</id></info>
+        <citation><layout><text variable='container-title' form='short'/></layout></citation>
+        <bibliography><sort><key macro='m'/></sort><layout><text macro='m'/></layout>
+        </bibliography><macro name='m'><text variable='container-title' form='short'/></macro>
+        </style>";
+    let Ok(StyleFile::Independent(style)) = StyleFile::parse(style.as_bytes(), &limits) else {
+        panic!("bad style");
+    };
+    let json = br#"[{"id": "1", "container-title": "A"}, {"id": "2", "container-title": "B"}]"#;
+    let mut document = Document::new(&style, None, &[], OutputFormat::Plain, limits.clone());
+    document.add_references(Reference::parse_all(json, &limits).unwrap());
+    let cites = ["1", "2"].map(Cite::new).into();
+    let citation = Citation { note: 1, cites };
+    document.push_citation(citation).unwrap();
+    document.update().unwrap();
+    let texts = |document: &Document| -> Vec<String> {
+        let entries = document.bibliography().map(|entry| entry.text.to_owned());
+        let citation = document.citation(0).unwrap().to_owned();
+        std::iter::once(citation).chain(entries).collect()
+    };
+    assert_eq!(texts(&document), ["AB", "A", "B"]);
+    let lists = br#"{"default": {"container-title": {"A": "Z"}}}"#;
+    document.set_abbreviations(Abbreviations::parse(lists, &limits).unwrap());
+    let changes = document.update().unwrap();
+    assert!(changes.order);
+    assert_eq!(texts(&document), ["ZB", "B", "Z"]);
 }

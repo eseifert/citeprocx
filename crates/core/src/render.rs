@@ -5,6 +5,7 @@
 //! a million elements if all branches are counted, so the work is counted
 //! while it is done and not estimated from the size of the style.
 
+mod abbreviation;
 mod condition;
 mod date;
 pub mod detail;
@@ -22,6 +23,7 @@ use detail::{Detail, NameList};
 use substitute::{EntryNames, Substitute};
 use trial::{Lead, Verdict};
 
+use crate::abbreviations::{Abbreviations, split};
 use crate::csl_m::Extra;
 use crate::date::Date;
 use crate::document::Standing;
@@ -65,6 +67,8 @@ pub struct Setup<'a> {
     pub main: Localized,
     /// CSL-M: the languages of the style.
     pub others: Vec<Localized>,
+    /// The short forms that the user has chosen.
+    pub abbreviations: Option<Abbreviations>,
     pub limits: Limits,
     pub needs: Needs,
 }
@@ -82,6 +86,7 @@ impl<'a> Setup<'a> {
             style,
             main: localized(lang),
             others: style.languages.iter().map(localized).collect(),
+            abbreviations: None,
             limits,
             needs: Needs::of(style),
         }
@@ -916,26 +921,18 @@ impl<'a> Walker<'a> {
 
     /// The text of a variable for `cs:text`.
     fn variable(&mut self, variable: Variable, short: bool) -> &'a str {
-        let short = match variable {
-            Variable::Title if short => self.item.text(Variable::TitleShort),
-            Variable::ContainerTitle if short => self.item.text(Variable::ContainerTitleShort),
-            _ => "",
-        };
-        let text = if variable == Variable::CourtClass {
-            self.court_class()
-        } else if variable == Variable::Authority && self.setup.style.csl_m {
-            // It is a name there and not meant for `cs:text`.
-            ""
-        } else if short.is_empty() {
-            self.item.text(variable)
+        let text = if short {
+            self.short(variable)
         } else {
-            short
+            self.value(variable)
         };
-        if self.call(variable, !text.is_empty()) {
-            text
-        } else {
-            ""
-        }
+        let (superfluous, text) = match self.setup.abbreviations {
+            Some(_) => split(text),
+            None => ("", text),
+        };
+        let is_shown = self.call(variable, !text.is_empty());
+        self.leave_out(superfluous);
+        if is_shown { text } else { "" }
     }
 }
 

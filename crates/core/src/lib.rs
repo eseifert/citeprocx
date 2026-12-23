@@ -7,6 +7,7 @@
 // The rest of CSL-M follows.
 #![allow(dead_code)]
 
+mod abbreviations;
 mod compile;
 mod condition;
 mod csl_m;
@@ -34,6 +35,7 @@ mod text_case;
 mod vocab;
 mod xml;
 
+pub use abbreviations::Abbreviations;
 pub use document::{Changes, Citation, Cite, Document, Entry};
 pub use error::{Error, ErrorKind, Limits};
 pub use locale::Locale;
