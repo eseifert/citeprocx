@@ -7,7 +7,7 @@ use crate::document::Standing;
 use crate::error::Result;
 use crate::lang::Lang;
 use crate::reference::Field;
-use crate::vocab::{Variable, VariableKind};
+use crate::vocab::Variable;
 
 /// Whether a test for a position is true. Some positions include others.
 fn is_at(standing: Standing, tested: Position) -> bool {
@@ -56,7 +56,6 @@ impl Walker<'_> {
 
     fn test(&mut self, test: Test) -> bool {
         let item = self.item;
-        let strings = &self.setup.style.strings;
         match test {
             Test::Disambiguate => {
                 let count = item.detail.map_or(0, |detail| detail.conditions);
@@ -78,6 +77,21 @@ impl Walker<'_> {
                 let standing = item.standing;
                 standing.is_some_and(|standing| is_at(standing, position))
             }
+            Test::IsPlural(variable) => matches!(
+                item.reference.field(variable),
+                Some(Field::Names { count: 2.., .. })
+            ),
+            _ => self.rare_test(test),
+        }
+    }
+
+    /// The tests that only CSL-M has. The function for the common ones is
+    /// faster without them.
+    #[inline(never)]
+    fn rare_test(&mut self, test: Test) -> bool {
+        let item = self.item;
+        let strings = &self.setup.style.strings;
+        match test {
             Test::IsMultiple(variable) => {
                 let (_, text) = self.labeled(variable);
                 text.trim().contains(char::is_whitespace)
@@ -87,10 +101,6 @@ impl Walker<'_> {
                 self.labeled(Variable::Page).0 == Some(label)
             }
             Test::NumberLabel(label) => self.labeled(Variable::Number).0 == Some(label),
-            Test::IsPlural(variable) => matches!(
-                item.reference.field(variable),
-                Some(Field::Names { count: 2.., .. })
-            ),
             Test::HasSubunit(variable) => match item.reference.field(variable) {
                 Some(&Field::Names { first, count }) => {
                     let names = item.reference.names(first, count);
@@ -143,7 +153,7 @@ impl Walker<'_> {
     fn has(&self, variable: Variable) -> bool {
         match self.item.reference.field(variable) {
             Some(Field::Names { count, .. }) => *count > 0,
-            _ if variable.kind() == VariableKind::Date => {
+            field if matches!(field, Some(Field::Date(_))) || variable == Variable::LocatorDate => {
                 let date = self.item.date(variable);
                 date.is_some_and(|(date, text)| !date.start.is_empty() || !text.is_empty())
             }

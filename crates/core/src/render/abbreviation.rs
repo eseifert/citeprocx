@@ -18,6 +18,16 @@ impl<'a> Walker<'a> {
 
     /// The text of a variable, or an empty one if it has none.
     pub(super) fn value(&self, variable: Variable) -> &'a str {
+        let is_special = matches!(variable, Variable::CourtClass | Variable::Authority);
+        if is_special || self.setup.abbreviations.is_some() {
+            self.special_value(variable)
+        } else {
+            self.item.text(variable)
+        }
+    }
+
+    #[inline(never)]
+    fn special_value(&self, variable: Variable) -> &'a str {
         let of = |category, long| self.abbreviation(category, self.item.text(long));
         let found = match variable {
             Variable::CourtClass => Some(self.court_class()),

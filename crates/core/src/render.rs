@@ -539,23 +539,22 @@ impl<'a> Walker<'a> {
 
     fn node(&mut self, index: u32, node: &Node) -> Result<()> {
         let around = self.out.language;
-        if around != 0
+        let is_default = |(_, extra): &(u32, Extra)| *extra == Extra::DefaultLocale;
+        let is_switched = around != 0
             && matches!(node.kind, Kind::Term { .. } | Kind::Date { .. })
-            && self
-                .setup
-                .style
-                .extras(index)
-                .iter()
-                .any(|(_, extra)| *extra == Extra::DefaultLocale)
-        {
+            && self.setup.style.extras(index).iter().any(is_default);
+        if is_switched {
             self.speak(0);
-            let result = self.element(index, node);
-            self.speak(around);
-            return result;
         }
-        self.element(index, node)
+        let result = self.element(index, node);
+        if is_switched {
+            self.speak(around);
+        }
+        result
     }
 
+    /// This runs for every element, so it should not be a call of its own.
+    #[inline(always)]
     fn element(&mut self, index: u32, node: &Node) -> Result<()> {
         let style = self.setup.style;
         let children = index + 1..node.end;
@@ -679,6 +678,15 @@ impl<'a> Walker<'a> {
     /// What applies to labels within an element. The form that the outermost
     /// element asks for wins.
     fn labels(&self, node: u32) -> Labels {
+        if self.setup.style.extras.is_empty() {
+            Labels::default()
+        } else {
+            self.changed_labels(node)
+        }
+    }
+
+    #[inline(never)]
+    fn changed_labels(&self, node: u32) -> Labels {
         let mut labels = self.current_labels();
         for (_, extra) in self.setup.style.extras(node) {
             match *extra {
@@ -926,10 +934,17 @@ impl<'a> Walker<'a> {
         } else {
             self.value(variable)
         };
-        let (superfluous, text) = match self.setup.abbreviations {
-            Some(_) => split(text),
-            None => ("", text),
-        };
+        if self.setup.abbreviations.is_some() {
+            return self.abbreviated(variable, text);
+        }
+        let is_shown = self.call(variable, !text.is_empty());
+        if is_shown { text } else { "" }
+    }
+
+    /// Follows the commands in a short form.
+    #[inline(never)]
+    fn abbreviated(&mut self, variable: Variable, text: &'a str) -> &'a str {
+        let (superfluous, text) = split(text);
         let is_shown = self.call(variable, !text.is_empty());
         self.leave_out(superfluous);
         if is_shown { text } else { "" }

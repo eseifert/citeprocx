@@ -289,11 +289,10 @@ impl<'a> Walker<'a> {
     /// Whether a variable consists of numbers.
     pub(super) fn is_numeric(&self, variable: Variable) -> bool {
         let and = self.locale.and();
-        let (_, text) = self.labeled(variable);
         if self.setup.style.csl_m && can_have_labels(variable) {
-            labels::is_labeled_numeric(text, and)
+            labels::is_labeled_numeric(self.labeled(variable).1, and)
         } else {
-            number::is_numeric(text, and)
+            number::is_numeric(self.value(variable), and)
         }
     }
 
