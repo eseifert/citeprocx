@@ -3,6 +3,7 @@
 use crate::date::{Date, integer};
 use crate::error::{Error, Limits, Result};
 use crate::json::{Reader, Value};
+use crate::lang::{Lang, split_language};
 use crate::multilingual::{Purpose, Wanted};
 use crate::note;
 use crate::vocab::{ItemType, Variable, VariableKind};
@@ -75,7 +76,7 @@ impl Known {
 
 /// Translations and transliterations, an extension of Juris-M. Each list is
 /// sorted by what it belongs to.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Debug, Default)]
 pub struct Variants {
     pub texts: Vec<Variant<Variable, Span>>,
     /// Variants of names, by the index of the name.
@@ -85,6 +86,8 @@ pub struct Variants {
     /// The languages of the fields themselves.
     pub text_languages: Vec<(Variable, Span)>,
     pub name_languages: Vec<(u32, Span)>,
+    /// A translation or a reprint of the work.
+    alternative: Option<Box<Reference>>,
 }
 
 /// A name that is not shown, because one of its variants takes its place.
@@ -110,6 +113,7 @@ impl Variants {
             && self.names.is_empty()
             && self.text_languages.is_empty()
             && self.name_languages.is_empty()
+            && self.alternative.is_none()
     }
 }
 
@@ -279,7 +283,13 @@ impl Reference {
 
     /// The length of all texts.
     pub(crate) fn size(&self) -> usize {
-        self.text.len()
+        let alternative = self.alternative().map_or(0, |other| other.text.len());
+        self.text.len() + alternative
+    }
+
+    /// CSL-M: the translation or reprint that stands together with the work.
+    pub(crate) fn alternative(&self) -> Option<&Reference> {
+        self.variants.as_ref()?.alternative.as_deref()
     }
 
     pub(crate) fn variants(&self) -> Option<&Variants> {
@@ -395,6 +405,14 @@ fn variable(key: &str) -> Option<Variable> {
     }
 }
 
+/// CSL-M: the key without the prefix for the variables of an alternative.
+fn alternative(key: &str) -> Option<&str> {
+    key.strip_prefix("alt-")
+}
+
+/// The key for the type of an alternative, without its prefix.
+const OTHER_TYPE: &str = "type";
+
 /// Collects the parts of a reference. Its memory is used again for the next
 /// one, so every reference is stored in memory of exactly the right size.
 #[derive(Default)]
@@ -405,6 +423,9 @@ struct Builder {
     dates: Vec<DateField>,
     related: Vec<Span>,
     variants: Variants,
+    /// The fields of an alternative, and its type.
+    others: Vec<(Variable, Field)>,
+    other_type: Option<ItemType>,
 }
 
 impl Builder {
@@ -431,6 +452,8 @@ impl Builder {
         self.dates.clear();
         self.related.clear();
         self.variants = Variants::default();
+        self.others.clear();
+        self.other_type = None;
         let offset = reader.offset();
         let mut id = None;
         let mut item_type = None;
@@ -444,7 +467,19 @@ impl Builder {
                 ("seeAlso", Value::Array) => self.see_also(reader)?,
                 (key, _) => match variable(key) {
                     Some(variable) => self.field(reader, variable, value)?,
-                    None => reader.skip(&value)?,
+                    None => match (alternative(key), &value) {
+                        (Some(OTHER_TYPE), Value::String(text)) => {
+                            self.other_type = ItemType::parse(text);
+                        }
+                        (key, _) => match key.and_then(variable) {
+                            Some(variable) => {
+                                let count = self.fields.len();
+                                self.field(reader, variable, value)?;
+                                self.others.extend(self.fields.drain(count..));
+                            }
+                            None => reader.skip(&value)?,
+                        },
+                    },
                 },
             }
         }
@@ -456,6 +491,7 @@ impl Builder {
         self.note(&mut item_type);
         let text = self.text.as_str();
         self.related.sort_unstable_by_key(|span| span.of(text));
+        self.variants.alternative = self.alternative(id, item_type).map(Box::new);
         let variants = std::mem::take(&mut self.variants);
         let variants = (!variants.is_empty()).then(|| {
             let mut variants = Box::new(variants);
@@ -475,6 +511,62 @@ impl Builder {
             dates: self.dates.as_slice().into(),
             related: self.related.as_slice().into(),
             variants,
+        })
+    }
+
+    /// Puts an alternative together, if `language` names two languages and the
+    /// data has anything about it.
+    fn alternative(&mut self, id: Span, item_type: Option<ItemType>) -> Option<Reference> {
+        let text = self.text.as_str();
+        let find = |wanted| self.fields.iter().find(|(variable, _)| *variable == wanted);
+        let Some((_, Field::Text(language))) = find(Variable::Language) else {
+            return None;
+        };
+        let (translation, original) = split_language(language.of(text))?;
+        let (lang, _) = (&Lang::parse(translation)?, Lang::parse(original)?);
+        // The last of several equal keys counts.
+        self.others.reverse();
+        for (own, other) in [
+            (Variable::AltTitle, Variable::Title),
+            (Variable::AltContainerTitle, Variable::ContainerTitle),
+            (Variable::AltTranslator, Variable::Translator),
+            (Variable::AltIssued, Variable::Issued),
+        ] {
+            let field = self.fields.iter().find(|(variable, _)| *variable == own);
+            self.others.extend(field.map(|(_, field)| (other, *field)));
+        }
+        // A title is often only there as a version in another language. The
+        // exact language comes before other regions and scripts.
+        let versions = |is_exact: bool| {
+            let fits = move |version: &&Variant<Variable, Span>| {
+                let own = Lang::parse(version.language.of(text));
+                own.is_some_and(|own| {
+                    own == *lang || (!is_exact && own.language() == lang.language())
+                })
+            };
+            let field = |v: &Variant<Variable, Span>| (v.of, Field::Text(v.value));
+            self.variants.texts.iter().filter(fits).map(field)
+        };
+        let versions: Vec<_> = versions(true).chain(versions(false)).collect();
+        self.others.extend(versions);
+        if self.others.is_empty() {
+            return None;
+        }
+        let language = translation.to_owned();
+        let language = Field::Text(self.add(&language));
+        self.others.push((Variable::Language, language));
+        self.others.sort_by_key(|(variable, _)| *variable);
+        self.others.dedup_by_key(|(variable, _)| *variable);
+        Some(Reference {
+            known: Known::new(self.others.iter().map(|(variable, _)| *variable)),
+            text: self.text.as_str().into(),
+            id,
+            item_type: self.other_type.or(item_type),
+            fields: self.others.iter().map(|(_, field)| *field).collect(),
+            names: self.names.as_slice().into(),
+            dates: self.dates.as_slice().into(),
+            related: Box::default(),
+            variants: None,
         })
     }
 
@@ -522,14 +614,27 @@ impl Builder {
             return;
         };
         let text = span.of(&self.text).to_owned();
-        let known = self.fields.len();
+        let (known, others) = (self.fields.len(), self.others.len());
         let Some(rest) = note::split(&text, |key, text| match key {
             "type" => {
                 let new = ItemType::parse(text);
                 *item_type = new.or(*item_type);
                 new.is_some()
             }
-            _ => variable(key).is_some_and(|variable| self.note_field(variable, text, known)),
+            _ => match (variable(key), alternative(key)) {
+                (Some(variable), _) => self.note_field(variable, text, known),
+                (None, Some(OTHER_TYPE)) => {
+                    let new = ItemType::parse(text);
+                    self.other_type = self.other_type.or(new);
+                    new.is_some()
+                }
+                (None, key) => key.and_then(variable).is_some_and(|variable| {
+                    std::mem::swap(&mut self.fields, &mut self.others);
+                    let is_taken = self.note_field(variable, text, others);
+                    std::mem::swap(&mut self.fields, &mut self.others);
+                    is_taken
+                }),
+            },
         }) else {
             return;
         };

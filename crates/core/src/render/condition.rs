@@ -117,7 +117,7 @@ impl Walker<'_> {
             Test::Context(context) => match context {
                 Context::Citation => !item.in_bibliography,
                 Context::Bibliography => item.in_bibliography,
-                Context::Alternative => false,
+                Context::Alternative => self.in_alternative,
             },
             Test::HasYearOnly(variable) => {
                 let date = self.date_point(variable);

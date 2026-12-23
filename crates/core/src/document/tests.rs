@@ -438,6 +438,58 @@ fn chapters_know_their_container() {
     }
 }
 
+/// The text of an entry for a reference with these fields.
+fn entry(layout: &str, fields: &str) -> String {
+    let item =
+        format!(r#"[{{"id": "1", "type": "book", "title": "T", "edition": "2", {fields}}}]"#);
+    let shown = csl_m("", "", layout, &item);
+    let (cite, entry) = shown.split_once(" | ").unwrap();
+    assert_eq!(cite, entry);
+    entry.to_owned()
+}
+
+#[test]
+fn a_translation_stands_together_with_the_original() {
+    let layout = "<text variable='title'/><text variable='edition' prefix=' '/>\
+         <names variable='translator' prefix=' '/><text variable='publisher' prefix=' '/>\
+         <alternative prefix=' (' suffix=')'><alternative-text/></alternative>";
+    let multi = r#""multi": {"_keys": {"title": {"en-GB": "GB", "en": "E", "de": "D"}}}"#;
+    let note = r#""note": "alt-translator: Doe||Ann\nalt-translator: Roe||Bo\nalt-publisher: P""#;
+    for (fields, expected) in [
+        (format!(r#""language": "fr>en", {multi}"#), "T 2 (E)"),
+        (format!(r#""language": "en<fr", {multi}"#), "T 2 (E)"),
+        (format!(r#""language": "fr>en-GB", {multi}"#), "T 2 (GB)"),
+        (format!(r#""language": "fr>de-AT", {multi}"#), "T 2 (D)"),
+        (format!(r#""language": "fr>es", {multi}"#), "T 2"),
+        (format!(r#""language": "fr", {multi}, {note}"#), "T 2"),
+        (format!(r#""language": "?>en", {multi}, {note}"#), "T 2"),
+        (
+            format!(r#""language": "fr>en", {note}"#),
+            "T 2 ( Ann Doe, Bo Roe P)",
+        ),
+        (
+            format!(r#""language": "fr>en", {multi}, "alt-title": "A", "alt-publisher": "K""#),
+            "T 2 (A K)",
+        ),
+        (r#""language": "fr>en""#.to_owned(), "T 2"),
+    ] {
+        assert_eq!(entry(layout, &fields), expected, "{fields}");
+    }
+}
+
+#[test]
+fn an_alternative_does_not_contain_another_one() {
+    let mode = "<choose><if context='alternative'><text value='a'/></if>\
+         <else><text value='m'/></else></choose>";
+    let layout = format!(
+        "{mode}<text variable='title'/><alternative-text/><alternative prefix='('>{mode}\
+         <alternative><text value='x'/></alternative><alternative-text/></alternative>\
+         {mode}<choose><if type='map'><text value='!'/></if></choose>"
+    );
+    let fields = r#""language": "fr>en", "alt-title": "A", "alt-type": "map""#;
+    assert_eq!(entry(&layout, fields), "mT(aaAa!m");
+}
+
 #[test]
 fn sections_of_a_law_share_an_entry() {
     let items = r#"[

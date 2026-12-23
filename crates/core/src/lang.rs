@@ -104,6 +104,16 @@ impl Lang {
     }
 }
 
+/// CSL-M: the language of a translation and that of the original, if `language`
+/// names both as in "en<de" or "de>en".
+pub fn split_language(text: &str) -> Option<(&str, &str)> {
+    let (translation, original) = match text.split_once('<') {
+        Some(both) => both,
+        None => text.split_once('>').map(|(from, to)| (to, from))?,
+    };
+    Some((translation.trim(), original.trim()))
+}
+
 /// The languages for which a CSL-M style has layouts of their own.
 #[derive(Clone, Debug, Default)]
 pub struct Languages {

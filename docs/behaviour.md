@@ -308,6 +308,27 @@ The condition `locale` compares languages in the same way, and its branch follow
 | The condition `locale="de"` for `de>en` | false | true, as in a layout |
 | `language` written as `DE` | not found in any list | the same as `de` |
 
+### Translations and reprints in CSL-M
+
+A reference with two languages such as `"language": "fr>en"` can contain a second edition of the work. `cs:alternative` is only rendered if the data has one, and `cs:alternative-text` in it renders this edition with the layout for its language. The second edition has the type and the `id` of the first one, and otherwise only these fields:
+
+- variables with the prefix `alt-`, as in `"alt-publisher": "Polity Press"` or as a line of the `note`. `alt-type` changes the type,
+- texts that `multi` has in the language of the translation. A version for exactly this language comes before those for other regions, and `alt-` before both.
+
+It counts as a first cite without a locator. The condition `context="alternative"` is true within `cs:alternative`. Cites are told apart and sorted without the second edition.
+
+The specification of CSL-M lists these elements as withdrawn, but published styles use them. The details follow citeproc-js, except for these cases:
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| `cs:alternative-text` outside of `cs:alternative` | an endless recursion | renders nothing |
+| Affixes and formats of `cs:alternative-text` | no effect | have an effect |
+| `multi` has a title for `en-GB` only, and the language is `fr>en` | the original title | the title for `en-GB` |
+| `language="fr > en"` with spaces | no second edition | a second edition |
+| Codes that are no languages, as in `xx1>yy` | a second edition | none |
+| The variable `language` of the first edition | `en` | `fr>en`, as it stands in the data |
+| Title case for the first edition with `en>fr` and `fr>en` | off and on, by the language of the translation | on and off, by the original language |
+
 ### Conditions of CSL-M
 
 `match="nand"` is true if at least one test fails. The specification of CSL-M does not mention it, but its tests use it. `country` is the part of `jurisdiction` in front of the first `:`, and `jurisdiction` must be equal as a whole. If several `cs:court-class` match, the first one counts.

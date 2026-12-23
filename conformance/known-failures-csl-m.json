@@ -30,9 +30,6 @@
   "accepted: expects a macro of the style although the module for Japan replaces it; citeproc-js forgets the module behind a macro with a localized date": [
     "multilingual_DisableItalic"
   ],
-  "not supported yet: fields in several languages": [
-    "jasoc_example07"
-  ],
   "not examined yet": [
     "bugreports_TitleCaseFail3",
     "initials_CorrectSpacingWithNameAsSortOrder",

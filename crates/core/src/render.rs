@@ -6,6 +6,7 @@
 //! while it is done and not estimated from the size of the style.
 
 mod abbreviation;
+mod alternative;
 mod condition;
 mod date;
 pub mod detail;
@@ -35,7 +36,7 @@ use crate::date::Date;
 use crate::document::{InContainer, Standing};
 use crate::error::{Error, Limits, Result};
 use crate::format::{Format, TextCase};
-use crate::lang::Lang;
+use crate::lang::{Lang, split_language};
 use crate::locale::{Gender, Locale};
 use crate::modules::{Module, has_jurisdiction};
 use crate::multilingual::{Multilingual, Wanted};
@@ -139,16 +140,6 @@ impl<'a> Setup<'a> {
         };
         section.layouts.iter().find_map(find).or(last)
     }
-}
-
-/// CSL-M: the language of a translation and that of the original, if `language`
-/// names both as in "en<de" or "de>en".
-fn split_language(text: &str) -> Option<(&str, &str)> {
-    let (translation, original) = match text.split_once('<') {
-        Some(both) => both,
-        None => text.split_once('>').map(|(from, to)| (to, from))?,
-    };
-    Some((translation.trim(), original.trim()))
 }
 
 /// The language in which a work first appeared.
@@ -277,6 +268,7 @@ impl<'a> Item<'a> {
     fn case_rules_of(&self, own: &str, setup: &Setup) -> CaseRules {
         let default = || setup.style.default_locale().unwrap_or("en");
         let lang = if own.is_empty() { default() } else { own };
+        let lang = split_language(lang).map_or(lang, |(_, original)| original);
         let lang = lang.split(['-', '_']).next().unwrap_or_default();
         let is = |code| lang.eq_ignore_ascii_case(code);
         // The names of cases and laws have capitals of their own.
@@ -295,6 +287,8 @@ enum FrameKind {
     Group,
     Branch,
     Substitute,
+    /// The content of `cs:alternative`.
+    Alternative,
 }
 
 /// An element whose children are being rendered.
@@ -479,6 +473,8 @@ struct Walker<'a> {
     module: Option<&'a Module>,
     /// CSL-M: the language that the last test for one has found.
     found_language: Option<u8>,
+    /// CSL-M: within `cs:alternative` or in what stands there.
+    in_alternative: bool,
     /// What short forms make superfluous in the institutions of a variable.
     repeated: Vec<(Variable, &'a str)>,
     /// The one for the current variable.
@@ -523,6 +519,7 @@ impl<'a> Walker<'a> {
             wants_suffix: has_suffix && setup.needs.has_implicit_suffix,
             module: setup.style.module(&setup.preference, item.reference),
             found_language: None,
+            in_alternative: false,
             repeated: Vec::new(),
             repeated_here: "",
         }
@@ -701,6 +698,11 @@ impl<'a> Walker<'a> {
             Kind::Choose => self.choose(children),
             Kind::Date { variable, date } => self.date(node, variable, date),
             Kind::Names(names) => self.names(index, node, names),
+            Kind::Alternative => {
+                self.alternative(index, node, children);
+                Ok(())
+            }
+            Kind::AlternativeText => self.alternative_text(node),
             _ => Ok(()),
         }
     }
@@ -855,6 +857,7 @@ impl<'a> Walker<'a> {
                 self.substitutes -= 1;
                 self.end_names();
             }
+            FrameKind::Alternative => self.in_alternative = false,
             _ => {}
         }
         if let Some(outer) = self.memory.frames.last_mut() {
