@@ -1,5 +1,5 @@
 // Adapter for citeproc-go. Protocol: see conformance/adapter/src/lib.rs.
-// It only renders whole documents, for the speed comparison.
+// It renders whole documents and single citations, but no edits.
 package main
 
 import (
@@ -7,20 +7,35 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
+	"regexp"
 	"time"
 
 	"github.com/signalridge/citeproc-go"
 )
 
+type cite struct {
+	ID             string
+	Locator        string
+	Label          string
+	Prefix         string
+	Suffix         string
+	SuppressAuthor bool `json:"suppress-author"`
+	AuthorOnly     bool `json:"author-only"`
+}
+
+type citation struct {
+	CitationID    string
+	CitationItems []cite
+	Properties    struct{ NoteIndex int }
+}
+
 type job struct {
-	Work      string
-	Style     string
-	Items     json.RawMessage
-	Citations []struct {
-		CitationID    string
-		CitationItems []struct{ ID string }
-		Properties    struct{ NoteIndex int }
-	}
+	Work         string
+	Style        string
+	Items        json.RawMessage
+	Citations    json.RawMessage
+	Bibliography *bool
 }
 
 type answer struct {
@@ -30,15 +45,26 @@ type answer struct {
 	Error        string   `json:"error,omitempty"`
 }
 
-func render(job job, locale *citeproc.Locale) (out answer, err error) {
+func cluster(cites []cite) (out citeproc.Cluster) {
+	for _, cite := range cites {
+		item := citeproc.CiteItem{
+			ID: cite.ID, Locator: cite.Locator, Prefix: cite.Prefix, Suffix: cite.Suffix,
+			SuppressAuthor: cite.SuppressAuthor, AuthorOnly: cite.AuthorOnly,
+		}
+		if cite.Label != "" {
+			item.LocatorType = citeproc.NormalizeLocator(cite.Label)
+		}
+		out.Items = append(out.Items, item)
+	}
+	return out
+}
+
+func render(job job, locales []*citeproc.Locale) (out answer, err error) {
 	defer func() {
 		if problem := recover(); problem != nil {
 			err = fmt.Errorf("panic: %v", problem)
 		}
 	}()
-	if job.Work != "document" {
-		return out, fmt.Errorf("unsupported: %s", job.Work)
-	}
 	style, err := citeproc.ParseStyle([]byte(job.Style))
 	if err != nil {
 		return out, err
@@ -47,58 +73,118 @@ func render(job job, locale *citeproc.Locale) (out answer, err error) {
 	if err != nil {
 		return out, err
 	}
-	processor := citeproc.NewProcessor(style, citeproc.WithLocales(locale))
+	processor := citeproc.NewProcessor(style, citeproc.WithLocales(locales...))
 	processor.AddItems(items...)
-	clusters := make([]citeproc.Cluster, 0, len(job.Citations))
-	for _, citation := range job.Citations {
-		cluster := citeproc.Cluster{ID: citation.CitationID, NoteIndex: citation.Properties.NoteIndex}
-		for _, item := range citation.CitationItems {
-			cluster.Items = append(cluster.Items, citeproc.CiteItem{ID: item.ID})
+	switch job.Work {
+	case "clusters":
+		var all [][]cite
+		if err = json.Unmarshal(job.Citations, &all); err != nil {
+			return out, err
 		}
-		clusters = append(clusters, cluster)
+		// The test harness of citeproc-go does it in the same way.
+		for i, cites := range all {
+			next := cluster(cites)
+			next.NoteIndex = i + 1
+			if _, err := processor.Cite(next); err != nil {
+				return out, err
+			}
+		}
+		texts, err := processor.Citations()
+		if err != nil {
+			return out, err
+		}
+		for _, text := range texts {
+			out.Citations = append(out.Citations, text.HTML())
+		}
+	case "document":
+		var all []citation
+		if err = json.Unmarshal(job.Citations, &all); err != nil {
+			return out, err
+		}
+		clusters := make([]citeproc.Cluster, 0, len(all))
+		for _, citation := range all {
+			next := cluster(citation.CitationItems)
+			next.ID, next.NoteIndex = citation.CitationID, citation.Properties.NoteIndex
+			clusters = append(clusters, next)
+		}
+		if _, err = processor.SetClusters(clusters); err != nil {
+			return out, err
+		}
+		texts, err := processor.CitationClusters()
+		if err != nil {
+			return out, err
+		}
+		for _, text := range texts {
+			out.Citations = append(out.Citations, text.Rendered.HTML())
+		}
+	default:
+		return out, fmt.Errorf("unsupported: %s", job.Work)
 	}
-	update, err := processor.SetClusters(clusters)
-	if err != nil {
-		return out, err
-	}
-	texts, err := processor.CitationClusters()
-	if err != nil {
-		return out, err
-	}
-	for _, text := range texts {
-		out.Citations = append(out.Citations, text.Rendered.HTML())
-	}
-	if update.Bibliography != nil {
-		out.Bibliography = update.Bibliography.HTML()
-	} else if bibliography, err := processor.Bibliography(); err == nil {
-		out.Bibliography = bibliography.HTML()
+	if job.Bibliography == nil || *job.Bibliography {
+		if bibliography, err := processor.Bibliography(); err == nil {
+			out.Bibliography = bibliography.HTML()
+		}
 	}
 	return out, nil
 }
 
+var language = regexp.MustCompile(`default-locale=["']([a-z]+)`)
+
+// Reads American English and all files with the language of the style, once.
+func locales(style string, known map[string][]*citeproc.Locale) ([]*citeproc.Locale, error) {
+	key := "en"
+	if match := language.FindStringSubmatch(style); match != nil {
+		key = match[1]
+	}
+	if found, ok := known[key]; ok {
+		return found, nil
+	}
+	paths, err := filepath.Glob(os.Args[1] + "/locales-" + key + "-*.xml")
+	if err != nil {
+		return nil, err
+	}
+	if key != "en" {
+		paths = append(paths, os.Args[1]+"/locales-en-US.xml")
+	}
+	for _, path := range paths {
+		xml, err := os.ReadFile(path)
+		if err != nil {
+			return nil, err
+		}
+		locale, err := citeproc.ParseLocale(xml)
+		if err != nil {
+			return nil, err
+		}
+		known[key] = append(known[key], locale)
+	}
+	return known[key], nil
+}
+
+func answerTo(line []byte, known map[string][]*citeproc.Locale) (result answer, err error) {
+	var job job
+	if err = json.Unmarshal(line, &job); err != nil {
+		return result, err
+	}
+	locales, err := locales(job.Style, known)
+	if err != nil {
+		return result, err
+	}
+	start := time.Now()
+	result, err = render(job, locales)
+	result.Elapsed = float64(time.Since(start).Nanoseconds()) / 1000
+	return result, err
+}
+
 func main() {
-	xml, err := os.ReadFile(os.Args[1] + "/locales-en-US.xml")
-	if err != nil {
-		panic(err)
-	}
-	locale, err := citeproc.ParseLocale(xml)
-	if err != nil {
-		panic(err)
-	}
 	in := bufio.NewReader(os.Stdin)
 	out := json.NewEncoder(os.Stdout)
+	known := map[string][]*citeproc.Locale{}
 	for {
 		line, err := in.ReadBytes('\n')
 		if err != nil {
 			return
 		}
-		var job job
-		var result answer
-		if err = json.Unmarshal(line, &job); err == nil {
-			start := time.Now()
-			result, err = render(job, locale)
-			result.Elapsed = float64(time.Since(start).Nanoseconds()) / 1000
-		}
+		result, err := answerTo(line, known)
 		if err != nil {
 			result = answer{Error: err.Error()}
 		}

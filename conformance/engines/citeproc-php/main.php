@@ -1,6 +1,6 @@
 <?php
 // Adapter for citeproc-php. Protocol: see conformance/adapter/src/lib.rs.
-// It only renders whole documents, for the speed comparison.
+// It renders whole documents and single citations, but no edits.
 
 declare(strict_types=1);
 
@@ -12,16 +12,20 @@ ini_set('memory_limit', '-1');
 
 function render(stdClass $job): array
 {
-    if ($job->work !== 'document') {
+    if (!in_array($job->work, ['document', 'clusters'], true)) {
         throw new InvalidArgumentException("unsupported: {$job->work}");
     }
     $processor = new CiteProc($job->style);
     // One call with all citations is the fastest way that it offers.
-    $groups = array_map(fn($citation) => $citation->citationItems, $job->citations);
-    $citations = $processor->render($job->items, 'citation', $groups, true);
+    $groups = $job->citations;
+    if ($job->work === 'document') {
+        $groups = array_map(fn($citation) => $citation->citationItems, $groups);
+    }
+    $citations = $groups ? $processor->render($job->items, 'citation', $groups, true) : [];
+    $wanted = $job->bibliography ?? true;
     return [
         'citations' => $citations,
-        'bibliography' => $processor->render($job->items, 'bibliography'),
+        'bibliography' => $wanted ? $processor->render($job->items, 'bibliography') : null,
     ];
 }
 

@@ -1,5 +1,5 @@
 // Adapter for citeproc-java. Protocol: see conformance/adapter/src/lib.rs.
-// It only renders whole documents, for the speed comparison.
+// It renders whole documents and single citations, but no edits.
 
 import de.undercouch.citeproc.CSL;
 import de.undercouch.citeproc.ListItemDataProvider;
@@ -22,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
+import org.apache.commons.text.StringEscapeUtils;
 
 public class Main {
     @SuppressWarnings("unchecked")
@@ -29,9 +30,18 @@ public class Main {
         return new ArrayList<>((Collection<Map<String, Object>>) value);
     }
 
+    /** Replaces named entities by characters, except for those that HTML needs. */
+    private static String plain(String html) {
+        for (String name : List.of("amp", "lt", "gt", "quot")) {
+            html = html.replace("&" + name + ";", "&amp;" + name + ";");
+        }
+        return StringEscapeUtils.unescapeHtml4(html);
+    }
+
     private static Map<String, Object> render(Map<String, Object> job, Path locales)
             throws IOException {
-        if (!"document".equals(job.get("work"))) {
+        boolean isDocument = "document".equals(job.get("work"));
+        if (!isDocument && !"clusters".equals(job.get("work"))) {
             throw new IllegalArgumentException("unsupported: " + job.get("work"));
         }
         CSLItemData[] items = list(job.get("items")).stream()
@@ -46,13 +56,27 @@ public class Main {
         csl.setOutputFormat("html");
         csl.registerCitationItems(Stream.of(items).map(CSLItemData::getId).toList());
         List<String> texts = new ArrayList<>();
-        for (Map<String, Object> citation : list(job.get("citations"))) {
+        for (Object value : (Collection<?>) job.get("citations")) {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> citation = isDocument
+                    ? (Map<String, Object>) value : Map.of("citationItems", value);
+            if (!isDocument) {
+                // The next citation does not follow the ones before.
+                csl.reset();
+                csl.registerCitationItems(Stream.of(items).map(CSLItemData::getId).toList());
+            }
             // The new citation comes last, behind earlier ones that changed. Their
             // indexes are wrong in version 3.3.0, so they are left alone.
             texts.add(csl.makeCitation(CSLCitation.fromJson(citation)).getLast().getText());
         }
         Map<String, Object> answer = new LinkedHashMap<>();
-        answer.put("bibliography", csl.makeBibliography().makeString());
+        if (!Boolean.FALSE.equals(job.get("bibliography"))) {
+            var text = new StringBuilder("<div class=\"csl-bib-body\">\n");
+            for (String entry : csl.makeBibliography().getEntries()) {
+                text.append(entry);
+            }
+            answer.put("bibliography", text.append("</div>").toString());
+        }
         answer.put("citations", texts.toArray(String[]::new));
         return answer;
     }
@@ -68,6 +92,9 @@ public class Main {
                 long start = System.nanoTime();
                 answer = render(job, locales);
                 answer.put("elapsed_us", (System.nanoTime() - start) / 1000);
+                String[] texts = (String[]) answer.get("citations");
+                answer.put("citations", Stream.of(texts).map(Main::plain).toArray(String[]::new));
+                answer.computeIfPresent("bibliography", (key, text) -> plain((String) text));
             } catch (Exception | StackOverflowError | OutOfMemoryError e) {
                 answer = new LinkedHashMap<>(Map.of("error", String.valueOf(e)));
             }

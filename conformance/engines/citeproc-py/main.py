@@ -1,6 +1,6 @@
 """Adapter for citeproc-py. Protocol: see conformance/adapter/src/lib.rs.
 
-It only renders whole documents, for the speed comparison.
+It renders whole documents and single citations, but no edits.
 """
 
 import io
@@ -14,26 +14,43 @@ from citeproc import (
     CitationItem,
     CitationStylesBibliography,
     CitationStylesStyle,
+    Locator,
     formatter,
 )
 from citeproc.source.json import CiteProcJSON
 
 
+def cite(item):
+    options = {key: item[key] for key in ("prefix", "suffix") if item.get(key)}
+    if item.get("locator"):
+        options["locator"] = Locator(item.get("label") or "page", item["locator"])
+    return CitationItem(item["id"], **options)
+
+
 def render(job):
-    if job["work"] != "document":
+    if job["work"] not in ("document", "clusters"):
         raise ValueError(f"unsupported: {job['work']}")
     style = CitationStylesStyle(io.BytesIO(job["style"].encode()), validate=False)
     source = CiteProcJSON(job["items"])
     document = CitationStylesBibliography(style, source, formatter.html)
-    citations = [
-        Citation([CitationItem(item["id"]) for item in citation["citationItems"]])
-        for citation in job["citations"]
-    ]
+    if job["work"] == "clusters":
+        # All references belong to the bibliography, in the order of the data.
+        document.register(Citation([CitationItem(item["id"]) for item in job["items"]]))
+        clusters = job["citations"]
+    else:
+        clusters = [citation["citationItems"] for citation in job["citations"]]
+    citations = [Citation([cite(item) for item in cluster]) for cluster in clusters]
     for citation in citations:
         document.register(citation)
-    document.sort()
+    if style.has_bibliography():
+        document.sort()
     texts = [str(document.cite(citation, lambda item: None)) for citation in citations]
-    entries = "\n".join(str(entry) for entry in document.bibliography())
+    entries = None
+    if job.get("bibliography", True) and style.has_bibliography():
+        entries = "".join(
+            f'  <div class="csl-entry">{entry}</div>\n' for entry in document.bibliography()
+        )
+        entries = f'<div class="csl-bib-body">\n{entries}</div>'
     return {"citations": texts, "bibliography": entries}
 
 
