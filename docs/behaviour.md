@@ -70,6 +70,9 @@ Sentence case changes all other words to lower case. The specification only does
 | Is `2,3` without a space numeric? | no | yes, as the specification says |
 | Is a number with a dash at its start or end numeric, such as `-5` or `1-`? | yes, and the first dash is lost | no, it is shown as it is |
 | Is `1-B` numeric? | yes, and becomes `1st-B` as an ordinal | no |
+| Labels inside of a number, such as `7, p. 3-8` | are recognized, which gives `7th, pp. 3–8` as an ordinal | are ordinary text, so the number is not numeric and stays as it is |
+| Roman numerals from 4000 on | `mmmm` | Arabic digits |
+| A label for an empty variable outside of groups | shown | not shown, as the specification says |
 | Several hyphens, such as `1-2-3` | `1-2–3` | `1-2-3`, because it is not a range |
 
 Hyphens in ranges become dashes even if the style does not set `page-range-format`. The specification asks for this only with that option, but the test suite and citeproc-js do it always.

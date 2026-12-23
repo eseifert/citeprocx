@@ -9,19 +9,8 @@ pub enum Separator<'a> {
     Ampersand,
     /// Any dash, as it stands in the text.
     Dash(&'a str),
-    And,
-}
-
-impl Separator<'_> {
-    /// The separator with the space that the specification wants around it.
-    pub fn as_str(&self) -> &str {
-        match self {
-            Self::Comma => ", ",
-            Self::Ampersand => " & ",
-            Self::Dash(dash) => dash,
-            Self::And => " and ",
-        }
-    }
+    /// The word with the space around it.
+    And(&'a str),
 }
 
 /// A part of a text between separators.
@@ -35,12 +24,14 @@ pub struct Part<'a> {
 }
 
 /// Splits a text at its separators.
-pub fn parts(text: &str) -> impl Iterator<Item = Part<'_>> + Clone {
+/// `and` is the word for "and" in the language of the document; the English
+/// one always counts.
+pub fn parts<'a>(text: &'a str, and: &'a str) -> impl Iterator<Item = Part<'a>> + Clone {
     let mut rest = Some(text);
     let mut separator = None;
     std::iter::from_fn(move || {
         let text = rest?;
-        let found = find_separator(text);
+        let found = find_separator(text, and);
         let raw = found.map_or(Some(text), |(at, _, _)| text.get(..at))?;
         let part = Part {
             text: raw.trim(),
@@ -58,7 +49,7 @@ fn is_dash(c: char) -> bool {
 }
 
 /// Finds the first separator with its start and end.
-fn find_separator(text: &str) -> Option<(usize, usize, Separator<'_>)> {
+fn find_separator<'a>(text: &'a str, and: &str) -> Option<(usize, usize, Separator<'a>)> {
     let mut escaped = false;
     for (at, c) in text.char_indices() {
         let rest = text.get(at..).unwrap_or_default();
@@ -71,7 +62,16 @@ fn find_separator(text: &str) -> Option<(usize, usize, Separator<'_>)> {
                 let end = text.len() - behind.len();
                 return Some((at, end, Separator::Dash(text.get(at..end)?)));
             }
-            ' ' if rest.starts_with(" and ") => return Some((at, at + 5, Separator::And)),
+            ' ' => {
+                let is_and = |word: &&str| {
+                    let behind = rest.get(1..).and_then(|rest| rest.strip_prefix(*word));
+                    !word.is_empty() && behind.is_some_and(|rest| rest.starts_with(' '))
+                };
+                if let Some(word) = ["and", and].iter().find(|word| is_and(word)) {
+                    let end = at + word.len() + 2;
+                    return Some((at, end, Separator::And(text.get(at..end)?)));
+                }
+            }
             _ => {}
         }
         escaped = c == '\\';
@@ -122,14 +122,22 @@ fn is_number(text: &str) -> bool {
 }
 
 /// Whether a text consists of nothing but numbers and separators.
-pub fn is_numeric(text: &str) -> bool {
-    parts(text).all(|part| is_number(part.text))
+pub fn is_numeric(text: &str, and: &str) -> bool {
+    parts(text, and).all(|part| is_number(part.text))
 }
 
 /// Whether a text has more than one number.
-pub fn is_plural(text: &str) -> bool {
+pub fn is_plural(text: &str, and: &str) -> bool {
     let counts = |part: &Part| is_number(part.text) || is_roman(part.text);
-    parts(text).filter(counts).nth(1).is_some()
+    parts(text, and).filter(counts).nth(1).is_some()
+}
+
+/// Whether a text starts with a number above one, as in "2 vols.".
+pub fn is_more_than_one(text: &str) -> bool {
+    let digits = text.trim_start().trim_start_matches('0');
+    let end = digits.find(|c: char| !c.is_ascii_digit());
+    let digits = digits.get(..end.unwrap_or(digits.len()));
+    digits.is_some_and(|digits| !matches!(digits, "" | "1"))
 }
 
 /// The value of a number without letters and leading zeros.
@@ -147,58 +155,85 @@ fn is_range(first: &str, last: &str) -> bool {
     }
 }
 
-/// Writes a text with proper dashes in its ranges. The ends of ranges are
-/// shortened or completed if a format says so.
-pub fn write_ranges(
-    text: &str,
-    format: Option<PageRangeFormat>,
-    delimiter: &str,
-    out: &mut String,
-) {
-    let numeric = is_numeric(text);
-    let mut parts = parts(text).peekable();
-    let mut before: Option<Part> = None;
-    while let Some(part) = parts.next() {
-        let range_with = before.filter(|b| {
-            // In "1-2-3" the hyphens are part of a longer number.
-            let is_dash = |part: &Part| matches!(part.separator, Some(Separator::Dash(_)));
-            matches!(part.separator, Some(Separator::Dash("-" | "–")))
-                && !is_dash(b)
-                && !parts.peek().is_some_and(is_dash)
-                && is_range(b.text, part.text)
-        });
-        if let Some(first) = range_with {
-            out.truncate(out.trim_end().len());
-            out.push_str(delimiter);
-            write_end(first.text, part.text, format, out);
-            let space = part.raw.len() - part.raw.trim_end().len();
-            if !numeric {
-                out.push_str(part.raw.get(part.raw.len() - space..).unwrap_or_default());
-            }
-        } else {
-            match part.separator {
-                Some(separator) if numeric => out.push_str(separator.as_str()),
-                Some(Separator::Comma) => out.push(','),
-                Some(Separator::Ampersand) => out.push('&'),
-                Some(separator) => out.push_str(separator.as_str()),
-                None => {}
-            }
-            let text = if numeric { part.text } else { part.raw };
-            // The backslash only protects the hyphen.
-            let mut pieces = text.split("\\-");
-            out.push_str(pieces.next().unwrap_or_default());
-            pieces.for_each(|piece| {
-                out.push('-');
-                out.push_str(piece);
+/// How the parts of a text with numbers are put together.
+#[derive(Clone, Copy, Debug)]
+pub struct Joiner<'a> {
+    /// The word for "and" that may stand in the text.
+    pub and: &'a str,
+    /// Replaces "&".
+    pub ampersand: &'a str,
+    /// Stands between the ends of a range.
+    pub dash: &'a str,
+    /// Shortens or completes the ends of ranges.
+    pub format: Option<PageRangeFormat>,
+}
+
+impl Joiner<'_> {
+    /// Writes a text with proper dashes in its ranges. `number` writes a
+    /// single number if the whole text is numeric.
+    pub fn write(&self, text: &str, number: impl Fn(&str, &mut String), out: &mut String) {
+        let numeric = is_numeric(text, self.and);
+        let mut parts = parts(text, self.and).peekable();
+        let mut before: Option<Part> = None;
+        while let Some(part) = parts.next() {
+            let range_with = before.filter(|b| {
+                // In "1-2-3" the hyphens are part of a longer number.
+                let is_dash = |part: &Part| matches!(part.separator, Some(Separator::Dash(_)));
+                matches!(part.separator, Some(Separator::Dash("-" | "–")))
+                    && !is_dash(b)
+                    && !parts.peek().is_some_and(is_dash)
+                    && is_range(b.text, part.text)
             });
+            if let Some(first) = range_with {
+                out.truncate(out.trim_end().len());
+                out.push_str(self.dash);
+                match self.format {
+                    Some(format) => write_end(first.text, part.text, format, out),
+                    None if numeric => number(part.text, out),
+                    None => out.push_str(part.text),
+                }
+                if !numeric {
+                    let end = part.raw.trim_end().len();
+                    out.push_str(part.raw.get(end..).unwrap_or_default());
+                }
+            } else {
+                self.write_separator(part.separator, numeric, out);
+                if numeric {
+                    number(part.text, out);
+                } else {
+                    // The backslash only protects the hyphen.
+                    let mut pieces = part.raw.split("\\-");
+                    out.push_str(pieces.next().unwrap_or_default());
+                    for piece in pieces {
+                        out.push('-');
+                        out.push_str(piece);
+                    }
+                }
+            }
+            before = Some(part);
         }
-        before = Some(part);
+    }
+
+    fn write_separator(&self, separator: Option<Separator>, numeric: bool, out: &mut String) {
+        match separator {
+            // The specification wants this space around them.
+            Some(Separator::Comma) if numeric => out.push_str(", "),
+            Some(Separator::Ampersand) if numeric => {
+                out.push(' ');
+                out.push_str(self.ampersand);
+                out.push(' ');
+            }
+            Some(Separator::Comma) => out.push(','),
+            Some(Separator::Ampersand) => out.push('&'),
+            Some(Separator::Dash(text) | Separator::And(text)) => out.push_str(text),
+            None => {}
+        }
     }
 }
 
 /// Writes the end of a range that starts with `first`.
-fn write_end(first: &str, last: &str, format: Option<PageRangeFormat>, out: &mut String) {
-    let (Some(format), Some(a), Some(b)) = (format, affixed(first), affixed(last)) else {
+fn write_end(first: &str, last: &str, format: PageRangeFormat, out: &mut String) {
+    let (Some(a), Some(b)) = (affixed(first), affixed(last)) else {
         out.push_str(last);
         return;
     };
@@ -290,7 +325,7 @@ mod tests {
         for text in [
             "5", "5a", "L2d", "2nd", "iv", "1/2", "1-3", "1 - 3", "2,3", "1–3", "2 & 4", "1 and 3",
         ] {
-            assert!(is_numeric(text), "{text}");
+            assert!(is_numeric(text, ""), "{text}");
         }
         for text in [
             "",
@@ -305,23 +340,31 @@ mod tests {
             "3 (2)",
             "1-B",
         ] {
-            assert!(!is_numeric(text), "{text}");
+            assert!(!is_numeric(text, ""), "{text}");
         }
     }
 
     #[test]
     fn counts_numbers() {
-        for text in ["1-3", "1, 3", "1 & 3", "1–3", "XII-XV", "1--3", "1a-3b"] {
-            assert!(is_plural(text), "{text}");
+        for text in [
+            "1-3", "1, 3", "1 & 3", "1–3", "XII-XV", "1--3", "1a-3b", "1, et 3",
+        ] {
+            assert!(is_plural(text, "et"), "{text}");
         }
         for text in ["", "1", "3\\-5", "Michaelson-Morely", "2, some more"] {
-            assert!(!is_plural(text), "{text}");
+            assert!(!is_plural(text, "et"), "{text}");
         }
     }
 
     fn ranges(text: &str, format: Option<PageRangeFormat>) -> String {
         let mut out = String::new();
-        write_ranges(text, format, "–", &mut out);
+        let joiner = Joiner {
+            and: "et",
+            ampersand: "und",
+            dash: "–",
+            format,
+        };
+        joiner.write(text, |number, out| out.push_str(number), &mut out);
         out
     }
 
@@ -329,7 +372,8 @@ mod tests {
     fn sets_dashes_in_ranges_only() {
         for (text, expected) in [
             ("42 - 45", "42–45"),
-            ("1,3-5&7", "1, 3–5 & 7"),
+            ("1,3-5&7", "1, 3–5 und 7"),
+            ("1 et 3 and 5", "1 et 3 and 5"),
             ("i-ix", "i–ix"),
             ("a1-a5", "a1–a5"),
             ("N110-5", "N110-5"),

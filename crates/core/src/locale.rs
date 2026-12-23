@@ -230,6 +230,55 @@ impl Locale {
         ""
     }
 
+    /// The gender of the noun that a term stands for.
+    pub(crate) fn gender(&self, term: Term) -> Option<Gender> {
+        let key = (term, TermForm::Long);
+        let i = self.terms.binary_search_by_key(&key, |t| (t.term, t.form));
+        i.ok().and_then(|i| self.terms.get(i)?.gender)
+    }
+
+    /// The suffix that makes a number an ordinal.
+    pub(crate) fn ordinal(&self, number: u32, gender: Option<Gender>) -> &str {
+        let find = |wanted: &dyn Fn(&Ordinal) -> bool| {
+            let of = |gender| {
+                let mut all = self.ordinals.iter().rev();
+                all.find(|o| o.gender == gender && wanted(o))
+            };
+            of(gender).or_else(|| of(None))
+        };
+        let matches = |o: &Ordinal| {
+            o.number.is_some_and(|n| match o.matches {
+                OrdinalMatch::LastDigit => number % 10 == u32::from(n),
+                OrdinalMatch::LastTwoDigits => number % 100 == u32::from(n),
+                OrdinalMatch::WholeNumber => number == u32::from(n),
+            })
+        };
+        let found = if find(&|o| o.number.is_none()).is_some() {
+            find(&|o| o.number >= Some(10) && matches(o))
+                .or_else(|| find(&matches))
+                .or_else(|| find(&|o| o.number.is_none()))
+        } else {
+            // The scheme of CSL 1.0, which has no general suffix.
+            let last = match (number % 100, number % 10) {
+                (11..=13, _) => 4,
+                (_, last @ 1..=3) => last as u8,
+                _ => 4,
+            };
+            find(&|o| o.number == Some(last))
+        };
+        self.strings.get(found.map(|o| o.text).unwrap_or_default())
+    }
+
+    /// The word for an ordinal, or an empty text if there is none.
+    pub(crate) fn long_ordinal(&self, number: u32, gender: Option<Gender>) -> &str {
+        let of = |gender| {
+            let is = |o: &&Ordinal| o.gender == gender && o.number.map(u32::from) == Some(number);
+            self.long_ordinals.iter().rev().find(is)
+        };
+        let found = of(gender).or_else(|| of(None));
+        self.strings.get(found.map(|o| o.text).unwrap_or_default())
+    }
+
     /// Reads a `cs:locale` whose start tag was just returned.
     pub(crate) fn read(reader: &mut Reader) -> Result<Self> {
         let mut locale = Locale::default();
@@ -464,6 +513,29 @@ mod tests {
 
     fn parse(xml: &str) -> Result<Locale> {
         Locale::parse(xml.as_bytes(), &Limits::default())
+    }
+
+    #[test]
+    fn finds_ordinals() {
+        let french = parse(FRENCH).unwrap();
+        let feminine = french.gender(Term::Edition);
+        let suffix = |n, gender| french.ordinal(n, gender);
+        assert_eq!(
+            [1, 2, 21, 112].map(|n| suffix(n, feminine)),
+            ["re", "e", "e", "x"]
+        );
+        assert_eq!(suffix(1, None), "e");
+        assert_eq!(french.long_ordinal(1, feminine), "premier");
+        assert_eq!(french.long_ordinal(2, None), "");
+        let old: String = (1..=4)
+            .map(|n| format!("<term name='ordinal-0{n}'>{n}</term>"))
+            .collect();
+        let old = format!(
+            "<locale xmlns='http://purl.org/net/xbiblio/csl' xml:lang='en'><terms>{old}</terms></locale>"
+        );
+        let old = parse(&old).unwrap();
+        let suffixes = [1, 12, 22, 13, 7].map(|n| old.ordinal(n, None).to_owned());
+        assert_eq!(suffixes, ["1", "4", "2", "4", "4"]);
     }
 
     #[test]

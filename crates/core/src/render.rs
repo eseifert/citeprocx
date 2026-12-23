@@ -6,6 +6,7 @@
 //! while it is done and not estimated from the size of the style.
 
 mod condition;
+mod number;
 
 use std::ops::Range;
 
@@ -16,7 +17,7 @@ use crate::output::rich::Quotes;
 use crate::output::{Buffer, Place};
 use crate::reference::{Field, Reference};
 use crate::strings::Sym;
-use crate::style::{Kind, Node, Style};
+use crate::style::{Kind, Node, NumberForm, Style};
 use crate::text_case::CaseRules;
 use crate::vocab::{Term, TermForm, Variable};
 
@@ -41,6 +42,11 @@ impl<'a> Setup<'a> {
             },
             limits,
         }
+    }
+
+    /// The word for "and", which can stand between numbers.
+    fn and(&self) -> &'a str {
+        self.locale.term(Term::And, TermForm::Long, false)
     }
 }
 
@@ -135,6 +141,8 @@ pub struct Memory {
     used: Vec<Variable>,
     /// The variables rendered so far inside of `cs:substitute`.
     rendered: Vec<Variable>,
+    /// Text that is put together before it is added to the output.
+    text: String,
 }
 
 /// Renders the elements `nodes` for a cite and adds the result to `out`.
@@ -231,6 +239,9 @@ impl<'a> Walker<'a> {
         let style = self.setup.style;
         let children = index + 1..node.end;
         match node.kind {
+            Kind::Variable { variable, .. } if number::can_have_ranges(variable) => {
+                self.number(node, variable, NumberForm::Numeric)
+            }
             Kind::Variable { variable, short } => {
                 let text = self.variable(variable, short);
                 if matches!(variable, Variable::Url | Variable::Doi) && !text.is_empty() {
@@ -243,6 +254,12 @@ impl<'a> Walker<'a> {
                 }
                 self.leaf(node, text)
             }
+            Kind::Number { variable, form } => self.number(node, variable, form),
+            Kind::Label {
+                variable,
+                form,
+                plural,
+            } => self.label(node, variable, form, plural),
             Kind::Term { term, form, plural } => {
                 self.leaf(node, self.setup.locale.term(term, form, plural))
             }
@@ -275,7 +292,7 @@ impl<'a> Walker<'a> {
                 }
                 Ok(())
             }
-            // Numbers, dates and names follow.
+            // Dates and names follow.
             _ => Ok(()),
         }
     }

@@ -39,14 +39,14 @@ impl Walker<'_> {
         match test {
             Test::Type(types) => cite.reference.item_type.is_some_and(|t| types.contains(t)),
             Test::Variable(variable) => self.has(variable),
-            Test::IsNumeric(variable) => number::is_numeric(cite.text(variable)),
+            Test::IsNumeric(variable) => number::is_numeric(cite.text(variable), self.setup.and()),
             Test::IsUncertainDate(variable) => matches!(
                 cite.reference.field(variable),
                 Some(Field::Date { date, .. }) if date.uncertain
             ),
             Test::Locator(label) => cite.label == label,
             Test::Position(position) => position == Position::First,
-            Test::IsMultiple(variable) => number::is_plural(cite.text(variable)),
+            Test::IsMultiple(variable) => number::is_plural(cite.text(variable), self.setup.and()),
             Test::IsPlural(variable) => matches!(
                 cite.reference.field(variable),
                 Some(Field::Names { count: 2.., .. })

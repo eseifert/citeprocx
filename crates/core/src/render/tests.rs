@@ -6,10 +6,16 @@ use crate::style::StyleFile;
 const LOCALE: &str = "<locale xmlns='http://purl.org/net/xbiblio/csl' xml:lang='en-US'><terms>\
     <term name='open-quote'>“</term><term name='close-quote'>”</term>\
     <term name='open-inner-quote'>‘</term><term name='close-inner-quote'>’</term>\
-    <term name='edition' form='short'>ed.</term></terms></locale>";
+    <term name='edition' form='short'>ed.</term>\
+    <term name='and'>and</term><term name='and' form='symbol'>+</term>\
+    <term name='page'><single>page</single><multiple>pages</multiple></term>\
+    <term name='number-of-pages'><single>page</single><multiple>pages</multiple></term>\
+    <term name='ordinal'>th</term><term name='ordinal-03'>rd</term>\
+    <term name='long-ordinal-03'>third</term></terms></locale>";
 
 const ITEM: &str = r#"{"id": "1", "type": "book", "title": "On <i>A.</i>",
-    "title-short": "A", "volume": "3", "page": "12-15", "publisher": "P",
+    "title-short": "A", "volume": "3", "page": "12-15", "number-of-pages": 200, "number": "3,4 & 27",
+    "edition": "2-a", "locator": "x", "publisher": "P",
     "URL": "http://a.b/c'd\"<i>e</i>",
     "author": [{"family": "Doe"}, {"family": "Roe"}],
     "issued": {"raw": "2000?"}}"#;
@@ -57,6 +63,37 @@ fn renders_text() {
         ),
         "(“On <i>A.</i>”)a x ed 12"
     );
+}
+
+#[test]
+fn renders_numbers_and_labels() {
+    for (layout, expected) in [
+        ("<text variable='page'/>", "12–15"),
+        ("<text variable='edition'/>", "2-a"),
+        ("<number variable='number'/>", "3, 4 + 27"),
+        (
+            "<number variable='number' form='ordinal'/>",
+            "3rd, 4th + 27th",
+        ),
+        (
+            "<number variable='number' form='long-ordinal'/>",
+            "third, 4th + 27th",
+        ),
+        (
+            "<number variable='number' form='roman' text-case='uppercase'/>",
+            "III, IV + XXVII",
+        ),
+        ("<label variable='page'/>", "pages"),
+        ("<label variable='page' plural='never'/>", "page"),
+        ("<label variable='number-of-pages'/>", "pages"),
+        ("<label variable='locator'/>", ""),
+        (
+            "<group><label variable='page'/><text variable='scale'/></group>",
+            "",
+        ),
+    ] {
+        assert_eq!(show("", layout), expected, "{layout}");
+    }
 }
 
 #[test]
