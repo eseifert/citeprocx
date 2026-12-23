@@ -16,6 +16,7 @@ use crate::format::Format;
 use crate::lang::{Lang, Languages};
 use crate::locale::Locale;
 use crate::modules::Module;
+use crate::multilingual::Tags;
 use crate::names::{NameOptions, Names};
 use crate::options::{BibliographyOptions, CitationOptions, SortKey, StyleOptions};
 use crate::strings::{Strings, Sym};
@@ -80,6 +81,8 @@ pub struct Style {
     pub(crate) id: String,
     pub(crate) title: String,
     pub(crate) default_locale: Option<Lang>,
+    /// The versions of fields that the style wants.
+    pub(crate) tags: Tags,
     pub(crate) class: StyleClass,
     /// The style follows the rules of CSL-M instead of plain CSL.
     pub(crate) csl_m: bool,

@@ -269,6 +269,28 @@ impl Reference {
         self.variants.as_deref()
     }
 
+    /// Whether the data says anything about languages.
+    pub(crate) fn has_variants(&self) -> bool {
+        self.variants.is_some()
+    }
+
+    /// The versions of a text in other languages.
+    pub(crate) fn versions_of(&self, variable: Variable) -> &[Variant<Variable, Span>] {
+        let texts = self.variants.as_ref().map(|v| v.texts.as_slice());
+        let texts = texts.unwrap_or_default();
+        let start = texts.partition_point(|v| v.of < variable);
+        let end = texts.partition_point(|v| v.of <= variable);
+        texts.get(start..end).unwrap_or_default()
+    }
+
+    /// The language that the data gives for a text.
+    pub(crate) fn language_of(&self, variable: Variable) -> Option<&str> {
+        let languages = &self.variants.as_ref()?.text_languages;
+        let found = languages.binary_search_by_key(&variable, |(variable, _)| *variable);
+        let (_, language) = languages.get(found.ok()?)?;
+        Some(self.get(*language))
+    }
+
     /// The language that the data gives for one of all names.
     pub(crate) fn language_of_name(&self, index: u32) -> Option<&str> {
         let languages = &self.variants.as_ref()?.name_languages;

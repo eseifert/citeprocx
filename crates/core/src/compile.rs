@@ -11,6 +11,7 @@ use crate::format::{Format, count, flag, word};
 use crate::lang::{Lang, Languages};
 use crate::locale::Locale;
 use crate::modules::{self, Module};
+use crate::multilingual::Tags;
 use crate::names::NameOptions;
 use crate::options::{BibliographyOptions, CitationOptions, SortBy, SortKey, StyleOptions};
 use crate::strings::{Interner, Strings, Sym};
@@ -71,6 +72,7 @@ fn blank() -> Style {
         id: String::new(),
         title: String::new(),
         default_locale: None,
+        tags: Tags::default(),
         class: StyleClass::InText,
         csl_m: false,
         law_module: None,
@@ -235,7 +237,10 @@ impl<'a> Compiler<'a> {
             match a.name {
                 "class" => class = Some(word(a, StyleClass::parse)?),
                 // Unusable codes occur in practice. They select no locale.
-                "default-locale" => self.style.default_locale = Lang::parse(&a.value),
+                "default-locale" => {
+                    self.style.default_locale = Lang::parse(&a.value);
+                    self.style.tags = Tags::parse(&a.value);
+                }
                 _ => {
                     if !self
                         .style

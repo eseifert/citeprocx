@@ -366,6 +366,10 @@ If the names of `editor` and `translator` are the same but the term `editortrans
 
 `year-suffix` does not count as an empty variable when `cs:group` decides whether it is left out. The specification makes no exception, but many styles put it behind the term for "no date", which would never appear. The test suite and citeproc-js agree.
 
+## Fields in several languages
+
+The data can have transliterations and translations of a field in `multi`, as in Jurism. References are sorted by the original, unless `Document::set_multilingual` or the `default-locale` of the style names the language of another version, as in `en-US-x-sort-ja-Hrkt`. A version in `ja` also counts for `ja-Hrkt`. Upper and lower case make no difference, unlike in citeproc-js. The specification of CSL-M does not describe this, so it follows the tests of CSL-M.
+
 ## Abbreviation lists
 
 `Document::set_abbreviations` takes lists of short forms in the format of Juris-M: a jurisdiction or `default`, then a category, then the long and the short form. A reference uses the list of its `jurisdiction`, such as `us:ny`, then `us` and then `default`. Codes with more than 128 bytes only use `default`. The lists work with every style, because users also want them for the names of journals.

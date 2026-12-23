@@ -15,6 +15,7 @@ use crate::abbreviations::Abbreviations;
 use crate::error::{Error, Limits, Result, quote};
 use crate::lang::Lang;
 use crate::locale::Locale;
+use crate::multilingual::Multilingual;
 use crate::output::write::OutputFormat;
 use crate::reference::Reference;
 use crate::render::detail::Detail;
@@ -302,6 +303,13 @@ impl<'a> Document<'a> {
     /// an earlier call.
     pub fn set_abbreviations(&mut self, abbreviations: Abbreviations) {
         self.renderer.setup.abbreviations = Some(abbreviations);
+        self.forget();
+    }
+
+    /// Sets which versions are shown of fields that the data has in several
+    /// languages.
+    pub fn set_multilingual(&mut self, multilingual: Multilingual) {
+        self.renderer.set_multilingual(multilingual);
         self.forget();
     }
 

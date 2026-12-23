@@ -18,6 +18,7 @@ pub mod sort;
 pub mod substitute;
 mod title;
 mod trial;
+mod versions;
 
 use std::ops::Range;
 
@@ -36,6 +37,7 @@ use crate::format::{Format, TextCase};
 use crate::lang::Lang;
 use crate::locale::{Gender, Locale};
 use crate::modules::Module;
+use crate::multilingual::{Multilingual, Wanted};
 use crate::needs::Needs;
 use crate::options::SortKey;
 use crate::output::rich::Quotes;
@@ -74,6 +76,10 @@ pub struct Setup<'a> {
     pub others: Vec<Localized>,
     /// The short forms that the user has chosen.
     pub abbreviations: Option<Abbreviations>,
+    /// The versions of fields that are shown, if the user has chosen any.
+    pub multilingual: Option<Multilingual>,
+    /// The same together with what the style wants.
+    pub wanted: Option<Wanted>,
     /// CSL-M: the variants of modules that the style prefers.
     pub preference: Box<str>,
     pub name_orders: NameOrders,
@@ -98,6 +104,8 @@ impl<'a> Setup<'a> {
             main,
             others: style.languages.iter().map(localized).collect(),
             abbreviations: None,
+            multilingual: None,
+            wanted: Wanted::new(None, &style.tags, lang),
             limits,
             needs: Needs::of(style),
         }

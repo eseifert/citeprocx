@@ -6,6 +6,7 @@ use crate::document::Standing;
 use crate::error::{Error, Limits, Result};
 use crate::lang::Lang;
 use crate::locale::Locale;
+use crate::multilingual::{Multilingual, Wanted};
 use crate::output::write::{OutputFormat, write};
 use crate::output::{Buffer, Place, join};
 use crate::reference::Reference;
@@ -130,10 +131,21 @@ impl<'a> Renderer<'a> {
     pub fn set_style(&mut self, style: &'a Style, lang: &Lang, locales: &[&Locale]) {
         let merge = |lang: &Lang| Locale::merge(lang, &style.locales, locales);
         let abbreviations = self.setup.abbreviations.take();
+        let multilingual = self.setup.multilingual.take();
         self.setup = Setup {
             abbreviations,
+            wanted: Wanted::new(multilingual.as_ref(), &style.tags, lang),
+            multilingual,
             ..Setup::new(style, lang, merge, self.setup.limits.clone())
         };
+    }
+
+    pub fn set_multilingual(&mut self, multilingual: Multilingual) {
+        let setup = &mut self.setup;
+        let lang = setup.main.locale.lang().and_then(Lang::parse);
+        let lang = lang.unwrap_or_default();
+        setup.wanted = Wanted::new(Some(&multilingual), &setup.style.tags, &lang);
+        setup.multilingual = Some(multilingual);
     }
 
     /// Renders one entry of the bibliography. The result is empty if the style

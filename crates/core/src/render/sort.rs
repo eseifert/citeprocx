@@ -196,7 +196,7 @@ impl Walker<'_> {
                 self.text(&label)
             }
             _ if variable == Variable::CourtClass => self.text(self.court_class()),
-            _ => self.text(self.item.text(variable)),
+            _ => self.text(self.sorted_text(variable)),
         }
     }
 
