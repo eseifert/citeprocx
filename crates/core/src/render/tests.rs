@@ -250,6 +250,21 @@ fn formats_parts_of_names() {
 }
 
 #[test]
+fn suffixes_have_periods_like_initials() {
+    let author: [(&str, &[[&str; 3]]); 1] = [("author", &[["Doe", "Jo", "Jr."]])];
+    for (options, expected) in [
+        ("", "Jo Doe Jr."),
+        ("initialize-with='.'", "J. Doe Jr."),
+        ("initialize-with=''", "J Doe Jr"),
+        ("initialize-with='' initialize='false'", "Jo Doe Jr"),
+        ("initialize-with='' name-as-sort-order='all'", "Doe, J, Jr"),
+    ] {
+        let layout = format!("<names variable='author'><name {options}/></names>");
+        assert_eq!(names(&author, &layout), expected, "{options}");
+    }
+}
+
+#[test]
 fn labels_names() {
     let layout = "<names variable='editor translator' delimiter='; ' prefix='[' suffix=']'>\
                   <name form='short'/><label prefix=' (' suffix=')'/></names>";

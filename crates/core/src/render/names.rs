@@ -504,7 +504,7 @@ impl<'a> Walker<'a> {
         let result = if inverted {
             self.inverted(names, options, &person, &given)
         } else {
-            self.in_order(names, &person, &given)
+            self.in_order(names, options, &person, &given)
         };
         self.memory.given = given;
         result?;
@@ -512,8 +512,14 @@ impl<'a> Walker<'a> {
     }
 
     /// Writes a name such as "Vincent van Gogh III".
-    fn in_order(&mut self, names: &Names, person: &Person, given: &str) -> Result<()> {
-        let plain = Affixed::default();
+    fn in_order(
+        &mut self,
+        names: &Names,
+        options: &NameOptions,
+        person: &Person,
+        given: &str,
+    ) -> Result<()> {
+        let suffix_look = self.suffix_look(options);
         if !given.is_empty() {
             self.name_parts(&names.given, &[(given, &names.given)])?;
             self.out.affix(" ");
@@ -530,12 +536,12 @@ impl<'a> Walker<'a> {
                 (person.dropping, &names.given),
                 (person.non_dropping, &names.family),
                 (person.family, &names.family),
-                (own, &plain),
+                (own, &suffix_look),
             ],
         )?;
         if !behind.is_empty() {
             self.out.affix(", ");
-            self.text(behind)?;
+            self.styled(&suffix_look, behind)?;
         }
         Ok(())
     }
@@ -575,9 +581,18 @@ impl<'a> Walker<'a> {
         }
         if !person.suffix.is_empty() {
             self.out.affix(separator);
-            self.text(person.suffix)?;
+            self.styled(&self.suffix_look(options), person.suffix)?;
         }
         Ok(())
+    }
+
+    /// "Jr." loses its period in a style that writes initials without them.
+    fn suffix_look(&self, options: &NameOptions) -> Affixed {
+        let strings = &self.setup.style.strings;
+        let with = options.initialize_with.map(|with| strings.get(with));
+        let mut look = Affixed::default();
+        look.format.strip_periods = with.is_some_and(|with| !with.contains('.'));
+        look
     }
 
     /// Whether "van Gogh" stands under G.
