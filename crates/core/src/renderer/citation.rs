@@ -68,7 +68,9 @@ impl<'a> Renderer<'a> {
             if let Some(before_it) = full_before.replace(full)
                 && self.shares_year(&before_it, &full)
             {
-                let delimiter = style.citation_options.year_suffix_delimiter;
+                let options = &style.citation_options;
+                let delimiter = options.year_suffix_delimiter;
+                let delimiter = delimiter.or(options.cite_group_delimiter);
                 let delimiter = style.strings.get(delimiter.unwrap_or(layout.delimiter));
                 self.add_suffix(&full, delimiter);
                 is_collapsed = true;
@@ -169,6 +171,7 @@ impl<'a> Renderer<'a> {
             self.buffer.affix(" ");
         }
         let prefix = cite.prefix.trim_end();
+        let prefix = prefix.trim_end_matches(['"', '”', '’', '»', '“', ')']);
         let starts_sentence = if prefix.is_empty() {
             is_first
         } else {

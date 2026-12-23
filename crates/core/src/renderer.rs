@@ -405,5 +405,10 @@ mod tests {
             citation("note", layout, change),
             "see ibid. So it is. Ibid. cf. ibid."
         );
+        let change = |c: &mut [Cite]| c[1].prefix = "He said “no.”";
+        assert_eq!(
+            citation("note", layout, change),
+            "Ibid. He said “no.” Ibid. ibid."
+        );
     }
 }

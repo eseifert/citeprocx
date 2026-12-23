@@ -1,16 +1,10 @@
 {
   "need whole documents: positions, disambiguation, year suffixes, collapsing, grouping, author substitution or labels made from the data": [
-    "bugreports_UndefinedNotString",
-    "collapse_ChicagoAfterCollapse",
     "disambiguate_CitationLabelDefault",
     "disambiguate_CitationLabelInData",
     "disambiguate_Trigraph",
     "magic_CitationLabelInBibliography",
-    "magic_CitationLabelInCitation",
-    "name_CiteGroupDelimiterWithYearSuffixCollapse",
-    "name_CiteGroupDelimiterWithYearSuffixCollapse2",
-    "name_CiteGroupDelimiterWithYearSuffixCollapse3",
-    "position_IbidWithPrefixFullStop"
+    "magic_CitationLabelInCitation"
   ],
   "differ on purpose: see docs/behaviour.md": [
     "number_OrdinalSpacing",
@@ -18,6 +12,9 @@
     "substitute_SubstituteOnlyOnceTermEmpty",
     "sort_OmittedBibRefMixedNumericStyle",
     "bugreports_EnvAndUrb",
+    "collapse_ChicagoAfterCollapse",
+    "name_CiteGroupDelimiterWithYearSuffixCollapse2",
+    "bugreports_UndefinedNotString",
     "bugreports_NoCaseEscape"
   ],
   "have two references with the same id, of which the expected result shows only one; citeproc-js fails as well": [

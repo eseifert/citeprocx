@@ -160,6 +160,19 @@ fn collapses_year_suffixes() {
 }
 
 #[test]
+fn delimits_year_suffixes() {
+    let show = |options: &str| {
+        let options =
+            format!("collapse='year-suffix' disambiguate-add-year-suffix='true' {options}");
+        citation("in-text", &options, AUTHOR_YEAR, "A1 A1x")
+    };
+    assert_eq!(show(""), "(A 1a; b)");
+    assert_eq!(show("cite-group-delimiter=', '"), "(A 1a, b)");
+    let both = "cite-group-delimiter=', ' year-suffix-delimiter=','";
+    assert_eq!(show(both), "(A 1a,b)");
+}
+
+#[test]
 fn collapses_only_letters_behind_the_year() {
     let options = "collapse='year-suffix' disambiguate-add-year-suffix='true'";
     let show = |year: &str, suffix: &str| {

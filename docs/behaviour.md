@@ -85,7 +85,7 @@ An empty `subsequent-author-substitute` turns the first entry of an author into 
 | `collapse="year-suffix"` with a locator | the letter alone stands in front of the locator: `2000a, b, p. 5` | the year is repeated for this cite and for the next one, as in the example of the specification: `2000a, 2000b, p. 5, 2000c` |
 | `collapse="year-suffix"` with a prefix or suffix of the user, or with text behind the letter | the letter alone, with this text | the year is repeated |
 
-A range of citation numbers has at least three numbers, and its cites may only differ in the number. A locator, a suffix, or a prefix on any but the first cite ends it. In note styles, the delimiter of the layout also stands within a group if there is no `cite-group-delimiter`. If a cite follows one with a locator in the same group, `after-collapse-delimiter` stands between them. A cite of which a collapsed group leaves nothing to show is left out. A range of year suffixes has at least three letters. All of this follows the test suite and citeproc-js.
+A range of citation numbers has at least three numbers, and its cites may only differ in the number. A locator, a suffix, or a prefix on any but the first cite ends it. In note styles, the delimiter of the layout also stands within a group if there is no `cite-group-delimiter`. If a cite follows one with a locator in the same group, `after-collapse-delimiter` stands between them. A cite of which a collapsed group leaves nothing to show is left out. A range of year suffixes has at least three letters. If there is no `year-suffix-delimiter`, but a `cite-group-delimiter`, the latter stands between year suffixes. All of this follows the test suite and citeproc-js.
 
 ## Ambiguous cites
 
