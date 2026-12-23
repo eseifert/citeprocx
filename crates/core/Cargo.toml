@@ -10,6 +10,8 @@ documentation = "https://docs.rs/citeprocx"
 readme = "README.md"
 keywords = ["csl", "citation", "bibliography", "citeproc", "csl-json"]
 categories = ["text-processing", "science"]
+# These tests use files from outside of the package.
+exclude = ["/tests"]
 
 [dependencies]
 icu_collator = "2.4"
