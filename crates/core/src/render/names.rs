@@ -1,5 +1,7 @@
 //! `cs:names`.
 
+use std::slice;
+
 use super::detail::{Given, NameList, NamesDetail};
 use super::{FirstNames, FrameKind, Walker};
 use crate::condition::Position;
@@ -194,6 +196,14 @@ impl<'a> Walker<'a> {
             },
             term: variable.term(),
         };
+        // CSL-M: a plain text is the name of an institution.
+        let single = |variable: Variable| match reference.field(variable) {
+            Some(&Field::Text(literal)) if style.csl_m => Some(Name {
+                literal,
+                ..Name::default()
+            }),
+            _ => None,
+        };
         let start = self.out.place();
         let delimiter = style
             .strings
@@ -232,7 +242,9 @@ impl<'a> Walker<'a> {
             self.memory.counts_names = true;
             let mut count = 0;
             for &variable in variables {
-                let list = list(variable);
+                let mut list = list(variable);
+                let single = single(variable);
+                list.names = single.as_ref().map_or(list.names, slice::from_ref);
                 if self.call(variable, !list.names.is_empty()) {
                     count += self.shown(options, &list).count();
                 }
@@ -243,8 +255,13 @@ impl<'a> Walker<'a> {
             return Ok(());
         }
         for &variable in variables {
-            let list = list(variable);
+            let mut list = list(variable);
+            let single = single(variable);
+            list.names = single.as_ref().map_or(list.names, slice::from_ref);
             if !self.call(variable, !list.names.is_empty()) {
+                continue;
+            }
+            if style.csl_m && options.suppresses(list.names.len()) {
                 continue;
             }
             let before = self.out.place();
@@ -292,7 +309,7 @@ impl<'a> Walker<'a> {
     }
 
     /// Adds text with a look of its own. Empty text leaves nothing behind.
-    fn styled(&mut self, look: &Affixed, text: &str) -> Result<()> {
+    pub(super) fn styled(&mut self, look: &Affixed, text: &str) -> Result<()> {
         if text.is_empty() {
             return Ok(());
         }
@@ -329,13 +346,19 @@ impl<'a> Walker<'a> {
         for (i, name) in list.iter().take(shown.first).enumerate() {
             self.charge(1)?;
             if i > 0 {
-                if i + 1 == list.len() {
+                let own = self.institution(names, name).and_then(|(_, own)| own);
+                let special = own.and_then(|own| own.delimiter);
+                let delimiter = special.map_or(delimiter, |d| setup.style.strings.get(d));
+                if let Some(own) = own.filter(|_| i + 1 == list.len()) {
+                    let options = &self.institution_options(own, options);
+                    self.delimit_last(options, delimiter, list.len(), last_inverted);
+                } else if i + 1 == list.len() {
                     self.delimit_last(options, delimiter, list.len(), last_inverted);
                 } else {
                     self.out.affix(delimiter);
                 }
             }
-            last_inverted = self.name(names, options, name, i, given(i))?;
+            last_inverted = self.name(names, options, (list, name, i), given(i))?;
         }
         if !shown.is_cut || shown.first == 0 {
             return Ok(());
@@ -344,7 +367,7 @@ impl<'a> Walker<'a> {
             self.out.affix(delimiter);
             self.out.content("… ");
             let last = list.len() - 1;
-            self.name(names, options, name, last, given(last))?;
+            self.name(names, options, (list, name, last), given(last))?;
             return Ok(());
         }
         let term = self.locale.term(names.et_al.term, TermForm::Long, false);
@@ -422,8 +445,7 @@ impl<'a> Walker<'a> {
         &mut self,
         names: &Names,
         options: &NameOptions,
-        name: &Name,
-        position: usize,
+        (list, name, position): (&[Name], &Name, usize),
         given: Given,
     ) -> Result<bool> {
         let options = &match given {
@@ -434,11 +456,20 @@ impl<'a> Walker<'a> {
             },
         };
         // `cs:name` describes each name and not what stands between them.
-        let look = &names.name;
+        let institution = self.institution(names, name);
+        let look = match institution {
+            Some((_, Some(_))) => &Affixed::default(),
+            _ => &names.name,
+        };
         let strings = &self.setup.style.strings;
         self.out.open(&look.format, strings.get(look.prefix));
         let content = self.out.place();
-        let is_inverted = self.write_name(names, options, name, position, given)?;
+        let is_inverted = if let Some((text, own)) = institution {
+            self.write_institution(names, options, list, text, own)?;
+            false
+        } else {
+            self.write_name(names, options, name, position, given)?
+        };
         self.change(&look.format, content);
         if self.records_names() {
             let end = self.out.place();

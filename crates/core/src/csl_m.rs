@@ -156,11 +156,7 @@ pub struct Institution {
     pub substitute_use_first: Option<u16>,
     /// Number of subunits to show from the end.
     pub use_last: Option<u16>,
-    /// Number of subunits to leave out at the start and at the end.
-    pub stop_first: Option<u16>,
-    pub stop_last: Option<u16>,
-    pub suppress_min: Option<u16>,
-    pub suppress_max: Option<u16>,
+    pub delimiter_precedes_last: Option<DelimiterPrecedes>,
     pub long: Affixed,
     pub short: Affixed,
     /// Use the look of `long` only if there is a short form as well.
@@ -179,10 +175,7 @@ impl Institution {
             use_first: None,
             substitute_use_first: None,
             use_last: None,
-            stop_first: None,
-            stop_last: None,
-            suppress_min: None,
-            suppress_max: None,
+            delimiter_precedes_last: None,
             long: Affixed::default(),
             short: Affixed::default(),
             long_if_short: false,
@@ -202,6 +195,14 @@ impl Institution {
         }
     }
 
+    /// How many subunits to show from the start and from the end.
+    pub fn shown(&self, has_person: bool) -> Option<(usize, usize)> {
+        let substitute = self.substitute_use_first.filter(|_| !has_person);
+        let count = |option: Option<u16>| option.map_or(0, usize::from);
+        let shown = (count(self.use_first.or(substitute)), count(self.use_last));
+        Some(shown).filter(|&shown| shown != (0, 0))
+    }
+
     fn read_attribute<'a>(
         &mut self,
         a: &mut Attribute<'a>,
@@ -216,10 +217,9 @@ impl Institution {
             "use-first" => self.use_first = Some(count(a)?),
             "substitute-use-first" => self.substitute_use_first = Some(count(a)?),
             "use-last" => self.use_last = Some(count(a)?),
-            "stop-first" => self.stop_first = Some(count(a)?),
-            "stop-last" => self.stop_last = Some(count(a)?),
-            "suppress-min" => self.suppress_min = Some(count(a)?),
-            "suppress-max" => self.suppress_max = Some(count(a)?),
+            "delimiter-precedes-last" => {
+                self.delimiter_precedes_last = Some(word(a, DelimiterPrecedes::parse)?);
+            }
             _ => {}
         }
         Ok(())

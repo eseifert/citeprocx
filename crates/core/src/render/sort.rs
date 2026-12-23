@@ -170,7 +170,10 @@ impl Walker<'_> {
     /// Writes the key for a variable.
     fn key(&mut self, variable: Variable, options: &NameOptions) -> Result<()> {
         match self.item.reference.field(variable) {
-            Some(Field::Names { .. }) => {
+            Some(Field::Names { .. } | Field::Text(_))
+                if variable.kind() == VariableKind::Names
+                    || (variable == Variable::Authority && self.setup.style.csl_m) =>
+            {
                 let mut names = Names::new(0, 0);
                 names.options = [*options; 2];
                 let mut options = self.name_options(&names.options);

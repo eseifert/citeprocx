@@ -8,6 +8,7 @@
 mod condition;
 mod date;
 pub mod detail;
+mod institution;
 mod label;
 mod names;
 mod number;
@@ -901,7 +902,14 @@ impl<'a> Walker<'a> {
 
     /// CSL-M: the class that the style gives to the court of a reference.
     fn court_class(&self) -> &'a str {
-        let court = self.item.text(Variable::Authority);
+        let reference = self.item.reference;
+        let court = match reference.field(Variable::Authority) {
+            Some(&Field::Names { first, count }) => {
+                let name = reference.names(first, count).first();
+                name.map_or("", |name| reference.get(name.literal))
+            }
+            _ => self.item.text(Variable::Authority),
+        };
         let country = self.item.text(Variable::Country);
         self.locale.court_class(country, court.trim())
     }
@@ -915,6 +923,9 @@ impl<'a> Walker<'a> {
         };
         let text = if variable == Variable::CourtClass {
             self.court_class()
+        } else if variable == Variable::Authority && self.setup.style.csl_m {
+            // It is a name there and not meant for `cs:text`.
+            ""
         } else if short.is_empty() {
             self.item.text(variable)
         } else {

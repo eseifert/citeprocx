@@ -438,7 +438,10 @@ impl<'a> Compiler<'a> {
         };
         for name in a.value.split_ascii_whitespace() {
             if let Some(variable) = self.variable(name, a.offset) {
-                if self.kind(variable) == VariableKind::Names {
+                let kind = self.kind(variable);
+                // CSL-M takes a text for the name of an institution.
+                let is_text = self.style.csl_m && kind != VariableKind::Date;
+                if kind == VariableKind::Names || is_text {
                     self.style.name_variables.push(variable);
                 } else {
                     self.warn(a.offset, format!("cs:names cannot render {}", quote(name)));

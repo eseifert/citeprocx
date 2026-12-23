@@ -69,6 +69,14 @@ pub struct NameOptions {
 }
 
 impl NameOptions {
+    /// CSL-M: whether names are left out because there are so many or so few.
+    pub fn suppresses(&self, count: usize) -> bool {
+        // Styles use 0 for something else, which has no effect in citeproc-js.
+        let get = |option: Option<u16>| option.map(usize::from).filter(|limit| *limit > 0);
+        get(self.suppress_min).is_some_and(|min| count >= min)
+            || get(self.suppress_max).is_some_and(|max| count <= max)
+    }
+
     /// Reads one attribute of `cs:name`. Returns whether it was an option.
     pub fn read_own<'a>(
         &mut self,

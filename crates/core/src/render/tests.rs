@@ -1,4 +1,5 @@
 mod conditions;
+mod institutions;
 mod labels;
 mod trial;
 

@@ -295,3 +295,20 @@ A `cs:names` without children in `cs:substitute` looks like the element around i
 If the names of `editor` and `translator` are the same but the term `editortranslator` is empty, both are shown with their own labels. This follows the test suite.
 
 `year-suffix` does not count as an empty variable when `cs:group` decides whether it is left out. The specification makes no exception, but many styles put it behind the term for "no date", which would never appear. The test suite and citeproc-js agree.
+
+### Institutions in CSL-M
+
+A name that is a `literal` or has `isInstitution` is that of an institution. Its parts are separated by `|`, and `cs:institution` chooses among them and gives them their look. The affixes and formats of `cs:name` only apply to institutions if there is no `cs:institution`. `cs:names` also takes a variable with a plain text, such as `authority`, for the name of an institution. As a name, `authority` has no text for `cs:text`.
+
+`part-separator` stands between the parts, or else the `delimiter` of `cs:institution`. This `delimiter` also stands in front of every institution, and `and` in front of the last one. What `cs:institution` does not set comes from `cs:name`.
+
+Persons are not grouped with the institution that follows them. The specification of CSL-M describes this, but also says that citeproc-js has given it up. `cs:with` therefore has no effect.
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| `delimiter` of `cs:institution` between several institutions and between their parts | only in front of the last institution | everywhere, as the specification of CSL-M says |
+| `substitute-use-first="1" use-last="1"` for an institution without persons | the last part | the first and the last part, as the specification of CSL-M says |
+| `if-short="true"` for an institution without a short form | the look is used | the look is not used, as the specification of CSL-M says |
+| `suppress-min="0"` | no effect | no effect, although the specification of CSL-M wants to leave out all persons or all institutions, because the test suite of CSL-M expects them |
+| `stop-first` and `stop-last` | an effect in a few cases | no effect, because the specification of CSL-M does not mention them |
+| `delimiter-precedes-last` of `cs:name` in front of an institution | no effect | the same effect as in front of a person |
