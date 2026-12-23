@@ -1,6 +1,6 @@
 #!/bin/sh
-# Builds the examples and the test of the C++ header with
-# sanitizers against an installed library and runs them:
+# Builds the examples and the test of the C++ header against an installed
+# library, with sanitizers and with CMake, and runs them:
 #   cargo cinstall -p citeprocx-ffi --prefix "$PWD/target/prefix" --libdir lib
 #   crates/ffi/tests/run.sh "$PWD/target/prefix"
 # The files of `conformance fetch` serve as input for the examples.
@@ -42,4 +42,11 @@ On citations. (2020). *Journal of Examples*, 1–9."
 expect "$("$out/cite_c" "$style" "$locale" "$out/references.json")" "$c"
 expect "$("$out/cite_cpp" "$style" "$locale")" "$cpp"
 
+for static in OFF ON; do
+  cmake -S "$root/examples" -B "$out/$static" -DCMAKE_PREFIX_PATH="$prefix" \
+    -Dciteprocx_USE_STATIC_LIBS=$static > "$out/log" || { cat "$out/log"; exit 1; }
+  cmake --build "$out/$static" > "$out/log" || { cat "$out/log"; exit 1; }
+  expect "$("$out/$static/cite_c" "$style" "$locale" "$out/references.json")" "$c"
+  expect "$("$out/$static/cite_cpp" "$style" "$locale")" "$cpp"
+done
 echo "The C and C++ programs work."
