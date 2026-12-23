@@ -154,6 +154,8 @@ fn title(text: &str) -> Changes {
             // The end of a compound such as "07-x".
         } else if content.starts_with(['d', 'l']) && !begins && is_elision(content) {
             // "d'Avignon" keeps its small letter.
+        } else if gap.ends_with(['\'', '’', '‘']) {
+            // The start of a word is missing, as in "rock ’n roll".
         } else if first < word.len() || content.is_ascii() {
             // A single letter such as "β" is a symbol.
             changes.extend(first_letter(text, &word).map(|letter| (letter, Change::Upper)));
@@ -392,6 +394,10 @@ mod tests {
             ("THE CAT IN A HAT", "The Cat in a Hat"),
             ("john d'Doe", "John d’Doe"),
             ("07-x test", "07-x Test"),
+            (
+                "the ’twas 'cause of \"rock 'n roll\"",
+                "The ’twas ’cause of |Rock ’n Roll|",
+            ),
             ("a \"new career\"", "A |New Career|"),
             ("the <span class=\"nocase\">x of</span> y", "The |x of| Y"),
             (

@@ -37,7 +37,6 @@
   "not examined yet": [
     "affix_SuppressDelimiterCharsWhenFullStopInSuffix",
     "bugreports_BillLocator2",
-    "bugreports_TitleCaseFail2",
     "bugreports_TitleCaseFail3",
     "date_MonthDay",
     "disambiguate_BasedOnSubsequentFormWithBackref3",

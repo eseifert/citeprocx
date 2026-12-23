@@ -216,8 +216,11 @@ The specification of CSL-M only describes the last of these rules. The others fo
 | Title case for a text in capitals, such as `THE CAT IN A HAT` | unchanged | `The Cat in a Hat`, as the specification says. A single word such as `UK` is unchanged, as the test suite expects |
 | Title case for a capitalized stop word, as in `Cats And Dogs` | unchanged | `Cats and Dogs`, as the specification says. A stop word in capitals, such as the last one in `Vitamin A test`, is unchanged |
 | Title case for stop words of several parts, such as `due to` | only parts that are stop words themselves | the whole phrase is in lower case, as the specification says |
+| Title case for the single letter in `rock 'n' roll` | `Rock “n” Roll` | `Rock “N” Roll` |
 | Capitalizing a text that starts with a quotation mark | unchanged | changes the first letter |
 | Sentence case for a text that starts with a word in capitals | keeps the capitals of the first word | only the first letter stays a capital |
+
+In title case, a word that starts with an apostrophe, as in `rock 'n roll`, keeps its small letter.
 
 Sentence case changes all other words to lower case. The specification only does this for texts in capitals, but the test suite and citeproc-js do it for every text.
 
