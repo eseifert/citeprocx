@@ -7,6 +7,7 @@ use crate::format::{Display, FontStyle, FontVariant, FontWeight, TextDecoration,
 mod html;
 mod latex;
 mod markdown;
+mod rest;
 mod rtf;
 pub mod runs;
 mod typst;
@@ -36,6 +37,15 @@ pub enum OutputFormat {
     /// what Markdown cannot express, so the reader must allow HTML to show
     /// them. Text is escaped, and no tag comes from the input.
     Markdown,
+    /// reStructuredText for a part of a paragraph. Parts of an entry follow each
+    /// other in the same line.
+    ///
+    /// Its markup cannot be nested, so everything but italic, bold, superscript
+    /// and subscript needs a role that the document defines. The name is `csl-`
+    /// and then those of these words that apply, in this order and with hyphens
+    /// between them: `italic` or `oblique`, `bold` or `light`, `small-caps`,
+    /// `underline`, `sup` or `sub`. An example is `csl-italic-small-caps`.
+    ReStructuredText,
     /// For programs that draw the text themselves. [`runs`](crate::runs) takes
     /// it apart. Its form can change with every version, so do not store it.
     Runs,
@@ -191,6 +201,13 @@ pub fn write<'q>(
         OutputFormat::Typst => run(typst::Typst, buffer, quotes, scratch, out),
         OutputFormat::Rtf => run(rtf::Rtf, buffer, quotes, scratch, out),
         OutputFormat::Markdown => run(markdown::Markdown, buffer, quotes, scratch, out),
+        OutputFormat::ReStructuredText => {
+            let start = out.len();
+            run(runs::Runs, buffer, quotes, scratch, out);
+            let text = rest::convert(out.get(start..).unwrap_or_default());
+            out.truncate(start);
+            out.push_str(&text);
+        }
         OutputFormat::Runs => run(runs::Runs, buffer, quotes, scratch, out),
         OutputFormat::Latex => run(latex::Latex, buffer, quotes, scratch, out),
     }

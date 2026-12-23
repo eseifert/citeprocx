@@ -8,7 +8,7 @@ Changes of the rendered text have a section of their own, because applications m
 
 ### Added
 
-- Output as LaTeX, Typst, RTF and Markdown.
+- Output as LaTeX, Typst, RTF, Markdown and reStructuredText.
 - Output in runs of text with the same look, for programs that draw text themselves.
 
 ### Rendered text
