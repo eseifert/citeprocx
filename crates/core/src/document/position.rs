@@ -148,7 +148,7 @@ fn repeat(last: Option<&Cite>, cite: &Cite) -> Position {
 }
 
 /// Takes the label off a locator such as "vol. 3".
-pub fn split_locator<'l>(locator: &'l str, label: &str) -> (Term, &'l str) {
+pub(super) fn split_locator<'l>(locator: &'l str, label: &str) -> (Term, &'l str) {
     let locator = locator.trim();
     let default = || Term::locator(label.trim()).unwrap_or(Term::Page);
     let Some((label, rest)) = locator.split_once(". ") else {

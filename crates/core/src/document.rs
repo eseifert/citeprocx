@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use std::mem;
 
 pub use position::Standing;
-use position::Tracker;
+use position::{Tracker, split_locator};
 
 use crate::error::{Error, Limits, Result, quote};
 use crate::lang::Lang;
@@ -20,6 +20,7 @@ use crate::render::sort::{Keys, Sorter};
 use crate::render::substitute::EntryNames;
 use crate::renderer::Renderer;
 use crate::style::Style;
+use crate::vocab::Term;
 
 /// A reference in a citation.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -143,12 +144,40 @@ struct CiteInput {
     number: u32,
 }
 
+/// What the text of a cite means, found once when it is added.
+#[derive(Clone, Copy, Debug)]
+struct Known {
+    /// The place of the reference.
+    source: u32,
+    label: Term,
+    /// The locator without a label in front of it.
+    locator: (usize, usize),
+}
+
+impl Known {
+    fn new(source: u32, cite: &Cite) -> Self {
+        let (label, locator) = split_locator(&cite.locator, &cite.label);
+        // It is a part of the text, so it cannot start in front of it.
+        let start = locator.as_ptr() as usize - cite.locator.as_ptr() as usize;
+        Known {
+            source,
+            label,
+            locator: (start, start + locator.len()),
+        }
+    }
+
+    fn locator<'c>(&self, cite: &'c Cite) -> &'c str {
+        let (start, end) = self.locator;
+        cite.locator.get(start..end).unwrap_or_default()
+    }
+}
+
 /// A citation at its place.
 #[derive(Debug)]
 struct Placed {
     citation: Citation,
-    /// The place of the reference of each cite.
-    sources: Vec<u32>,
+    /// What is known about each cite.
+    cites: Box<[Known]>,
     text: Option<String>,
     /// Unset if the user has changed the citation.
     made_from: Option<Vec<CiteInput>>,
@@ -224,7 +253,11 @@ impl<'a> Document<'a> {
     /// Removes a reference that is no longer cited.
     pub fn remove_reference(&mut self, id: &str) -> Result<()> {
         let place = self.find(id)?;
-        if self.citations.iter().any(|c| c.sources.contains(&place)) {
+        if self
+            .citations
+            .iter()
+            .any(|c| c.cites.iter().any(|cite| cite.source == place))
+        {
             let message = format!("the reference {} is still cited", quote(id));
             return Err(Error::request(message));
         }
@@ -259,10 +292,9 @@ impl<'a> Document<'a> {
         if index > self.citations.len() {
             return Err(no_citation(index));
         }
-        let sources = self.find_all(&citation)?;
         let placed = Placed {
+            cites: self.find_all(&citation)?,
             citation,
-            sources,
             text: None,
             made_from: None,
         };
@@ -275,10 +307,10 @@ impl<'a> Document<'a> {
     }
 
     pub fn replace_citation(&mut self, index: usize, citation: Citation) -> Result<()> {
-        let sources = self.find_all(&citation)?;
+        let cites = self.find_all(&citation)?;
         let placed = self.placed(index)?;
         placed.citation = citation;
-        placed.sources = sources;
+        placed.cites = cites;
         placed.made_from = None;
         Ok(())
     }
@@ -367,9 +399,10 @@ impl<'a> Document<'a> {
         let near = self.style.citation_options.near_note_distance;
         let mut tracker = Tracker::new(self.sources.len(), near);
         let mut new = Vec::new();
-        let mut input = Vec::new();
+        let section = &self.style.citation;
+        let (mut cites, mut input) = (Vec::new(), Vec::new());
         for (index, placed) in self.citations.iter().enumerate() {
-            let mut cites = arrange::cites(self.style, &self.sources, &self.sorter, placed);
+            arrange::cites(section, &self.sources, &self.sorter, placed, &mut cites);
             tracker.assign(placed.citation.note, &mut cites);
             input.clear();
             input.extend(cites.iter().map(|cite| CiteInput {
@@ -441,13 +474,13 @@ impl<'a> Document<'a> {
     /// the first one.
     pub fn render_citation(&mut self, citation: &Citation) -> Result<String> {
         let placed = Placed {
-            sources: self.find_all(citation)?,
+            cites: self.find_all(citation)?,
             citation: citation.clone(),
             text: None,
             made_from: None,
         };
-        let mut numbers = placed.sources.iter().map(|&place| {
-            let source = source_at(&self.sources, place);
+        let mut numbers = placed.cites.iter().map(|cite| {
+            let source = source_at(&self.sources, cite.source);
             source.map_or(0, |source| source.number)
         });
         if numbers.any(|number| number == 0) {
@@ -456,7 +489,8 @@ impl<'a> Document<'a> {
         }
         let section = &self.style.citation;
         arrange::add_cite_keys(&mut self.sources, &mut self.renderer, section, &placed)?;
-        let mut cites = arrange::cites(self.style, &self.sources, &self.sorter, &placed);
+        let mut cites = Vec::new();
+        arrange::cites(section, &self.sources, &self.sorter, &placed, &mut cites);
         let near = self.style.citation_options.near_note_distance;
         Tracker::new(self.sources.len(), near).assign(citation.note, &mut cites);
         self.renderer.citation(&cites)
@@ -467,8 +501,9 @@ impl<'a> Document<'a> {
         place.ok_or_else(|| Error::request(format!("there is no reference {}", quote(id))))
     }
 
-    fn find_all(&self, citation: &Citation) -> Result<Vec<u32>> {
-        citation.cites.iter().map(|c| self.find(&c.id)).collect()
+    fn find_all(&self, citation: &Citation) -> Result<Box<[Known]>> {
+        let known = |cite: &Cite| Ok(Known::new(self.find(&cite.id)?, cite));
+        citation.cites.iter().map(known).collect()
     }
 
     fn placed(&mut self, index: usize) -> Result<&mut Placed> {
