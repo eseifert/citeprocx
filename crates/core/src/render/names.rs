@@ -122,7 +122,7 @@ impl<'a> Walker<'a> {
         // Names that stand in for others also get the look of these.
         let outer = names.outer.and_then(|o| style.nodes.get(o as usize));
 
-        self.begin_names();
+        self.begin_names(names);
         let mut piece = self.begin(outer.unwrap_or(node));
         if outer.is_some() {
             self.out.open(&node.format, style.strings.get(node.prefix));
@@ -154,17 +154,33 @@ impl<'a> Walker<'a> {
     }
 
     /// Notes where the first `cs:names` begins.
-    fn begin_names(&mut self) {
+    fn begin_names(&mut self, names: &Names) {
         if !matches!(self.memory.first_names, FirstNames::None) {
             return;
         }
         let start = self.out.place();
+        if self.item.substitute.is_some() && self.names_court_within_entry(names) {
+            self.memory.first_names = FirstNames::Done {
+                content: start,
+                end: start,
+            };
+            return;
+        }
         let content = self.behind_delimiter();
         self.memory.first_names = FirstNames::Open {
             depth: self.memory.frames.len(),
             start,
             content,
         };
+    }
+
+    /// CSL-M: whether these names are the court behind the title of a case.
+    /// Only at the start of an entry, a court stands for the author.
+    fn names_court_within_entry(&self, names: &Names) -> bool {
+        self.setup.style.csl_m
+            && self.variables(names).contains(&Variable::Authority)
+            // A number in front does not count.
+            && self.out.text.contains(char::is_alphabetic)
     }
 
     /// Notes where the first `cs:names` ends, if that is the element that was
@@ -539,19 +555,22 @@ impl<'a> Walker<'a> {
             return;
         }
         // East Asian languages put no space around the word or the sign, and
-        // CSL-M no comma in front of it either.
+        // CSL-M no comma in front of it either. There it treats signs such as
+        // "/" in the same way.
         let is_mark = |c| matches!(c, '\u{3001}'..='\u{3003}' | '\u{ff01}'..='\u{ff0f}');
-        let is_east_asian = and.ends_with(|c| is_east_asian(c) || is_mark(c));
+        let is_sign = |c: char| !c.is_alphanumeric() && c != '&';
+        let is_tight = and.ends_with(|c| is_east_asian(c) || is_mark(c))
+            || self.setup.style.csl_m && and.starts_with(is_sign);
         let has_delimiter = match options.delimiter_precedes_last {
             Some(DelimiterPrecedes::Always) => true,
             Some(DelimiterPrecedes::Never) => false,
             Some(DelimiterPrecedes::AfterInvertedName) => last_inverted,
             None | Some(DelimiterPrecedes::Contextual) => {
-                count > 2 && !(is_east_asian && self.setup.style.csl_m)
+                count > 2 && !(is_tight && self.setup.style.csl_m)
             }
         };
         // A Hebrew locale ends the word with the space that it wants.
-        let space = if is_east_asian || and.ends_with(char::is_whitespace) {
+        let space = if is_tight || and.ends_with(char::is_whitespace) {
             ""
         } else {
             " "

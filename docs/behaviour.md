@@ -53,6 +53,7 @@ Fields whose value makes no sense for their variable, such as a list where a tex
 | A comma or period from another element behind a formatted text in quotation marks, if the locale puts it inside of the marks | stands outside of the marks or of the formatted text, as in `“<i>A</i>”, B` or `“<i>A</i>,” B` | stands inside of both: `“<i>A,</i>” B` |
 | `vertical-align="baseline"` within a superscript | `<span style="baseline">` | `<span class="baseline">`, as the test suite expects |
 | `font-weight="light"` | no markup | `font-weight:lighter` |
+| `URL` with `form="short"` | only the host, as in `https://example.org` | the whole address, which leads to the source. The specification has no short form for it |
 | Markup and quotation marks in `URL` and `DOI` | read like those of a title, which breaks some addresses | kept as they are |
 | A space at the end of a formatted element and one at the start of the next, as in `<i>A</i> ` and ` B` | both are kept | one is kept, as between elements without a format |
 | A delimiter that starts with punctuation behind a suffix with other punctuation, such as `:` behind `;` | both are kept, as in `;:` | one is kept, by the same rules as between a suffix and a prefix, for which both processors agree |
@@ -107,6 +108,8 @@ With `second-field-align`, the first element of the layout goes into the left ma
 Spaces at the end are left out in citations and in entries with `second-field-align`, but kept in other entries.
 
 If the names of an entry repeat those of the entry before, `subsequent-author-substitute` takes their place. Only the names count, not a label such as "ed.", which stays, or "et al.", which is replaced as well. Another element that stands in for missing names is treated like one name.
+
+In CSL-M the court of a case is a name, `authority`. It is only replaced at the start of an entry, not in the middle as in `Doe v. Roe 93 S. Ct. 705 (Supreme Court 1973)`. citeproc-js replaces no names at all if another text stands in front of them, but the specification speaks of the first `cs:names` that is rendered.
 
 An empty `subsequent-author-substitute` turns the first entry of an author into a heading. The space between the names and the rest is left out of the other entries, while citeproc-js keeps it in front of their first block.
 
@@ -419,7 +422,7 @@ In a CSL-M style, `name-as-sort-order` on `cs:style-options` lists languages who
 
 In documents in Czech, French and Russian, a no-break space stands between a particle and the family name. This follows citeproc-js, because the specification does not mention it.
 
-No space is added around a word for "and" in Chinese, Japanese or Korean, nor around a sign such as `、`. In a CSL-M style, the delimiter in front of it is left out as well unless the style has `delimiter-precedes-last="always"`, as in `葉俊榮, 林子儀與簡資修`. This follows the tests of CSL-M. citeproc-js does this in plain styles, too, but the specification of CSL asks for the delimiter.
+No space is added around a word for "and" in Chinese, Japanese or Korean, nor around a sign such as `、`. In a CSL-M style, the delimiter in front of it is left out as well unless the style has `delimiter-precedes-last="always"`, as in `葉俊榮, 林子儀與簡資修`. There the same applies to words that start with a sign other than `&`, as in `Meyer/Santos`. This follows the tests of CSL-M and a published style. citeproc-js does this in plain styles, too, but the specification of CSL asks for the delimiter.
 
 The format and the affixes of `cs:name` apply to each name, as in `[A], [B]`, and not to the delimiters, the word for "and" or "et al.". They also surround what `subsequent-author-substitute` puts in the place of single names.
 

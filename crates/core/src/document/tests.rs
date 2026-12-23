@@ -546,3 +546,19 @@ fn the_section_of_a_law_starts_the_locator() {
         assert_eq!(citations.collect::<Vec<_>>().join("|"), expected);
     }
 }
+
+#[test]
+fn a_court_is_only_an_author_at_the_start() {
+    let items = r#"[{"id": "a", "title": "A", "authority": "Court"},
+        {"id": "b", "title": "B", "authority": "Court"}]"#;
+    let court = "<names variable='authority'/>";
+    let title = "<text variable='title' prefix=' ' suffix=' '/>";
+    let number = "<text variable='citation-number'/>";
+    let show = |layout: &str| {
+        let shown = csl_m("subsequent-author-substitute='-'", "", layout, items);
+        shown.split_once(" | ").unwrap().1.to_owned()
+    };
+    assert_eq!(show(&format!("{court}{title}")), "Court A  - B ");
+    assert_eq!(show(&format!("{number}{court}")), "1Court 2-");
+    assert_eq!(show(&format!("{title}{court}")), " A Court  B Court");
+}

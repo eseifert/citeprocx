@@ -84,6 +84,16 @@ fn east_asian_words_for_and_stand_alone() {
     let always = "and='text' delimiter-precedes-last='always'";
     assert_eq!(show("1.1mlz1", always), "A, B, 與C");
     assert_eq!(show("1.0", "and='text'"), "A, B, 與C");
+    // Signs count as well.
+    let locale = &locale.replace('、', "/");
+    let show = |version| {
+        let item = r#"{"id": "1", "author": [{"family": "A"}, {"family": "B"}, {"family": "C"}]}"#;
+        let layout = "<names variable='author'><name and='symbol'/></names>";
+        let (locator, limits) = (("", Term::Page), Limits::default());
+        render_cite(version, locale, item, locator, "", layout, &limits).unwrap()
+    };
+    assert_eq!(show("1.1mlz1"), "A, B/C");
+    assert_eq!(show("1.0"), "A, B, / C");
 }
 
 #[test]
