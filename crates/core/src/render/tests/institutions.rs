@@ -138,4 +138,8 @@ fn leaves_out_names_by_their_number() {
     assert!(count("suppress-min='0'", 1));
     assert!(!count("suppress-max='3' form='count'", 3));
     assert!(count("suppress-max='3' form='count'", 4));
+    // The text belongs to the names, and nothing stands in for them.
+    let layout = "<group><text value='by '/><names variable='author'>\
+        <name suppress-max='1'/><substitute><text variable='title'/></substitute></names></group>";
+    assert_eq!(authors(layout, r#""author": [{"literal": "A"}]"#), "");
 }

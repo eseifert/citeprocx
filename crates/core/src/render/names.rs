@@ -137,7 +137,7 @@ impl<'a> Walker<'a> {
             return Ok(());
         }
         self.out.cut(piece.start);
-        if index + 1 < node.end {
+        if index + 1 < node.end && !self.leaves_out(names, options) {
             // The only child is `cs:substitute`.
             self.transparent(FrameKind::Substitute, index, index + 2..node.end);
         } else {
@@ -218,12 +218,28 @@ impl<'a> Walker<'a> {
         Shown::new(list.names.len(), options, detail)
     }
 
-    /// Renders all variables of a `cs:names`.
-    fn lists(&mut self, names: &Names, options: &NameOptions) -> Result<()> {
+    fn variables(&self, names: &Names) -> &'a [Variable] {
         let first = names.first_variable as usize;
         let variables = self.setup.style.name_variables.get(first..);
         let variables = variables.and_then(|v| v.get(..names.variable_count as usize));
-        self.name_variables(names, options, variables.unwrap_or_default())
+        variables.unwrap_or_default()
+    }
+
+    /// CSL-M: whether there are names, but so many or so few that the style
+    /// does not want to see them. Nothing should stand in for these.
+    fn leaves_out(&self, names: &Names, options: &NameOptions) -> bool {
+        let field = |&variable| self.item.reference.field(variable);
+        let mut fields = self.variables(names).iter().filter_map(field);
+        self.setup.style.csl_m
+            && fields.any(|field| match *field {
+                Field::Names { count, .. } => options.suppresses(count as usize),
+                _ => false,
+            })
+    }
+
+    /// Renders all variables of a `cs:names`.
+    fn lists(&mut self, names: &Names, options: &NameOptions) -> Result<()> {
+        self.name_variables(names, options, self.variables(names))
     }
 
     pub(super) fn name_variables(
@@ -290,6 +306,8 @@ impl<'a> Walker<'a> {
                 return self.list(names, options, &both);
             }
         }
+        let is_shown =
+            |names: &[Name]| !names.is_empty() && !(style.csl_m && options.suppresses(names.len()));
         if options.form == Some(NameForm::Count) {
             self.memory.counts_names = true;
             let mut count = 0;
@@ -297,9 +315,7 @@ impl<'a> Walker<'a> {
                 let mut list = list(variable);
                 let single = single(variable);
                 list.names = single.as_ref().map_or(list.names, slice::from_ref);
-                if self.call(variable, !list.names.is_empty())
-                    && !(style.csl_m && options.suppresses(list.names.len()))
-                {
+                if self.call(variable, is_shown(list.names)) {
                     count += self.shown(options, &list).count();
                 }
             }
@@ -312,10 +328,7 @@ impl<'a> Walker<'a> {
             let mut list = list(variable);
             let single = single(variable);
             list.names = single.as_ref().map_or(list.names, slice::from_ref);
-            if !self.call(variable, !list.names.is_empty()) {
-                continue;
-            }
-            if style.csl_m && options.suppresses(list.names.len()) {
+            if !self.call(variable, is_shown(list.names)) {
                 continue;
             }
             let before = self.out.place();
