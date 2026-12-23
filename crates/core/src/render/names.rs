@@ -114,15 +114,7 @@ impl<'a> Walker<'a> {
             return;
         }
         let start = self.out.place();
-        let mut content = start;
-        if let Some(frame) = self.memory.frames.last()
-            && self.out.has_text_since(frame.first)
-            && !frame.delimiter.is_empty()
-        {
-            // `begin` writes the delimiter as one piece.
-            content.text += self.setup.style.strings.get(frame.delimiter).len();
-            content.marks += 1;
-        }
+        let content = self.behind_delimiter();
         self.memory.first_names = FirstNames::Open {
             depth: self.memory.frames.len(),
             start,

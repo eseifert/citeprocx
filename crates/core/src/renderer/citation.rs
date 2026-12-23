@@ -8,6 +8,7 @@ use super::{Cite, Part, Renderer};
 use crate::error::Result;
 use crate::options::Collapse;
 use crate::output::{Buffer, Place};
+use crate::render::detail::suffix_number;
 use crate::style::Layout;
 
 /// A cite whose text stands in the list of rendered cites.
@@ -18,6 +19,7 @@ struct Piece<'c, 'a> {
     all: (Place, Place),
     own: (Place, Place),
     names: (Place, Place),
+    year_suffix: (Place, Place),
     /// Equal for cites that belong together.
     group: usize,
 }
@@ -55,12 +57,26 @@ impl<'a> Renderer<'a> {
         self.start(layout);
         let collapse = style.citation_options.collapse;
         let mut before: Option<Piece> = None;
+        // The same cite, but always with its names.
+        let mut full_before: Option<Piece> = None;
         // Whether the current group has cites without names.
         let mut is_collapsed = false;
         let mut rest = pieces.as_slice();
         while let [piece, behind @ ..] = rest {
             rest = behind;
-            let mut piece = *piece;
+            let full = *piece;
+            if let Some(before_it) = full_before.replace(full)
+                && self.shares_year(&before_it, &full)
+            {
+                let delimiter = style.citation_options.year_suffix_delimiter;
+                let delimiter = style.strings.get(delimiter.unwrap_or(layout.delimiter));
+                self.add_suffix(&full, delimiter);
+                is_collapsed = true;
+                before = Some(full);
+                self.add_range(&mut full_before, &mut before, &mut rest, layout);
+                continue;
+            }
+            let mut piece = full;
             let is_member = before.is_some_and(|before| before.group == piece.group);
             let joint = if is_member {
                 Joint::Member
@@ -84,16 +100,44 @@ impl<'a> Renderer<'a> {
             }
             self.add(before.as_ref(), joint, &piece, layout);
             before = Some(piece);
-            if collapse == Some(Collapse::CitationNumber) {
-                let more = self.range(&piece, rest);
-                if let Some(last) = more.checked_sub(1).and_then(|last| rest.get(last)) {
-                    self.add(before.as_ref(), Joint::Range, last, layout);
-                    before = Some(*last);
-                    rest = rest.get(more..).unwrap_or_default();
-                }
-            }
+            self.add_range(&mut full_before, &mut before, &mut rest, layout);
         }
         Ok(self.finish(layout, true))
+    }
+
+    /// Adds the end of a range that begins with the last cite, if there is one.
+    fn add_range<'c, 'r>(
+        &mut self,
+        full_before: &mut Option<Piece<'c, 'r>>,
+        before: &mut Option<Piece<'c, 'r>>,
+        rest: &mut &[Piece<'c, 'r>],
+        layout: &Layout,
+    ) {
+        let Some(first) = *full_before else {
+            return;
+        };
+        let collapse = self.setup.style.citation_options.collapse;
+        let is_numeric = collapse == Some(Collapse::CitationNumber);
+        let count = match collapse {
+            Some(Collapse::CitationNumber) => self.numbers(&first, rest),
+            Some(Collapse::YearSuffixRanged) => self.suffixes(&first, rest),
+            _ => 0,
+        };
+        // Two cites are no range.
+        let Some(&last) = count.checked_sub(1).and_then(|last| rest.get(last)) else {
+            return;
+        };
+        if count < 2 {
+            return;
+        }
+        if is_numeric {
+            self.add(before.as_ref(), Joint::Range, &last, layout);
+        } else {
+            self.add_suffix(&last, "–");
+        }
+        *full_before = Some(last);
+        *before = Some(last);
+        *rest = rest.get(count..).unwrap_or_default();
     }
 
     /// Renders one cite with the affixes of the user. The result is `None` if
@@ -139,6 +183,7 @@ impl<'a> Renderer<'a> {
         self.item(cite, layout, part)?;
         let end = self.buffer.place();
         let names = self.memory.names();
+        let year_suffix = self.memory.year_suffix.clone();
         if needs_space_before(cite.suffix) {
             self.buffer.affix(" ");
         }
@@ -154,6 +199,7 @@ impl<'a> Renderer<'a> {
             all: (start, self.buffer.place()),
             own: (own, end),
             names: (names.start, names.end),
+            year_suffix: (year_suffix.start, year_suffix.end),
             group: 0,
         }))
     }
@@ -207,9 +253,57 @@ impl<'a> Renderer<'a> {
         self.buffer.append(&self.cites, piece.all.0..piece.all.1);
     }
 
-    /// The number of cites in `rest` that form a range of citation numbers
-    /// with `first`. Only the number may differ, and two numbers are no range.
-    fn range(&self, first: &Piece, rest: &[Piece]) -> usize {
+    /// Adds only the year suffix of a cite.
+    fn add_suffix(&mut self, piece: &Piece, delimiter: &str) {
+        self.buffer.affix(delimiter);
+        let (start, end) = piece.year_suffix;
+        self.buffer.append(&self.cites, start..end);
+    }
+
+    /// Whether two cites only differ in the letters behind the year, so that
+    /// the second one does not need to show more than these.
+    fn shares_year(&self, before: &Piece, piece: &Piece) -> bool {
+        let collapse = self.setup.style.citation_options.collapse;
+        if !matches!(
+            collapse,
+            Some(Collapse::YearSuffix | Collapse::YearSuffixRanged)
+        ) {
+            return false;
+        }
+        let year = |piece: &Piece| {
+            let (start, end) = piece.year_suffix;
+            let year = text(&self.cites, (piece.own.0, start));
+            // Letters with something around them would look strange alone.
+            let letters = piece.cite.detail.map_or("", |detail| &detail.year_suffix);
+            let is_plain = piece.cite.locator.is_empty()
+                && year.ends_with(|c: char| c.is_ascii_digit())
+                && text(&self.cites, (start, end)) == letters
+                && text(&self.cites, (end, piece.own.1)).is_empty();
+            (is_plain && !letters.is_empty()).then_some(year)
+        };
+        let has_affixes = !before.cite.suffix.is_empty()
+            || !piece.cite.prefix.is_empty()
+            || !piece.cite.suffix.is_empty();
+        !has_affixes && year(before).is_some_and(|before| Some(before) == year(piece))
+    }
+
+    /// The number of cites in `rest` whose year suffixes continue the one of
+    /// `first` without a gap.
+    fn suffixes(&self, first: &Piece, rest: &[Piece]) -> usize {
+        let number = |piece: &Piece| suffix_number(&piece.cite.detail?.year_suffix);
+        let Some(start) = number(first) else {
+            return 0;
+        };
+        let continues = |(expected, piece): &(usize, &Piece)| {
+            number(piece) == Some(*expected) && self.shares_year(first, piece)
+        };
+        let numbers = start.saturating_add(1)..;
+        numbers.zip(rest).take_while(continues).count()
+    }
+
+    /// The number of cites in `rest` whose citation numbers continue the one
+    /// of `first` without a gap. Only the number may differ.
+    fn numbers(&self, first: &Piece, rest: &[Piece]) -> usize {
         let around = |piece: &Piece| {
             let number = piece.cite.number.to_string();
             text(&self.cites, piece.own).split_once(number.as_str())
@@ -227,8 +321,7 @@ impl<'a> Renderer<'a> {
                 && around(piece) == expected
         };
         let numbers = first.cite.number.saturating_add(1)..;
-        let count = numbers.zip(rest).take_while(continues).count();
-        if count < 2 { 0 } else { count }
+        numbers.zip(rest).take_while(continues).count()
     }
 }
 

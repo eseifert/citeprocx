@@ -1,28 +1,17 @@
 {
   "need whole documents: positions, disambiguation, year suffixes, collapsing, grouping, author substitution or labels made from the data": [
-    "bugreports_BadDelimiterBeforeCollapse",
     "bugreports_NoCaseEscape",
     "bugreports_UndefinedNotString",
     "collapse_ChicagoAfterCollapse",
-    "collapse_YearSuffixCollapse",
-    "collapse_YearSuffixCollapseNoRange",
-    "collapse_YearSuffixCollapseNoYearSuffixDelimiter",
-    "collapse_YearSuffixImplicitCollapseNoYearSuffixDelimiter",
-    "date_LopsidedDataYearSuffixCollapse",
-    "date_YearSuffixDelimiter",
     "disambiguate_CitationLabelDefault",
     "disambiguate_CitationLabelInData",
     "disambiguate_Trigraph",
-    "disambiguate_YearSuffixMixedDates",
     "magic_CitationLabelInBibliography",
     "magic_CitationLabelInCitation",
-    "magic_ImplicitYearSuffixDelimiter",
-    "magic_ImplicitYearSuffixExplicitDelimiter",
     "name_CiteGroupDelimiterWithYearSuffixCollapse",
     "name_CiteGroupDelimiterWithYearSuffixCollapse2",
     "name_CiteGroupDelimiterWithYearSuffixCollapse3",
-    "position_IbidWithPrefixFullStop",
-    "punctuation_DefaultYearSuffixDelimiter"
+    "position_IbidWithPrefixFullStop"
   ],
   "differ on purpose: see docs/behaviour.md": [
     "number_OrdinalSpacing",

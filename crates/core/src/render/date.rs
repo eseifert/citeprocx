@@ -306,11 +306,13 @@ impl Walker<'_> {
             DatePartName::Month => write_month(&mut text, date, form, locale),
             DatePartName::Day => write_day(&mut text, date, form, locale),
         }
-        if name == DatePartName::Year && std::mem::take(&mut self.wants_suffix) {
-            text.push_str(self.item.year_suffix());
-        }
         self.out.content(&text);
         self.memory.text = text;
+        if name == DatePartName::Year && std::mem::take(&mut self.wants_suffix) {
+            let start = self.out.place();
+            self.out.content(self.item.year_suffix());
+            self.memory.year_suffix = start..self.out.place();
+        }
     }
 }
 

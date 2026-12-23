@@ -80,8 +80,10 @@ If the names of an entry repeat those of the entry before, `subsequent-author-su
 | Cites with the same names that do not stand next to each other, in an in-text style with `cite-group-delimiter` or with `collapse` by year | stay where they are and do not form a group | are moved behind the first of them, as the specification says. In note styles they stay where they are |
 | `after-collapse-delimiter` behind a single cite with `collapse="year"` | used | the delimiter of the layout, because the specification only uses the other one behind a collapsed group |
 | `after-collapse-delimiter` without `cite-group-delimiter` | the delimiter of the layout stands within a group | `, ` stands within a group, which is the default of the specification |
+| `collapse="year-suffix"` with a locator | the letter alone stands in front of the locator: `2000a, b, p. 5` | the year is repeated for this cite and for the next one, as in the example of the specification: `2000a, 2000b, p. 5, 2000c` |
+| `collapse="year-suffix"` with a prefix or suffix of the user, or with text behind the letter | the letter alone, with this text | the year is repeated |
 
-A range of citation numbers has at least three numbers, and its cites may only differ in the number. A locator, a suffix, or a prefix on any but the first cite ends it. In note styles, the delimiter of the layout also stands within a group if there is no `cite-group-delimiter`. If a cite follows one with a locator in the same group, `after-collapse-delimiter` stands between them. A cite of which a collapsed group leaves nothing to show is left out. All of this follows the test suite and citeproc-js.
+A range of citation numbers has at least three numbers, and its cites may only differ in the number. A locator, a suffix, or a prefix on any but the first cite ends it. In note styles, the delimiter of the layout also stands within a group if there is no `cite-group-delimiter`. If a cite follows one with a locator in the same group, `after-collapse-delimiter` stands between them. A cite of which a collapsed group leaves nothing to show is left out. A range of year suffixes has at least three letters. All of this follows the test suite and citeproc-js.
 
 ## Ambiguous cites
 

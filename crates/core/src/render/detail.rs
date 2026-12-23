@@ -104,6 +104,14 @@ pub fn year_suffix(index: usize) -> Box<str> {
     letters.iter().rev().collect()
 }
 
+/// The number of a year suffix, starting with one.
+pub fn suffix_number(letters: &str) -> Option<usize> {
+    letters.bytes().try_fold(0_usize, |number, letter| {
+        let digit = usize::from(letter.checked_sub(b'a')?) + 1;
+        number.checked_mul(26)?.checked_add(digit)
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -112,6 +120,7 @@ mod tests {
     fn counts_with_letters() {
         for (index, letters) in [(0, "a"), (25, "z"), (26, "aa"), (51, "az"), (52, "ba")] {
             assert_eq!(&*year_suffix(index), letters);
+            assert_eq!(suffix_number(letters), Some(index + 1));
         }
         assert_eq!(&*year_suffix(26 * 27), "aaa");
         assert!(!year_suffix(usize::MAX).is_empty());

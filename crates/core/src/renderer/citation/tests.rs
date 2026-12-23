@@ -12,7 +12,7 @@ const NUMBER: &str = "<group delimiter=' '><text variable='title'/>\
     <text variable='citation-number' prefix='[' suffix=']'/><text variable='locator'/></group>";
 
 /// Renders a citation of the references with these ids, such as `A2000`, which
-/// is a work by A from this year. A locator may follow behind `@`.
+/// is a work by A from this year. More of them end in `x`. A locator may follow behind `@`.
 fn citation(class: &str, options: &str, layout: &str, cites: &str) -> String {
     citation_with(class, options, layout, cites, |_| ())
 }
@@ -46,7 +46,7 @@ fn citation_with(
         })
         .collect();
     for cite in &cites {
-        let (author, year) = cite.id.split_at(1);
+        let (author, year) = cite.id.trim_end_matches('x').split_at(1);
         let year = if year.is_empty() { "null" } else { year };
         let author = match author {
             "-" => String::new(),
@@ -128,4 +128,49 @@ fn collapses_ranges_of_numbers() {
     assert_eq!(show("A B C D", &prefix), "([1]; see [2]–[4])");
     let suffix = |cites: &mut [Cite]| cites[2].suffix = " end".to_owned();
     assert_eq!(show("A B C D", &suffix), "([1]; [2]; [3] end; [4])");
+}
+
+#[test]
+fn collapses_year_suffixes() {
+    let show = |collapse, cites, change: &dyn Fn(&mut [Cite])| {
+        let options = format!(
+            "collapse='{collapse}' disambiguate-add-year-suffix='true' \
+             year-suffix-delimiter=','"
+        );
+        let layout = "<names variable='author' suffix=' '/><date variable='issued'>\
+                      <date-part name='year'/></date>\
+                      <text variable='locator' prefix=', p. '/>";
+        citation_with("in-text", &options, layout, cites, change)
+    };
+    let nothing = |_: &mut [Cite]| ();
+    let same = "A1 A1x A1xx A1xxx A1xxxx A1xxxxx A2";
+    let (plain, ranged) = ("year-suffix", "year-suffix-ranged");
+    assert_eq!(show(plain, same, &nothing), "(A 1a,b,c,d,e,f, 2)");
+    assert_eq!(show(ranged, same, &nothing), "(A 1a–f, 2)");
+    assert_eq!(show(ranged, "A1 A1x B1", &nothing), "(A 1a,b; B 1)");
+    // The example of the specification.
+    let locator = "A1 A1x A1xx A1xxx@5 A1xxxx A1xxxxx";
+    assert_eq!(show(ranged, locator, &nothing), "(A 1a–c, 1d, p. 5, 1e,f)");
+    let affixes = |cites: &mut [Cite]| {
+        cites[1].prefix = "see ".to_owned();
+        cites[3].suffix = " end".to_owned();
+    };
+    let expected = "(A 1a, see 1b,c, 1d end, 1e,f, 2)";
+    assert_eq!(show(ranged, same, &affixes), expected);
+}
+
+#[test]
+fn collapses_only_letters_behind_the_year() {
+    let options = "collapse='year-suffix' disambiguate-add-year-suffix='true'";
+    let show = |year: &str, suffix: &str| {
+        let layout = format!("<names variable='author' suffix=' '/>{year}{suffix}");
+        citation("in-text", options, &layout, "A1 A1x")
+    };
+    let year = "<date variable='issued'><date-part name='year'/></date>";
+    let suffix = "<text variable='year-suffix'/>";
+    assert_eq!(show(year, suffix), "(A 1a; b)");
+    let behind = format!("{suffix}<text value='!'/>");
+    assert_eq!(show(year, &behind), "(A 1a!, 1b!)");
+    let hyphen = "<text variable='year-suffix' prefix='-'/>";
+    assert_eq!(show("<text value='n.d.'/>", hyphen), "(A n.d.-a, n.d.-b)");
 }

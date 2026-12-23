@@ -217,6 +217,8 @@ pub struct Memory {
     name_list: Option<Range<Place>>,
     /// The same names as text, for the next entry.
     pub entry_names: EntryNames,
+    /// The place of the year suffix, with its format but without a delimiter.
+    pub year_suffix: Range<Place>,
     /// All lists of names, if the cite is compared with others.
     pub lists: Vec<NameList>,
     /// The number of tests for `disambiguate`.
@@ -278,6 +280,7 @@ impl<'a> Walker<'a> {
         memory.first_names = FirstNames::None;
         memory.shown_names.clear();
         memory.name_list = None;
+        memory.year_suffix = Range::default();
         memory.lists.clear();
         memory.conditions = 0;
         memory.entry_names = EntryNames::default();
@@ -371,6 +374,12 @@ impl<'a> Walker<'a> {
             }
             Kind::Variable { variable, short } => {
                 let text = self.variable(variable, short);
+                if variable == Variable::YearSuffix {
+                    let start = self.behind_delimiter();
+                    self.leaf(node, text)?;
+                    self.memory.year_suffix = start..self.out.place();
+                    return Ok(());
+                }
                 if matches!(variable, Variable::Url | Variable::Doi) {
                     return self.plain(node, text);
                 }
@@ -480,6 +489,20 @@ impl<'a> Walker<'a> {
             outer.called |= called;
             outer.valued |= valued;
         }
+    }
+
+    /// The place where the next element begins if it is not empty.
+    fn behind_delimiter(&self) -> Place {
+        let mut place = self.out.place();
+        if let Some(frame) = self.memory.frames.last()
+            && self.out.has_text_since(frame.first)
+            && !frame.delimiter.is_empty()
+        {
+            // `begin` writes the delimiter as one piece.
+            place.text += self.setup.style.strings.get(frame.delimiter).len();
+            place.marks += 1;
+        }
+        place
     }
 
     /// Writes what stands in front of the content of an element.
