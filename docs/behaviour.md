@@ -220,6 +220,22 @@ The specification of CSL-M gives only a part of these rules. The others follow i
 | `ch. 5 n. 3 & 4` in other variables, such as `volume` | `ch. 5 nn. 3 & 4` with `cs:number` | stays as it is |
 | `is-multiple` for `5 vols.` | false | true, because it contains a space, as the specification of CSL-M says |
 
+### Groups with a test in CSL-M
+
+`require` and `reject` on a `cs:group` look at what stands in front of the group and at the first term or `cs:text value` in it. The specification of CSL-M describes `comma-safe` and `comma-safe-numbers-only`, and citeprocx follows it. It leaves some cases open, which are treated like in citeproc-js:
+
+- The text in front ends with a number if its last character is a digit that is neither a suffix nor raised or lowered. A number with `form="roman"` counts as well.
+- A term is "romanesque" if it starts with a letter that is not Chinese, Japanese or Korean. All other terms are symbols, also those with `%s`.
+- A number with a prefix such as `(` counts as a symbol if the group has no term.
+- `empty-label` is true if the group has neither a term nor a `cs:text value`. `empty-label-no-decor` also accepts a term with `%s`. The specification calls both deprecated, but published styles use them.
+
+A group that fails its test uses up no variables, so a locator in it can still appear elsewhere. A group that passes its test does not count as the text in front of the next one. Styles often use two groups with the same content and opposite tests, of which only one may appear.
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| `comma-safe-numbers-only` for a group that only has names | can be true | false, because the group renders no number, as the specification says |
+| A number within a `cs:group` with `vertical-align="sup"` in front of the test | is a number | is none, like a number that is raised itself |
+
 ## Names
 
 | Input | citeproc-js | citeprocx |

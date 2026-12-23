@@ -2,6 +2,7 @@
 
 use std::fmt::Write;
 
+use super::trial::Lead;
 use super::{BYTES_PER_STEP, Walker};
 use crate::error::Result;
 use crate::number::labels::{self, Label, Section};
@@ -79,6 +80,10 @@ impl<'a> Walker<'a> {
             self.plain(node, &buffer)
         };
         self.memory.text = buffer;
+        if csl_m && self.is_numeric(variable) {
+            let has_affix = !node.suffix.is_empty() || node.format.vertical_align.is_some();
+            self.note_number(text, has_affix);
+        }
         if is_first_number {
             self.first_word = self.out.place();
         }
@@ -322,7 +327,11 @@ impl<'a> Walker<'a> {
                 has_form,
             });
         }
-        match self.setup.locale.term(term, form, is_plural) {
+        let term = self.setup.locale.term(term, form, is_plural);
+        if csl_m && !term.is_empty() {
+            self.lead(Lead::of_term(term));
+        }
+        match term {
             // It stands around the numbers instead.
             term if csl_m && term.contains("%s") => Ok(()),
             term => self.leaf(node, term),

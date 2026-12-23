@@ -13,11 +13,13 @@ mod names;
 mod number;
 pub mod sort;
 pub mod substitute;
+mod trial;
 
 use std::ops::Range;
 
 use detail::{Detail, NameList};
 use substitute::{EntryNames, Substitute};
+use trial::{Lead, Verdict};
 
 use crate::date::Date;
 use crate::document::Standing;
@@ -264,6 +266,13 @@ pub struct Memory {
     counts_names: bool,
     /// CSL-M: the label that was rendered last.
     near_label: Option<number::NearLabel>,
+    /// CSL-M: the groups on trial, and the length of the output up to the last
+    /// number.
+    trials: Vec<trial::Trial>,
+    number_end: usize,
+    /// CSL-M: the length of the output up to the last group that has passed a
+    /// test, and whether a number stands in front of this group.
+    passed: Option<(usize, bool)>,
     /// CSL-M: the style has asked for the label of the pages, so it takes care
     /// of this label itself.
     knows_page_label: bool,
@@ -333,6 +342,9 @@ impl<'a> Walker<'a> {
         memory.counts_names = false;
         memory.near_label = None;
         memory.knows_page_label = false;
+        memory.trials.clear();
+        memory.number_end = 0;
+        memory.passed = None;
         memory.entry_names = EntryNames::default();
         let has_suffix = !item.year_suffix().is_empty() && item.sort.is_none();
         Walker {
@@ -450,8 +462,14 @@ impl<'a> Walker<'a> {
             Kind::Term { term, form, plural } => {
                 self.term(node, self.setup.locale.term(term, form, plural))
             }
-            Kind::Value(text) => self.leaf(node, style.strings.get(text)),
+            Kind::Value(text) => {
+                self.lead(Lead::Value);
+                self.leaf(node, style.strings.get(text))
+            }
             Kind::Group { delimiter } => {
+                if !style.extras.is_empty() {
+                    self.begin_trial(index)?;
+                }
                 self.group(index, node, children, delimiter);
                 Ok(())
             }
@@ -531,12 +549,30 @@ impl<'a> Walker<'a> {
         };
         let (mut called, mut valued) = (frame.called, frame.valued);
         match frame.kind {
-            FrameKind::Group if called && !valued => self.out.cut(frame.piece.start),
             FrameKind::Group => {
-                let node = self.setup.style.nodes.get(frame.node as usize);
-                // For the element around it, a group is like a variable.
-                valued = node.is_some_and(|node| self.end(node, frame.piece));
-                called |= valued;
+                let is_empty = called && !valued;
+                let Piece { start, content } = frame.piece;
+                if is_empty {
+                    self.out.cut(start);
+                    self.forget_lead(start);
+                }
+                let verdict = if self.setup.style.extras.is_empty() {
+                    Verdict::Untested
+                } else {
+                    self.end_trial(frame.node, start, content)
+                };
+                if verdict == Verdict::Fails {
+                    called = true;
+                    valued = false;
+                } else if !is_empty {
+                    let node = self.setup.style.nodes.get(frame.node as usize);
+                    // For the element around it, a group is like a variable.
+                    valued = node.is_some_and(|node| self.end(node, frame.piece));
+                    called |= valued;
+                }
+                if let (Verdict::Passes { follows_number }, true) = (verdict, valued) {
+                    self.memory.passed = Some((self.out.text.len(), follows_number));
+                }
             }
             FrameKind::Substitute => {
                 self.substitutes -= 1;
@@ -635,6 +671,9 @@ impl<'a> Walker<'a> {
 
     /// Renders a term, which may be the first word of a footnote or an entry.
     fn term(&mut self, node: &Node, text: &str) -> Result<()> {
+        if self.setup.style.csl_m && !text.is_empty() {
+            self.lead(Lead::of_term(text));
+        }
         let is_first = !self.out.has_content_since(self.first_word);
         let start = self.out.place();
         self.leaf(node, text)?;

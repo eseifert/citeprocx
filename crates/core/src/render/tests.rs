@@ -1,4 +1,5 @@
 mod labels;
+mod trial;
 
 use super::*;
 use crate::error::ErrorKind;
