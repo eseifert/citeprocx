@@ -99,7 +99,8 @@ impl<'a> Processor<'a> {
             let starts_sentence = if prefix.is_empty() {
                 before.is_none()
             } else {
-                prefix.ends_with(['.', '!', '?'])
+                // A single word is more likely an abbreviation such as "cf.".
+                prefix.ends_with(['.', '!', '?']) && prefix.contains(' ')
             };
             self.item(cite, layout, starts_sentence && style.uses_notes())?;
             if needs_space_before(cite.suffix) {
@@ -325,10 +326,11 @@ mod tests {
         let layout = "<layout delimiter=' '><text term='ibid'/></layout>";
         assert_eq!(citation("note", layout, |_| ()), "Ibid. ibid. ibid.");
         assert_eq!(citation("in-text", layout, |_| ()), "ibid. ibid. ibid.");
-        let change = |c: &mut [Cite]| (c[0].prefix, c[1].prefix) = ("see", "So.");
+        let change =
+            |c: &mut [Cite]| (c[0].prefix, c[1].prefix, c[2].prefix) = ("see", "So it is.", "cf.");
         assert_eq!(
             citation("note", layout, change),
-            "see ibid. So. Ibid. ibid."
+            "see ibid. So it is. Ibid. cf. ibid."
         );
     }
 

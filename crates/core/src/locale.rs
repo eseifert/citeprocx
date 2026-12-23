@@ -498,6 +498,10 @@ fn read_term_text<'a>(reader: &mut Reader<'a>, strings: &mut Interner<'a>) -> Re
     reader.keep_space(false);
     Ok(match (single, multiple) {
         (None, None) => {
+            // Line breaks between the tags of an empty term are not its text.
+            if plain.contains('\n') && plain.trim().is_empty() {
+                plain.clear();
+            }
             let text = strings.add(plain);
             (text, text)
         }
@@ -518,6 +522,8 @@ mod tests {
           <term name="edition" gender="feminine"><single>édition</single><multiple>éditions</multiple></term>
           <term name="edition" form="short">éd.</term>
           <term name="and"/>
+          <term name="note">
+          </term>
           <term name="page-range-delimiter"> </term>
           <term name="sub verbo">s.v.</term>
           <term name="made-up">x</term>
@@ -564,7 +570,7 @@ mod tests {
         assert_eq!(date.parts.len(), 2);
         assert_eq!(locale.strings.get(date.parts[1].prefix), "(");
         assert!(locale.dates[DateForm::Numeric as usize].is_none());
-        assert_eq!(locale.terms.len(), 5);
+        assert_eq!(locale.terms.len(), 6);
         let text = |i: usize| locale.strings.get(locale.ordinals[i].text);
         assert_eq!([text(0), text(1)], ["e", "re"]);
         use OrdinalMatch::{LastDigit, LastTwoDigits, WholeNumber};
