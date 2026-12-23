@@ -32,11 +32,41 @@ pub struct Reference {
     id: Span,
     /// `None` for types that this version does not know.
     pub(crate) item_type: Option<ItemType>,
+    known: Known,
     /// Sorted by variable, without duplicates.
     fields: Box<[(Variable, Field)]>,
     names: Box<[Name]>,
     /// Few references have any, so the others only pay for a pointer.
     variants: Option<Box<Variants>>,
+}
+
+/// A set of variables, with one bit for each. Styles ask for far more variables
+/// than a reference has, so it must be quick to see that one is missing.
+#[derive(Clone, Copy, Debug, Default)]
+struct Known([u64; Variable::ALL.len().div_ceil(64)]);
+
+impl Known {
+    fn new(variables: impl Iterator<Item = Variable>) -> Self {
+        let mut known = Known::default();
+        for variable in variables {
+            if let Some(word) = known.0.get_mut(variable as usize / 64) {
+                *word |= 1 << (variable as usize % 64);
+            }
+        }
+        known
+    }
+
+    /// The position of a variable in the sorted list of all in the set.
+    fn index(&self, variable: Variable) -> Option<usize> {
+        let (before, behind) = self.0.split_at_checked(variable as usize / 64)?;
+        let word = behind.first()?;
+        let bit = 1 << (variable as usize % 64);
+        if word & bit == 0 {
+            return None;
+        }
+        let count = before.iter().map(|word| word.count_ones()).sum::<u32>();
+        Some((count + (word & (bit - 1)).count_ones()) as usize)
+    }
 }
 
 /// Translations and transliterations, an extension of Juris-M. Each list is
@@ -148,11 +178,8 @@ impl Reference {
     /// Finds a variable. Some have two names, of which the data may use either.
     pub(crate) fn field(&self, variable: Variable) -> Option<&Field> {
         let find = |variable| {
-            let i = self
-                .fields
-                .binary_search_by_key(&variable, |(v, _)| *v)
-                .ok()?;
-            self.fields.get(i).map(|(_, field)| field)
+            let index = self.known.index(variable)?;
+            self.fields.get(index).map(|(_, field)| field)
         };
         find(variable).or_else(|| {
             find(match variable {
@@ -248,6 +275,7 @@ impl Builder {
             variants
         });
         Ok(Reference {
+            known: Known::new(self.fields.iter().map(|(variable, _)| *variable)),
             text: self.text.as_str().into(),
             id,
             item_type,

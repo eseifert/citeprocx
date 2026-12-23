@@ -96,7 +96,7 @@ impl Walker<'_> {
     fn label_term(&self, variable: Variable) -> Option<Term> {
         match variable {
             Variable::Locator => Some(self.item.label),
-            _ => Term::parse(variable.as_str()),
+            _ => variable.term(),
         }
     }
 

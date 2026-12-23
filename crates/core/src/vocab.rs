@@ -531,6 +531,29 @@ impl Term {
     }
 }
 
+impl Variable {
+    /// The term that names a variable, which has the same text.
+    pub fn term(self) -> Option<Term> {
+        const TERMS: [Option<Term>; Variable::ALL.len()] = {
+            let mut terms = [None; Variable::ALL.len()];
+            let (mut variable, mut term) = (0, 0);
+            while variable < Variable::SORTED.len() && term < Term::SORTED.len() {
+                let (a, b) = (Variable::SORTED[variable], Term::SORTED[term]);
+                if less(a.0.as_bytes(), b.0.as_bytes()) {
+                    variable += 1;
+                } else if less(b.0.as_bytes(), a.0.as_bytes()) {
+                    term += 1;
+                } else {
+                    terms[a.1 as usize] = Some(b.1);
+                    variable += 1;
+                }
+            }
+            terms
+        };
+        TERMS.get(self as usize).copied().flatten()
+    }
+}
+
 words! {
 /// The form of a term.
 TermForm {
@@ -565,6 +588,7 @@ mod tests {
         for &(text, variable) in Variable::ALL {
             assert_eq!(Variable::parse(text), Some(variable));
             assert_eq!(variable.as_str(), text);
+            assert_eq!(variable.term(), Term::parse(text));
         }
         for &(text, term) in Term::ALL {
             assert_eq!(Term::parse(text), Some(term));

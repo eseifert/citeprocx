@@ -192,7 +192,7 @@ impl<'a> Walker<'a> {
                 Some(&Field::Names { first, count }) => reference.names(first, count),
                 _ => &[],
             },
-            term: Term::parse(variable.as_str()),
+            term: variable.term(),
         };
         let start = self.out.place();
         let delimiter = style
