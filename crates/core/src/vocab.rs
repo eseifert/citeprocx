@@ -292,10 +292,6 @@ impl ItemTypes {
         self.0 & (1 << item_type as u8) != 0
     }
 
-    pub fn is_empty(self) -> bool {
-        self.0 == 0
-    }
-
     pub fn with(self, others: Self) -> Self {
         ItemTypes(self.0 | others.0)
     }

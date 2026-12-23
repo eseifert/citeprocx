@@ -292,10 +292,6 @@ impl Reference {
         self.variants.as_ref()?.alternative.as_deref()
     }
 
-    pub(crate) fn variants(&self) -> Option<&Variants> {
-        self.variants.as_deref()
-    }
-
     /// Whether the data says anything about languages.
     pub(crate) fn has_variants(&self) -> bool {
         self.variants.is_some()

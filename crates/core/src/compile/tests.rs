@@ -559,7 +559,11 @@ fn reads_options_of_csl_m() {
     };
     let options = compile_file(&xml("1.1mlz1")).unwrap().csl_m_options;
     assert_eq!(options.year_range_format, Some(PageRangeFormat::Minimal));
-    assert!(!options.track_containers.is_empty());
+    assert!(
+        options
+            .track_containers
+            .contains(crate::vocab::ItemType::Chapter)
+    );
     assert!(
         compile_file(&xml("1.0"))
             .unwrap()

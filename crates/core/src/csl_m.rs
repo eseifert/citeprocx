@@ -58,7 +58,6 @@ pub enum Extra {
     ParallelLastToFirst(Sym),
     ParallelDelimiterOverride(Sym),
     ParallelDelimiterOverrideOnSuppress(Sym),
-    LayoutDelimiterOverride(Sym),
     SubgroupDelimiter(Sym),
     SubgroupDelimiterPrecedesLast(DelimiterPrecedes),
     /// The word in front of the last subgroup.
@@ -70,7 +69,6 @@ pub enum Extra {
     LabelCapitalizeIfFirst,
     /// Replaces the gender of the noun that a number belongs to.
     Gender(Gender),
-    CapitalizeIfFirst,
     /// Take the term from the default locale of the style.
     DefaultLocale,
     /// Leave out so many characters at the start or, if negative, keep only so
@@ -107,7 +105,6 @@ impl Extra {
             "parallel-delimiter-override-on-suppress" => {
                 Self::ParallelDelimiterOverrideOnSuppress(add(a, strings))
             }
-            "layout-delimiter-override" => Self::LayoutDelimiterOverride(add(a, strings)),
             "subgroup-delimiter" => Self::SubgroupDelimiter(add(a, strings)),
             "subgroup-delimiter-precedes-last" => {
                 Self::SubgroupDelimiterPrecedesLast(word(a, DelimiterPrecedes::parse)?)
@@ -117,7 +114,6 @@ impl Extra {
             "label-form" => Self::LabelForm(word(a, TermForm::parse)?),
             "gender" => Self::Gender(word(a, Gender::parse)?),
             "label-capitalize-if-first" => return switch(a, Self::LabelCapitalizeIfFirst),
-            "capitalize-if-first" => return switch(a, Self::CapitalizeIfFirst),
             "default-locale" => return switch(a, Self::DefaultLocale),
             "substring" => Self::Substring(word(a, |value| value.parse().ok())?),
             "leading-noise-words" => Self::LeadingNoiseWords(word(a, NoiseWords::parse)?),

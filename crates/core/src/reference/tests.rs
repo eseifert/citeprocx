@@ -151,7 +151,7 @@ fn reads_translations_and_transliterations() {
         "author":[{"multi":{"main":"xx","_key":{"en":{"family":"Dropped"}}}},
                   {"family":"我妻","multi":{"main":"ja","_lst":["en"],"_key":{"en":{"family":"Wagatsuma","multi":{"_key":{}}},"fr":{},"de":3}}}]"#,
     );
-    let variants = r.variants().unwrap();
+    let variants = r.variants.as_deref().unwrap();
     let texts: Vec<_> = variants
         .texts
         .iter()
@@ -180,7 +180,7 @@ fn reads_translations_and_transliterations() {
     assert_eq!(r.get(language), "ja");
     assert!(
         with(r#""title":"x","multi":{"_keys":{}}"#)
-            .variants()
+            .variants
             .is_none()
     );
 }
