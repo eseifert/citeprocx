@@ -19,6 +19,10 @@ A processor for the [Citation Style Language](https://citationstyles.org/) in Ru
 
 Differences from citeproc-js are listed in [docs/behaviour.md](docs/behaviour.md).
 
+## Security
+
+Please report vulnerabilities privately, as described in the [security policy](SECURITY.md).
+
 ## Contributing
 
 citeproc-js (CPAL or AGPL) and citeproc-rs (MPL-2.0) may be run and compared, but their source code must not be copied or translated into this project. Test data without a permissive licence is downloaded, never committed.
