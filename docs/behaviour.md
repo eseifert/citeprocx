@@ -108,5 +108,11 @@ Hyphens in ranges become dashes even if the style does not set `page-range-forma
 |---|---|---|
 | `et-al-use-last="true"` if only one name is left in front of the ellipsis | `A Aa … E Ee` | `A Aa, … E Ee`, because the specification asks for the delimiter |
 | `et-al-use-last="true"` with `et-al-min="3"` and `et-al-use-first="2"` | shows only the first name in front of the ellipsis | shows both |
+| `editor translator` with the same names for both and no `cs:label` | the names twice | the names once, as the specification says |
+| A term in `cs:substitute` that is defined as an empty text | ends the search, so nothing is shown | the next element is tried, because the specification asks for the first result that is not empty |
 
 Particles in lower case at the start of a family name or at the end of a given name are recognized, as in `van Gogh` and `Alexander von`, and so is a suffix behind a comma in the given name, as in `Martin Luther, Jr.`. A family name in straight quotation marks, such as `"van Gogh"`, is not split. `parse-names` set to `false` turns all of this off. Names in Chinese, Japanese and Korean script are written with the family name first and without a space.
+
+If the names of `editor` and `translator` are the same but the term `editortranslator` is empty, both are shown with their own labels. This follows the test suite.
+
+`year-suffix` does not count as an empty variable when `cs:group` decides whether it is left out. The specification makes no exception, but many styles put it behind the term for "no date", which would never appear. The test suite and citeproc-js agree.

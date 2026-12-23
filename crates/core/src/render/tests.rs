@@ -13,7 +13,8 @@ const LOCALE: &str = "<locale xmlns='http://purl.org/net/xbiblio/csl' xml:lang='
     <term name='month-03'>March</term><term name='month-03' form='short'>Mar.</term>\
     <term name='month-04'>April</term><term name='season-02'>Summer</term>\
     <term name='bc'> BC</term><term name='ad'> AD</term>\
-    <term name='et-al'>et al.</term>\
+    <term name='et-al'>et al.</term><term name='editor'><single>editor</single>\
+    <multiple>editors</multiple></term><term name='editortranslator'>both</term>\
     <term name='ordinal'>th</term><term name='ordinal-03'>rd</term>\
     <term name='long-ordinal-03'>third</term></terms>\
     <date form='text'><date-part name='month' suffix=' '/><date-part name='day' suffix=', '/>\
@@ -223,6 +224,8 @@ fn renders_lists_of_names() {
             "form='short' et-al-min='3' et-al-use-first='2' et-al-use-last='true'",
             "Doe, van Gogh, … 毛",
         ),
+        (4, "form='count'", "4"),
+        (4, "form='count' et-al-min='3' et-al-use-first='1'", "1"),
     ] {
         let layout = format!("<names variable='author'><name {options}/></names>");
         let shown = names(&[("author", &list[..count])], &layout);
@@ -242,6 +245,32 @@ fn formats_parts_of_names() {
         names(&author, &inverted),
         "{GOGH}, (<i>Vincent</i> VAN), III"
     );
+}
+
+#[test]
+fn labels_names() {
+    let layout = "<names variable='editor translator' delimiter='; ' prefix='[' suffix=']'>\
+                  <name form='short'/><label prefix=' (' suffix=')'/></names>";
+    for (editor, translator, expected) in [
+        (&[JO, XI][..], &[][..], "[Doe, Roe (editors)]"),
+        (&[JO], &[JO], "[Doe (both)]"),
+        (&[JO], &[XI], "[Doe (editor); Roe]"),
+        (&[], &[], ""),
+    ] {
+        let fields = [("editor", editor), ("translator", translator)];
+        assert_eq!(names(&fields, layout), expected);
+    }
+}
+
+#[test]
+fn substitutes_empty_names() {
+    let layout = "<names variable='author' prefix='[' suffix=']'><name form='short'/><label prefix=', '/>\
+         <substitute><names variable='editor'/><text variable='title'/></substitute></names>\
+         <names variable='editor' prefix=' by '/><text variable='title' prefix='. '/>";
+    assert_eq!(names(&[("editor", &[JO])], layout), "[Doe, editor]. T");
+    assert_eq!(names(&[], layout), "T");
+    let fields: [(&str, &[[&str; 3]]); 2] = [("author", &[XI]), ("editor", &[JO])];
+    assert_eq!(names(&fields, layout), "[Roe] by Jo Ann Doe. T");
 }
 
 #[test]
@@ -281,6 +310,11 @@ fn leaves_out_groups_without_values() {
     for (macros, layout, expected) in [
         ("", format!("<group prefix='('>{empty}</group>"), ""),
         ("", empty.to_owned(), "a"),
+        (
+            "",
+            "<group><text value='b'/><text variable='year-suffix'/></group>".to_owned(),
+            "b",
+        ),
         (empty, "<text macro='m'/>".to_owned(), ""),
         (empty, "<group><text value='b'/><text macro='m'/></group>".to_owned(), ""),
         (

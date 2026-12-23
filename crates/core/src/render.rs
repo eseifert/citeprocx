@@ -106,10 +106,7 @@ enum FrameKind {
     Group,
     Choose,
     Branch,
-    Substitute {
-        /// Length of `Memory::rendered` when the current child began.
-        rendered: usize,
-    },
+    Substitute,
 }
 
 /// An element whose children are being rendered.
@@ -146,8 +143,6 @@ pub struct Memory {
     frames: Vec<Frame>,
     /// Variables that stand in for empty names and are left out from then on.
     used: Vec<Variable>,
-    /// The variables rendered so far inside of `cs:substitute`.
-    rendered: Vec<Variable>,
     /// Text that is put together before it is added to the output.
     text: String,
     given: String,
@@ -163,7 +158,6 @@ pub fn render(
 ) -> Result<()> {
     memory.frames.clear();
     memory.used.clear();
-    memory.rendered.clear();
     let mut walker = Walker {
         setup,
         item,
@@ -171,6 +165,7 @@ pub fn render(
         memory,
         out,
         work: 0,
+        substitutes: 0,
     };
     walker.run(nodes)
 }
@@ -182,6 +177,8 @@ struct Walker<'a> {
     memory: &'a mut Memory,
     out: &'a mut Buffer,
     work: usize,
+    /// Number of `cs:substitute` around the current element.
+    substitutes: usize,
 }
 
 impl<'a> Walker<'a> {
@@ -204,18 +201,15 @@ impl<'a> Walker<'a> {
         while let Some(frame) = self.memory.frames.last_mut() {
             let index = frame.next;
             let node = self.setup.style.nodes.get(index as usize);
-            let is_replaced = matches!(frame.kind, FrameKind::Substitute { .. })
+            let is_replaced = matches!(frame.kind, FrameKind::Substitute)
                 && self.out.has_text_since(frame.piece.content);
             match node.filter(|_| index < frame.end && !is_replaced) {
                 Some(node) => {
                     frame.next = node.end.max(index + 1);
-                    if let FrameKind::Substitute { rendered } = &mut frame.kind {
-                        *rendered = self.memory.rendered.len();
-                    }
                     self.charge(1)?;
                     self.node(index, node)?;
                 }
-                None => self.finish(is_replaced),
+                None => self.finish(),
             }
         }
         Ok(())
@@ -296,7 +290,7 @@ impl<'a> Walker<'a> {
                 Ok(())
             }
             Kind::Date { variable, date } => self.date(node, variable, date),
-            Kind::Names(names) => self.names(node, names),
+            Kind::Names(names) => self.names(index, node, names),
             _ => Ok(()),
         }
     }
@@ -319,6 +313,7 @@ impl<'a> Walker<'a> {
     /// Starts an element whose children count as those of the one around it.
     fn transparent(&mut self, kind: FrameKind, index: u32, children: Range<u32>) {
         let place = self.out.place();
+        self.substitutes += usize::from(kind == FrameKind::Substitute);
         if let Some(&outer) = self.memory.frames.last() {
             self.memory.frames.push(Frame {
                 kind,
@@ -336,9 +331,8 @@ impl<'a> Walker<'a> {
         }
     }
 
-    /// Ends the last frame. `is_replaced` says that it is a `cs:substitute`
-    /// that found a replacement.
-    fn finish(&mut self, is_replaced: bool) {
+    /// Ends the last frame.
+    fn finish(&mut self) {
         let Some(frame) = self.memory.frames.pop() else {
             return;
         };
@@ -351,10 +345,7 @@ impl<'a> Walker<'a> {
                 valued = node.is_some_and(|node| self.end(node, frame.piece));
                 called |= valued;
             }
-            FrameKind::Substitute { rendered } if is_replaced => {
-                let new = self.memory.rendered.get(rendered..).unwrap_or_default();
-                self.memory.used.extend_from_slice(new);
-            }
+            FrameKind::Substitute => self.substitutes -= 1,
             _ => {}
         }
         if let Some(outer) = self.memory.frames.last_mut() {
@@ -451,12 +442,15 @@ impl<'a> Walker<'a> {
     /// rendered.
     fn call(&mut self, variable: Variable, has_value: bool) -> bool {
         let has_value = has_value && !self.memory.used.contains(&variable);
-        if let Some(frame) = self.memory.frames.last_mut() {
+        // The suffix comes from the processor. Without this exception, common
+        // styles would lose the "n.d." that they put in front of it.
+        let counts = has_value || variable != Variable::YearSuffix;
+        if let Some(frame) = self.memory.frames.last_mut().filter(|_| counts) {
             frame.called = true;
             frame.valued |= has_value;
         }
-        if has_value {
-            self.memory.rendered.push(variable);
+        if has_value && self.substitutes > 0 {
+            self.memory.used.push(variable);
         }
         has_value
     }

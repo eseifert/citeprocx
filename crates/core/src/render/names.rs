@@ -1,14 +1,23 @@
 //! `cs:names`.
 
-use super::Walker;
+use super::{FrameKind, Piece, Walker};
 use crate::error::Result;
 use crate::names::SortOrder;
-use crate::names::{Affixed, And, DelimiterPrecedes, NameForm, NameOptions, Names};
+use crate::names::{Affixed, And, DelimiterPrecedes, NameForm, NameLabel, NameOptions, Names};
 use crate::options::DemoteParticle;
 use crate::person::{Initials, Person, is_east_asian};
-use crate::reference::{Field, Name};
-use crate::style::Node;
-use crate::vocab::{Term, TermForm};
+use crate::reference::{Field, Name, Reference};
+use crate::style::{Node, Plural};
+use crate::vocab::{Term, TermForm, Variable};
+
+/// The names of one variable.
+#[derive(Clone, Copy)]
+struct List<'a> {
+    variable: Variable,
+    names: &'a [Name],
+    /// The term for the label.
+    term: Option<Term>,
+}
 
 /// How many names are shown.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,19 +47,57 @@ impl Shown {
             last: options.et_al_use_last == Some(true) && count >= first + 2,
         }
     }
+
+    fn count(self) -> usize {
+        self.first + usize::from(self.last)
+    }
+}
+
+fn same_names(reference: &Reference, a: &[Name], b: &[Name]) -> bool {
+    let person = |name| Person::new(reference, name);
+    a.len() == b.len() && a.iter().zip(b).all(|(a, b)| person(a) == person(b))
 }
 
 impl<'a> Walker<'a> {
-    /// Renders `cs:names`. Labels and substitutes follow.
-    pub(super) fn names(&mut self, node: &Node, names: u32) -> Result<()> {
+    /// Renders the element with this index. If there are no names, its
+    /// substitutes follow.
+    pub(super) fn names(&mut self, index: u32, node: &Node, names: u32) -> Result<()> {
         let style = self.setup.style;
         let Some(names) = style.names.get(names as usize) else {
             return Ok(());
         };
         let options = &names.options[usize::from(self.item.in_bibliography)];
-        let piece = self.begin(node);
+        // Names that stand in for others also get the look of these.
+        let around = self.memory.frames.iter().rev();
+        let around = around.take_while(|f| f.kind == FrameKind::Substitute);
+        // Hardly ever filled, so this seldom allocates.
+        let around: Vec<&Node> = around
+            .filter_map(|frame| style.nodes.get(frame.node as usize))
+            .collect();
+        let nodes = || around.iter().rev().copied().chain([node]);
+
+        let mut piece = Piece::default();
+        for (i, node) in nodes().enumerate() {
+            if i == 0 {
+                piece = self.begin(node);
+            } else {
+                self.out.open(&node.format, style.strings.get(node.prefix));
+            }
+        }
+        piece.content = self.out.place();
         self.lists(names, options)?;
-        self.end(node, piece);
+        if self.out.has_text_since(piece.content) {
+            for node in [node].into_iter().chain(around.iter().copied()) {
+                self.change(&node.format, piece.content);
+                self.out.close(&node.format, style.strings.get(node.suffix));
+            }
+            return Ok(());
+        }
+        self.out.cut(piece.start);
+        if index + 1 < node.end {
+            // The only child is `cs:substitute`.
+            self.transparent(FrameKind::Substitute, index, index + 2..node.end);
+        }
         Ok(())
     }
 
@@ -61,32 +108,108 @@ impl<'a> Walker<'a> {
         let first = names.first_variable as usize;
         let variables = style.name_variables.get(first..);
         let variables = variables.and_then(|v| v.get(..names.variable_count as usize));
-        let start = self.out.place();
-        let delimiter = options.names_delimiter.unwrap_or_default();
-        for &variable in variables.unwrap_or_default() {
-            let list = match reference.field(variable) {
+        let variables = variables.unwrap_or_default();
+        let list = |variable: Variable| List {
+            variable,
+            names: match reference.field(variable) {
                 Some(&Field::Names { first, count }) => reference.names(first, count),
                 _ => &[],
-            };
-            if !self.call(variable, !list.is_empty()) {
+            },
+            term: Term::parse(variable.as_str()),
+        };
+        let start = self.out.place();
+        let delimiter = style
+            .strings
+            .get(options.names_delimiter.unwrap_or_default());
+        if let [
+            a @ (Variable::Editor | Variable::Translator),
+            b @ (Variable::Editor | Variable::Translator),
+        ] = variables
+            && a != b
+        {
+            // Without a term for both, a label could only name one of them.
+            let term = Term::Editortranslator;
+            let mut labels = [&names.label_before, &names.label_after]
+                .into_iter()
+                .flatten();
+            let locale = &self.setup.locale;
+            let has_terms = labels.all(|label| !locale.term(term, label.form, false).is_empty());
+            let (a, b) = (list(*a), list(*b));
+            if has_terms
+                && same_names(reference, a.names, b.names)
+                && self.call(a.variable, !a.names.is_empty())
+            {
+                self.call(b.variable, true);
+                let both = List {
+                    term: Some(term),
+                    ..a
+                };
+                return self.list(names, options, &both);
+            }
+        }
+        if options.form == Some(NameForm::Count) {
+            let mut count = 0;
+            for &variable in variables {
+                let list = list(variable);
+                if self.call(variable, !list.names.is_empty()) {
+                    count += Shown::new(list.names.len(), options).count();
+                }
+            }
+            if count > 0 {
+                self.out.content(&count.to_string());
+            }
+            return Ok(());
+        }
+        for &variable in variables {
+            let list = list(variable);
+            if !self.call(variable, !list.names.is_empty()) {
                 continue;
             }
             let before = self.out.place();
             if self.out.has_text_since(start) {
-                self.out.affix(style.strings.get(delimiter));
+                self.out.affix(delimiter);
             }
-            let piece = self.out.place();
-            let look = &names.name;
-            self.out.open(&look.format, style.strings.get(look.prefix));
             let content = self.out.place();
-            self.all_names(names, options, list)?;
-            self.change(&look.format, content);
-            self.out.close(&look.format, style.strings.get(look.suffix));
-            if !self.out.has_text_since(piece) {
+            self.list(names, options, &list)?;
+            if !self.out.has_text_since(content) {
                 self.out.cut(before);
             }
         }
         Ok(())
+    }
+
+    /// Renders the names of one variable with their label.
+    fn list(&mut self, names: &Names, options: &NameOptions, list: &List) -> Result<()> {
+        if options.form == Some(NameForm::Count) {
+            let count = Shown::new(list.names.len(), options).count();
+            self.out.content(&count.to_string());
+            return Ok(());
+        }
+        self.name_label(names.label_before.as_ref(), list)?;
+        let strings = &self.setup.style.strings;
+        self.out
+            .open(&names.name.format, strings.get(names.name.prefix));
+        let content = self.out.place();
+        self.all_names(names, options, list.names)?;
+        self.change(&names.name.format, content);
+        self.out
+            .close(&names.name.format, strings.get(names.name.suffix));
+        self.name_label(names.label_after.as_ref(), list)
+    }
+
+    fn name_label(&mut self, label: Option<&NameLabel>, list: &List) -> Result<()> {
+        let (Some(label), Some(term)) = (label, list.term) else {
+            return Ok(());
+        };
+        let plural = match label.plural {
+            Plural::Always => true,
+            Plural::Never => false,
+            Plural::Contextual => list.names.len() > 1,
+        };
+        self.styled(
+            &label.look,
+            self.setup.locale.term(term, label.form, plural),
+        )
     }
 
     /// Adds text with a look of its own. Empty text leaves nothing behind.
