@@ -7,6 +7,7 @@ mod engine;
 mod fixture;
 mod known;
 mod ranking;
+mod reference;
 mod whole;
 mod workload;
 
@@ -266,7 +267,7 @@ fn suite(paths: &Paths, engine: &str, filter: Option<&str>) -> Result<(), String
 }
 
 /// Renders one document in every independent style and compares the result
-/// with citeproc-js. The reference is computed once for all engines.
+/// with citeproc-js.
 fn styles(paths: &Paths, engines: &[&str]) -> Result<(), String> {
     let sample = read_json(&paths.root.join("conformance/data/sample.json"))?;
     let dir = paths.upstream.join("styles");
@@ -300,7 +301,7 @@ fn styles(paths: &Paths, engines: &[&str]) -> Result<(), String> {
             Duration::from_secs(20),
         ))
     };
-    let reference = ask("citeproc-js")?;
+    let reference = reference::answers(paths, &jobs)?;
     engines
         .iter()
         .try_for_each(|engine| compare_styles(paths, engine, &names, &reference, &ask(engine)?))

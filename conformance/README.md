@@ -20,7 +20,7 @@ cargo run --release -p conformance -- prepare                  # install the eng
 cargo run --release -p conformance -- ranking                  # compare the conformance, speed and memory of all engines
 ```
 
-Details of each run are written to `target/conformance`.
+Details of each run are written to `target/conformance`. The answers of citeproc-js are kept in `target/conformance/reference` and used again as long as the styles, the references, the locales, citeproc-js and its adapter are the same. Delete the directory to compute them again.
 
 ## How it works
 
