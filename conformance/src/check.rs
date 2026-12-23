@@ -1,4 +1,5 @@
-//! Compiles all published styles, modules and locales with citeprocx.
+//! Compiles all published styles, modules and locales with citeprocx, and reads
+//! the references of the test suite.
 //!
 //! The parsers run in this process and not in a sandbox. They contain no
 //! `unsafe` code and do no input or output.
@@ -6,7 +7,7 @@
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-use citeprocx::{Limits, Locale, StyleFile};
+use citeprocx::{Limits, Locale, Reference, StyleFile};
 
 use crate::engine::Paths;
 
@@ -39,7 +40,7 @@ fn check(
         }
     }
     println!(
-        "{kind}: {} of {} compile, {warned} with warnings; slowest {:.1} ms ({})",
+        "{kind}: {} of {} accepted, {warned} with warnings; slowest {:.1} ms ({})",
         files.len() - failed,
         files.len(),
         slowest.0.as_secs_f64() * 1000.0,
@@ -61,6 +62,11 @@ fn style(content: &[u8]) -> Outcome {
 fn locale(content: &[u8]) -> Outcome {
     let locale = Locale::parse(content, &Limits::default());
     locale.map(|_| Vec::new()).map_err(|e| e.to_string())
+}
+
+fn references(content: &[u8]) -> Outcome {
+    let references = Reference::parse_all(content, &Limits::default());
+    references.map(|_| Vec::new()).map_err(|e| e.to_string())
 }
 
 /// Reads the files of a directory whose names have this start and end.
@@ -100,22 +106,21 @@ pub fn run(paths: &Paths, verbose: bool) -> Result<(), String> {
         failed += check(kind, &read(&dir(name), "", ".csl")?, verbose, style);
     }
     let fixtures = crate::fixture::read_all(&dir("test-suite/processor-tests/humans"))?;
-    let styles: Vec<_> = fixtures
-        .into_iter()
-        .map(|f| {
-            (
-                f.name,
-                f.job["style"]
-                    .as_str()
-                    .unwrap_or_default()
-                    .as_bytes()
-                    .to_vec(),
-            )
-        })
-        .collect();
-    failed += check("styles of the test suite", &styles, verbose, style);
+    let part = |key: &str| -> Vec<_> {
+        let bytes = |value: &serde_json::Value| match value.as_str() {
+            Some(text) => text.as_bytes().to_vec(),
+            None => value.to_string().into_bytes(),
+        };
+        let parts = fixtures
+            .iter()
+            .map(|f| (f.name.clone(), bytes(&f.job[key])));
+        parts.collect()
+    };
+    failed += check("styles of the test suite", &part("style"), verbose, style);
+    let data = part("items");
+    failed += check("references of the test suite", &data, verbose, references);
     if failed > 0 {
-        return Err(format!("{failed} files do not compile"));
+        return Err(format!("{failed} files are not accepted"));
     }
     Ok(())
 }
