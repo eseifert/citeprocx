@@ -54,19 +54,19 @@ pub(super) struct Form {
     is_used: bool,
 }
 
-/// A reference and the detail that has been found for it so far.
+/// A reference and the detail that has been found for it so far. Every edit
+/// makes one for each reference of the document, so it is small.
 #[derive(Debug)]
 struct Member<'s> {
     source: &'s Source,
-    lists: &'s [NameList],
-    /// See `ShortForm::names`.
-    names: &'s [Box<[WrittenName]>],
+    form: &'s ShortForm,
     /// The short form with the detail.
     text: u32,
     place: u32,
     /// The position in the bibliography.
-    rank: usize,
-    detail: Detail,
+    rank: u32,
+    /// Most references need none.
+    detail: Option<Box<Detail>>,
 }
 
 /// References whose cites all look the same. The names in front of `name` in
@@ -131,7 +131,7 @@ impl Document<'_> {
             let members = mem::take(&mut done);
             for mut set in sets(members, splitter.texts, &mut done) {
                 for (index, member) in set.iter_mut().enumerate() {
-                    member.detail.year_suffix = year_suffix(index);
+                    member.detail.get_or_insert_default().year_suffix = year_suffix(index);
                 }
                 done.append(&mut set);
             }
@@ -139,10 +139,11 @@ impl Document<'_> {
         if is_new {
             splitter.texts.set_needed();
         }
-        let mut details = vec![Detail::default(); self.sources.len()];
+        let mut details: Vec<Option<Box<Detail>>> = Vec::new();
+        details.resize_with(self.sources.len(), || None);
         for member in done {
             if let Some(detail) = details.get_mut(member.place as usize) {
-                *detail = member.detail;
+                *detail = member.detail.filter(|detail| **detail != Detail::default());
             }
         }
 
@@ -150,10 +151,8 @@ impl Document<'_> {
             forms.retain_mut(|form| mem::take(&mut form.is_used));
         }
         for (source, detail) in self.sources.iter_mut().zip(details) {
-            let detail = (detail != Detail::default()).then_some(detail);
-            let is_new = |source: &&mut Source| source.detail.as_deref() != detail.as_ref();
-            if let Some(source) = source.as_mut().filter(is_new) {
-                source.detail = detail.map(Box::new);
+            if let Some(source) = source.as_mut().filter(|source| source.detail != detail) {
+                source.detail = detail;
                 self.revision += 1;
                 source.revision = self.revision;
             }
@@ -263,23 +262,22 @@ fn render<'r>(
 
 /// All references that have a short form.
 fn members<'s>(sources: &'s [Option<Source>], order: &[u32]) -> Vec<Member<'s>> {
-    let member = |(rank, &place): (usize, &u32)| {
+    let member = |(rank, &place): (u32, &u32)| {
         let source = source_at(sources, place)?;
         let form = source.short_form.as_deref()?;
         Some(Member {
             source,
-            lists: &form.lists,
-            names: &form.names,
+            form,
             text: form.text,
             place,
             rank,
-            detail: Detail::default(),
+            detail: None,
         })
     };
-    let members = order.iter().enumerate().filter_map(member);
+    let mut members = Vec::with_capacity(order.len());
+    let all = (0..).zip(order).filter_map(member);
+    members.extend(all.filter(|member| member.text != Texts::EMPTY));
     members
-        .filter(|member| member.text != Texts::EMPTY)
-        .collect()
 }
 
 /// Puts references with the same text together. Each set is in the order of
@@ -431,7 +429,10 @@ impl Splitter<'_, '_> {
             return Ok(None);
         }
         while set.members.len() > 1 {
-            let lists = set.members.iter().filter_map(|m| m.lists.get(set.list));
+            let lists = set
+                .members
+                .iter()
+                .filter_map(|m| m.form.lists.get(set.list));
             let mut most_names = 0;
             // The cites look the same, so they show the same number of names.
             let mut most_shown = usize::MAX;
@@ -458,7 +459,10 @@ impl Splitter<'_, '_> {
             }
             if rules.expands(set.list, set.name) && set.has_other_names(false) {
                 for given in [Given::Initials, Given::Full] {
-                    let mut lists = set.members.iter().filter_map(|m| m.lists.get(set.list));
+                    let mut lists = set
+                        .members
+                        .iter()
+                        .filter_map(|m| m.form.lists.get(set.list));
                     if given > rules.most || !lists.any(|list| list.steps().contains(&given)) {
                         continue;
                     }
@@ -482,10 +486,7 @@ impl Splitter<'_, '_> {
     ) -> Result<()> {
         let mut open = vec![(members, 1)];
         while let Some((mut members, count)) = open.pop() {
-            let forms = members
-                .iter()
-                .filter_map(|m| m.source.short_form.as_deref());
-            let most = forms.map(|form| form.conditions).max().unwrap_or(0);
+            let most = members.iter().map(|m| m.form.conditions).max().unwrap_or(0);
             if members.len() < 2 || count > most {
                 done.append(&mut members);
                 continue;
@@ -534,8 +535,8 @@ impl Splitter<'_, '_> {
         let mut parts: BTreeMap<u32, Vec<usize>> = BTreeMap::new();
         let mut details = Vec::with_capacity(set.len());
         for (index, member) in set.iter().enumerate() {
-            let mut detail = member.detail.clone();
-            change(member.lists, &mut detail);
+            let mut detail = member.detail.clone().unwrap_or_default();
+            change(&member.form.lists, &mut detail);
             let text = self.form(member, &detail)?;
             parts.entry(text).or_default().push(index);
             details.push(detail);
@@ -546,7 +547,10 @@ impl Splitter<'_, '_> {
         let mut members: Vec<Option<Member>> = mem::take(set)
             .into_iter()
             .zip(details)
-            .map(|(member, detail)| Some(Member { detail, ..member }))
+            .map(|(member, detail)| {
+                let detail = Some(detail);
+                Some(Member { detail, ..member })
+            })
             .collect();
         let mut take = |index: usize| members.get_mut(index).and_then(Option::take);
         let sets = parts.into_iter().map(|(text, part)| {
@@ -563,7 +567,7 @@ impl Set<'_> {
     /// rendering decides in the end.
     fn has_other_names(&self, is_hidden: bool) -> bool {
         let mut names = self.members.iter().map(|member| {
-            let list = member.lists.get(self.list)?;
+            let list = member.form.lists.get(self.list)?;
             let reference = &member.source.reference;
             let names = names_of(reference, list.variable);
             let person = Person::new(reference, names.get(self.name)?);

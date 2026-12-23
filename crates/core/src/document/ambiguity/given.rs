@@ -139,7 +139,8 @@ impl Splitter<'_, '_> {
                 else {
                     continue;
                 };
-                let known = member.detail.names_mut(shown.list.variable);
+                let detail = member.detail.get_or_insert_default();
+                let known = detail.names_mut(shown.list.variable);
                 if known.given.get(shown.name as usize) < given {
                     known.given.set(shown.name as usize, given);
                     *is_changed = true;
@@ -147,7 +148,9 @@ impl Splitter<'_, '_> {
             }
         }
         for (member, _) in members.iter_mut().zip(is_changed).filter(|(_, c)| *c) {
-            member.text = self.form(member, &member.detail)?;
+            if let Some(detail) = &member.detail {
+                member.text = self.form(member, detail)?;
+            }
         }
         Ok(())
     }
@@ -160,14 +163,15 @@ impl Splitter<'_, '_> {
         only_added: bool,
         names: &mut Vec<Shown<'s>>,
     ) -> Result<()> {
-        for (number, list) in member.lists.iter().enumerate() {
+        for (number, list) in member.form.lists.iter().enumerate() {
             if !self.rules.expands(number, 0) || list.steps().is_empty() {
                 continue;
             }
-            let detail = member.detail.names(list.variable);
+            let detail = member.detail.as_ref();
+            let detail = detail.and_then(|detail| detail.names(list.variable));
             let count = list.shown.max(detail.map_or(0, |detail| detail.shown));
             let count = if self.rules.is_primary { 1 } else { count };
-            let known = member.names.get(number).map_or(&[][..], |names| names);
+            let known = member.form.names.get(number).map_or(&[][..], |names| names);
             // Most often none of the others are shown.
             let hidden = match count > known.len() {
                 true => names_of(&member.source.reference, list.variable),
