@@ -1,5 +1,6 @@
 //! Documents with citations and a bibliography.
 
+mod ambiguity;
 mod arrange;
 mod position;
 
@@ -11,9 +12,9 @@ use position::Tracker;
 use crate::error::{Error, Limits, Result, quote};
 use crate::lang::Lang;
 use crate::locale::Locale;
-use crate::needs::Needs;
 use crate::output::write::OutputFormat;
 use crate::reference::Reference;
+use crate::render::detail::Detail;
 use crate::render::sort::{Keys, Sorter};
 use crate::render::substitute::EntryNames;
 use crate::renderer::Renderer;
@@ -79,7 +80,6 @@ pub struct Entry<'a> {
 #[derive(Debug)]
 pub struct Document<'a> {
     style: &'a Style,
-    needs: Needs,
     renderer: Renderer<'a>,
     sorter: Sorter,
     /// Places in this list never change. Removed references leave a gap.
@@ -102,6 +102,9 @@ struct Source {
     number: u32,
     /// The sort keys for citations and for the bibliography.
     keys: [Option<Keys>; 2],
+    /// The short form without any detail, if it is known.
+    short_form: Option<Box<str>>,
+    detail: Detail,
     text: Option<String>,
 }
 
@@ -130,7 +133,6 @@ impl<'a> Document<'a> {
             .unwrap_or_default();
         Document {
             style,
-            needs: Needs::of(style),
             renderer: Renderer::new(style, &lang, locales, format, limits),
             sorter: Sorter::new(lang.as_str()),
             sources: Vec::new(),
@@ -151,6 +153,8 @@ impl<'a> Document<'a> {
                 reference,
                 number: 0,
                 keys: [None, None],
+                short_form: None,
+                detail: Detail::default(),
                 text: None,
             };
             if let Some(&place) = self.ids.get(&id) {
@@ -271,6 +275,7 @@ impl<'a> Document<'a> {
     /// is corrected.
     pub fn update(&mut self) -> Result<Changes> {
         let order = self.arrange()?;
+        self.disambiguate(&order)?;
         let near = self.style.citation_options.near_note_distance;
         let mut tracker = Tracker::new(self.sources.len(), near);
         let mut citations = Vec::new();
@@ -291,9 +296,7 @@ impl<'a> Document<'a> {
             else {
                 continue;
             };
-            let entry = self
-                .renderer
-                .entry(&source.reference, source.number, &names);
+            let entry = self.renderer.entry(&source.cite(), &names);
             let text;
             (text, names) = entry.map_err(|e| e.within("reference", source.reference.id()))?;
             if source.text.as_ref() != Some(&text) {

@@ -161,6 +161,10 @@ fn rank(name: DatePartName) -> u8 {
 
 impl Walker<'_> {
     pub(super) fn date(&mut self, node: &Node, variable: Variable, date: u32) -> Result<()> {
+        let is_visit = variable == Variable::Accessed;
+        if is_visit && self.item.is_compared {
+            return Ok(());
+        }
         let reference = self.item.reference;
         let Some(Field::Date {
             date: value,
@@ -190,6 +194,9 @@ impl Walker<'_> {
             format: node.format.or(&format),
             ..*node
         };
+        // The suffix belongs to the date of the work itself.
+        let wants_suffix = self.wants_suffix;
+        self.wants_suffix &= !is_visit;
         let piece = self.begin(&node);
         if self.item.sort.is_some() {
             let has = |name| pattern.parts.iter().any(|p| p.name == name) && pattern.shows(name);
@@ -197,6 +204,7 @@ impl Walker<'_> {
         } else {
             self.date_or_range(&pattern, value)?;
         }
+        self.wants_suffix |= is_visit && wants_suffix;
         // A date without any of the parts that the style shows is empty.
         let has_value = self.end(&node, piece);
         self.call(variable, has_value);
@@ -297,6 +305,9 @@ impl Walker<'_> {
             DatePartName::Year => write_year(&mut text, date.year, form, locale),
             DatePartName::Month => write_month(&mut text, date, form, locale),
             DatePartName::Day => write_day(&mut text, date, form, locale),
+        }
+        if name == DatePartName::Year && std::mem::take(&mut self.wants_suffix) {
+            text.push_str(self.item.year_suffix());
         }
         self.out.content(&text);
         self.memory.text = text;

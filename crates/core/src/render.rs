@@ -7,6 +7,7 @@
 
 mod condition;
 mod date;
+pub mod detail;
 mod names;
 mod number;
 pub mod sort;
@@ -14,12 +15,14 @@ pub mod substitute;
 
 use std::ops::Range;
 
+use detail::Detail;
 use substitute::{EntryNames, Substitute};
 
 use crate::document::Standing;
 use crate::error::{Error, Limits, Result};
 use crate::format::{Format, TextCase};
 use crate::locale::Locale;
+use crate::needs::Needs;
 use crate::options::SortKey;
 use crate::output::rich::Quotes;
 use crate::output::{Buffer, Place};
@@ -36,6 +39,7 @@ pub struct Setup<'a> {
     pub locale: Locale,
     pub quotes: Quotes,
     pub limits: Limits,
+    pub needs: Needs,
 }
 
 impl<'a> Setup<'a> {
@@ -50,6 +54,7 @@ impl<'a> Setup<'a> {
             locale,
             quotes,
             limits,
+            needs: Needs::of(style),
         }
     }
 
@@ -71,12 +76,17 @@ pub struct Item<'a> {
     pub standing: Option<Standing>,
     /// The number of the note with the first cite, or an empty text.
     pub first_note: &'a str,
+    /// What tells the cite from others.
+    pub detail: Option<&'a Detail>,
     /// Name options can differ between citations and the bibliography.
     pub in_bibliography: bool,
     /// Replaces names that the entry before has as well.
     pub substitute: Option<Substitute<'a>>,
     /// Leaves out the first names, which stand in an earlier cite.
     pub without_names: bool,
+    /// The result is compared with other cites. The date of a visit to a
+    /// website tells no works apart, so it is left out.
+    pub is_compared: bool,
     /// Starts with a capital if the first text is a term, as in "Ibid.".
     pub capitalize: bool,
     /// The result is not shown but compared, see [`sort`].
@@ -92,12 +102,19 @@ impl<'a> Item<'a> {
             citation_number: "",
             standing: None,
             first_note: "",
+            detail: None,
             in_bibliography: false,
             substitute: None,
             without_names: false,
+            is_compared: false,
             capitalize: false,
             sort: None,
         }
+    }
+
+    /// The letters behind the year that this document needs.
+    fn year_suffix(&self) -> &'a str {
+        self.detail.map_or("", |detail| &detail.year_suffix)
     }
 
     /// The text of a variable, or an empty one if it has none.
@@ -110,6 +127,8 @@ impl<'a> Item<'a> {
             Variable::Locator => self.locator.trim(),
             Variable::CitationNumber => self.citation_number,
             Variable::FirstReferenceNoteNumber => self.first_note,
+            // A suffix in the data was made for another document.
+            Variable::YearSuffix => self.year_suffix(),
             Variable::PageFirst if field(variable).is_empty() => {
                 let page = field(Variable::Page).trim_start();
                 let end = page.find(|c: char| !c.is_alphanumeric());
@@ -237,6 +256,8 @@ struct Walker<'a> {
     work: usize,
     /// Number of `cs:substitute` around the current element.
     substitutes: usize,
+    /// The next year gets the year suffix.
+    wants_suffix: bool,
 }
 
 impl<'a> Walker<'a> {
@@ -252,6 +273,7 @@ impl<'a> Walker<'a> {
         memory.shown_names.clear();
         memory.name_list = None;
         memory.entry_names = EntryNames::default();
+        let has_suffix = !item.year_suffix().is_empty() && item.sort.is_none();
         Walker {
             setup,
             item,
@@ -260,6 +282,7 @@ impl<'a> Walker<'a> {
             out,
             work: 0,
             substitutes: 0,
+            wants_suffix: has_suffix && setup.needs.has_implicit_suffix,
         }
     }
 

@@ -83,6 +83,17 @@ If the names of an entry repeat those of the entry before, `subsequent-author-su
 
 A range of citation numbers has at least three numbers, and its cites may only differ in the number. A locator, a suffix, or a prefix on any but the first cite ends it. In note styles, the delimiter of the layout also stands within a group if there is no `cite-group-delimiter`. If a cite follows one with a locator in the same group, `after-collapse-delimiter` stands between them. A cite of which a collapsed group leaves nothing to show is left out. All of this follows the test suite and citeproc-js.
 
+## Ambiguous cites
+
+Cites are ambiguous if their short forms are equal. This is the text of a repeated cite without locator, affixes, format and access date. References that only stand in the bibliography count as well.
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| Year suffix for a range of years | not shown | behind the first year, as the specification says: `1999a–2001` |
+| Year suffix without `cs:text` for it, if the year has affixes | repeats the affixes of the year: `1999.a.` | stands directly behind the year: `1999a.` |
+
+A `year-suffix` in the reference data is ignored, as in citeproc-js, because the letters depend on the document.
+
 ## Positions of cites
 
 | Input | citeproc-js | citeprocx |

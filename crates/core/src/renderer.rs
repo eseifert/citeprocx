@@ -9,6 +9,7 @@ use crate::locale::Locale;
 use crate::output::write::{OutputFormat, write};
 use crate::output::{Buffer, Place, join};
 use crate::reference::Reference;
+use crate::render::detail::Detail;
 use crate::render::sort::Keys;
 use crate::render::substitute::{EntryNames, Substitute};
 use crate::render::{Item, Memory, Setup, render};
@@ -28,6 +29,7 @@ pub struct Cite<'a> {
     pub suffix: &'a str,
     /// The number of the reference in the bibliography, starting with one.
     pub number: u32,
+    pub detail: Option<&'a Detail>,
 }
 
 impl<'a> Cite<'a> {
@@ -41,6 +43,7 @@ impl<'a> Cite<'a> {
             prefix: "",
             suffix: "",
             number: 0,
+            detail: None,
         }
     }
 }
@@ -66,6 +69,8 @@ enum Part<'p> {
     Entry {
         substitute: Option<Substitute<'p>>,
     },
+    /// See [`Renderer::short_form`].
+    ShortForm,
 }
 
 impl<'a> Renderer<'a> {
@@ -92,29 +97,20 @@ impl<'a> Renderer<'a> {
     ///
     /// Names that `before` has as well are replaced if the style wants that.
     /// Pass the names that come with the text to the next entry.
-    pub fn entry(
-        &mut self,
-        reference: &Reference,
-        number: u32,
-        before: &EntryNames,
-    ) -> Result<(String, EntryNames)> {
+    pub fn entry(&mut self, cite: &Cite, before: &EntryNames) -> Result<(String, EntryNames)> {
         let section = self.setup.style.bibliography.as_ref();
         let Some(layout) = section.and_then(|Section { layouts, .. }| layouts.last()) else {
             return Ok(Default::default());
         };
         let start = self.start(layout);
         let first = self.buffer.place();
-        let cite = Cite {
-            number,
-            ..Cite::new(reference)
-        };
         let options = &self.setup.style.bibliography_options;
         let substitute = options.subsequent_author_substitute.map(|with| Substitute {
             with: self.setup.style.strings.get(with),
             rule: options.substitute_rule,
             before,
         });
-        let first_field_end = self.item(&cite, layout, Part::Entry { substitute })?;
+        let first_field_end = self.item(cite, layout, Part::Entry { substitute })?;
         let names = std::mem::take(&mut self.memory.entry_names);
         if !self.buffer.has_text_since(first) {
             return Ok((String::new(), names));
@@ -126,12 +122,27 @@ impl<'a> Renderer<'a> {
         Ok((self.finish(layout, is_aligned), names))
     }
 
+    /// Renders the shortest cite of a reference, which shows whether it can be
+    /// confused with others. The text has no format and no affixes.
+    pub fn short_form(&mut self, cite: &Cite) -> Result<&str> {
+        self.buffer.clear();
+        if let Some(layout) = self.setup.style.citation.layouts.last() {
+            let cite = Cite {
+                standing: Standing::REPEATED,
+                ..*cite
+            };
+            self.item(&cite, layout, Part::ShortForm)?;
+        }
+        Ok(&self.buffer.text)
+    }
+
     /// Renders the sort keys that a section of the style has for a reference.
     pub fn keys(&mut self, section: &Section, cite: &Cite, in_bibliography: bool) -> Result<Keys> {
         let number = cite.number.to_string();
         let item = Item {
             citation_number: &number,
             in_bibliography,
+            detail: cite.detail,
             ..Item::new(cite.reference)
         };
         Keys::new(
@@ -179,6 +190,7 @@ impl<'a> Renderer<'a> {
             label: cite.label,
             citation_number: &number,
             first_note: &first_note,
+            detail: cite.detail,
             ..Item::new(cite.reference)
         };
         let item = match part {
@@ -189,6 +201,11 @@ impl<'a> Renderer<'a> {
                 standing: Some(cite.standing),
                 capitalize,
                 without_names,
+                ..item
+            },
+            Part::ShortForm => Item {
+                standing: Some(cite.standing),
+                is_compared: true,
                 ..item
             },
             Part::Entry { substitute } => Item {
@@ -267,7 +284,11 @@ mod tests {
         change(&mut cites);
         let format = OutputFormat::Html;
         let mut renderer = Renderer::new(&style, &Lang::default(), &[&locale], format, limits);
-        let entry = renderer.entry(&references[1], 2, &EntryNames::default());
+        let cite = Cite {
+            number: 2,
+            ..Cite::new(&references[1])
+        };
+        let entry = renderer.entry(&cite, &EntryNames::default());
         (renderer.citation(&cites).unwrap(), entry.unwrap().0)
     }
 

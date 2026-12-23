@@ -1,5 +1,4 @@
-//! Finds out which facts about a document a style asks for, so that a change
-//! of the others does not cause any work.
+//! Finds out what a style asks for, so that nothing is done in vain.
 
 use std::ops::Range;
 
@@ -11,22 +10,37 @@ use crate::vocab::Variable;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Facts {
     pub citation_number: bool,
+    pub year_suffix: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Needs {
+    pub citation: Facts,
     pub citation_keys: Facts,
     pub bibliography_keys: Facts,
+    /// Years get a suffix without an element for it.
+    pub has_implicit_suffix: bool,
 }
 
 impl Needs {
     pub fn of(style: &Style) -> Self {
         let bibliography = style.bibliography.as_ref();
+        let citation = layouts(style, &style.citation);
+        let entry = bibliography.map_or(Facts::default(), |b| layouts(style, b));
         Needs {
+            citation,
+            // An element in one of the sections turns it off for both.
+            has_implicit_suffix: style.citation_options.disambiguate_add_year_suffix
+                && !citation.year_suffix
+                && !entry.year_suffix,
             citation_keys: keys(style, &style.citation),
             bibliography_keys: bibliography.map_or(Facts::default(), |b| keys(style, b)),
         }
     }
+}
+
+fn layouts(style: &Style, section: &Section) -> Facts {
+    facts(style, &mut section.layouts.iter().map(|l| l.nodes.clone()))
 }
 
 fn keys(style: &Style, section: &Section) -> Facts {
@@ -64,8 +78,10 @@ fn facts(style: &Style, parts: &mut dyn Iterator<Item = Range<u32>>) -> Facts {
 
 impl Facts {
     fn add(&mut self, variable: Variable) {
-        if variable == Variable::CitationNumber {
-            self.citation_number = true;
+        match variable {
+            Variable::CitationNumber => self.citation_number = true,
+            Variable::YearSuffix => self.year_suffix = true,
+            _ => {}
         }
     }
 }

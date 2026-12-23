@@ -20,6 +20,13 @@ impl Standing {
         is_near: false,
         first_note: 0,
     };
+
+    /// A cite in the style's shortest form that still names the reference.
+    pub const REPEATED: Self = Standing {
+        position: Position::Subsequent,
+        is_near: true,
+        first_note: 0,
+    };
 }
 
 /// The notes with the first and the last cite of a reference so far.

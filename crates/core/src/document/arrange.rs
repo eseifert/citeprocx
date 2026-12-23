@@ -8,9 +8,10 @@ use crate::renderer::{self, Renderer};
 use crate::style::{Section, Style};
 
 impl Source {
-    fn cite(&self) -> renderer::Cite<'_> {
+    pub(super) fn cite(&self) -> renderer::Cite<'_> {
         renderer::Cite {
             number: self.number,
+            detail: Some(&self.detail),
             ..renderer::Cite::new(&self.reference)
         }
     }
@@ -52,7 +53,7 @@ impl Document<'_> {
         {
             for &place in &order {
                 if let Some(Some(source)) = self.sources.get_mut(place as usize) {
-                    if self.needs.bibliography_keys.citation_number {
+                    if self.renderer.setup.needs.bibliography_keys.citation_number {
                         source.keys[1] = None;
                     }
                     source.add_keys(&mut self.renderer, section, 1)?;
@@ -71,7 +72,7 @@ impl Document<'_> {
         for (number, &place) in (1..).zip(&order) {
             if let Some(Some(source)) = self.sources.get_mut(place as usize) {
                 source.number = number;
-                if self.needs.citation_keys.citation_number {
+                if self.renderer.setup.needs.citation_keys.citation_number {
                     source.keys[0] = None;
                 }
                 source.add_keys(&mut self.renderer, &self.style.citation, 0)?;
