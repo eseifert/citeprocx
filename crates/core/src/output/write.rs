@@ -6,6 +6,7 @@ use crate::format::{Display, FontStyle, FontVariant, FontWeight, TextDecoration,
 
 mod html;
 mod latex;
+mod typst;
 
 /// A format for the rendered text.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -23,6 +24,8 @@ pub enum OutputFormat {
     /// `\CSLLeftMargin`, `\CSLRightInline`, `\CSLBlock` or `\CSLIndent`, which
     /// the document has to define. The templates of Pandoc do so.
     Latex,
+    /// Typst markup. Text is escaped, so it cannot run any code.
+    Typst,
 }
 
 /// What a format must be able to write. Everything that is opened is closed
@@ -170,6 +173,7 @@ pub fn write<'q>(
     match format {
         OutputFormat::Html => run(html::Html, buffer, quotes, scratch, out),
         OutputFormat::Plain => run(Plain, buffer, quotes, scratch, out),
+        OutputFormat::Typst => run(typst::Typst, buffer, quotes, scratch, out),
         OutputFormat::Latex => run(latex::Latex, buffer, quotes, scratch, out),
     }
 }

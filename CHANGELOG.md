@@ -8,7 +8,7 @@ Changes of the rendered text have a section of their own, because applications m
 
 ### Added
 
-- Output as LaTeX.
+- Output as LaTeX and as Typst.
 
 ### Rendered text
 
