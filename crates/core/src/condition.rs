@@ -44,7 +44,8 @@ Context {
 
 /// A list of tests that are combined by one rule. The specification applies
 /// `match` to every value of every attribute alike, so there is no level of
-/// attributes in between.
+/// attributes in between. Only the values of `type` are always one test,
+/// because a reference never has more than one type.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Condition {
     pub matches: Match,
@@ -144,23 +145,17 @@ pub fn read(
         Some(a) => word(a, Match::parse)?,
         None => Match::All,
     };
-    let mut types = ItemTypes::default();
+    let (mut types, mut has_unknown_type) = (ItemTypes::default(), false);
     for a in attributes.iter().filter(|a| a.name != "match") {
         for value in a.value.split_ascii_whitespace() {
             let test = match a.name {
-                // One test can cover several types unless all must match.
-                "type" => match ItemType::parse(value) {
-                    Some(item_type) if matches == Match::All => {
-                        let mut single = ItemTypes::default();
-                        single.insert(item_type);
-                        Some(Test::Type(single))
-                    }
-                    Some(item_type) => {
+                "type" => {
+                    if let Some(item_type) = ItemType::parse(value) {
                         types.insert(item_type);
                         continue;
                     }
-                    None => None,
-                },
+                    None
+                }
                 "variable" => Variable::parse(value).map(Test::Variable),
                 "is-numeric" => Variable::parse(value).map(Test::IsNumeric),
                 "is-uncertain-date" => date(value).map(Test::IsUncertainDate),
@@ -176,11 +171,17 @@ pub fn read(
                     format!("unknown condition {} for {}", quote(value), quote(a.name)),
                 );
             }
+            if test.is_none() && a.name == "type" {
+                has_unknown_type = true;
+                continue;
+            }
             tests.push(test.unwrap_or(Test::Never));
         }
     }
     if types != ItemTypes::default() {
         tests.push(Test::Type(types));
+    } else if has_unknown_type {
+        tests.push(Test::Never);
     }
     let count = tests.len() as u32 - first;
     if count == 0 {
@@ -248,7 +249,7 @@ mod tests {
     }
 
     #[test]
-    fn combines_types_only_where_that_keeps_the_meaning() {
+    fn one_of_several_types_is_enough() {
         use ItemType::{Book, Map};
         assert_eq!(
             check(&[("match", "any"), ("type", "book map")]).1,
@@ -259,9 +260,11 @@ mod tests {
             [types(&[Book, Map])]
         );
         assert_eq!(
-            check(&[("type", "book map")]).1,
-            [types(&[Book]), types(&[Map])]
+            check(&[("type", "book map"), ("variable", "title")]).1,
+            [Test::Variable(Variable::Title), types(&[Book, Map])]
         );
+        let (_, tests, warnings) = check(&[("type", "book hologram")]);
+        assert_eq!((&tests[..], warnings), (&[types(&[Book])][..], 1));
     }
 
     #[test]

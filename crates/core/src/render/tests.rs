@@ -368,7 +368,9 @@ fn leaves_out_groups_without_values() {
 fn decides_conditions() {
     for (condition, expected) in [
         ("type='book'", true),
-        ("type='book map'", false),
+        ("type='book map'", true),
+        ("type='book map' variable='scale'", false),
+        ("type='chapter map'", false),
         ("type='book map' match='any'", true),
         ("type='map' match='none'", true),
         ("variable='title scale' match='none'", false),

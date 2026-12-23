@@ -19,6 +19,8 @@ When sources disagree, citeprocx follows the explicit text of the CSL specificat
 
 A plain style is one with `version="1.0"`, a CSL-M style has `version="1.1mlz1"`. All published styles compile under these rules. The errors only concern plain styles that violate the CSL schema, where silently rendering something else would hide the mistake. CSL-M gets warnings instead because published files contain these violations.
 
+With `match="all"`, which is the default, the specification asks that a condition is true for all given values. By the letter, `type="book webpage"` could then never be true, because a reference has only one type. Many published styles write this and mean one of the types. citeprocx reads it this way too, like citeproc-js. Other conditions with several values follow the specification.
+
 Names that are unknown today may come from a later version of CSL, so they do not stop a style from working.
 
 ## Reading references

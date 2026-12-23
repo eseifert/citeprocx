@@ -463,7 +463,7 @@ fn compiles_nested_conditions_of_csl_m() {
         style.tests[4..],
         [nested(Match::All, 0), nested(Match::None, 2)]
     );
-    assert!(matches!(style.tests[1], Test::Country(s) if style.strings.get(s) == "at"));
+    assert!(matches!(style.tests[0], Test::Country(s) if style.strings.get(s) == "at"));
     assert_eq!(
         style.tests[2..4],
         [
