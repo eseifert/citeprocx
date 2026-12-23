@@ -297,7 +297,9 @@ impl<'a> Walker<'a> {
                 let mut list = list(variable);
                 let single = single(variable);
                 list.names = single.as_ref().map_or(list.names, slice::from_ref);
-                if self.call(variable, !list.names.is_empty()) {
+                if self.call(variable, !list.names.is_empty())
+                    && !(style.csl_m && options.suppresses(list.names.len()))
+                {
                     count += self.shown(options, &list).count();
                 }
             }

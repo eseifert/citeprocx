@@ -136,4 +136,6 @@ fn leaves_out_names_by_their_number() {
     assert!(count("suppress-min='3'", 2) && !count("suppress-min='3'", 3));
     assert!(!count("suppress-max='3'", 3) && count("suppress-max='3'", 4));
     assert!(count("suppress-min='0'", 1));
+    assert!(!count("suppress-max='3' form='count'", 3));
+    assert!(count("suppress-max='3' form='count'", 4));
 }
