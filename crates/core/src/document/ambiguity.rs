@@ -89,7 +89,7 @@ impl Document<'_> {
         if !(has_suffix || has_conditions || rules.adds_names || rules.adds_given) {
             return Ok(());
         }
-        self.forget_texts();
+        let is_new = self.forget_texts();
         self.add_short_forms(order, rules)?;
         self.forms.resize_with(self.sources.len(), Vec::new);
         if self.renderer.setup.needs.citation.citation_number {
@@ -133,6 +133,9 @@ impl Document<'_> {
                 done.append(&mut set);
             }
         }
+        if is_new {
+            splitter.texts.set_needed();
+        }
         let mut details = vec![Detail::default(); self.sources.len()];
         for member in done {
             if let Some(detail) = details.get_mut(member.place as usize) {
@@ -155,20 +158,22 @@ impl Document<'_> {
 
     /// Texts that are no longer in use stay in memory. If there are too many
     /// of them, all are forgotten and those in use are rendered again.
-    fn forget_texts(&mut self) {
+    fn forget_texts(&mut self) -> bool {
         let forms = self.sources.iter().flatten();
         let forms = forms.filter_map(|source| source.short_form.as_ref());
         // Names that the short form hides can be needed as well.
         let names = |form: &ShortForm| form.lists.iter().map(|list| list.count).sum::<usize>();
         let used = forms.map(|form| 1 + 3 * names(form)).sum::<usize>();
         let used = used + self.forms.iter().map(Vec::len).sum::<usize>();
-        if self.texts.count() > 2 * used + MOST_UNUSED {
+        let is_too_much = self.texts.count() > 2 * used + MOST_UNUSED || self.texts.are_too_long();
+        if is_too_much {
             self.texts.clear();
             self.forms.iter_mut().for_each(Vec::clear);
             for source in self.sources.iter_mut().flatten() {
                 source.short_form = None;
             }
         }
+        is_too_much
     }
 
     /// Renders short forms that are missing.

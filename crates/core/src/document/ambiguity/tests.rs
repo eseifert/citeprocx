@@ -397,3 +397,16 @@ fn forgets_unused_texts() {
     document.update().unwrap();
     assert_eq!(citations(&document), ["A. Doe", "B. Doe"]);
 }
+
+#[test]
+fn forgets_long_texts() {
+    let options = "disambiguate-add-year-suffix='true'";
+    let style = style(options, "<text variable='title'/>", "<layout/>");
+    let mut document = document(&style, &["T | Doe Ann | 1"]);
+    let long = "long".repeat(100_000);
+    for edit in 0..40 {
+        document.add_references([reference(0, &format!("{long}{edit} | Doe Ann | 1"))]);
+        document.update().unwrap();
+        assert!(document.texts.bytes() < 6_000_000);
+    }
+}
