@@ -52,14 +52,14 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal
-      - run: cargo package --package citeprocx --locked
+      - run: cargo package --package citeprocx --package citeprocx-ffi --locked
       # The oldest version that `rust-version` promises.
       - run: rustup toolchain install 1.94 --profile minimal
       - name: Test the package by itself with the oldest Rust
         run: |
           # Outside of the repository, or else it would belong to the workspace.
           mkdir "$RUNNER_TEMP/unpacked"
-          tar --extract --file target/package/citeprocx-*.crate --directory "$RUNNER_TEMP/unpacked" --strip-components 1
+          tar --extract --file target/package/citeprocx-[0-9]*.crate --directory "$RUNNER_TEMP/unpacked" --strip-components 1
           cargo +1.94 test --locked --manifest-path "$RUNNER_TEMP/unpacked/Cargo.toml"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

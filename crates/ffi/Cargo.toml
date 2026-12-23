@@ -1,19 +1,23 @@
 [package]
 name = "citeprocx-ffi"
-description = "C interface of citeprocx"
+description = "C and C++ interface of citeprocx, a processor for the Citation Style Language (CSL)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository = "https://github.com/eseifert/citeprocx"
-publish = false
+readme = "README.md"
+keywords = ["csl", "citation", "bibliography", "citeproc", "ffi"]
+categories = ["api-bindings", "text-processing", "science"]
+# These tests need the examples of the repository.
+exclude = ["/tests"]
 
 [features]
 # cargo-c sets it when it builds the C library.
 capi = []
 
 [dependencies]
-citeprocx = { path = "../core" }
+citeprocx = { path = "../core", version = "0.1.0" }
 
 # Build and install with `cargo cinstall -p citeprocx-ffi --profile release-capi`.
 [package.metadata.capi]

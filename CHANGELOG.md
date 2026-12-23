@@ -14,6 +14,7 @@ Changes of the rendered text have a section of their own, because applications m
 - A C++17 header for this library with exceptions, standard types, and objects that free themselves.
 - Files for pkg-config and CMake, so that C and C++ projects find the library.
 - Archives with the C library for Linux, macOS and Windows in every release.
+- The C interface as the crate `citeprocx-ffi`, to build the library with cargo-c.
 
 ### Rendered text
 
