@@ -110,7 +110,7 @@ impl Document<'_> {
 
         let all = order.drain(..);
         let (mut known, mut new): (Vec<u32>, Vec<u32>) = all.partition(|&p| rank(p).is_some());
-        known.sort_unstable_by(|&a, &b| compare(a, b));
+        known.sort_by_cached_key(|&place| (rank(place), number(place)));
         new.sort_by(|&a, &b| compare(a, b));
         let mut rest = known.as_slice();
         for place in new {

@@ -113,7 +113,8 @@ impl Document<'_> {
         for set in sets(members, splitter.texts, &mut done) {
             splitter.by_names(set, &mut done)?;
         }
-        if rules.expands_all && rules.adds_names {
+        let mut names = done.iter().flat_map(|member| &member.detail.names);
+        if rules.expands_all && names.any(|names| names.shown > 0) {
             // Names were added that can be ambiguous as well.
             splitter.expand_all(&mut done)?;
         }
