@@ -3,7 +3,8 @@ use crate::error::Limits;
 use crate::reference::Reference;
 
 /// Shows the positions of cites. Each citation is a note number with the
-/// letters of its references, which may be followed by a locator.
+/// letters of its references, which may be followed by a locator. Every
+/// position shows the number of an earlier note with the first cite.
 fn positions(citations: &[(u32, &str)]) -> String {
     let json = br#"{"id": 1}"#;
     let reference = Reference::parse_all(json, &Limits::default())
@@ -45,16 +46,16 @@ fn positions(citations: &[(u32, &str)]) -> String {
 fn follows_the_locators() {
     assert_eq!(
         positions(&[(1, "A A A1 A1 A2 A")]),
-        "first,ibid~1,ibid+~1,ibid~1,ibid+~1,later~1"
+        "first,ibid~0,ibid+~0,ibid~0,ibid+~0,later~0"
     );
     // The same page in another version.
-    assert_eq!(positions(&[(1, "A1|a A2|a A2|b")]), "first,ibid+~1,later~1");
+    assert_eq!(positions(&[(1, "A1|a A2|a A2|b")]), "first,ibid+~0,later~0");
 }
 
 #[test]
 fn ibid_needs_a_single_cite_directly_before() {
     assert_eq!(positions(&[(1, "A"), (2, "A")]), "first ibid~1");
-    assert_eq!(positions(&[(1, "A A"), (2, "A")]), "first,ibid~1 later~1");
+    assert_eq!(positions(&[(1, "A A"), (2, "A")]), "first,ibid~0 later~1");
     assert_eq!(positions(&[(1, "A"), (3, "A")]), "first later~1");
     // Note 1 has two citations.
     assert_eq!(

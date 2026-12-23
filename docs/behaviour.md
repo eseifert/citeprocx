@@ -98,6 +98,8 @@ In a CSL-M style, the `section` of a reference with the type `bill`, `gazette`, 
 | `sec. 12-14` or `sec. 12, 13` with a locator that continues it, such as `(4)` | plural label | singular label |
 | Cites that only differ in the section of the law | are ambiguous | are not |
 
+`first-reference-note-number` is empty in the note that has the first cite itself, because the specification calls it the number of a preceding note.
+
 With `second-field-align`, the first element of the layout goes into the left margin (`csl-left-margin`) and the rest next to it (`csl-right-inline`). An element counts even if it is a `cs:group` or a macro that contains more than one field, but `cs:choose` does not. If an affix behind it starts with a punctuation mark, this mark stays in the margin, as in `[8],`. If an entry ends with a block, whether from this option or from `display`, the suffix of the layout belongs to this block. This follows citeproc-js.
 
 `display` only has an effect on the outermost elements of the layout, also within `cs:choose`. Within a group or a macro it is ignored. This follows citeproc-js.

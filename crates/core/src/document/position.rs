@@ -130,7 +130,8 @@ impl<'s> Tracker<'s> {
                     Standing {
                         position: repeat([last, start], cite),
                         is_near: distance.is_some_and(|distance| distance <= self.near),
-                        first_note: seen.first,
+                        // The variable stands for a note before this one.
+                        first_note: if seen.first == note { 0 } else { seen.first },
                         ..Standing::FIRST
                     }
                 }
