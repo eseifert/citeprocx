@@ -72,6 +72,7 @@ Nothing has been released yet. This section covers everything since the project 
 - Document type declarations and entities in XML are refused, so styles cannot expand them or reach other files.
 - The processor contains no `unsafe` code and has no access to files, the network or the environment.
 - The work for all cites and entries is limited on average, so the limit grows with the document. A style can no longer use the most that one cite may take for all of them.
+- The limit on the work to tell cites apart grows with the number of references, so that very large documents are not refused.
 - Reading a text counts as work by its length, so a style cannot test a long text again and again without reaching the limit.
 - The size of everything that a document keeps is limited, because a long title that is cited often could fill the memory.
 - Vulnerabilities can be reported in private, see [SECURITY.md](SECURITY.md).

@@ -215,10 +215,33 @@ fn counts_the_work() {
     let lines = ["T | A; B; C | 1", "T | A; D; C | 1"];
     let limits = Limits {
         disambiguation_steps: 5,
+        average_disambiguation_steps: 0,
         ..Limits::default()
     };
     let error = open(&style, &lines, limits).update().unwrap_err();
     assert!(error.message().contains("more than 5 steps"), "{error}");
+}
+
+#[test]
+fn the_limit_grows_with_the_document() {
+    let style = style(NAMES, AUTHOR, "<layout/>");
+    let limits = Limits {
+        disambiguation_steps: 0,
+        average_disambiguation_steps: 40,
+        ..Limits::default()
+    };
+    for count in [1, 20, 200] {
+        let pair = |i| [format!("T | A{i}; B; C | 1"), format!("T | A{i}; D; C | 1")];
+        let lines: Vec<String> = (0..count).flat_map(pair).collect();
+        let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+        open(&style, &lines, limits.clone()).update().unwrap();
+    }
+    // The same number of references, but they are harder to tell apart.
+    let alike = |i| format!("T | A; {}D{i}; C | 1", "B; ".repeat(40));
+    let lines: Vec<String> = (0..40).map(alike).collect();
+    let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+    let error = open(&style, &lines, limits).update().unwrap_err();
+    assert!(error.message().contains("more than 1600 steps"), "{error}");
 }
 
 #[test]
@@ -417,6 +440,7 @@ fn edited_documents_have_the_same_limit() {
     ];
     let limits = |steps| Limits {
         disambiguation_steps: steps,
+        average_disambiguation_steps: 0,
         ..Limits::default()
     };
     let works = |steps: &usize| open(&style, &lines, limits(*steps)).update().is_ok();

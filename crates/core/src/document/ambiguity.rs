@@ -98,9 +98,13 @@ impl Document<'_> {
         if self.renderer.setup.needs.citation.citation_number {
             self.forms.iter_mut().for_each(Vec::clear);
         }
+        let limits = &self.renderer.setup.limits;
+        let average = limits
+            .average_disambiguation_steps
+            .saturating_mul(order.len());
         let mut splitter = Splitter {
             work: Work {
-                most: self.renderer.setup.limits.disambiguation_steps,
+                most: limits.disambiguation_steps.saturating_add(average),
                 done: 0,
             },
             renderer: &mut self.renderer,

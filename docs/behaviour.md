@@ -182,7 +182,7 @@ Cites are ambiguous if their short forms are equal. This is the text of a repeat
 
 Ambiguous cites are told apart in the order of the specification: first the names that are shown anyway are expanded, then hidden names are added one by one and expanded if necessary. Whenever this splits a set of equal cites, the smaller sets go on from there. A set only keeps the names that split it from others, so names that did not help in the end are hidden again. The bibliography shows these names as well. What is left is tried with the conditions `disambiguate="true"`, of which one more is true in each round, and gets year suffixes in the end.
 
-The work for this is limited by `Limits::disambiguation_steps`, and every 8 bytes of text that have to be compared count as one more step. A document that needs more is refused with an error. The default of 5,000,000 steps leaves room for documents with tens of thousands of references: a synthetic one with 5,000 references and many equal names takes 400,000 steps. References that are made to be told apart as slowly as possible reach the limit after about two seconds.
+The work for this is limited, and every 8 bytes of text that have to be compared count as one more step. A document that needs more is refused with an error. The default is 5,000,000 steps and 1,000 more for each reference, so the limit grows with the document. Synthetic documents with many equal names take 41 steps for each of 1,000 references and 132 for each of 50,000. References that are made to be told apart as slowly as possible reach the limit after about half a second, measured once with 1,500 references of 300 names each while other programs were running.
 
 | Input | citeproc-js | citeprocx |
 |---|---|---|

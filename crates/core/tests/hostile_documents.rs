@@ -112,6 +112,7 @@ fn sets_that_only_split_one_by_one() {
     // build.
     let limits = Limits {
         disambiguation_steps: 200_000,
+        average_disambiguation_steps: 0,
         ..Limits::default()
     };
     let error = render_within("", &references, limits).unwrap_err();

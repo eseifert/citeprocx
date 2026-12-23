@@ -134,9 +134,12 @@ pub struct Limits {
     /// still do that, because this is added once.
     pub average_render_steps: usize,
     /// Number of such steps that it may take to tell the ambiguous cites of a
-    /// document apart. Very ambiguous documents take about 80 for each
-    /// reference.
+    /// document apart, in addition to those for each reference.
     pub disambiguation_steps: usize,
+    /// Number of such steps that each reference adds. Very ambiguous documents
+    /// take about 100, and papers that share thousands of authors take one for
+    /// each of them.
+    pub average_disambiguation_steps: usize,
     /// Size of one citation or bibliography entry in bytes, without markup.
     pub output_bytes: usize,
     /// Size of everything that a document keeps to show or to sort it, in
@@ -160,6 +163,7 @@ impl Default for Limits {
             render_steps: 100_000,
             average_render_steps: 10_000,
             disambiguation_steps: 5_000_000,
+            average_disambiguation_steps: 1_000,
             output_bytes: 1 << 20,
             document_bytes: 256 << 20,
         }
