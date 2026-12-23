@@ -1,7 +1,7 @@
 use super::*;
 use crate::ErrorKind;
 use crate::condition::Context;
-use crate::csl_m::InstitutionParts;
+use crate::csl_m::{GroupTest, InstitutionParts};
 use crate::names::{And, NameForm};
 use crate::options::{Collapse, PageRangeFormat};
 
@@ -465,6 +465,43 @@ fn allows_layouts_by_language_in_csl_m() {
     assert!(compile("1.1mlz1", "<layout/>").is_err());
     let only_german = file("1.1mlz1", "", "").replace("<layout", "<layout locale='de'");
     assert!(compile_file(&only_german).is_err());
+}
+
+#[test]
+fn keeps_rare_attributes_of_csl_m_apart() {
+    let xml = "<text value='x'/><group no-repeat='title issued' require='comma-safe'><number variable='page' label-form='short' substring='-3'/></group>";
+    let style = csl_m(xml).unwrap();
+    let [(1, Extra::NoRepeat(list)), rest @ ..] = &style.extras[..] else {
+        panic!("{:?}", style.extras)
+    };
+    assert_eq!(style.strings.get(*list), "title issued");
+    let expected = [
+        (1, Extra::Require(GroupTest::CommaSafe)),
+        (2, Extra::LabelForm(TermForm::Short)),
+        (2, Extra::Substring(-3)),
+    ];
+    assert_eq!(rest, expected);
+    assert!(layout(xml).unwrap().extras.is_empty());
+}
+
+#[test]
+fn reads_options_of_csl_m() {
+    let xml = |version| {
+        file(version, "", "").replace(
+            "class=",
+            "year-range-format='minimal' track-containers='chapter' class=",
+        )
+    };
+    let options = compile_file(&xml("1.1mlz1")).unwrap().csl_m_options;
+    assert_eq!(options.year_range_format, Some(PageRangeFormat::Minimal));
+    assert!(!options.track_containers.is_empty());
+    assert!(
+        compile_file(&xml("1.0"))
+            .unwrap()
+            .csl_m_options
+            .year_range_format
+            .is_none()
+    );
 }
 
 #[test]

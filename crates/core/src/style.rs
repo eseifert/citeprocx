@@ -8,7 +8,7 @@
 use std::ops::Range;
 
 use crate::condition::{Condition, Test};
-use crate::csl_m::Institution;
+use crate::csl_m::{self, Extra, Institution};
 use crate::date_format::{Date, DatePart};
 use crate::error::{Error, Limits, Result};
 use crate::format::Format;
@@ -95,6 +95,9 @@ pub struct Style {
     pub(crate) names: Vec<Names>,
     pub(crate) name_variables: Vec<Variable>,
     pub(crate) institutions: Vec<Institution>,
+    /// Further attributes of nodes, sorted by the index of the node.
+    pub(crate) extras: Vec<(u32, Extra)>,
+    pub(crate) csl_m_options: csl_m::Options,
     pub(crate) citation: Section,
     pub(crate) citation_options: CitationOptions,
     pub(crate) bibliography: Option<Section>,

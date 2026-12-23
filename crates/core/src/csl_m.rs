@@ -3,9 +3,10 @@
 use crate::date_format::add;
 use crate::error::{Error, Result};
 use crate::format::{count, flag, word};
-use crate::names::{Affixed, And};
+use crate::names::{Affixed, And, DelimiterPrecedes};
+use crate::options::PageRangeFormat;
 use crate::strings::{Interner, Sym};
-use crate::vocab::words;
+use crate::vocab::{TermForm, words};
 use crate::xml::{Attribute, Event, Reader};
 
 words! {
@@ -16,6 +17,129 @@ InstitutionParts {
     LongShort = "long-short",
     ShortLong = "short-long",
 }
+}
+
+words! {
+/// A property of the output of a group. "Comma-safe" means that a comma may
+/// follow it, "empty label" that a label in it has no text.
+GroupTest {
+    CommaSafe = "comma-safe",
+    CommaSafeNumbersOnly = "comma-safe-numbers-only",
+    EmptyLabel = "empty-label",
+    EmptyLabelNoDecor = "empty-label-no-decor",
+}
+}
+
+words! {
+/// What happens to articles at the start of a title.
+NoiseWords {
+    Drop = "drop",
+    Demote = "demote",
+}
+}
+
+words! {
+RequireComma {
+    Never = "never",
+    Always = "always",
+    AfterNumber = "after-number",
+}
+}
+
+/// An attribute that few elements have. They stand in a list of their own, so
+/// that nodes stay small and plain styles pay nothing for them.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Extra {
+    // On cs:group. The lists of variables are separated by spaces.
+    NoRepeat(Sym),
+    ParallelFirst(Sym),
+    ParallelLast(Sym),
+    ParallelLastToFirst(Sym),
+    ParallelDelimiterOverride(Sym),
+    ParallelDelimiterOverrideOnSuppress(Sym),
+    LayoutDelimiterOverride(Sym),
+    SubgroupDelimiter(Sym),
+    SubgroupDelimiterPrecedesLast(DelimiterPrecedes),
+    Reject(GroupTest),
+    Require(GroupTest),
+    // On other elements.
+    LabelForm(TermForm),
+    LabelCapitalizeIfFirst,
+    CapitalizeIfFirst,
+    /// Take the term from the default locale of the style.
+    DefaultLocale,
+    /// Render only this many characters, from the end if negative.
+    Substring(i16),
+    LeadingNoiseWords(NoiseWords),
+    RequireMatch,
+}
+
+impl Extra {
+    /// Reads one attribute of a rendering element. `None` stands for other
+    /// attributes and for those that are switched off.
+    pub fn read<'a>(a: &mut Attribute<'a>, strings: &mut Interner<'a>) -> Result<Option<Self>> {
+        let switch = |a: &Attribute, extra: Self| flag(a).map(|on| on.then_some(extra));
+        Ok(Some(match a.name {
+            "no-repeat" => Self::NoRepeat(add(a, strings)),
+            "parallel-first" => Self::ParallelFirst(add(a, strings)),
+            "parallel-last" => Self::ParallelLast(add(a, strings)),
+            "parallel-last-to-first" => Self::ParallelLastToFirst(add(a, strings)),
+            "parallel-delimiter-override" => Self::ParallelDelimiterOverride(add(a, strings)),
+            "parallel-delimiter-override-on-suppress" => {
+                Self::ParallelDelimiterOverrideOnSuppress(add(a, strings))
+            }
+            "layout-delimiter-override" => Self::LayoutDelimiterOverride(add(a, strings)),
+            "subgroup-delimiter" => Self::SubgroupDelimiter(add(a, strings)),
+            "subgroup-delimiter-precedes-last" => {
+                Self::SubgroupDelimiterPrecedesLast(word(a, DelimiterPrecedes::parse)?)
+            }
+            "reject" => Self::Reject(word(a, GroupTest::parse)?),
+            "require" => Self::Require(word(a, GroupTest::parse)?),
+            "label-form" => Self::LabelForm(word(a, TermForm::parse)?),
+            "label-capitalize-if-first" => return switch(a, Self::LabelCapitalizeIfFirst),
+            "capitalize-if-first" => return switch(a, Self::CapitalizeIfFirst),
+            "default-locale" => return switch(a, Self::DefaultLocale),
+            "substring" => Self::Substring(word(a, |value| value.parse().ok())?),
+            "leading-noise-words" => Self::LeadingNoiseWords(word(a, NoiseWords::parse)?),
+            "require-match" => return switch(a, Self::RequireMatch),
+            _ => return Ok(None),
+        }))
+    }
+}
+
+/// Options that stand on `cs:style` and `cs:bibliography`.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Options {
+    pub year_range_format: Option<PageRangeFormat>,
+    pub require_comma_on_symbol: Option<RequireComma>,
+    /// Types of references that are followed through the document, as a list
+    /// separated by spaces like the ones below.
+    pub track_containers: Sym,
+    /// Jurisdictions.
+    pub disable_duplicate_year_suppression: Sym,
+    /// Types that do not appear in the bibliography.
+    pub exclude_types: Sym,
+    /// Types whose references in one container share an entry.
+    pub consolidate_containers: Sym,
+}
+
+impl Options {
+    pub fn read<'a>(&mut self, a: &mut Attribute<'a>, strings: &mut Interner<'a>) -> Result<()> {
+        match a.name {
+            "year-range-format" => self.year_range_format = Some(word(a, PageRangeFormat::parse)?),
+            "require-comma-on-symbol" => {
+                self.require_comma_on_symbol = Some(word(a, RequireComma::parse)?)
+            }
+            "track-containers" => self.track_containers = add(a, strings),
+            "disable-duplicate-year-suppression" => {
+                self.disable_duplicate_year_suppression = add(a, strings)
+            }
+            "exclude-types" => self.exclude_types = add(a, strings),
+            "consolidate-containers" => self.consolidate_containers = add(a, strings),
+            _ => {}
+        }
+        Ok(())
+    }
 }
 
 /// `cs:institution`: how names of institutions and their subunits look.

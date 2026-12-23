@@ -4,7 +4,7 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use crate::condition::{self, Condition, Match, Test};
-use crate::csl_m::Institution;
+use crate::csl_m::{self, Extra, Institution};
 use crate::date_format::{Date, DateForm, DatePart, DateParts, add};
 use crate::error::{Error, Limits, Result, quote};
 use crate::format::{Format, count, flag, word};
@@ -46,6 +46,8 @@ pub fn compile(xml: &[u8], limits: &Limits) -> Result<StyleFile> {
         names: Vec::new(),
         name_variables: Vec::new(),
         institutions: Vec::new(),
+        extras: Vec::new(),
+        csl_m_options: csl_m::Options::default(),
         citation: Section::default(),
         citation_options: CitationOptions::default(),
         bibliography: None,
@@ -126,17 +128,18 @@ impl<'a> Compiler<'a> {
     fn file(mut self) -> Result<StyleFile> {
         let mut class = None;
         let mut attributes = self.reader.take_attributes();
+        // The version decides which other attributes exist.
+        if let Some(a) = attributes.iter().find(|a| a.name == "version") {
+            self.style.csl_m = word(a, |version| match version {
+                "1.1mlz1" => Some(true),
+                _ => version.starts_with("1.0").then_some(false),
+            })?;
+        }
         for a in &mut attributes {
             match a.name {
                 "class" => class = Some(word(a, StyleClass::parse)?),
                 // Unusable codes occur in practice. They select no locale.
                 "default-locale" => self.style.default_locale = Lang::parse(&a.value),
-                "version" => {
-                    self.style.csl_m = word(a, |version| match version {
-                        "1.1mlz1" => Some(true),
-                        _ => version.starts_with("1.0").then_some(false),
-                    })?;
-                }
                 _ => {
                     if !self
                         .style
@@ -144,6 +147,7 @@ impl<'a> Compiler<'a> {
                         .read_inherited(a, &mut self.strings)?
                     {
                         self.style.options.read(a)?;
+                        self.csl_m_option(a)?;
                     }
                 }
             }
@@ -220,6 +224,13 @@ impl<'a> Compiler<'a> {
         Ok(StyleFile::Independent(Box::new(style)))
     }
 
+    fn csl_m_option(&mut self, a: &mut Attribute<'a>) -> Result<()> {
+        if self.style.csl_m {
+            self.style.csl_m_options.read(a, &mut self.strings)?;
+        }
+        Ok(())
+    }
+
     /// Notes a problem that does not keep the style from working.
     fn warn(&mut self, offset: usize, message: String) {
         warn(&mut self.style.warnings, offset, message);
@@ -265,6 +276,7 @@ impl<'a> Compiler<'a> {
             }
             if is_bibliography {
                 self.style.bibliography_options.read(a, &mut self.strings)?;
+                self.csl_m_option(a)?;
             } else {
                 self.style.citation_options.read(a, &mut self.strings)?;
             }
@@ -728,7 +740,14 @@ impl<'a> Compiler<'a> {
             match a.name {
                 "prefix" => node.prefix = add(a, &mut self.strings),
                 "suffix" => node.suffix = add(a, &mut self.strings),
-                _ => _ = node.format.read(a)?,
+                _ if node.format.read(a)? => {}
+                _ => {
+                    if let Some(extra) = self.extra(a)? {
+                        self.style
+                            .extras
+                            .push((self.style.nodes.len() as u32, extra));
+                    }
+                }
             }
         }
         self.reader.recycle(attributes);
@@ -737,6 +756,15 @@ impl<'a> Compiler<'a> {
             self.date_parts()?;
         }
         Ok(step)
+    }
+
+    /// Reads an attribute that only CSL-M has.
+    fn extra(&mut self, a: &mut Attribute<'a>) -> Result<Option<Extra>> {
+        if self.style.csl_m {
+            Extra::read(a, &mut self.strings)
+        } else {
+            Ok(None)
+        }
     }
 
     /// Finds a variable. Unknown ones may come from a newer version of CSL
