@@ -1,5 +1,6 @@
 {
   "citeproc-js": {
     "command": ["deno", "run", "--quiet", "--no-prompt", "--no-remote", "--allow-read={root}", "{root}/conformance/engines/citeproc-js/main.mjs", "{upstream}/citeproc-js/citeproc_commonjs.js", "{upstream}/locales"]
-  }
+  },
+  "hayagriva": { "build": "hayagriva", "command": ["{engines}/hayagriva/release/engine-hayagriva", "{upstream}/locales"] }
 }

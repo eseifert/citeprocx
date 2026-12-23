@@ -1,0 +1,18 @@
+# Test-only adapter. Not part of the main workspace, never published:
+# its dependencies must not enter citeprocx's own dependency graph.
+[package]
+name = "engine-hayagriva"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[workspace]
+
+[dependencies]
+conformance-adapter = { path = "../../adapter" }
+serde_json = "1"
+hayagriva = { git = "https://github.com/typst/hayagriva", rev = "5e8b91813264446578a35755a58331db1432ac85", default-features = false, features = ["csl-json"] }
+
+[profile.release]
+debug = 1
