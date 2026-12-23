@@ -159,6 +159,7 @@ fn threads() {
     shared::<cpx_limits>();
     shared::<cpx_changes>();
     shared::<cpx_texts>();
+    shared::<cpx_runs>();
     shared::<cpx_error>();
     movable::<cpx_document>();
 }
@@ -306,10 +307,12 @@ fn accepts_null_handles() {
         cpx_document_free(null_mut());
         cpx_changes_free(null_mut());
         cpx_texts_free(null_mut());
+        cpx_runs_free(null_mut());
         assert!(cpx_style_copy(null()).is_null());
         assert!(cpx_texts_offsets(null()).is_null());
         assert!(cpx_changes_citation_texts(null()).is_null());
         assert!(cpx_changes_entry_texts(null()).is_null());
+        assert!(cpx_runs_texts(null()).is_null() && cpx_runs_looks(null()).is_null());
         assert_eq!(cpx_document_citation_count(null()), 0);
     }
 }
@@ -523,6 +526,24 @@ fn shows_other_languages() {
     unsafe { cpx_languages_free(languages) };
     update(document);
     assert!(citations(document)[0].starts_with(" War"));
+    unsafe { cpx_document_free(document) };
+}
+
+#[test]
+fn takes_runs_apart() {
+    let document = document(CPX_FORMAT_RUNS);
+    add_data(document, DATA);
+    push(document, "x", 0);
+    update(document);
+    let (mut runs, text) = (null_mut(), citations(document).remove(0));
+    let (data, length) = c(&text);
+    ok(|e| unsafe { cpx_runs_parse(data, length, &raw mut runs, e) });
+    let texts = list(unsafe { cpx_runs_texts(runs) });
+    let looks = unsafe { std::slice::from_raw_parts(cpx_runs_looks(runs), texts.len()) };
+    assert_eq!(texts.concat(), "Doe Zwei");
+    let last = texts.iter().zip(looks).next_back();
+    assert_eq!(last, Some((&"Zwei".to_owned(), &CPX_LOOK_ITALIC)));
+    unsafe { cpx_runs_free(runs) };
     unsafe { cpx_document_free(document) };
 }
 

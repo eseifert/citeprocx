@@ -158,6 +158,45 @@
 // Part of a name: a suffix such as "Jr.".
 #define CPX_NAME_SUFFIX 2
 
+// Italic letters.
+#define CPX_LOOK_ITALIC (1 << 0)
+
+// Slanted letters.
+#define CPX_LOOK_OBLIQUE (1 << 1)
+
+// Bold letters.
+#define CPX_LOOK_BOLD (1 << 2)
+
+// Thin letters.
+#define CPX_LOOK_LIGHT (1 << 3)
+
+// Small letters look like small capitals.
+#define CPX_LOOK_SMALL_CAPS (1 << 4)
+
+// There is a line below the text.
+#define CPX_LOOK_UNDERLINE (1 << 5)
+
+// Superscript.
+#define CPX_LOOK_SUPERSCRIPT (1 << 6)
+
+// Subscript.
+#define CPX_LOOK_SUBSCRIPT (1 << 7)
+
+// The run is the first one in one of the parts below, or behind it.
+#define CPX_LOOK_STARTS_PART (1 << 8)
+
+// The run belongs to a paragraph of its own.
+#define CPX_LOOK_PARAGRAPH (1 << 9)
+
+// The run stands to the left of the entry, for example as its number.
+#define CPX_LOOK_LEFT_MARGIN (1 << 10)
+
+// The run stands to the right of the left margin.
+#define CPX_LOOK_RIGHT_INLINE (1 << 11)
+
+// The run belongs to an indented paragraph.
+#define CPX_LOOK_INDENT (1 << 12)
+
 // What an update has changed. The positions come with the new texts, in the
 // same order.
 typedef struct cpx_changes cpx_changes;
@@ -194,6 +233,9 @@ typedef struct cpx_reference cpx_reference;
 
 // A list of references.
 typedef struct cpx_references cpx_references;
+
+// Pieces of a text that look the same everywhere.
+typedef struct cpx_runs cpx_runs;
 
 // A compiled style. Any number of documents and threads can use one at the
 // same time.
@@ -877,6 +919,40 @@ cpx_status cpx_reference_set_name_part(cpx_reference *reference,
 //
 // `reference` must be null or a reference that was not freed before.
 void cpx_reference_free(cpx_reference *reference);
+
+// Takes a text of a document with `CPX_FORMAT_RUNS` apart.
+//
+// # Safety
+//
+// `data` must point to `length` bytes, `runs` must be valid for writing, and
+// `error` null or valid for writing.
+cpx_status cpx_runs_parse(const char *data,
+                          size_t length,
+                          cpx_runs **runs,
+                          cpx_error **error);
+
+// Returns the texts of the runs, without markup or escaping. The list belongs
+// to the runs, so do not free it.
+//
+// # Safety
+//
+// `runs` must be null or runs that were not freed.
+const cpx_texts *cpx_runs_texts(const cpx_runs *runs);
+
+// Returns the look of each run, put together from `CPX_LOOK_...`. There are as
+// many as texts. They belong to the runs.
+//
+// # Safety
+//
+// `runs` must be null or runs that were not freed.
+const uint32_t *cpx_runs_looks(const cpx_runs *runs);
+
+// Frees runs. Null is ignored.
+//
+// # Safety
+//
+// `runs` must be null or runs that were not freed before.
+void cpx_runs_free(cpx_runs *runs);
 
 // Reads and compiles a style file. `limits` can be null for the defaults.
 //
