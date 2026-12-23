@@ -1,9 +1,73 @@
 {
-  "citeprocx": { "build": "citeprocx", "command": ["{engines}/citeprocx/release/engine-citeprocx", "{upstream}/locales"] },
+  "citeprocx": {
+    "language": "Rust",
+    "version": "0.0.0",
+    "build": "citeprocx",
+    "command": ["{engines}/citeprocx/release/engine-citeprocx", "{upstream}/locales"]
+  },
   "citeproc-js": {
+    "language": "JavaScript",
+    "version": "2.5.0",
     "command": ["deno", "run", "--quiet", "--no-prompt", "--no-remote", "--allow-read={root}", "{root}/conformance/engines/citeproc-js/main.mjs", "{upstream}/citeproc-js/citeproc_commonjs.js", "{upstream}/locales"]
   },
-  "hayagriva": { "build": "hayagriva", "command": ["{engines}/hayagriva/release/engine-hayagriva", "{upstream}/locales"] },
-  "weavon": { "build": "weavon", "command": ["{engines}/weavon/release/engine-weavon", "{upstream}/locales"] },
-  "citeproc-rs-fork": { "build": "citeproc-rs-fork", "command": ["{engines}/citeproc-rs-fork/release/engine-citeproc-rs-fork", "{upstream}/locales"] }
+  "hayagriva": {
+    "language": "Rust",
+    "version": "5e8b918",
+    "build": "hayagriva",
+    "command": ["{engines}/hayagriva/release/engine-hayagriva", "{upstream}/locales"]
+  },
+  "weavon": {
+    "language": "Rust",
+    "version": "0.3.2",
+    "build": "weavon",
+    "command": ["{engines}/weavon/release/engine-weavon", "{upstream}/locales"]
+  },
+  "citeproc-rs-fork": {
+    "language": "Rust",
+    "version": "be06f97",
+    "build": "citeproc-rs-fork",
+    "command": ["{engines}/citeproc-rs-fork/release/engine-citeproc-rs-fork", "{upstream}/locales"]
+  },
+  "citeproc-ts": {
+    "language": "JavaScript",
+    "version": "0.2.5",
+    "prepare": true,
+    "command": ["deno", "run", "--quiet", "--no-prompt", "--no-remote", "--allow-read={root}", "{root}/conformance/engines/citeproc-js/main.mjs", "{engines}/citeproc-ts/package/citeproc.mjs", "{upstream}/locales"]
+  },
+  "citeproc-rs-wasm": {
+    "language": "JavaScript (WASM)",
+    "version": "0.2.0",
+    "prepare": true,
+    "command": ["deno", "run", "--quiet", "--no-prompt", "--no-remote", "--allow-read={root}", "{root}/conformance/engines/citeproc-rs-wasm/main.mjs", "{engines}/citeproc-rs-wasm/package/_cjs/citeproc_rs_wasm.js", "{upstream}/locales"]
+  },
+  "citeproc-py": {
+    "language": "Python",
+    "version": "0.13.2",
+    "prepare": true,
+    "command": ["{engines}/citeproc-py/venv/bin/python", "{root}/conformance/engines/citeproc-py/main.py"]
+  },
+  "citeproc-ruby": {
+    "language": "Ruby",
+    "version": "2.3.0",
+    "prepare": true,
+    "command": ["env", "GEM_PATH={engines}/citeproc-ruby/gems", "ruby", "{root}/conformance/engines/citeproc-ruby/main.rb", "{upstream}/locales"]
+  },
+  "citeproc-php": {
+    "language": "PHP",
+    "version": "2.7.1",
+    "prepare": true,
+    "command": ["{engines}/citeproc-php/php", "{root}/conformance/engines/citeproc-php/main.php", "{engines}/citeproc-php/app/vendor/autoload.php"]
+  },
+  "citeproc-java": {
+    "language": "Java",
+    "version": "3.3.0",
+    "prepare": true,
+    "command": ["java", "-cp", "{engines}/citeproc-java/*:{engines}/citeproc-java/classes", "Main", "{upstream}/locales"]
+  },
+  "citeproc-go": {
+    "language": "Go",
+    "version": "cb70ebc",
+    "prepare": true,
+    "command": ["{engines}/citeproc-go/engine-citeproc-go", "{upstream}/locales"]
+  }
 }

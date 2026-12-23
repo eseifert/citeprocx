@@ -1,0 +1,7 @@
+{
+    "require": {
+        "seboettg/citeproc-php": "2.7.1",
+        "citation-style-language/styles": "^0.0.772",
+        "citation-style-language/locales": "^0.0.107"
+    }
+}

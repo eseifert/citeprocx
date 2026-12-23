@@ -1,0 +1,4 @@
+github.com/signalridge/citeproc-go v0.0.0-20261210074352-cb70ebc729ae h1:gVfFMj0ZwfmyJPaFxCLPTHKuDf9pSEKabMysYio10/k=
+github.com/signalridge/citeproc-go v0.0.0-20261210074352-cb70ebc729ae/go.mod h1:msXhr7qOdGNz0RzZrDywema9D7idaRUfwiI9eR6Yof8=
+golang.org/x/text v0.44.0 h1:YItdp/mQNGnsmrgpcdA5yQ3bnRxCfo/Tj/iByGW9GGo=
+golang.org/x/text v0.44.0/go.mod h1:S4FR1waQ9LbjQTls97SyRjDaUUVkaM+cXwwuG/G+MwY=
