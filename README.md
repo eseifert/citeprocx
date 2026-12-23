@@ -1,0 +1,20 @@
+# citeprocx
+
+A processor for the [Citation Style Language](https://citationstyles.org/) in Rust. It turns bibliographic data and a citation style into formatted citations and bibliographies.
+
+**Status:** early development. There is no processor yet.
+
+## Goals
+
+- CSL 1.0.2 and the CSL-M extensions for legal and multilingual citations
+- Live editing of documents as well as rendering them in one go
+- High speed, low memory use, and safe handling of untrusted styles and data
+- A C interface with idiomatic bindings for C++, Python, Ruby, Java and Go, and WebAssembly for JavaScript and TypeScript
+
+## Contributing
+
+citeproc-js (CPAL or AGPL) and citeproc-rs (MPL-2.0) may be run and compared, but their source code must not be copied or translated into this project. Test data without a permissive licence is downloaded, never committed.
+
+## Licence
+
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT License](LICENSE-MIT) at your option. Unless you state otherwise, any contribution you submit for inclusion is dual licensed as above, without additional terms.
