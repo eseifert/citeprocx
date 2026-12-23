@@ -3,7 +3,7 @@
 mod citation;
 
 use crate::document::Standing;
-use crate::error::{Error, Limits, Result};
+use crate::error::{Limits, Result};
 use crate::lang::Lang;
 use crate::locale::Locale;
 use crate::multilingual::{Multilingual, Wanted};
@@ -15,7 +15,7 @@ use crate::render::detail::{Detail, NameList};
 use crate::render::parallel::Near;
 use crate::render::sort::Keys;
 use crate::render::substitute::{EntryNames, Substitute};
-use crate::render::{Item, Memory, Setup, render};
+use crate::render::{Item, Memory, Setup, render, too_much_output};
 use crate::strings::Sym;
 use crate::style::{Layout, Section, Style};
 use crate::vocab::Term;
@@ -384,9 +384,7 @@ impl<'a> Renderer<'a> {
     fn affix(&mut self, text: &str) -> Result<()> {
         let most = self.setup.limits.output_bytes;
         if self.buffer.text.len().saturating_add(text.len()) > most {
-            return Err(Error::rendering(format!(
-                "more than {most} bytes of output"
-            )));
+            return Err(too_much_output(most));
         }
         self.buffer.rich(text, &self.setup.main.quotes);
         Ok(())

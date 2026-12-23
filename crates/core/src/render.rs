@@ -580,33 +580,32 @@ impl<'a> Walker<'a> {
                         first_depth = Some(depth);
                     }
                     self.charge(1)?;
+                    self.check_size(0)?;
                     self.node(index, node)?;
                 }
                 None => self.finish(),
             }
         }
+        self.memory.work = self.work;
         Ok(first_end.unwrap_or(place))
     }
 
-    /// Counts work and checks the limits.
+    /// Counts work. This runs for every element and every test, so it does
+    /// nothing else.
+    #[inline(always)]
     fn charge(&mut self, work: usize) -> Result<()> {
-        let limits = &self.setup.limits;
         self.work = self.work.saturating_add(work);
-        if self.work > limits.render_steps {
-            let message = format!("one cite needs more than {} steps", limits.render_steps);
-            return Err(Error::rendering(message));
+        if self.work > self.setup.limits.render_steps {
+            return Err(too_much_work(&self.setup.limits));
         }
-        self.memory.work = self.work;
-        self.check_size(0)
+        Ok(())
     }
 
     /// Checks whether `more` bytes can be added to the output.
     fn check_size(&self, more: usize) -> Result<()> {
         let most = self.setup.limits.output_bytes;
         if self.out.text.len().saturating_add(more) > most {
-            return Err(Error::rendering(format!(
-                "more than {most} bytes of output"
-            )));
+            return Err(too_much_output(most));
         }
         Ok(())
     }
@@ -1101,6 +1100,17 @@ impl<'a> Walker<'a> {
         }
         if is_shown { text } else { "" }
     }
+}
+
+#[cold]
+fn too_much_work(limits: &Limits) -> Error {
+    let most = limits.render_steps;
+    Error::rendering(format!("one cite needs more than {most} steps"))
+}
+
+#[cold]
+pub fn too_much_output(most: usize) -> Error {
+    Error::rendering(format!("more than {most} bytes of output"))
 }
 
 /// How much text counts as one step.
