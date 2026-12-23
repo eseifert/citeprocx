@@ -1,10 +1,12 @@
 //! Adapter for citeprocx.
 
+use std::collections::BTreeSet;
 use std::mem;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use citeprocx::{
-    Abbreviations, Cite, Document, Limits, Locale, OutputFormat, Reference, StyleFile,
+    Abbreviations, Cite, Document, Limits, Locale, OutputFormat, Reference, Style, StyleFile,
 };
 use conformance_adapter::{
     Citation, Engine, Job, Output, Value, Work, final_document, serve, text,
@@ -14,7 +16,10 @@ use conformance_adapter::{
 /// test suite expects it, while citeprocx leaves the choice to the caller.
 const NOTHING: &str = "[CSL STYLE ERROR: reference with no printed form.]";
 
-struct Citeprocx;
+struct Citeprocx {
+    /// The directory with the modules for jurisdictions.
+    modules: Option<PathBuf>,
+}
 
 fn citation(citation: &Citation) -> citeprocx::Citation {
     let cite = |value: &Value| {
@@ -73,6 +78,25 @@ fn repeated(document: &mut Document, items: &[Value]) -> Result<String, citeproc
     Ok(text)
 }
 
+/// Adds the published modules that the references need.
+fn add_modules(style: &mut Style, dir: &Path, references: &[Reference]) -> Result<(), String> {
+    let mut asked = BTreeSet::new();
+    loop {
+        let mut names = style.modules(None, references);
+        names.retain(|name| asked.insert(name.clone()));
+        if names.is_empty() {
+            return Ok(());
+        }
+        for name in names {
+            // Most jurisdictions have no module.
+            if let Ok(xml) = std::fs::read(dir.join(format!("juris-{name}.csl"))) {
+                let added = style.add_module(&name, &xml, &Limits::default());
+                added.map_err(|e| format!("{name}: {e}"))?;
+            }
+        }
+    }
+}
+
 fn or_nothing(text: &str) -> &str {
     if text.is_empty() { NOTHING } else { text }
 }
@@ -80,7 +104,7 @@ fn or_nothing(text: &str) -> &str {
 impl Engine for Citeprocx {
     fn render(&mut self, job: &mut Job) -> Result<Output, String> {
         let limits = Limits::default();
-        let style = match StyleFile::parse(job.style.as_bytes(), &limits) {
+        let mut style = match StyleFile::parse(job.style.as_bytes(), &limits) {
             Ok(StyleFile::Independent(style)) => style,
             Ok(StyleFile::Dependent(_)) => return Err("dependent style".to_owned()),
             Err(e) => return Err(e.to_string()),
@@ -92,6 +116,9 @@ impl Engine for Citeprocx {
         let files: Vec<&Locale> = files.iter().collect();
         let references = Reference::parse_all(mem::take(&mut job.items).as_bytes(), &limits);
         let references = references.map_err(|e| e.to_string())?;
+        if let Some(dir) = self.modules.as_deref().filter(|_| job.modules) {
+            add_modules(&mut style, dir, &references)?;
+        }
         // Only citations without a document need them.
         let ids: Vec<String> = match job.work {
             Work::Clusters(..) => references.iter().map(|r| r.id().to_owned()).collect(),
@@ -202,5 +229,7 @@ fn shown(document: &Document) -> Vec<String> {
 }
 
 fn main() {
-    serve(Citeprocx);
+    // The first argument is the directory with the locales.
+    let modules = std::env::args_os().nth(2).map(PathBuf::from);
+    serve(Citeprocx { modules });
 }

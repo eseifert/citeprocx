@@ -201,6 +201,24 @@ A dash between single letters behind digits is part of the number, as in `12a-c`
 
 Hyphens in ranges become dashes even if the style does not set `page-range-format`. The specification asks for this only with that option, but the test suite and citeproc-js do it always. The `number` of a reference with the type `legal_case` keeps its hyphens as in citeproc-js, because docket numbers such as `12-345` are no ranges.
 
+### Modules for jurisdictions in CSL-M
+
+A CSL-M style calls macros such as `juris-main` for the parts of legal cites. For a reference with a `jurisdiction`, a style module can replace them. `Style::modules` names the modules that a list of references could need, and `Style::add_module` adds one of them. The names are those of the published files without `juris-` and `.csl`, for example `us+ny` for `us:ny`. citeprocx loads nothing itself. An open document gets a new module with `Document::set_style` and a copy of the style.
+
+- For `us:ny`, the module `us+ny` comes first, then `us`. The module `us` is also the last choice for all other jurisdictions. References with the types `bill`, `gazette`, `legal_case`, `legislation` and `regulation` belong to `us` if they name no jurisdiction.
+- With `jurisdiction-preference="de deAT"`, `at-deAT` comes before `at-de` and `at`. The specification of CSL-M wants the first variant to come first, but published styles and citeproc-js do it this way.
+- Only a module whose `types` contain that of the reference is used. If it has no such list, it is for `bill`, `gazette`, `hearing`, `legal_case`, `legislation`, `patent`, `regulation` and `report`. If the module does not fit, the one that it names as `fallback` comes next.
+- A module replaces all of `juris-pretitle`, `juris-title`, `juris-main` and `juris-tail`, the same with `-short` behind them, and `juris-locator`. What it does not define stays empty. If it calls other macros, those of the style come before its own.
+- Nothing else of a module has an effect. Its terms, dates and options are ignored, and those of the style count.
+- Codes of jurisdictions that are not safe in the name of a file have no module.
+
+No specification describes this, so it follows the output of citeproc-js. There are two differences:
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| `at-LegCit` is not for the type of the reference, but `at` is | the next larger jurisdiction | `at` |
+| A macro that only the module defines, except those that it replaces | empty | rendered |
+
 ### Layouts by language in CSL-M
 
 A `cs:layout` with `locale` is for the references whose `language` is in its list. A code without a region such as `de` stands for all regions, and a reference with such a code also matches the main region, here `de-DE`. The first layout that fits is used, and all terms, dates and quotation marks in it follow the language. For a translation, as in `de>en` or `en<de`, the original language counts. In a citation the prefix comes from the layout for all languages, the delimiter from the cite in front of it, and the suffix from the last cite.

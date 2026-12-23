@@ -53,10 +53,12 @@ fn layouts(style: &Style, section: &Section) -> Facts {
 
 fn keys(style: &Style, section: &Section) -> Facts {
     let mut macros = section.sort.iter().filter_map(|key| match key.by {
-        SortBy::Macro(index) => style.macros.get(index as usize)?.nodes.clone(),
+        SortBy::Macro(index) => Some(index),
         _ => None,
     });
-    facts(style, &mut macros)
+    let modules = || style.modules.iter().map(Some).chain([None]);
+    let nodes = |index| modules().filter_map(move |module| style.macro_nodes(index, module));
+    facts(style, &mut macros.by_ref().flat_map(nodes))
 }
 
 /// Looks at elements and at all macros that they call.
@@ -71,8 +73,12 @@ fn facts(style: &Style, parts: &mut dyn Iterator<Item = Range<u32>>) -> Facts {
                 Kind::Macro(index) => {
                     let known = is_known.get_mut(index as usize);
                     let is_new = known.is_some_and(|known| !std::mem::replace(known, true));
-                    let called = style.macros.get(index as usize).filter(|_| is_new);
-                    open.extend(called.and_then(|called| called.nodes.clone()));
+                    if is_new {
+                        // Each reference can have another module.
+                        let modules = style.modules.iter().map(Some);
+                        let nodes = modules.chain([None]).map(|m| style.macro_nodes(index, m));
+                        open.extend(nodes.flatten());
+                    }
                 }
                 Kind::Variable { variable, .. }
                 | Kind::Number { variable, .. }

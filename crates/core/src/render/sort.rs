@@ -55,8 +55,7 @@ impl Keys {
             match key.by {
                 SortBy::Variable(variable) => walker.key(variable, &section.name_options)?,
                 SortBy::Macro(index) => {
-                    let called = setup.style.macros.get(index as usize);
-                    if let Some(nodes) = called.and_then(|m| m.nodes.clone()) {
+                    if let Some(nodes) = setup.style.macro_nodes(index, walker.module) {
                         walker.run(nodes)?;
                     }
                 }

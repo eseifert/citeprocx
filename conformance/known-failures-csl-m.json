@@ -31,12 +31,6 @@
     "name_TranslatorInMultiLayout",
     "parallel_MultiTough"
   ],
-  "not supported yet: style modules for jurisdictions": [
-    "juris_EarlyBabyBlue",
-    "juris_EarlyOSCOLA",
-    "juris_SimpleJurisdiction",
-    "locale_AbbrevLangAndJurisModule"
-  ],
   "not supported yet: fields in several languages": [
     "bugreports_AllDecorCrash",
     "jasoc_example07",

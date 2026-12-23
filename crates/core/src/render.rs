@@ -31,6 +31,7 @@ use crate::error::{Error, Limits, Result};
 use crate::format::{Format, TextCase};
 use crate::lang::Lang;
 use crate::locale::Locale;
+use crate::modules::Module;
 use crate::needs::Needs;
 use crate::options::SortKey;
 use crate::output::rich::Quotes;
@@ -69,6 +70,8 @@ pub struct Setup<'a> {
     pub others: Vec<Localized>,
     /// The short forms that the user has chosen.
     pub abbreviations: Option<Abbreviations>,
+    /// CSL-M: the variants of modules that the style prefers.
+    pub preference: Box<str>,
     pub limits: Limits,
     pub needs: Needs,
 }
@@ -82,9 +85,11 @@ impl<'a> Setup<'a> {
         limits: Limits,
     ) -> Self {
         let localized = |lang: &Lang| Localized::new(merge(lang));
+        let main = localized(lang);
         Setup {
             style,
-            main: localized(lang),
+            preference: main.locale.jurisdiction_preference().into(),
+            main,
             others: style.languages.iter().map(localized).collect(),
             abbreviations: None,
             limits,
@@ -433,6 +438,8 @@ struct Walker<'a> {
     substitutes: usize,
     /// The next year gets the year suffix.
     wants_suffix: bool,
+    /// CSL-M: replaces macros of the style.
+    module: Option<&'a Module>,
     /// CSL-M: the language that the last test for one has found.
     found_language: Option<u8>,
 }
@@ -473,6 +480,7 @@ impl<'a> Walker<'a> {
             first_word: Place::default(),
             substitutes: 0,
             wants_suffix: has_suffix && setup.needs.has_implicit_suffix,
+            module: setup.style.module(&setup.preference, item.reference),
             found_language: None,
         }
     }
@@ -618,8 +626,7 @@ impl<'a> Walker<'a> {
                 Ok(())
             }
             Kind::Macro(called) => {
-                let called = style.macros.get(called as usize);
-                if let Some(nodes) = called.and_then(|m| m.nodes.clone()) {
+                if let Some(nodes) = style.macro_nodes(called, self.module) {
                     self.group(index, node, nodes, Sym::default());
                 }
                 Ok(())

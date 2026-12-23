@@ -180,6 +180,14 @@ impl Reference {
         span.of(&self.text)
     }
 
+    /// The text of a variable, or an empty one if it has none.
+    pub(crate) fn plain(&self, variable: Variable) -> &str {
+        match self.field(variable) {
+            Some(Field::Text(span)) => self.get(*span),
+            _ => "",
+        }
+    }
+
     /// Finds a variable. Some have two names, of which the data may use either.
     pub(crate) fn field(&self, variable: Variable) -> Option<&Field> {
         let find = |variable| {

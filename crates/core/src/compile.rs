@@ -10,6 +10,7 @@ use crate::error::{Error, Limits, Result, quote};
 use crate::format::{Format, count, flag, word};
 use crate::lang::{Lang, Languages};
 use crate::locale::Locale;
+use crate::modules::{self, Module};
 use crate::names::NameOptions;
 use crate::options::{BibliographyOptions, CitationOptions, SortBy, SortKey, StyleOptions};
 use crate::strings::{Interner, Strings, Sym};
@@ -26,7 +27,47 @@ pub fn compile(xml: &[u8], limits: &Limits) -> Result<StyleFile> {
         Event::Start("style") => {}
         _ => return Err(Error::invalid(reader.offset(), "the file is not a style")),
     }
-    let style = Style {
+    Compiler {
+        reader,
+        strings: Interner::default(),
+        style: blank(),
+        macros: BTreeMap::new(),
+        current_macro: None,
+        calls: Vec::new(),
+        max_macro_depth: limits.macro_depth,
+    }
+    .file()
+}
+
+/// Compiles a module for one jurisdiction and puts it behind the elements of
+/// a style. Whatever a broken module leaves behind is not connected to it.
+pub fn module(style: &mut Style, name: &str, xml: &[u8], limits: &Limits) -> Result<Module> {
+    if !style.csl_m {
+        return Err(Error::request("only styles in CSL-M can have modules"));
+    }
+    let mut reader = Reader::new(xml, limits)?;
+    match reader.next()? {
+        Event::Start("style") => {}
+        _ => return Err(Error::invalid(reader.offset(), "the file is not a module")),
+    }
+    let mut style_of = std::mem::replace(style, blank());
+    let mut compiler = Compiler {
+        reader,
+        strings: Interner::resume(std::mem::take(&mut style_of.strings)),
+        style: style_of,
+        macros: BTreeMap::new(),
+        current_macro: None,
+        calls: Vec::new(),
+        max_macro_depth: limits.macro_depth,
+    };
+    let module = compiler.module(name);
+    *style = compiler.style;
+    style.strings = compiler.strings.finish();
+    module
+}
+
+fn blank() -> Style {
+    Style {
         id: String::new(),
         title: String::new(),
         default_locale: None,
@@ -44,6 +85,8 @@ pub fn compile(xml: &[u8], limits: &Limits) -> Result<StyleFile> {
         names: Vec::new(),
         name_variables: Vec::new(),
         institutions: Vec::new(),
+        modules: Vec::new(),
+        own_macros: 0,
         extras: Vec::new(),
         csl_m_options: csl_m::Options::default(),
         citation: Section::default(),
@@ -53,17 +96,7 @@ pub fn compile(xml: &[u8], limits: &Limits) -> Result<StyleFile> {
         locales: Vec::new(),
         languages: Languages::default(),
         warnings: Vec::new(),
-    };
-    Compiler {
-        reader,
-        strings: Interner::default(),
-        style,
-        macros: BTreeMap::new(),
-        current_macro: None,
-        calls: Vec::new(),
-        max_macro_depth: limits.macro_depth,
     }
-    .file()
 }
 
 fn warn(warnings: &mut Vec<Error>, offset: usize, message: String) {
@@ -91,6 +124,103 @@ struct Call {
 }
 
 impl<'a> Compiler<'a> {
+    /// Reads a module. Everything but its macros comes from the style.
+    fn module(&mut self, name: &str) -> Result<Module> {
+        let own = self.style.own_macros as usize;
+        for (index, called) in self.style.macros.iter().enumerate().take(own) {
+            // The macros of the style have priority, except those that a
+            // module is for.
+            if called.role.is_none() && called.nodes.is_some() {
+                let name = self.strings.get(called.name).to_owned();
+                self.macros.insert(name.into(), index as u32);
+            }
+        }
+        let start = self.style.macros.len();
+        let first_names = self.style.names.len();
+        let mut module = Module::new(name, None, None);
+        loop {
+            match self.reader.next()? {
+                Event::Start("info") => module = self.module_info(name)?,
+                Event::Start("macro") => self.macro_definition()?,
+                Event::Start("locale" | "citation" | "bibliography") => self.reader.skip()?,
+                Event::Start(name) => return Err(self.reader.unexpected(name)),
+                Event::Text(_) => {
+                    return Err(Error::invalid(self.reader.offset(), "unexpected text"));
+                }
+                Event::End | Event::Eof => break,
+            }
+        }
+        self.reader.next()?;
+        for (index, called) in self.style.macros.iter().enumerate().skip(start) {
+            let place = called
+                .role
+                .and_then(|r| module.macros.get_mut(usize::from(r)));
+            if let (Some(place), true) = (place, called.nodes.is_some()) {
+                *place = Some(index as u32);
+            }
+        }
+        self.inherit(first_names);
+        self.check_module(&module, start)?;
+        Ok(module)
+    }
+
+    /// Reads what a module says about itself.
+    fn module_info(&mut self, name: &str) -> Result<Module> {
+        let mut module = Module::new(name, None, None);
+        loop {
+            match self.reader.next()? {
+                Event::Start("law-module") => {
+                    let get = |name| self.reader.attributes().iter().find(|a| a.name == name);
+                    let value = |name| get(name).map(|a| &*a.value);
+                    module = Module::new(name, value("types"), value("fallback"));
+                    self.reader.skip()?;
+                }
+                Event::Start(_) => self.reader.skip()?,
+                Event::Text(_) => {}
+                Event::End | Event::Eof => return Ok(module),
+            }
+        }
+    }
+
+    /// Refuses macros that call each other in a circle once the module takes
+    /// the place of macros in the style.
+    fn check_module(&self, module: &Module, start: usize) -> Result<()> {
+        let macros = &self.style.macros;
+        let own = 0..self.style.own_macros as usize;
+        let mut calls = Vec::new();
+        for caller in own.chain(start..macros.len()) {
+            let nodes = macros.get(caller).and_then(|m| m.nodes.clone());
+            let nodes = nodes.unwrap_or_default();
+            let nodes = self
+                .style
+                .nodes
+                .get(nodes.start as usize..nodes.end as usize);
+            for node in nodes.unwrap_or_default() {
+                let Kind::Macro(callee) = node.kind else {
+                    continue;
+                };
+                if let Some(callee) = self.style.called(callee, Some(module)) {
+                    calls.push((caller as u32, callee));
+                }
+            }
+        }
+        for depth in depths(macros.len(), &calls) {
+            match depth {
+                None => {
+                    let message =
+                        "the macros of the module and of the style call each other in a circle";
+                    return Err(Error::invalid(0, message));
+                }
+                Some(depth) if depth > self.max_macro_depth => {
+                    let message = format!("more than {} nested macro calls", self.max_macro_depth);
+                    return Err(Error::limit(0, message));
+                }
+                Some(_) => {}
+            }
+        }
+        Ok(())
+    }
+
     fn file(mut self) -> Result<StyleFile> {
         let mut class = None;
         let mut attributes = self.reader.take_attributes();
@@ -166,7 +296,23 @@ impl<'a> Compiler<'a> {
 
     fn finish(mut self) -> Result<StyleFile> {
         self.check_macros()?;
+        self.inherit(0);
         let mut style = self.style;
+        style.own_macros = style.macros.len() as u32;
+        style.strings = self.strings.finish();
+        style.nodes.shrink_to_fit();
+        style.macros.shrink_to_fit();
+        style.tests.shrink_to_fit();
+        style.names.shrink_to_fit();
+        style.dates.shrink_to_fit();
+        style.date_parts.shrink_to_fit();
+        Ok(StyleFile::Independent(Box::new(style)))
+    }
+
+    /// Gives the names from this index on the options of the sections in which
+    /// they can stand.
+    fn inherit(&mut self, first: usize) {
+        let style = &mut self.style;
         let inherited = |section: Option<&Section>| {
             section.map_or(style.name_options, |s| {
                 s.name_options.or(&style.name_options)
@@ -176,18 +322,10 @@ impl<'a> Compiler<'a> {
             inherited(Some(&style.citation)),
             inherited(style.bibliography.as_ref()),
         ];
-        for names in &mut style.names {
+        for names in style.names.iter_mut().skip(first) {
             let [own, _] = names.options;
             names.options = levels.map(|level| own.or(&level));
         }
-        style.strings = self.strings.finish();
-        style.nodes.shrink_to_fit();
-        style.macros.shrink_to_fit();
-        style.tests.shrink_to_fit();
-        style.names.shrink_to_fit();
-        style.dates.shrink_to_fit();
-        style.date_parts.shrink_to_fit();
-        Ok(StyleFile::Independent(Box::new(style)))
     }
 
     fn csl_m_option(&mut self, a: &mut Attribute<'a>) -> Result<()> {
@@ -400,6 +538,7 @@ impl<'a> Compiler<'a> {
         self.style.macros.push(Macro {
             name: sym,
             nodes: None,
+            role: modules::role(&name).filter(|_| self.style.csl_m),
         });
         self.macros.insert(name, index);
         index
@@ -452,11 +591,13 @@ impl<'a> Compiler<'a> {
 
     /// Refuses undefined macros, circular calls and deeply nested calls.
     fn check_macros(&mut self) -> Result<()> {
-        let count = self.style.macros.len();
         let calls = std::mem::take(&mut self.calls);
         for call in &calls {
             let callee = self.style.macros.get(call.callee as usize);
-            if let Some(Macro { name, nodes: None }) = callee {
+            if let Some(Macro {
+                name, nodes: None, ..
+            }) = callee
+            {
                 let message = format!("macro {} is not defined", quote(self.strings.get(*name)));
                 if !self.style.csl_m {
                     return Err(Error::invalid(call.offset, message));
@@ -464,54 +605,65 @@ impl<'a> Compiler<'a> {
                 self.warn(call.offset, message);
             }
         }
-        // Visits a macro once all of its callers were visited. The macros of
-        // a circle always wait for each other and are left over.
-        let mut callees = vec![Vec::new(); count];
-        let mut waiting = vec![0_u32; count];
-        for call in &calls {
-            if let (Some(caller), Some(callee)) =
-                (call.caller, waiting.get_mut(call.callee as usize))
-            {
-                *callee += 1;
-                if let Some(list) = callees.get_mut(caller as usize) {
-                    list.push(call.callee);
-                }
-            }
-        }
-        let mut ready: Vec<u32> = (0..count as u32)
-            .filter(|&i| waiting.get(i as usize) == Some(&0))
-            .collect();
-        let mut depths = vec![1_usize; count];
-        while let Some(caller) = ready.pop() {
-            let depth = depths.get(caller as usize).map_or(1, |d| d + 1);
-            for &callee in callees.get(caller as usize).into_iter().flatten() {
-                let callee_index = callee as usize;
-                if let (Some(waiting), Some(known)) =
-                    (waiting.get_mut(callee_index), depths.get_mut(callee_index))
-                {
-                    *known = depth.max(*known);
-                    *waiting -= 1;
-                    if *waiting == 0 {
-                        ready.push(callee);
-                    }
-                }
-            }
-        }
+        let known = calls
+            .iter()
+            .filter_map(|call| Some((call.caller?, call.callee)));
+        let depths = depths(self.style.macros.len(), &known.collect::<Vec<_>>());
         let is = |macros: &dyn Fn(usize) -> bool, call: &Call| macros(call.callee as usize);
-        let circular = |i: usize| waiting.get(i).is_some_and(|&w| w > 0);
+        let circular = |i: usize| depths.get(i).is_some_and(|depth| depth.is_none());
         if let Some(call) = calls.iter().find(|c| is(&circular, c)) {
             return Err(Error::invalid(
                 call.offset,
                 "macros call each other in a circle",
             ));
         }
-        let deep = |i: usize| depths.get(i).is_some_and(|&d| d > self.max_macro_depth);
+        let deep = |i: usize| depths.get(i).copied().flatten() > Some(self.max_macro_depth);
         if let Some(call) = calls.iter().find(|c| is(&deep, c)) {
             let message = format!("more than {} nested macro calls", self.max_macro_depth);
             return Err(Error::limit(call.offset, message));
         }
         Ok(())
     }
+}
+
+/// How many macros stand around each one at most, including itself, or nothing
+/// for those that are part of a circle or only called by one. The calls name
+/// the caller first.
+fn depths(count: usize, calls: &[(u32, u32)]) -> Vec<Option<usize>> {
+    // Visits a macro once all of its callers were visited. The macros of a
+    // circle always wait for each other and are left over.
+    let mut callees = vec![Vec::new(); count];
+    let mut waiting = vec![0_u32; count];
+    for &(caller, callee) in calls {
+        if let (Some(list), Some(waiting)) = (
+            callees.get_mut(caller as usize),
+            waiting.get_mut(callee as usize),
+        ) {
+            list.push(callee);
+            *waiting += 1;
+        }
+    }
+    let mut ready: Vec<u32> = (0..count as u32)
+        .filter(|&i| waiting.get(i as usize) == Some(&0))
+        .collect();
+    let mut depths = vec![1_usize; count];
+    while let Some(caller) = ready.pop() {
+        let depth = depths.get(caller as usize).map_or(1, |d| d + 1);
+        for &callee in callees.get(caller as usize).into_iter().flatten() {
+            let index = callee as usize;
+            if let (Some(waiting), Some(known)) = (waiting.get_mut(index), depths.get_mut(index)) {
+                *known = depth.max(*known);
+                *waiting -= 1;
+                if *waiting == 0 {
+                    ready.push(callee);
+                }
+            }
+        }
+    }
+    let known = waiting.iter().zip(depths);
+    known
+        .map(|(&waiting, depth)| (waiting == 0).then_some(depth))
+        .collect()
 }
 
 #[cfg(test)]

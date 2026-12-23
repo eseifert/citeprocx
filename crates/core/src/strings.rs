@@ -14,7 +14,7 @@ impl Sym {
 }
 
 /// All strings in one buffer. Equal strings are stored once.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Strings {
     text: String,
     /// End of each string except the empty one, which is not stored.
@@ -41,6 +41,16 @@ pub struct Interner<'a> {
 }
 
 impl<'a> Interner<'a> {
+    /// Adds to strings that were finished before. Their symbols stay valid.
+    pub fn resume(strings: Strings) -> Self {
+        let syms = (1..=strings.ends.len() as u32).map(Sym);
+        let known = syms.map(|sym| (Cow::Owned(strings.get(sym).to_owned()), sym));
+        Interner {
+            known: known.collect(),
+            strings,
+        }
+    }
+
     /// The text of all inputs together must stay below 4 GiB, which the
     /// parsers ensure by the size of their input.
     pub fn add(&mut self, text: impl Into<Cow<'a, str>>) -> Sym {

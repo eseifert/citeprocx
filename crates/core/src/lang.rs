@@ -105,7 +105,7 @@ impl Lang {
 }
 
 /// The languages for which a CSL-M style has layouts of their own.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Languages {
     /// Every language once. The number of a language is its place in this list
     /// plus one, because 0 stands for the language of the document.

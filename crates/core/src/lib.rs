@@ -19,6 +19,7 @@ mod format;
 mod json;
 mod lang;
 mod locale;
+mod modules;
 mod names;
 mod needs;
 mod note;

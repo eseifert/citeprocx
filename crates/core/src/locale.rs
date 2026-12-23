@@ -71,7 +71,7 @@ pub struct CourtClass {
 }
 
 /// Localization data from a locale file.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Locale {
     lang: Option<Lang>,
     strings: Strings,
@@ -111,6 +111,12 @@ impl Locale {
     /// The word for "and", which can stand between numbers.
     pub(crate) fn and(&self) -> &str {
         self.term(Term::And, TermForm::Long, false)
+    }
+
+    /// CSL-M: the variants of modules that a style prefers.
+    pub(crate) fn jurisdiction_preference(&self) -> &str {
+        let list = self.options.jurisdiction_preference;
+        self.strings.get(list.unwrap_or_default())
     }
 
     /// Whether a line must not break between a particle and the family name.

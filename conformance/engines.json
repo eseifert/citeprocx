@@ -3,7 +3,7 @@
     "language": "Rust",
     "version": "0.0.0",
     "build": "citeprocx",
-    "command": ["{engines}/citeprocx/release/engine-citeprocx", "{upstream}/locales"]
+    "command": ["{engines}/citeprocx/release/engine-citeprocx", "{upstream}/locales", "{upstream}/csl-m-modules"]
   },
   "citeproc-js": {
     "language": "JavaScript",

@@ -270,6 +270,9 @@ impl<'a> Document<'a> {
     /// Changes the style and the language, but keeps the references, the
     /// citations, the short forms and the other settings. The next update
     /// renders everything again.
+    ///
+    /// This also adds modules to the style of an open document: add them to a
+    /// copy of the style, and pass the copy.
     pub fn set_style(&mut self, style: &'a Style, lang: Option<&str>, locales: &[&Locale]) {
         let lang = language(style, lang);
         let csl_m = style.csl_m;

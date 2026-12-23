@@ -78,6 +78,8 @@ pub struct Job {
     /// Locale files by their language: American English, and all with the
     /// language of the style.
     pub locales: HashMap<String, String>,
+    /// CSL-M: whether modules for jurisdictions may be used.
+    pub modules: bool,
     /// Lists of short forms as JSON.
     pub abbreviations: Option<String>,
     pub work: Work,
@@ -185,6 +187,7 @@ fn read_job(line: &str) -> Result<Job, String> {
         locales: read_locales(&style),
         style,
         items: raw("items"),
+        modules: field("modules")?.as_bool().unwrap_or(false),
         abbreviations: abbreviations.filter(|json| json != "null"),
         work,
     })

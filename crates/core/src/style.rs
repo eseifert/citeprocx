@@ -15,13 +15,14 @@ use crate::error::{Error, Limits, Result};
 use crate::format::Format;
 use crate::lang::{Lang, Languages};
 use crate::locale::Locale;
+use crate::modules::Module;
 use crate::names::{NameOptions, Names};
 use crate::options::{BibliographyOptions, CitationOptions, SortKey, StyleOptions};
 use crate::strings::{Strings, Sym};
 use crate::vocab::{Term, TermForm, Variable, words};
 
 /// The content of a style file.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub enum StyleFile {
     /// Boxed, because it is much larger than the other variant.
     Independent(Box<Style>),
@@ -36,7 +37,7 @@ impl StyleFile {
 }
 
 /// A style that only names another one, usually for a single journal.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct DependentStyle {
     pub(crate) id: String,
     pub(crate) title: String,
@@ -74,7 +75,7 @@ StyleClass {
 
 /// A compiled style. It never changes, so one can serve many documents and
 /// threads at the same time.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Style {
     pub(crate) id: String,
     pub(crate) title: String,
@@ -89,7 +90,11 @@ pub struct Style {
     pub(crate) name_options: NameOptions,
     pub(crate) strings: Strings,
     pub(crate) nodes: Vec<Node>,
+    /// Those of the style itself, and those of its modules behind them.
     pub(crate) macros: Vec<Macro>,
+    pub(crate) own_macros: u32,
+    /// CSL-M: sorted by name.
+    pub(crate) modules: Vec<Module>,
     pub(crate) tests: Vec<Test>,
     pub(crate) dates: Vec<Date>,
     pub(crate) date_parts: Vec<DatePart>,
@@ -143,6 +148,24 @@ impl Style {
         files
     }
 
+    /// The macro that is rendered if a style calls the one with this index.
+    /// There may be none in the module.
+    pub(crate) fn called(&self, index: u32, module: Option<&Module>) -> Option<u32> {
+        let Some(module) = module else {
+            return Some(index);
+        };
+        match self.macros.get(index as usize)?.role {
+            Some(role) => module.macros.get(usize::from(role)).copied().flatten(),
+            None => Some(index),
+        }
+    }
+
+    /// The elements of such a macro.
+    pub(crate) fn macro_nodes(&self, index: u32, module: Option<&Module>) -> Option<Range<u32>> {
+        let index = self.called(index, module)?;
+        self.macros.get(index as usize)?.nodes.clone()
+    }
+
     /// The further attributes of a node.
     pub(crate) fn extras(&self, node: u32) -> &[(u32, Extra)] {
         if self.extras.is_empty() {
@@ -171,7 +194,7 @@ impl Style {
 }
 
 /// `cs:citation` or `cs:bibliography`.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Section {
     pub name_options: NameOptions,
     pub sort: Vec<SortKey>,
@@ -179,7 +202,7 @@ pub struct Section {
     pub layouts: Vec<Layout>,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Layout {
     /// CSL-M: the list with the languages of the references that this layout
     /// is for. `None` for all others.
@@ -191,11 +214,13 @@ pub struct Layout {
     pub format: Format,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Macro {
     pub name: Sym,
     /// `None` if a CSL-M style calls a macro that it does not define.
     pub nodes: Option<Range<u32>>,
+    /// CSL-M: its number in [`modules::ROLES`](crate::modules::ROLES).
+    pub role: Option<u8>,
 }
 
 /// A rendering element.
