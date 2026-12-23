@@ -38,19 +38,19 @@ With 5,000 references in APA, the fork needs 3.7 s and 610 MB, hayagriva needs 1
 
 ## Engines in other languages
 
-This table compares citeprocx with the engines that exist for C, C++, Python, Ruby, PHP, Java, Go, JavaScript and TypeScript, and with those in Rust. It was made on 2026-12-23 with `conformance ranking`. The document has 200 references, each cited once, plus the bibliography. That is fewer than above, because the slowest engine needs minutes for 1,000. The rank follows the time for APA, and the best values are bold. The test suite column shows how many of the 845 tests of the CSL project pass, and the CSL-M column how many of the 309 tests in the repository of citeproc-js whose styles are written in CSL-M, the extension for legal and multilingual citations. The CSL-M column was added later on the same day and measured with a newer citeprocx than the times.
+This table compares citeprocx with the engines that exist for C, C++, Python, Ruby, PHP, Java, Go, JavaScript and TypeScript, and with those in Rust. It was made on 2026-12-23 with `conformance ranking`. The document has 200 references, each cited once, plus the bibliography. That is fewer than above, because the slowest engine needs minutes for 1,000. The rank follows the time for APA, and the best values are bold. The test suite column shows how many of the 845 tests of the CSL project pass, and the CSL-M column how many of the 309 tests in the repository of citeproc-js whose styles are written in CSL-M, the extension for legal and multilingual citations. The CSL-M column was measured later on the same day, with a newer citeprocx than the times.
 
 | Rank | Engine | Language | Version | Test suite | CSL-M tests | APA | Chicago notes | IEEE | Peak memory |
 |---:|---|---|---|---:|---:|---:|---:|---:|---:|
-| 1 | **citeprocx** | Rust | 0.0.0 | 833 (98.5%) | 216 (69.9%) | **9.3 ms** | **17 ms** | **4.1 ms** | **4.5 MB** |
+| 1 | **citeprocx** | Rust | 0.0.0 | 833 (98.5%) | 284 (91.9%) | **9.3 ms** | **17 ms** | **4.1 ms** | **4.5 MB** |
 | 2 | citeproc-go | Go | cb70ebc | 828 (97.9%) | 69 (22.3%) | 30 ms | 51 ms | 19 ms | 18 MB |
 | 3 | citeproc-rs-fork | Rust | be06f97 | 813 (96.2%) | 140 (45.3%) | 114 ms | 483 ms | 27 ms | 45 MB |
 | 4 | weavon | Rust | 0.3.2 | 757 (89.5%) | 33 (10.6%) | 114 ms | 169 ms | 51 ms | 20 MB |
 | 5 | hayagriva | Rust | 5e8b918 | 625 (73.9%) | 53 (17.1%) | 250 ms | 705 ms | 39 ms | 12 MB |
 | 6 | citeproc-php | PHP | 2.7.1 | 432 (51.1%) | 18 (5.8%) | 425 ms | fails | 115 ms | 30 MB |
-| 7 | citeproc-js | JavaScript | 2.5.0 | **841 (99.5%)** | **290 (93.8%)** | 871 ms | 1630 ms | 343 ms | 167 MB |
+| 7 | citeproc-js | JavaScript | 2.5.0 | **841 (99.5%)** | **294 (95.1%)** | 871 ms | 1630 ms | 343 ms | 167 MB |
 | 8 | citeproc-java | Java | 3.3.0 | 467 (55.2%) | 32 (10.3%) | 1015 ms | 1514 ms | 513 ms | 431 MB |
-| 9 | citeproc-ts | JavaScript | 0.2.5 | **841 (99.5%)** | 272 (88.0%) | 1020 ms | 1877 ms | 394 ms | 182 MB |
+| 9 | citeproc-ts | JavaScript | 0.2.5 | **841 (99.5%)** | 276 (89.3%) | 1020 ms | 1877 ms | 394 ms | 182 MB |
 | 10 | citeproc-ruby | Ruby | 2.3.0 | 606 (71.7%) | 29 (9.3%) | 2356 ms | 4379 ms | fails | 39 MB |
 | 11 | citeproc-py | Python | 0.13.2 | 575 (68.0%) | 53 (17.1%) | 11392 ms | 32251 ms | 1058 ms | 31 MB |
 | – | citeproc-rs-wasm | JavaScript (WASM) | 0.2.0 | 731 (86.5%) | 0 (0.0%) | fails | fails | fails | – |
@@ -67,10 +67,10 @@ The result of the test suite needs some care:
 
 The result of the CSL-M tests needs even more care:
 
-- They were written for citeproc-js, and part of them test its own options instead of CSL-M. citeproc-js fails 19 of them itself.
-- citeprocx does not support all of CSL-M yet. Still missing are above all parallel citations, consolidated containers, fields in several languages and the style modules for jurisdictions.
+- They were written for citeproc-js, and part of them test its own options instead of CSL-M. citeproc-js fails 15 of them itself.
+- citeprocx fails 25 tests. citeproc-js fails 11 of these too, among them two that need the abbreviation lists of Jurism and two that expect a term which the locale files have changed since. Another 11 want persons grouped with their institutions, which citeproc-js only does with an option that is off by default. The last three differ on purpose, two of them because the expected result contradicts the specification. `known-failures-csl-m.json` in [conformance](../conformance) names every test with its reason.
 - A pass does not show that an engine supports CSL-M, because some of the styles hardly use it. Several engines stop at its elements: hayagriva, weavon, citeproc-java, citeproc-ruby, citeproc-php and citeproc-py end with an error in 37 to 97 of the tests.
-- 52 tests come with abbreviation lists, options, preferred languages or affixes. The adapters of citeproc-js and citeproc-ts pass all of these on, that of citeprocx only the abbreviation lists, and the others none.
+- 52 tests come with abbreviation lists, options, preferred languages or affixes. The adapters of citeproc-js and citeproc-ts pass all of these on, that of citeprocx all but the options, and the others none. The same three adapters get the style modules for jurisdictions.
 - citeproc-rs-wasm refuses the version number of CSL-M and therefore every style.
 
 Not all engines do the same work:
