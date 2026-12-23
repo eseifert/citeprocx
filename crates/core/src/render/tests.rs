@@ -162,8 +162,16 @@ fn narrows_spaces_at_french_marks() {
         ("a: b (c ;)", "a: b (c_;)"),
         ("« ", "«_"),
         ("ab", "ab"),
+        ("a  b   c", "a~ b~  c"),
+        ("  ", "~ "),
+        ("«  a  ; b", "«~ a~ ; b"),
     ] {
-        assert_eq!(with_narrow_spaces(text).replace('\u{202f}', "_"), expected);
+        assert_eq!(
+            with_set_spaces(text)
+                .replace('\u{202f}', "_")
+                .replace('\u{a0}', "~"),
+            expected
+        );
     }
 }
 

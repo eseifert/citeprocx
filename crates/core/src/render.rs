@@ -967,7 +967,7 @@ impl<'a> Walker<'a> {
     /// Adds text that can contain markup and quotation marks.
     fn text(&mut self, text: &str) -> Result<()> {
         self.charge(text.len() / BYTES_PER_STEP)?;
-        let narrow = self.setup.style.csl_m.then(|| with_narrow_spaces(text));
+        let narrow = self.setup.style.csl_m.then(|| with_set_spaces(text));
         let text = narrow.as_deref().unwrap_or(text);
         self.check_size(text.len())?;
         let quotes = &self.setup.localized(self.out.language).quotes;
@@ -1069,14 +1069,21 @@ impl<'a> Walker<'a> {
 const BYTES_PER_STEP: usize = 64;
 
 /// CSL-M: narrows the spaces that French puts in front of some marks and inside
-/// of its quotation marks, so that no line ends there.
-fn with_narrow_spaces(text: &str) -> Cow<'_, str> {
+/// of its quotation marks, so that no line ends there. Of two spaces in a row,
+/// the first one becomes a no-break space, or HTML would only show one.
+fn with_set_spaces(text: &str) -> Cow<'_, str> {
     let mut out = String::new();
     let mut copied = 0;
     for (at, _) in text.match_indices(' ') {
         let (front, behind) = text.split_at_checked(at).unwrap_or_default();
         let mark = behind.chars().nth(1);
-        if front.ends_with('«') || matches!(mark, Some(';' | ':' | '?' | '!' | '»')) {
+        if mark == Some(' ') && at >= copied {
+            out.push_str(text.get(copied..at).unwrap_or_default());
+            out.push_str("\u{a0} ");
+            copied = at + 2;
+        } else if at < copied {
+            // The second one of a pair.
+        } else if front.ends_with('«') || matches!(mark, Some(';' | ':' | '?' | '!' | '»')) {
             out.push_str(text.get(copied..at).unwrap_or_default());
             out.push('\u{202f}');
             copied = at + 1;

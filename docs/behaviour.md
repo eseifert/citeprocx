@@ -57,7 +57,7 @@ Fields whose value makes no sense for their variable, such as a list where a tex
 | A space at the end of a formatted element and one at the start of the next, as in `<i>A</i> ` and ` B` | both are kept | one is kept, as between elements without a format |
 | A delimiter that starts with punctuation behind a suffix with other punctuation, such as `:` behind `;` | both are kept, as in `;:` | one is kept, by the same rules as between a suffix and a prefix, for which both processors agree |
 | A prefix `; ` behind a period that two nested elements both have as their suffix | is left out, as in `A. B` | is kept, as in `A.; B` and behind a single suffix |
-| Two spaces in a row | become a no-break space and a space | are kept |
+| Two spaces in a row | become a no-break space and a space | are kept. In a CSL-M style the first one becomes a no-break space, as the tests of CSL-M expect |
 | A plain space inside of French quotation marks or in front of `;`, `:`, `?` and `!` in the text of a reference | becomes a narrow no-break space in most cases | is kept, because the text belongs to the user. In a CSL-M style it becomes narrow, as the tests of CSL-M expect |
 
 `cs:text` reads the markup in a number variable, `cs:number` shows it as it is. This follows the test suite. In a CSL-M style, `cs:number` reads the markup of a text that is not numeric, and removes the space around single hyphens in it, as the tests of CSL-M expect.
