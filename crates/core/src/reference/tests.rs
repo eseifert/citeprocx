@@ -1,0 +1,182 @@
+use super::*;
+use crate::ErrorKind;
+use crate::date::RangeEnd;
+
+fn parse(json: &str) -> Result<Vec<Reference>> {
+    Reference::parse_all(json.as_bytes(), &Limits::default())
+}
+
+/// Reads a reference with these fields.
+fn with(fields: &str) -> Reference {
+    parse(&format!("[{{\"id\":1,{fields}}}]"))
+        .unwrap()
+        .remove(0)
+}
+
+fn text(reference: &Reference, variable: Variable) -> Option<&str> {
+    match reference.field(variable)? {
+        Field::Text(span) => Some(reference.get(*span)),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn reads_text_and_numbers() {
+    let r = with(
+        r#""type":"book","title":"Größe \"x\"","volume":3,"DOI":"","edition":null,"made-up":{"a":[1]},"note":["x"]"#,
+    );
+    assert_eq!((r.id(), r.item_type), ("1", Some(ItemType::Book)));
+    assert_eq!(text(&r, Variable::Title), Some("Größe \"x\""));
+    assert_eq!(text(&r, Variable::Volume), Some("3"));
+    assert_eq!(
+        [Variable::Doi, Variable::Edition, Variable::Note].map(|v| r.field(v).is_none()),
+        [true; 3]
+    );
+    assert_eq!(with(r#""type":"hologram""#).item_type, None);
+}
+
+#[test]
+fn knows_the_other_names_of_variables() {
+    let r =
+        with(r#""shortTitle":"S","journalAbbreviation":"J","part":2,"event":"E","supplement":"4""#);
+    assert_eq!(text(&r, Variable::TitleShort), Some("S"));
+    assert_eq!(text(&r, Variable::ContainerTitleShort), Some("J"));
+    assert_eq!(text(&r, Variable::PartNumber), Some("2"));
+    assert_eq!(text(&r, Variable::EventTitle), Some("E"));
+    assert_eq!(text(&r, Variable::SupplementNumber), Some("4"));
+}
+
+#[test]
+fn the_last_of_equal_keys_counts() {
+    assert_eq!(
+        text(
+            &with(r#""title":"a","volume":"1","title":"b""#),
+            Variable::Title
+        ),
+        Some("b")
+    );
+}
+
+#[test]
+fn reads_names() {
+    let r = with(
+        r#""editor":[{"family":"X"}],"author":[{"family":"Gogh","given":"Vincent","non-dropping-particle":"van","suffix":"III","comma-suffix":true,"parse-names":"0"},{},5,{"family":""},{"literal":"UN","isInstitution":1,"extra":[]}]"#,
+    );
+    let Some(&Field::Names { first, count }) = r.field(Variable::Author) else {
+        panic!()
+    };
+    let [gogh, un] = r.names(first, count) else {
+        panic!()
+    };
+    let parts = [
+        gogh.given,
+        gogh.non_dropping_particle,
+        gogh.family,
+        gogh.suffix,
+        gogh.literal,
+    ];
+    assert_eq!(
+        parts.map(|p| r.get(p)),
+        ["Vincent", "van", "Gogh", "III", ""]
+    );
+    assert_eq!(
+        (gogh.comma_suffix, gogh.parse_names, gogh.is_institution),
+        (true, Some(false), false)
+    );
+    assert_eq!(
+        (r.get(un.literal), un.is_institution, un.parse_names),
+        ("UN", true, None)
+    );
+    assert!(with(r#""author":[{}]"#).field(Variable::Author).is_none());
+}
+
+#[test]
+fn reads_dates() {
+    let date = |value: &str| {
+        let r = with(&format!("\"issued\":{value}"));
+        r.field(Variable::Issued).map(|f| match f {
+            Field::Date { date, literal } => (*date, r.get(*literal).to_owned()),
+            other => panic!("{other:?}"),
+        })
+    };
+    let (range, _) = date(r#"{"date-parts":[[1999,2],[2000]],"circa":"1"}"#).unwrap();
+    assert_eq!(
+        (range.start.year, range.start.month, range.uncertain),
+        (1999, 2, true)
+    );
+    assert!(matches!(range.end, RangeEnd::Date(end) if end.year == 2000));
+    assert_eq!(
+        date(r#"{"date-parts":[[2000]],"season":"3"}"#)
+            .unwrap()
+            .0
+            .start
+            .season,
+        3
+    );
+    assert_eq!(
+        date(r#"{"date-parts":[[2000,5]],"season":3}"#)
+            .unwrap()
+            .0
+            .start
+            .season,
+        0
+    );
+    assert_eq!(date(r#"{"raw":"2005-12-15"}"#).unwrap().0.start.day, 15);
+    assert_eq!(date(r#""2005-12-15""#).unwrap().0.start.day, 15);
+    assert_eq!(
+        date(r#"{"date-parts":[[2000]],"raw":"1999"}"#)
+            .unwrap()
+            .0
+            .start
+            .year,
+        2000
+    );
+    let (empty, literal) = date(r#"{"date-parts":[],"raw":"Bogus Date"}"#).unwrap();
+    assert_eq!((empty, literal.as_str()), (Date::default(), "Bogus Date"));
+    assert_eq!(date(r#"{"literal":"(in press)"}"#).unwrap().1, "(in press)");
+    for nothing in [
+        "{}",
+        "2005",
+        "[]",
+        "null",
+        r#"{"date-parts":[[""]]}"#,
+        r#""""#,
+    ] {
+        assert_eq!(date(nothing), None, "{nothing}");
+    }
+}
+
+#[test]
+fn accepts_one_reference_or_a_list() {
+    assert_eq!(parse(r#"{"id":"a"}"#).unwrap().len(), 1);
+    assert_eq!(parse("[]").unwrap().len(), 0);
+    let ids: Vec<_> = parse(r#"[{"id":"a"},{"id":7}]"#)
+        .unwrap()
+        .iter()
+        .map(|r| r.id().to_owned())
+        .collect();
+    assert_eq!(ids, ["a", "7"]);
+}
+
+#[test]
+fn refuses_unusable_input() {
+    for bad in ["1", "[1]", "[{}]", r#"[{"title":"x"}]"#, r#"[{"id":null}]"#] {
+        assert_eq!(parse(bad).unwrap_err().kind(), ErrorKind::Invalid, "{bad}");
+    }
+    assert_eq!(
+        parse(r#"[{"id":1}] x"#).unwrap_err().kind(),
+        ErrorKind::Syntax
+    );
+    let limits = Limits {
+        references: 1,
+        ..Limits::default()
+    };
+    let two = Reference::parse_all(br#"[{"id":1},{"id":2}]"#, &limits);
+    assert_eq!(two.unwrap_err().kind(), ErrorKind::Limit);
+}
+
+#[test]
+fn stays_small() {
+    assert!(size_of::<(Variable, Field)>() <= 40);
+    assert!(size_of::<Name>() <= 52);
+}

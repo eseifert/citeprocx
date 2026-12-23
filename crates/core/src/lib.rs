@@ -19,6 +19,7 @@ mod lang;
 mod locale;
 mod names;
 mod options;
+mod reference;
 mod strings;
 mod style;
 mod vocab;
@@ -26,4 +27,5 @@ mod xml;
 
 pub use error::{Error, ErrorKind, Limits};
 pub use locale::Locale;
+pub use reference::Reference;
 pub use style::{DependentStyle, Style, StyleFile};
