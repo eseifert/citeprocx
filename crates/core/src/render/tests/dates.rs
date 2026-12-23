@@ -1,4 +1,4 @@
-//! CSL-M: dates with the eras of Japan, and ranges of years.
+//! CSL-M: dates with the eras of Japan, ranges of years, and repeated years.
 
 use super::*;
 
@@ -69,4 +69,40 @@ fn ranges_of_years_have_a_format() {
         );
     }
     assert_eq!(show("", "[1978], [1983]", year), "1978–1983.");
+}
+
+#[test]
+fn the_year_of_a_volume_is_not_repeated() {
+    let year = "<date variable='issued'><date-part name='year'/></date>";
+    let layout = format!(
+        "<number variable='collection-number' prefix='[' suffix=']'/><text variable='volume'/>\
+         <group prefix=' (' suffix=')' delimiter=' '><text variable='authority'/>{year}</group>"
+    );
+    let show = |version: &str, fields: &str| {
+        let item = format!(r#"{{"id": "1", "volume": "2", {fields}}}"#);
+        let (locator, limits) = (("", Term::Page), Limits::default());
+        render_cite(version, LOCALE, &item, locator, "", &layout, &limits).unwrap()
+    };
+    let case = r#""type": "legal_case", "jurisdiction": "ca:on", "collection-number": "1999","#;
+    let of_1999 = format!(r#"{case} "issued": {{"date-parts": [[1999, 5, 1]]}}"#);
+    let range = format!(r#"{case} "issued": {{"date-parts": [[1999], [2001]]}}"#);
+    let disabled = "1.1mlz1' disable-duplicate-year-suppression='us ca";
+    for (version, fields, expected) in [
+        ("1.1mlz1", of_1999.clone(), "[1999]2"),
+        (
+            "1.1mlz1",
+            of_1999.replace("[[1999", "[[2000"),
+            "[1999]2 (2000)",
+        ),
+        (
+            "1.1mlz1",
+            of_1999.replace("legal_case", "bill"),
+            "[1999]2 (1999)",
+        ),
+        ("1.1mlz1", range, "[1999]2 (1999–2001)"),
+        ("1.0", of_1999.clone(), "[1999]2 (1999)"),
+        (disabled, of_1999, "[1999]2 (1999)"),
+    ] {
+        assert_eq!(show(version, &fields), expected, "{version} {fields}");
+    }
 }

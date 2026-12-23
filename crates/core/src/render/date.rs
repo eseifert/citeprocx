@@ -127,6 +127,11 @@ impl<'a> Pattern<'a> {
             }
     }
 
+    fn shows_only_years(&self) -> bool {
+        let mut shown = self.parts.iter().filter(|part| self.shows(part.name));
+        shown.all(|part| part.name == DatePartName::Year)
+    }
+
     fn shows(&self, name: DatePartName) -> bool {
         match self.shown {
             DateParts::YearMonthDay => true,
@@ -214,6 +219,15 @@ impl Walker<'_> {
             self.call(variable, false);
             return Ok(());
         };
+        if variable == Variable::Issued
+            && self.year_of_volume == Some(value.start.year)
+            && matches!(value.end, RangeEnd::None)
+            && self.item.sort.is_none()
+            && pattern.shows_only_years()
+        {
+            // The number of the volume has already told the year.
+            return Ok(());
+        }
         let node = Node {
             format: node.format.or(&format),
             ..*node

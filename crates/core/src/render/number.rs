@@ -71,6 +71,20 @@ impl NearLabel {
 impl<'a> Walker<'a> {
     /// Renders a number variable for `cs:number`, or for `cs:text` if there is
     /// no form.
+    /// Notes the number of a volume of case reports, which can be its year.
+    fn note_year(&mut self, number: &str) {
+        let item = self.item;
+        let style = self.setup.style;
+        let disabled = style.csl_m_options.disable_duplicate_year_suppression;
+        let mut disabled = style.strings.get(disabled).split_ascii_whitespace();
+        let country = item.text(Variable::Country);
+        if item.reference.item_type == Some(ItemType::LegalCase)
+            && !disabled.any(|code| code.eq_ignore_ascii_case(country))
+        {
+            self.year_of_volume = number.trim().parse().ok();
+        }
+    }
+
     /// CSL-M: renders a part of a number, such as the last three digits.
     #[inline(never)]
     pub(super) fn part_of_number(
@@ -111,6 +125,9 @@ impl<'a> Walker<'a> {
             return Ok(());
         }
         let csl_m = self.setup.style.csl_m;
+        if csl_m && !is_text && variable == Variable::CollectionNumber {
+            self.note_year(text);
+        }
         if csl_m && variable == Variable::Locator {
             // A cite shows it only once.
             self.memory.used.push(variable);

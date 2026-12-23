@@ -487,6 +487,8 @@ struct Walker<'a> {
     found_language: Option<u8>,
     /// CSL-M: within `cs:alternative` or in what stands there.
     in_alternative: bool,
+    /// CSL-M: the year that a reader knows from the number of the volume.
+    year_of_volume: Option<i32>,
     /// What short forms make superfluous in the institutions of a variable.
     repeated: Vec<(Variable, &'a str)>,
     /// The one for the current variable.
@@ -532,6 +534,7 @@ impl<'a> Walker<'a> {
             module: setup.style.module(&setup.preference, item.reference),
             found_language: None,
             in_alternative: false,
+            year_of_volume: None,
             repeated: Vec::new(),
             repeated_here: "",
         }

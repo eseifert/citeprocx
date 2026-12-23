@@ -255,6 +255,8 @@ Sentence case changes all other words to lower case. The specification only does
 
 `year-range-format` in a CSL-M style shortens ranges of years like `page-range-format` those of pages, as in `1978–83`. It has no effect if months or days stand between the years, on `form="short"`, and on years before 1000, whose era is shown.
 
+If `cs:number` in a CSL-M style shows a `collection-number` that is the year of a legal case, as in `[1999] 2 S.C.R.`, the year from `issued` is left out in the rest of the cite. The specification of CSL-M speaks of `collection-title` here, but its test and citeproc-js use `collection-number`. `disable-duplicate-year-suppression` on `cs:style` lists the countries where the year stays. citeproc-js does the same in plain styles, shows the year again if the style asks for it twice, and also leaves out ranges of years, whose end would be lost.
+
 With `date-parts="month-day"`, which CSL-M knows, the suffix in front of the missing year is left out, as in `April 1` for the format `April 1, 2000`. This follows citeproc-js and its tests.
 
 Only the parts between the first and the last one that differ are written twice in a range, as in `March 5–April 8, 2000`.
