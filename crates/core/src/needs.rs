@@ -2,6 +2,7 @@
 
 use std::ops::Range;
 
+use crate::condition::{Condition, Test};
 use crate::options::SortBy;
 use crate::style::{Kind, Section, Style};
 use crate::vocab::Variable;
@@ -11,6 +12,8 @@ use crate::vocab::Variable;
 pub struct Facts {
     pub citation_number: bool,
     pub year_suffix: bool,
+    /// Tests for `disambiguate`.
+    pub conditions: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -69,11 +72,25 @@ fn facts(style: &Style, parts: &mut dyn Iterator<Item = Range<u32>>) -> Facts {
                 Kind::Variable { variable, .. }
                 | Kind::Number { variable, .. }
                 | Kind::Label { variable, .. } => facts.add(variable),
+                Kind::Branch(Some(condition)) => {
+                    facts.conditions |= tests_ambiguity(style, condition, true);
+                }
                 _ => {}
             }
         }
     }
     facts
+}
+
+fn tests_ambiguity(style: &Style, condition: Condition, is_outer: bool) -> bool {
+    let first = condition.first as usize;
+    let tests = style.tests.get(first..first + condition.count as usize);
+    tests.unwrap_or_default().iter().any(|test| match *test {
+        Test::Disambiguate => true,
+        // Conditions are only nested once.
+        Test::Nested(inner) => is_outer && tests_ambiguity(style, inner, false),
+        _ => false,
+    })
 }
 
 impl Facts {

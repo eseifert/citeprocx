@@ -256,3 +256,36 @@ fn added_names_are_told_apart_as_well() {
         ["A, A. Doe", "A, Foe", "B. Doe", "B"]
     );
 }
+
+#[test]
+fn conditions_are_the_next_way_out() {
+    let condition =
+        |content: &str| format!("<choose><if disambiguate='true'>{content}</if></choose>");
+    let title = condition("<text variable='title' prefix=' '/>");
+    let given = condition("<names variable='author' prefix=' '/>");
+    let citation = format!("{AUTHOR}{title}{given}");
+    let entry = format!("<layout>{AUTHOR}{given}</layout>");
+    let show = |options: &str, lines: &[&str]| {
+        let style = style(options, &citation, &entry);
+        let document = document(&style, lines);
+        (
+            citations(&document).join("; "),
+            entries(&document).join("; "),
+        )
+    };
+    let lines = [
+        "S | Doe A | 1",
+        "T | Doe B | 1",
+        "T | Doe C | 1",
+        "T | Roe D | 1",
+    ];
+    // Titles come first. The last one needs neither a title nor a given name.
+    let (cites, entries) = show("", &lines);
+    assert_eq!(cites, "Doe S; Doe T B Doe; Doe T C Doe; Roe");
+    assert_eq!(entries, "Doe A Doe; Doe B Doe; Doe C Doe; Roe");
+    // Names that are shown anyway are expanded before.
+    assert_eq!(show(GIVEN, &lines).0, "A Doe; B Doe; C Doe; Roe");
+    // Conditions that make no difference stay false.
+    let same = ["T | Doe A | 1", "T | Doe A | 1"];
+    assert_eq!(show("", &same).0, "Doe; Doe");
+}

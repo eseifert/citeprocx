@@ -1,9 +1,7 @@
 {
   "need whole documents: positions, disambiguation, year suffixes, collapsing, grouping, author substitution or labels made from the data": [
     "bugreports_BadDelimiterBeforeCollapse",
-    "bugreports_EnvAndUrb",
     "bugreports_NoCaseEscape",
-    "bugreports_OldMhraDisambiguationFailure",
     "bugreports_UndefinedNotString",
     "collapse_ChicagoAfterCollapse",
     "collapse_YearSuffixCollapse",
@@ -12,15 +10,8 @@
     "collapse_YearSuffixImplicitCollapseNoYearSuffixDelimiter",
     "date_LopsidedDataYearSuffixCollapse",
     "date_YearSuffixDelimiter",
-    "disambiguate_BasedOnSubsequentFormWithBackref2",
-    "disambiguate_ByCiteDisambiguateCondition",
     "disambiguate_CitationLabelDefault",
     "disambiguate_CitationLabelInData",
-    "disambiguate_DisambiguateTrueReflectedInBibliography",
-    "disambiguate_DisambiguateWithThree",
-    "disambiguate_DisambiguateWithThree2",
-    "disambiguate_ExtraTextCitation",
-    "disambiguate_IncrementalExtraText",
     "disambiguate_Trigraph",
     "disambiguate_YearSuffixMixedDates",
     "magic_CitationLabelInBibliography",
@@ -37,7 +28,8 @@
     "number_OrdinalSpacing",
     "punctuation_FrenchOrthography",
     "substitute_SubstituteOnlyOnceTermEmpty",
-    "sort_OmittedBibRefMixedNumericStyle"
+    "sort_OmittedBibRefMixedNumericStyle",
+    "bugreports_EnvAndUrb"
   ],
   "have two references with the same id, of which the expected result shows only one; citeproc-js fails as well": [
     "number_PlainHyphenOrEnDashAlwaysPlural"

@@ -9,6 +9,8 @@ pub struct Detail {
     pub year_suffix: Box<str>,
     /// The variables whose names are changed.
     pub names: Vec<NamesDetail>,
+    /// So many tests for `disambiguate` are true, counted from the start.
+    pub conditions: usize,
 }
 
 /// The names of one variable.

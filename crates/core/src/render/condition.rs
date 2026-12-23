@@ -52,9 +52,17 @@ impl Walker<'_> {
         Ok(condition.matches != Match::Any)
     }
 
-    fn test(&self, test: Test) -> bool {
+    fn test(&mut self, test: Test) -> bool {
         let item = self.item;
         match test {
+            Test::Disambiguate => {
+                let count = item.detail.map_or(0, |detail| detail.conditions);
+                let is_met = self.memory.conditions < count;
+                self.memory.conditions += 1;
+                // An entry can have other tests, or the same ones in another
+                // order. It shows all that could be needed to find it.
+                is_met || (item.in_bibliography && count > 0)
+            }
             Test::Type(types) => item.reference.item_type.is_some_and(|t| types.contains(t)),
             Test::Variable(variable) => self.has(variable),
             Test::IsNumeric(variable) => number::is_numeric(item.text(variable), self.setup.and()),
@@ -72,7 +80,7 @@ impl Walker<'_> {
                 item.reference.field(variable),
                 Some(Field::Names { count: 2.., .. })
             ),
-            // Disambiguation and most of CSL-M follow.
+            // Most of CSL-M follows.
             _ => false,
         }
     }

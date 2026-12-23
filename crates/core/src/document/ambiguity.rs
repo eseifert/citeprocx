@@ -20,6 +20,8 @@ use crate::vocab::Variable;
 pub(super) struct ShortForm {
     text: Box<str>,
     lists: Box<[NameList]>,
+    /// The number of tests for `disambiguate`.
+    conditions: usize,
 }
 
 /// A reference and the detail that has been found for it so far.
@@ -50,11 +52,12 @@ impl Document<'_> {
     pub(super) fn disambiguate(&mut self, order: &[u32]) -> Result<()> {
         let options = &self.style.citation_options;
         let has_suffix = options.disambiguate_add_year_suffix;
-        if !has_suffix && !options.disambiguate_add_names && !options.disambiguate_add_givenname {
+        let has_conditions = self.renderer.setup.needs.citation.conditions;
+        let rules = Rules::new(options);
+        if !(has_suffix || has_conditions || rules.adds_names || rules.adds_given) {
             return Ok(());
         }
         self.add_short_forms(order)?;
-        let rules = Rules::new(options);
         let mut splitter = Splitter {
             work: Work {
                 most: self.renderer.setup.limits.disambiguation_steps,
@@ -74,6 +77,12 @@ impl Document<'_> {
         if rules.expands_all && rules.adds_names {
             // Names were added that can be ambiguous as well.
             splitter.expand_all(&mut done)?;
+        }
+        if has_conditions {
+            let members = std::mem::take(&mut done);
+            for set in sets(members) {
+                splitter.by_conditions(set, &mut done)?;
+            }
         }
         let mut details = Vec::new();
         for set in sets(done) {
@@ -113,6 +122,7 @@ impl Document<'_> {
             source.short_form = Some(ShortForm {
                 text: form.text.into(),
                 lists: form.lists.into(),
+                conditions: form.conditions,
             });
         }
         Ok(())
@@ -275,7 +285,7 @@ impl Splitter<'_, '_> {
             self.work.charge(set.members.len())?;
             let shown = if is_hidden { set.name + 1 } else { 0 };
             if is_hidden && set.has_other_names(true) {
-                let parts = self.split(set, shown, None)?;
+                let parts = self.split_by_name(set, shown, None)?;
                 if parts.is_some() {
                     return Ok(parts);
                 }
@@ -286,7 +296,7 @@ impl Splitter<'_, '_> {
                     if given > rules.most || !lists.any(|list| list.steps().contains(&given)) {
                         continue;
                     }
-                    let parts = self.split(set, shown, Some(given))?;
+                    let parts = self.split_by_name(set, shown, Some(given))?;
                     if parts.is_some() {
                         return Ok(parts);
                     }
@@ -297,25 +307,67 @@ impl Splitter<'_, '_> {
         Ok(None)
     }
 
-    /// Shows more of the next name in all cites. If they still look the same,
-    /// nothing changes.
-    fn split<'s>(
+    /// Lets the tests for `disambiguate` be true, one after the other. A set
+    /// only keeps those that split it from others.
+    fn by_conditions<'s>(
+        &mut self,
+        members: Vec<Member<'s>>,
+        done: &mut Vec<Member<'s>>,
+    ) -> Result<()> {
+        let mut open = vec![(members, 1)];
+        while let Some((mut members, count)) = open.pop() {
+            let forms = members.iter().filter_map(|m| m.source.short_form.as_ref());
+            let most = forms.map(|form| form.conditions).max().unwrap_or(0);
+            if members.len() < 2 || count > most {
+                done.append(&mut members);
+                continue;
+            }
+            let parts = self.split(&mut members, |_, detail| detail.conditions = count)?;
+            match parts {
+                Some(parts) => open.extend(parts.into_iter().map(|part| (part, count + 1))),
+                None => open.push((members, count + 1)),
+            }
+        }
+        Ok(())
+    }
+
+    /// Shows more of the next name in all cites.
+    fn split_by_name<'s>(
         &mut self,
         set: &mut Set<'s>,
         shown: usize,
         given: Option<Given>,
     ) -> Result<Option<Vec<Set<'s>>>> {
-        let mut parts: BTreeMap<Box<str>, Vec<usize>> = BTreeMap::new();
-        let mut details = Vec::with_capacity(set.members.len());
-        for (index, member) in set.members.iter().enumerate() {
-            let mut detail = member.detail.clone();
-            if let Some(list) = member.lists.get(set.list) {
+        let (list, name) = (set.list, set.name);
+        let parts = self.split(&mut set.members, |lists, detail| {
+            if let Some(list) = lists.get(list) {
                 let names = detail.names_mut(list.variable);
                 names.shown = names.shown.max(shown);
                 if let Some(given) = given {
-                    names.set_given(set.name, given);
+                    names.set_given(name, given);
                 }
             }
+        })?;
+        let set = |members| Set {
+            members,
+            list,
+            name,
+        };
+        Ok(parts.map(|parts| parts.into_iter().map(set).collect()))
+    }
+
+    /// Changes the detail of all cites. If they still look the same, nothing
+    /// happens. Otherwise, the parts take the place of the set.
+    fn split<'s>(
+        &mut self,
+        set: &mut Vec<Member<'s>>,
+        change: impl Fn(&[NameList], &mut Detail),
+    ) -> Result<Option<Vec<Vec<Member<'s>>>>> {
+        let mut parts: BTreeMap<Box<str>, Vec<usize>> = BTreeMap::new();
+        let mut details = Vec::with_capacity(set.len());
+        for (index, member) in set.iter().enumerate() {
+            let mut detail = member.detail.clone();
+            change(member.lists, &mut detail);
             let form = render(self.renderer, member.source, Some(&detail))?;
             self.work.charge(form.work)?;
             match parts.get_mut(form.text) {
@@ -327,7 +379,7 @@ impl Splitter<'_, '_> {
         if parts.len() < 2 {
             return Ok(None);
         }
-        let mut members: Vec<Option<Member>> = std::mem::take(&mut set.members)
+        let mut members: Vec<Option<Member>> = std::mem::take(set)
             .into_iter()
             .zip(details)
             .map(|(member, detail)| Some(Member { detail, ..member }))
@@ -336,16 +388,11 @@ impl Splitter<'_, '_> {
         let sets = parts.into_iter().map(|(text, part)| {
             let members = part.into_iter().filter_map(&mut take);
             let text = String::from(text);
-            Set {
-                members: members
-                    .map(|member| Member {
-                        text: Cow::Owned(text.clone()),
-                        ..member
-                    })
-                    .collect(),
-                list: set.list,
-                name: set.name,
-            }
+            let member = |member| Member {
+                text: Cow::Owned(text.clone()),
+                ..member
+            };
+            members.map(member).collect()
         });
         Ok(Some(sets.collect()))
     }

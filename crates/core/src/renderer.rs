@@ -64,6 +64,8 @@ pub struct Renderer<'a> {
 pub struct ShortForm<'r> {
     pub text: &'r str,
     pub lists: &'r [NameList],
+    /// The number of tests for `disambiguate`.
+    pub conditions: usize,
     /// The steps that it took to render it.
     pub work: usize,
 }
@@ -144,6 +146,7 @@ impl<'a> Renderer<'a> {
         Ok(ShortForm {
             text: &self.buffer.text,
             lists: &self.memory.lists,
+            conditions: self.memory.conditions,
             work: self.memory.work,
         })
     }

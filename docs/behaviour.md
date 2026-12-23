@@ -87,7 +87,7 @@ A range of citation numbers has at least three numbers, and its cites may only d
 
 Cites are ambiguous if their short forms are equal. This is the text of a repeated cite without locator, affixes, format and access date. References that only stand in the bibliography count as well.
 
-Ambiguous cites are told apart in the order of the specification: first the names that are shown anyway are expanded, then hidden names are added one by one and expanded if necessary. Whenever this splits a set of equal cites, the smaller sets go on from there. A set only keeps the names that split it from others, so names that did not help in the end are hidden again. The bibliography shows these names as well.
+Ambiguous cites are told apart in the order of the specification: first the names that are shown anyway are expanded, then hidden names are added one by one and expanded if necessary. Whenever this splits a set of equal cites, the smaller sets go on from there. A set only keeps the names that split it from others, so names that did not help in the end are hidden again. The bibliography shows these names as well. What is left is tried with the conditions `disambiguate="true"`, of which one more is true in each round, and gets year suffixes in the end.
 
 The work for this is limited by `Limits::disambiguation_steps`. A document that needs more is refused with an error.
 
@@ -98,6 +98,8 @@ The work for this is limited by `Limits::disambiguation_steps`. A document that 
 | Names that only differ in a suffix such as "Jr." | stay ambiguous | the full name with the suffix is shown |
 | Rules such as `all-names`, and names hidden behind "et al." | also expand names that only look like a hidden one | only compare names that are shown, as the specification says |
 | Rules that end in `-with-initials`, where the initials do not tell all names apart | expand all of them | leave those that stay ambiguous in their original form, as the specification says |
+| Condition `disambiguate="true"` that does not tell the cites apart | true if the style has no year suffixes | false, as the specification only renders the content if it disambiguates |
+| Condition `disambiguate="true"` that tells only some of the cites apart, in a style with year suffixes | false | true, because the specification tries it before year suffixes |
 
 A `year-suffix` in the reference data is ignored, as in citeproc-js, because the letters depend on the document.
 
