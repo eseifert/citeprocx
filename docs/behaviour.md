@@ -431,7 +431,7 @@ The specification of CSL-M does not describe any of this. These rules follow the
 | `hereinafter` | the variable `hereinafter`, by the `id` of the reference |
 | `classic` | the authors and the title of a reference with the type `classic`, written as `Ann Doe, Ben Roe, Title` |
 
-An entry comes before `title-short` and `container-title-short` of the reference, and stands in for them if they are missing. `!publisher,genre>>>Text` as the short form leaves out these variables in the rest of the cite. The condition `cite-form="1"` is true if the short form of `container-title`, `title` or `collection-title` has this number, as in `#1>>>Text`. Both can stand together, as in `#1!publisher>>>Text`. citeproc-js only knows the number after the style has shown the short form.
+An entry comes before `title-short` and `container-title-short` of the reference, and stands in for them if they are missing. `!publisher,genre>>>Text` as the short form leaves out these variables in the rest of the cite. `!authority:N.Y.>>>N.Y.S.2d` only removes the text `N.Y.` from the short form of the institutions in `authority`, so that `N.Y. Ct. App.` becomes `Ct. App.`. The condition `cite-form="1"` is true if the short form of `container-title`, `title` or `collection-title` has this number, as in `#1>>>Text`. Both can stand together, as in `#1!publisher>>>Text`. citeproc-js only knows the number after the style has shown the short form.
 
 This follows the output of citeproc-js, because no specification describes the lists. The differences are:
 

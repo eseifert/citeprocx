@@ -70,7 +70,7 @@ impl<'a> Walker<'a> {
         let separator = separator.or(options.delimiter);
         let separator = separator.map_or(", ", |sym| self.setup.style.strings.get(sym));
         let Some(own) = institution else {
-            return self.institution_parts(split_parts(text), &names.family, separator);
+            return self.institution_parts(split_parts(text), (&names.family, false), separator);
         };
         let whole = |category| self.abbreviation(category, text);
         let short = match own.parts {
@@ -113,21 +113,23 @@ impl<'a> Walker<'a> {
             parts.reverse();
         }
         let long = parts.into_iter();
+        // Parts without a short form stand in for it.
+        let is_short = own.parts == InstitutionParts::Short;
         let Some(short) = short.map(split_parts) else {
-            return self.institution_parts(long, look, separator);
+            return self.institution_parts(long, (look, is_short), separator);
         };
         match own.parts {
-            InstitutionParts::Short => self.institution_parts(short, &own.short, separator),
-            InstitutionParts::Long => self.institution_parts(short, &own.long, separator),
+            InstitutionParts::Short => self.institution_parts(short, (&own.short, true), separator),
+            InstitutionParts::Long => self.institution_parts(short, (&own.long, true), separator),
             InstitutionParts::ShortLong => {
-                self.institution_parts(short, &own.short, separator)?;
+                self.institution_parts(short, (&own.short, true), separator)?;
                 self.out.affix(" ");
-                self.institution_parts(long, look, separator)
+                self.institution_parts(long, (look, is_short), separator)
             }
             InstitutionParts::LongShort => {
-                self.institution_parts(long, look, separator)?;
+                self.institution_parts(long, (look, is_short), separator)?;
                 self.out.affix(" ");
-                self.institution_parts(short, &own.short, separator)
+                self.institution_parts(short, (&own.short, true), separator)
             }
         }
     }
@@ -135,7 +137,7 @@ impl<'a> Walker<'a> {
     fn institution_parts<'p>(
         &mut self,
         parts: impl Iterator<Item = &'p str>,
-        look: &Affixed,
+        (look, is_short): (&Affixed, bool),
         separator: &str,
     ) -> Result<()> {
         let mut is_first = true;
@@ -145,12 +147,37 @@ impl<'a> Walker<'a> {
                 None => (Command::default(), part),
             };
             self.leave_out(command.superfluous);
+            let rest = if is_short {
+                self.without_repeated(part)?
+            } else {
+                None
+            };
+            let part = rest.as_deref().unwrap_or(part);
             if !part.is_empty() && !std::mem::take(&mut is_first) {
                 self.out.affix(separator);
             }
             self.styled(look, part)?;
         }
         Ok(())
+    }
+
+    /// The part without the text that the short form of another variable has
+    /// made superfluous, if it contains it. Long forms stay as they are.
+    fn without_repeated(&mut self, part: &str) -> Result<Option<String>> {
+        if self.repeated_here.is_empty() {
+            return Ok(None);
+        }
+        self.charge(part.len() / BYTES_PER_STEP)?;
+        let split = part.split_once(self.repeated_here);
+        Ok(split.map(|(before, behind)| {
+            let (before, behind) = (before.trim_end(), behind.trim_start());
+            let space = if before.is_empty() || behind.is_empty() {
+                ""
+            } else {
+                " "
+            };
+            [before, space, behind].concat()
+        }))
     }
 
     /// The short form that stands for the authors and the title of a classic.

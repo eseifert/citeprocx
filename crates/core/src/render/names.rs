@@ -343,6 +343,10 @@ impl<'a> Walker<'a> {
                 self.leave_out("title,title-short");
                 continue;
             }
+            let mut repeated = self.repeated.iter();
+            self.repeated_here = repeated
+                .find(|repeated| repeated.0 == variable)
+                .map_or("", |repeated| repeated.1);
             self.list(names, options, &list)?;
             if !self.out.has_text_since(content) {
                 self.out.cut(before);

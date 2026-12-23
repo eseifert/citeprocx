@@ -479,6 +479,10 @@ struct Walker<'a> {
     module: Option<&'a Module>,
     /// CSL-M: the language that the last test for one has found.
     found_language: Option<u8>,
+    /// What short forms make superfluous in the institutions of a variable.
+    repeated: Vec<(Variable, &'a str)>,
+    /// The one for the current variable.
+    repeated_here: &'a str,
 }
 
 impl<'a> Walker<'a> {
@@ -519,6 +523,8 @@ impl<'a> Walker<'a> {
             wants_suffix: has_suffix && setup.needs.has_implicit_suffix,
             module: setup.style.module(&setup.preference, item.reference),
             found_language: None,
+            repeated: Vec::new(),
+            repeated_here: "",
         }
     }
 
@@ -1042,6 +1048,16 @@ impl<'a> Walker<'a> {
         let (command, text) = split(text);
         let is_shown = self.call(variable, !text.is_empty());
         self.leave_out(command.superfluous);
+        // Checked with the next step.
+        let steps = command.superfluous.len() / BYTES_PER_STEP;
+        self.work = self.work.saturating_add(steps);
+        let parts = command.superfluous.split(',');
+        for (name, text) in parts.filter_map(|part| part.split_once(':')) {
+            if let Some(variable) = Variable::parse(name.trim()) {
+                self.repeated.retain(|(known, _)| *known != variable);
+                self.repeated.push((variable, text.trim()));
+            }
+        }
         if is_shown { text } else { "" }
     }
 }

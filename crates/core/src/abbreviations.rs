@@ -190,6 +190,7 @@ pub struct Command<'a> {
     /// The number that the condition `cite-form` reads.
     pub cite_form: Option<u16>,
     /// Variables that the short form makes superfluous, separated by commas.
+    /// With `authority:N.Y.` it is only this text in the variable.
     pub superfluous: &'a str,
 }
 

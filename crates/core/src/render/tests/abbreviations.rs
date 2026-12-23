@@ -5,7 +5,8 @@ use crate::abbreviations::Abbreviations;
 
 const LISTS: &str = r##"{
     "default": {
-        "container-title": {"Long Journal": "L. J.", "Reports": "!genre,publisher>>>Rep.", "Series": "#2>>>S."},
+        "container-title": {"Long Journal": "L. J.", "Reports": "!genre,publisher>>>Rep.",
+            "N.Y.S.": "!authority:N.Y.,genre>>>N.Y.S.", "Series": "#2>>>S."},
         "title": {"Long Title": "Long"},
         "number": {"2nd volume": "2"},
         "place": {"US": "United States"},
@@ -91,6 +92,34 @@ fn a_short_form_can_make_variables_superfluous() {
     let journal = "<text variable='container-title' form='short'/>";
     let layout = format!("{genre}{journal}{genre}<text variable='publisher'/>");
     assert_eq!(shorten("1.0", item, &layout), "GRep.");
+}
+
+#[test]
+fn a_short_form_can_make_a_part_of_an_institution_superfluous() {
+    let journal = "<text variable='container-title' form='short' suffix=' '/>";
+    let court = |parts: &str| {
+        format!(
+            "<names variable='authority'><institution institution-parts='{parts}'/></names>\
+             <text variable='genre'/>"
+        )
+    };
+    let (short, long) = (court("short"), court("long"));
+    for (authority, layout, expected) in [
+        ("N.Y. Ct.", format!("{journal}{short}"), "N.Y.S. Ct."),
+        (
+            "Ct. N.Y. App.",
+            format!("{journal}{short}"),
+            "N.Y.S. Ct. App.",
+        ),
+        ("Cal. Ct.", format!("{journal}{short}"), "N.Y.S. Cal. Ct."),
+        ("N.Y. Ct.", format!("{journal}{long}"), "N.Y.S. N.Y. Ct."),
+        // Only what follows changes.
+        ("N.Y. Ct.", format!("{short}{journal}"), "N.Y. Ct.GN.Y.S. "),
+    ] {
+        let item =
+            format!(r#""container-title": "N.Y.S.", "genre": "G", "authority": "{authority}""#);
+        assert_eq!(shorten("1.1mlz1", &item, &layout), expected);
+    }
 }
 
 #[test]
