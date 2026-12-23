@@ -1,6 +1,7 @@
 use super::*;
 use crate::ErrorKind;
 use crate::condition::Context;
+use crate::csl_m::InstitutionParts;
 use crate::names::{And, NameForm};
 use crate::options::{Collapse, PageRangeFormat};
 
@@ -421,6 +422,65 @@ fn plain_styles_do_not_know_the_tests_of_csl_m() {
         (&[Test::Never][..], 1)
     );
     assert!(csl_m(xml).unwrap().warnings().is_empty());
+}
+
+#[test]
+fn compiles_institutions_of_csl_m() {
+    let xml = "<names variable='authority'><name/><institution institution-parts='short-long' use-first='1' delimiter='|'>\
+         <institution-part name='long' if-short='true' prefix='('/></institution></names>";
+    let style = csl_m(xml).unwrap();
+    assert_eq!(style.name_variables, [Variable::Authority]);
+    let institution = &style.institutions[style.names[0].institution.unwrap() as usize];
+    assert_eq!(
+        (institution.parts, institution.use_first),
+        (InstitutionParts::ShortLong, Some(1))
+    );
+    assert_eq!(style.strings.get(institution.long.prefix), "(");
+    assert!(institution.long_if_short);
+    assert!(layout(xml).is_err());
+    assert_eq!(
+        layout("<names variable='authority'/>")
+            .unwrap()
+            .warnings()
+            .len(),
+        1
+    );
+}
+
+#[test]
+fn allows_layouts_by_language_in_csl_m() {
+    let german = "<layout locale='de fr'><text value='x'/></layout>";
+    let compile = |version: &str, extra: &str| {
+        compile_file(&file(version, "", "").replace("<layout", &format!("{extra}<layout")))
+    };
+    let style = compile("1.1mlz1", german).unwrap();
+    let locales: Vec<_> = style
+        .citation
+        .layouts
+        .iter()
+        .map(|l| style.strings.get(l.locales))
+        .collect();
+    assert_eq!(locales, ["de fr", ""]);
+    assert!(compile("1.0", german).is_err());
+    assert!(compile("1.1mlz1", "<layout/>").is_err());
+    let only_german = file("1.1mlz1", "", "").replace("<layout", "<layout locale='de'");
+    assert!(compile_file(&only_german).is_err());
+}
+
+#[test]
+fn accepts_oddities_of_published_csl_m_files() {
+    let second_if = "<choose><if type='map'/><if type='book'/></choose>";
+    assert_eq!(csl_m(second_if).unwrap().warnings().len(), 1);
+    assert!(layout(second_if).is_err());
+    let module = |version| {
+        let xml = file(version, "<macro name='juris-main'/>", "")
+            .replace("</info>", "<law-module types='bill'/></info>");
+        let (start, _) = xml.split_once("<citation>").unwrap();
+        compile_file(&format!("{start}</style>"))
+    };
+    let style = module("1.1mlz1").unwrap();
+    assert_eq!(style.strings.get(style.law_module.unwrap()), "bill");
+    assert!(module("1.0").is_err());
 }
 
 #[test]

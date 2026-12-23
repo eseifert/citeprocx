@@ -206,6 +206,8 @@ pub struct Names {
     pub et_al: EtAl,
     pub label_before: Option<NameLabel>,
     pub label_after: Option<NameLabel>,
+    /// CSL-M: index of the look of institutions.
+    pub institution: Option<u32>,
 }
 
 impl Names {
@@ -223,6 +225,7 @@ impl Names {
             },
             label_before: None,
             label_after: None,
+            institution: None,
         }
     }
 

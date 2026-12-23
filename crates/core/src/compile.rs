@@ -4,6 +4,7 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use crate::condition::{self, Condition, Match, Test};
+use crate::csl_m::Institution;
 use crate::date_format::{Date, DateForm, DatePart, DateParts, add};
 use crate::error::{Error, Limits, Result, quote};
 use crate::format::{Format, count, flag, word};
@@ -33,6 +34,7 @@ pub fn compile(xml: &[u8], limits: &Limits) -> Result<StyleFile> {
         default_locale: None,
         class: StyleClass::InText,
         csl_m: false,
+        law_module: None,
         options: StyleOptions::default(),
         name_options: NameOptions::default(),
         strings: Strings::default(),
@@ -43,6 +45,7 @@ pub fn compile(xml: &[u8], limits: &Limits) -> Result<StyleFile> {
         date_parts: Vec::new(),
         names: Vec::new(),
         name_variables: Vec::new(),
+        institutions: Vec::new(),
         citation: Section::default(),
         citation_options: CitationOptions::default(),
         bibliography: None,
@@ -181,7 +184,7 @@ impl<'a> Compiler<'a> {
                 default_locale: self.style.default_locale,
             }));
         }
-        if !has_citation {
+        if !has_citation && !(self.style.csl_m && self.style.law_module.is_some()) {
             return Err(Error::invalid(
                 0,
                 "the style has neither a citation nor a parent style",
@@ -236,6 +239,14 @@ impl<'a> Compiler<'a> {
                     }
                     self.reader.skip()?;
                 }
+                Event::Start("law-module") => {
+                    let mut attributes = self.reader.take_attributes();
+                    let types = attributes.iter_mut().find(|a| a.name == "types");
+                    self.style.law_module =
+                        Some(types.map(|a| add(a, &mut self.strings)).unwrap_or_default());
+                    self.reader.recycle(attributes);
+                    self.reader.skip()?;
+                }
                 Event::Start(_) => self.reader.skip()?,
                 Event::Text(_) => {}
                 Event::End | Event::Eof => return Ok(parent),
@@ -264,7 +275,10 @@ impl<'a> Compiler<'a> {
                 Event::Start("sort") if section.sort.is_empty() => {
                     section.sort = self.sort_keys()?;
                 }
-                Event::Start("layout") if section.layouts.is_empty() => {
+                // The layout for all languages comes last.
+                Event::Start("layout")
+                    if section.layouts.last().is_none_or(|l| !l.locales.is_empty()) =>
+                {
                     let layout = self.layout()?;
                     section.layouts.push(layout);
                 }
@@ -275,8 +289,11 @@ impl<'a> Compiler<'a> {
                 Event::End | Event::Eof => break,
             }
         }
-        if section.layouts.is_empty() {
-            return Err(Error::invalid(start, "the element has no layout"));
+        if section.layouts.last().is_none_or(|l| !l.locales.is_empty()) {
+            return Err(Error::invalid(
+                start,
+                "the element has no layout for all languages",
+            ));
         }
         Ok(section)
     }
@@ -340,6 +357,7 @@ impl<'a> Compiler<'a> {
 
     fn layout(&mut self) -> Result<Layout> {
         let mut layout = Layout {
+            locales: Sym::default(),
             nodes: 0..0,
             delimiter: Sym::default(),
             prefix: Sym::default(),
@@ -349,6 +367,7 @@ impl<'a> Compiler<'a> {
         let mut attributes = self.reader.take_attributes();
         for a in &mut attributes {
             match a.name {
+                "locale" if self.style.csl_m => layout.locales = add(a, &mut self.strings),
                 "delimiter" => layout.delimiter = add(a, &mut self.strings),
                 "prefix" => layout.prefix = add(a, &mut self.strings),
                 "suffix" => layout.suffix = add(a, &mut self.strings),
@@ -537,12 +556,17 @@ impl<'a> Compiler<'a> {
                 }
                 Content::Branches { first, closed } => {
                     let allowed = match name {
+                        "if" if self.style.csl_m => !*closed,
                         "if" => *first,
                         "else-if" | "else" => !*first && !*closed,
                         _ => false,
                     };
                     if !allowed {
                         return Err(self.reader.unexpected(name));
+                    }
+                    if name == "if" && !*first {
+                        // A published style does this. citeproc-js reads it so.
+                        self.warn(offset, "a second cs:if counts as cs:else-if".to_owned());
                     }
                     *first = false;
                     *closed = name == "else";
@@ -693,6 +717,11 @@ impl<'a> Compiler<'a> {
                 step = Step::Done;
                 self.date(&mut attributes, offset)?
             }
+            "alternative" if self.style.csl_m => {
+                step = Step::Open(Content::Elements);
+                Kind::Alternative
+            }
+            "alternative-text" if self.style.csl_m => Kind::AlternativeText,
             _ => return Err(self.reader.unexpected(name)),
         };
         for a in &mut attributes {
@@ -718,6 +747,14 @@ impl<'a> Compiler<'a> {
             self.warn(offset, format!("unknown variable {}", quote(name)));
         }
         variable
+    }
+
+    /// In CSL-M, `authority` holds names.
+    fn kind(&self, variable: Variable) -> VariableKind {
+        match variable {
+            Variable::Authority if self.style.csl_m => VariableKind::Names,
+            _ => variable.kind(),
+        }
     }
 
     fn text(&mut self, attributes: &mut [Attribute<'a>], offset: usize) -> Result<Kind> {
@@ -807,7 +844,7 @@ impl<'a> Compiler<'a> {
         };
         for name in a.value.split_ascii_whitespace() {
             if let Some(variable) = self.variable(name, a.offset) {
-                if variable.kind() == VariableKind::Names {
+                if self.kind(variable) == VariableKind::Names {
                     self.style.name_variables.push(variable);
                 } else {
                     self.warn(a.offset, format!("cs:names cannot render {}", quote(name)));
@@ -871,6 +908,13 @@ impl<'a> Compiler<'a> {
                     }
                 }
                 names.label_after = Some(label);
+            }
+            "institution" if self.style.csl_m => {
+                self.reader.recycle(attributes);
+                let institution = Institution::read(&mut self.reader, &mut self.strings)?;
+                names.institution = Some(self.style.institutions.len() as u32);
+                self.style.institutions.push(institution);
+                return Ok(Step::Done);
             }
             "substitute" => {
                 self.reader.recycle(attributes);

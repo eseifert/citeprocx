@@ -8,6 +8,7 @@
 use std::ops::Range;
 
 use crate::condition::{Condition, Test};
+use crate::csl_m::Institution;
 use crate::date_format::{Date, DatePart};
 use crate::error::{Error, Limits, Result};
 use crate::format::Format;
@@ -80,6 +81,9 @@ pub struct Style {
     pub(crate) class: StyleClass,
     /// The style follows the rules of CSL-M instead of plain CSL.
     pub(crate) csl_m: bool,
+    /// CSL-M: the style only holds macros for one jurisdiction. The value
+    /// lists the types of references that they are for.
+    pub(crate) law_module: Option<Sym>,
     pub(crate) options: StyleOptions,
     pub(crate) name_options: NameOptions,
     pub(crate) strings: Strings,
@@ -90,6 +94,7 @@ pub struct Style {
     pub(crate) date_parts: Vec<DatePart>,
     pub(crate) names: Vec<Names>,
     pub(crate) name_variables: Vec<Variable>,
+    pub(crate) institutions: Vec<Institution>,
     pub(crate) citation: Section,
     pub(crate) citation_options: CitationOptions,
     pub(crate) bibliography: Option<Section>,
@@ -132,11 +137,15 @@ impl Style {
 pub struct Section {
     pub name_options: NameOptions,
     pub sort: Vec<SortKey>,
+    /// The last one applies to all languages. Only a module may have none.
     pub layouts: Vec<Layout>,
 }
 
 #[derive(Debug)]
 pub struct Layout {
+    /// CSL-M: the languages of the references that this layout is for,
+    /// separated by spaces. Empty for all others.
+    pub locales: Sym,
     pub nodes: Range<u32>,
     pub delimiter: Sym,
     pub prefix: Sym,
@@ -205,6 +214,12 @@ pub enum Kind {
     Choose,
     /// `cs:if`, `cs:else-if` and `cs:else`, the last one without a condition.
     Branch(Option<Condition>),
+    /// CSL-M: `cs:alternative`, a scope for the details of a translation or
+    /// reprint. The documentation of CSL-M lists it as withdrawn, but some
+    /// published styles still contain it.
+    Alternative,
+    /// CSL-M: `cs:alternative-text`, withdrawn as well.
+    AlternativeText,
     /// An element that refers to something unknown and is always empty.
     Unknown,
 }
