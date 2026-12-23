@@ -1,0 +1,7 @@
+[{"id": 1, "type": "book", "title": "Gr\u00f6\u00dfe \"x\" \ud83d\ude00", "volume": 3, "shortTitle": "G",
+  "author": [{"family": "Gogh", "given": "Vincent", "non-dropping-particle": "van", "comma-suffix": true, "parse-names": "0",
+              "multi": {"main": "nl", "_key": {"en": {"family": "Gogh"}}}}, {"literal": "UN", "isInstitution": 1}],
+  "issued": {"date-parts": [["1999", 21], [2001, 2, 28]], "circa": true},
+  "accessed": {"raw": "2005-03-01/2005-04-02"}, "submitted": "2005~", "event-date": {"literal": "in press", "season": 2},
+  "multi": {"main": {"title": "de"}, "_keys": {"title": {"en": "Size"}}}},
+ {"id": "b", "type": "bill", "custom": {"a": [null, true, -1.5e3]}}]

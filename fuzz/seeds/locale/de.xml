@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<locale xmlns="http://purl.org/net/xbiblio/csl" version="1.0" xml:lang="de-DE">
+  <style-options punctuation-in-quote="false" limit-day-ordinals-to-day-1="true"/>
+  <date form="text"><date-part name="day" form="ordinal" suffix=" "/><date-part name="month" suffix=" "/><date-part name="year"/></date>
+  <date form="numeric"><date-part name="day" form="numeric-leading-zeros" suffix="."/><date-part name="month" form="numeric" suffix="."/><date-part name="year"/></date>
+  <terms>
+    <term name="and">und</term><term name="ordinal">.</term><term name="ordinal-01" gender-form="feminine" match="whole-number">.</term>
+    <term name="month-01" form="short">Jan.</term><term name="open-quote">„</term>
+    <term name="page" gender="feminine"><single>Seite</single><multiple>Seiten</multiple></term>
+  </terms>
+</locale>

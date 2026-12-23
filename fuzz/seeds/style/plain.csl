@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0" default-locale="de-AT">
+  <info><title>Seed</title><id>seed</id><updated>2026-12-23T00:00:00+00:00</updated></info>
+  <locale xml:lang="de"><terms><term name="page" form="short"><single>S.</single><multiple>S.</multiple></term></terms></locale>
+  <macro name="author">
+    <names variable="author editor" delimiter="; ">
+      <name and="symbol" initialize-with=". " name-as-sort-order="first"><name-part name="family" text-case="uppercase"/></name>
+      <et-al font-style="italic"/>
+      <label form="short" prefix=" (" suffix=")"/>
+      <substitute><names variable="translator"/><text variable="title" quotes="true"/></substitute>
+    </names>
+  </macro>
+  <citation et-al-min="3" et-al-use-first="1" collapse="year" disambiguate-add-year-suffix="true">
+    <sort><key macro="author"/><key variable="issued" sort="descending"/></sort>
+    <layout prefix="(" suffix=")" delimiter="; ">
+      <group delimiter=", ">
+        <text macro="author"/>
+        <choose>
+          <if type="book chapter" match="any"><date variable="issued"><date-part name="year"/></date></if>
+          <else-if variable="DOI" is-numeric="volume" match="none"><number variable="volume" form="ordinal"/></else-if>
+          <else><text term="no date" form="short"/></else>
+        </choose>
+        <label variable="locator" form="short"/><text variable="locator"/>
+      </group>
+    </layout>
+  </citation>
+  <bibliography hanging-indent="true" subsequent-author-substitute="---"><layout suffix="."><text macro="author"/><date variable="issued" form="text" date-parts="year-month"/></layout></bibliography>
+</style>

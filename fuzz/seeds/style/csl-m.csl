@@ -1,0 +1,12 @@
+<style xmlns="http://purl.org/net/xbiblio/csl" class="note" version="1.1mlz1" year-range-format="minimal">
+  <info><title>Seed</title><id>seed</id><law-module types="legal_case bill"/></info>
+  <macro name="juris-main"><text variable="title"/></macro>
+  <citation>
+    <layout locale="de fr"><text macro="juris-main"/></layout>
+    <layout>
+      <names variable="authority"><name/><institution institution-parts="short-long" use-first="1" delimiter="|"><institution-part name="long" if-short="true" prefix="("/></institution></names>
+      <group no-repeat="title issued" require="comma-safe"><number variable="page" label-form="short" substring="-3"/></group>
+      <choose><if><conditions match="any"><condition jurisdiction="us:c9" type="bill"/><condition position="far-note"/></conditions><text value="x"/></if></choose>
+    </layout>
+  </citation>
+</style>
