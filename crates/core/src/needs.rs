@@ -12,6 +12,7 @@ use crate::vocab::Variable;
 pub struct Facts {
     pub citation_number: bool,
     pub year_suffix: bool,
+    pub first_note: bool,
     /// Tests for `disambiguate`.
     pub conditions: bool,
 }
@@ -19,6 +20,7 @@ pub struct Facts {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Needs {
     pub citation: Facts,
+    pub bibliography: Facts,
     pub citation_keys: Facts,
     pub bibliography_keys: Facts,
     /// Years get a suffix without an element for it.
@@ -32,6 +34,7 @@ impl Needs {
         let entry = bibliography.map_or(Facts::default(), |b| layouts(style, b));
         Needs {
             citation,
+            bibliography: entry,
             // An element in one of the sections turns it off for both.
             has_implicit_suffix: style.citation_options.disambiguate_add_year_suffix
                 && !citation.year_suffix
@@ -73,7 +76,7 @@ fn facts(style: &Style, parts: &mut dyn Iterator<Item = Range<u32>>) -> Facts {
                 | Kind::Number { variable, .. }
                 | Kind::Label { variable, .. } => facts.add(variable),
                 Kind::Branch(Some(condition)) => {
-                    facts.conditions |= tests_ambiguity(style, condition, true);
+                    add_tests(style, condition, true, &mut facts);
                 }
                 _ => {}
             }
@@ -82,15 +85,20 @@ fn facts(style: &Style, parts: &mut dyn Iterator<Item = Range<u32>>) -> Facts {
     facts
 }
 
-fn tests_ambiguity(style: &Style, condition: Condition, is_outer: bool) -> bool {
+fn add_tests(style: &Style, condition: Condition, is_outer: bool, facts: &mut Facts) {
     let first = condition.first as usize;
     let tests = style.tests.get(first..first + condition.count as usize);
-    tests.unwrap_or_default().iter().any(|test| match *test {
-        Test::Disambiguate => true,
-        // Conditions are only nested once.
-        Test::Nested(inner) => is_outer && tests_ambiguity(style, inner, false),
-        _ => false,
-    })
+    for test in tests.unwrap_or_default() {
+        match *test {
+            Test::Disambiguate => facts.conditions = true,
+            Test::Variable(variable) | Test::IsNumeric(variable) | Test::IsMultiple(variable) => {
+                facts.add(variable);
+            }
+            // Conditions are only nested once.
+            Test::Nested(inner) if is_outer => add_tests(style, inner, false, facts),
+            _ => {}
+        }
+    }
 }
 
 impl Facts {
@@ -98,6 +106,7 @@ impl Facts {
         match variable {
             Variable::CitationNumber => self.citation_number = true,
             Variable::YearSuffix => self.year_suffix = true,
+            Variable::FirstReferenceNoteNumber => self.first_note = true,
             _ => {}
         }
     }

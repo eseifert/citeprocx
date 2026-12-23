@@ -97,12 +97,15 @@ impl Document<'_> {
             }
         }
 
-        for source in self.sources.iter_mut().flatten() {
-            source.detail = Detail::default();
-        }
-        for (place, detail) in details {
-            if let Some(Some(source)) = self.sources.get_mut(place as usize) {
+        details.sort_unstable_by_key(|(place, _)| *place);
+        let mut details = details.into_iter().peekable();
+        for (place, source) in (0..).zip(&mut self.sources) {
+            let detail = details.next_if(|(next, _)| *next == place);
+            let detail = detail.map_or(Detail::default(), |(_, detail)| detail);
+            if let Some(source) = source.as_mut().filter(|source| source.detail != detail) {
                 source.detail = detail;
+                self.revision += 1;
+                source.revision = self.revision;
             }
         }
         Ok(())

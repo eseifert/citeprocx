@@ -5,6 +5,7 @@ mod arrange;
 mod position;
 
 use std::collections::BTreeMap;
+use std::mem;
 
 pub use position::Standing;
 use position::Tracker;
@@ -92,12 +93,16 @@ pub struct Document<'a> {
     uncited: Vec<u32>,
     /// The bibliography.
     order: Vec<u32>,
+    /// The last revision that was given to a reference.
+    revision: u64,
 }
 
 /// A reference with everything that is known about it.
 #[derive(Debug)]
 struct Source {
     reference: Reference,
+    /// Changes with the reference and with its detail.
+    revision: u64,
     /// The number in the bibliography, or zero if it does not belong to it.
     number: u32,
     /// The sort keys for citations and for the bibliography.
@@ -105,7 +110,32 @@ struct Source {
     /// The short form without any detail, if it is known.
     short_form: Option<ambiguity::ShortForm>,
     detail: Detail,
+    /// The entry of the bibliography.
     text: Option<String>,
+    made_from: Option<EntryInput>,
+    /// The names of the entry, for the next one.
+    names: EntryNames,
+}
+
+/// Everything that the text of an entry depends on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct EntryInput {
+    revision: u64,
+    /// Zero if the style does not show it.
+    number: u32,
+    /// Place, revision and number of the entry before, if its names matter.
+    before: Option<(u32, u64, u32)>,
+}
+
+/// Everything that the text of a cite depends on, except what the user has
+/// written.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct CiteInput {
+    source: u32,
+    revision: u64,
+    standing: Standing,
+    /// Zero if the style does not show it.
+    number: u32,
 }
 
 /// A citation at its place.
@@ -115,6 +145,8 @@ struct Placed {
     /// The place of the reference of each cite.
     sources: Vec<u32>,
     text: Option<String>,
+    /// Unset if the user has changed the citation.
+    made_from: Option<Vec<CiteInput>>,
 }
 
 impl<'a> Document<'a> {
@@ -141,6 +173,7 @@ impl<'a> Document<'a> {
             citations: Vec::new(),
             uncited: Vec::new(),
             order: Vec::new(),
+            revision: 0,
         }
     }
 
@@ -149,13 +182,17 @@ impl<'a> Document<'a> {
     pub fn add_references(&mut self, references: impl IntoIterator<Item = Reference>) {
         for reference in references {
             let id: Box<str> = reference.id().into();
+            self.revision += 1;
             let mut source = Source {
                 reference,
+                revision: self.revision,
                 number: 0,
                 keys: [None, None],
                 short_form: None,
                 detail: Detail::default(),
                 text: None,
+                made_from: None,
+                names: EntryNames::default(),
             };
             if let Some(&place) = self.ids.get(&id) {
                 if let Some(Some(old)) = self.sources.get_mut(place as usize) {
@@ -214,6 +251,7 @@ impl<'a> Document<'a> {
             citation,
             sources,
             text: None,
+            made_from: None,
         };
         self.citations.insert(index, placed);
         Ok(())
@@ -228,6 +266,7 @@ impl<'a> Document<'a> {
         let placed = self.placed(index)?;
         placed.citation = citation;
         placed.sources = sources;
+        placed.made_from = None;
         Ok(())
     }
 
@@ -276,53 +315,111 @@ impl<'a> Document<'a> {
     pub fn update(&mut self) -> Result<Changes> {
         let order = self.arrange()?;
         self.disambiguate(&order)?;
+        let citations = self.new_citations()?;
+        let entries = self.new_entries(&order)?;
+
+        // Nothing below can fail.
+        let mut changes = Changes {
+            order: order != self.order,
+            ..Changes::default()
+        };
+        self.order = order;
+        for (index, text, input) in citations {
+            if let Some(placed) = self.citations.get_mut(index) {
+                placed.made_from = Some(input);
+                if placed.text.as_ref() != Some(&text) {
+                    placed.text = Some(text);
+                    changes.citations.push(index);
+                }
+            }
+        }
+        for entry in entries {
+            let place = self.order.get(entry.index).copied();
+            let source = place.and_then(|place| self.sources.get_mut(place as usize));
+            if let Some(Some(source)) = source {
+                source.made_from = Some(entry.input);
+                source.names = entry.names;
+                if source.text.as_ref() != Some(&entry.text) {
+                    source.text = Some(entry.text);
+                    changes.entries.push(entry.index);
+                }
+            }
+        }
+        Ok(changes)
+    }
+
+    /// Renders the citations of which some input has changed.
+    fn new_citations(&mut self) -> Result<Vec<(usize, String, Vec<CiteInput>)>> {
+        let facts = self.renderer.setup.needs.citation;
         let near = self.style.citation_options.near_note_distance;
         let mut tracker = Tracker::new(self.sources.len(), near);
-        let mut citations = Vec::new();
+        let mut new = Vec::new();
+        let mut input = Vec::new();
         for (index, placed) in self.citations.iter().enumerate() {
             let mut cites = arrange::cites(self.style, &self.sources, &self.sorter, placed);
             tracker.assign(placed.citation.note, &mut cites);
+            input.clear();
+            input.extend(cites.iter().map(|cite| CiteInput {
+                source: cite.source,
+                revision: source_at(&self.sources, cite.source).map_or(0, |s| s.revision),
+                standing: Standing {
+                    first_note: used(facts.first_note, cite.standing.first_note),
+                    ..cite.standing
+                },
+                number: used(facts.citation_number, cite.number),
+            }));
+            if placed.made_from.as_ref() == Some(&input) {
+                continue;
+            }
             let text = self.renderer.citation(&cites);
             let text = text.map_err(|e| e.within("citation", &index.to_string()))?;
-            if placed.text.as_ref() != Some(&text) {
-                citations.push((index, text));
-            }
+            new.push((index, text, mem::take(&mut input)));
         }
-        let mut entries = Vec::new();
-        let mut names = EntryNames::default();
+        Ok(new)
+    }
+
+    /// Renders the entries of which some input has changed.
+    fn new_entries(&mut self, order: &[u32]) -> Result<Vec<NewEntry>> {
+        let mut new: Vec<NewEntry> = Vec::new();
+        if !self.style.has_bibliography() {
+            return Ok(new);
+        }
+        let facts = self.renderer.setup.needs.bibliography;
+        let options = &self.style.bibliography_options;
+        let compares_names = options.subsequent_author_substitute.is_some();
+        let nothing = EntryNames::default();
+        let mut before: Option<(u32, &Source)> = None;
         for (index, &place) in order.iter().enumerate() {
-            let Some(source) =
-                source_at(&self.sources, place).filter(|_| self.style.has_bibliography())
-            else {
+            let Some(source) = source_at(&self.sources, place) else {
                 continue;
             };
-            let entry = self.renderer.entry(&source.cite(), &names);
-            let text;
-            (text, names) = entry.map_err(|e| e.within("reference", source.reference.id()))?;
-            if source.text.as_ref() != Some(&text) {
-                entries.push((index, text));
+            let number = |source: &Source| used(facts.citation_number, source.number);
+            let compared = before.filter(|_| compares_names);
+            let input = EntryInput {
+                revision: source.revision,
+                number: number(source),
+                before: compared.map(|(place, source)| (place, source.revision, number(source))),
+            };
+            if source.made_from != Some(input) {
+                let last = new.last().filter(|last| last.index + 1 == index);
+                let names = match (last, before) {
+                    (Some(last), _) => &last.names,
+                    (None, Some((_, before))) => &before.names,
+                    (None, None) => &nothing,
+                };
+                let entry = self.renderer.entry(&source.cite(), names);
+                let (text, names) =
+                    entry.map_err(|e| e.within("reference", source.reference.id()))?;
+                new.push(NewEntry {
+                    index,
+                    text,
+                    names,
+                    input,
+                });
             }
+            before = Some((place, source));
         }
-
-        // Nothing below can fail.
-        let changes = Changes {
-            citations: citations.iter().map(|(index, _)| *index).collect(),
-            entries: entries.iter().map(|(index, _)| *index).collect(),
-            order: order != self.order,
-        };
-        for (index, text) in citations {
-            if let Some(placed) = self.citations.get_mut(index) {
-                placed.text = Some(text);
-            }
-        }
-        for (index, text) in entries {
-            let place = order.get(index).map_or(usize::MAX, |&place| place as usize);
-            if let Some(Some(source)) = self.sources.get_mut(place) {
-                source.text = Some(text);
-            }
-        }
-        self.order = order;
-        Ok(changes)
+        Ok(new)
     }
 
     /// Renders a citation without adding it to the document, for example for a
@@ -334,6 +431,7 @@ impl<'a> Document<'a> {
             sources: self.find_all(citation)?,
             citation: citation.clone(),
             text: None,
+            made_from: None,
         };
         let mut numbers = placed.sources.iter().map(|&place| {
             let source = source_at(&self.sources, place);
@@ -362,6 +460,19 @@ impl<'a> Document<'a> {
         let placed = self.citations.get_mut(index);
         placed.ok_or_else(|| no_citation(index))
     }
+}
+
+/// An entry that has to replace the one at this position.
+struct NewEntry {
+    index: usize,
+    text: String,
+    names: EntryNames,
+    input: EntryInput,
+}
+
+/// A number that only counts as input if the style can show it.
+fn used(is_used: bool, number: u32) -> u32 {
+    if is_used { number } else { 0 }
 }
 
 fn source_at(sources: &[Option<Source>], place: u32) -> Option<&Source> {

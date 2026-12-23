@@ -58,6 +58,9 @@ pub struct Renderer<'a> {
     cites: Buffer,
     buffer: Buffer,
     joined: Buffer,
+    /// How often an item was rendered.
+    #[cfg(test)]
+    pub count: usize,
 }
 
 /// See [`Renderer::short_form`].
@@ -99,6 +102,8 @@ impl<'a> Renderer<'a> {
             cites: Buffer::default(),
             buffer: Buffer::default(),
             joined: Buffer::default(),
+            #[cfg(test)]
+            count: 0,
         }
     }
 
@@ -233,6 +238,10 @@ impl<'a> Renderer<'a> {
                 ..item
             },
         };
+        #[cfg(test)]
+        {
+            self.count += 1;
+        }
         let nodes = layout.nodes.clone();
         render(
             &self.setup,

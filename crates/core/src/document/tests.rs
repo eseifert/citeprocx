@@ -201,3 +201,36 @@ fn renders_citations_without_adding_them() {
     assert_eq!(document.render_citation(&cite("a")).unwrap(), "2a");
     assert_eq!(document.update(), Ok(Changes::default()));
 }
+
+/// Updates the document and counts the cites and entries that are rendered.
+fn count(document: &mut Document) -> usize {
+    document.renderer.count = 0;
+    document.update().unwrap();
+    document.renderer.count
+}
+
+#[test]
+fn renders_only_what_an_edit_can_change() {
+    let title = format!("<layout>{TITLE}</layout>");
+    let number = format!("<layout>{NUMBER}</layout>");
+    let sorted = format!("<sort><key variable='title'/></sort>{title}");
+    // The numbers of the bibliography only matter to the second style.
+    for (style, inserted, moved) in [
+        (style(&title, &sorted), 2, 0),
+        (style(&number, &title), 6, 3),
+    ] {
+        let mut document = document(&style);
+        for ids in ["d", "b", "c"] {
+            document.push_citation(cite(ids)).unwrap();
+        }
+        assert_eq!(count(&mut document), 6);
+        assert_eq!(count(&mut document), 0);
+        document.push_citation(cite("d")).unwrap();
+        assert_eq!(count(&mut document), 1);
+        document.insert_citation(0, cite("a")).unwrap();
+        assert_eq!(count(&mut document), inserted);
+        // Now b is cited in front of d.
+        document.move_citation(2, 1).unwrap();
+        assert_eq!(count(&mut document), moved);
+    }
+}
