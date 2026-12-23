@@ -18,9 +18,7 @@ use hayagriva::{
     ElemChild, Formatted, LocatorPayload, SpecificLocator,
 };
 
-struct Hayagriva {
-    locales: Vec<Locale>,
-}
+struct Hayagriva;
 
 impl Engine for Hayagriva {
     fn render(&mut self, job: &Job) -> Result<Output, String> {
@@ -28,11 +26,9 @@ impl Engine for Hayagriva {
         else {
             return Err("dependent style".into());
         };
-        let items: Vec<Item> = job
-            .items
-            .iter()
-            .map(|i| serde_json::from_value(i.clone()).map_err(|e| e.to_string()))
-            .collect::<Result<_, _>>()?;
+        let locales = job.locales.values().map(|xml| LocaleFile::from_xml(xml));
+        let locales: Vec<Locale> = locales.flatten().map(Locale::from).collect();
+        let items: Vec<Item> = serde_json::from_str(job.items).map_err(|e| e.to_string())?;
         let ids: Vec<String> = items
             .iter()
             .map(|i| i.id().unwrap_or_default().into())
@@ -84,7 +80,7 @@ impl Engine for Hayagriva {
                 cites,
                 &style,
                 None,
-                &self.locales,
+                &locales,
                 Some(*note),
             ));
         }
@@ -100,12 +96,12 @@ impl Engine for Hayagriva {
                 hidden,
                 &style,
                 None,
-                &self.locales,
+                &locales,
                 None,
             ));
         }
 
-        let rendered = driver.finish(BibliographyRequest::new(&style, None, &self.locales));
+        let rendered = driver.finish(BibliographyRequest::new(&style, None, &locales));
         let mut out = Output::default();
         for citation in rendered.citations.iter().take(clusters.len()) {
             let mut html = String::new();
@@ -221,15 +217,5 @@ fn escape(text: &str, out: &mut String) {
 }
 
 fn main() {
-    let locales = conformance_adapter::read_locales()
-        .into_iter()
-        .filter_map(|(tag, xml)| match LocaleFile::from_xml(&xml) {
-            Ok(file) => Some(Locale::from(file)),
-            Err(e) => {
-                eprintln!("{tag}: {e}");
-                None
-            }
-        })
-        .collect();
-    serve(Hayagriva { locales });
+    serve(Hayagriva);
 }

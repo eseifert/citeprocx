@@ -446,9 +446,9 @@ fn bench(paths: &Paths, engine: &str, style: &str, count: &str, work: Work) -> R
                 rounds,
                 ..
             } = m;
-            line += &format!("{fastest_ms:10.1} ms {peak_mb:6.0} MB  {rounds} rounds");
+            line += &format!("{fastest_ms:10.1} ms {peak_mb:6.1} MB  {rounds} rounds");
             if let Some(edit) = m.edit_ms {
-                line += &format!("  last edits {edit:.2} ms");
+                line += &format!("  last edits {edit:.3} ms");
             }
         }
     }

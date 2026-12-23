@@ -4,10 +4,12 @@
 //! reads one JSON answer per line. A panic inside an engine becomes an error
 //! answer, so one bad case does not end the run.
 
+use std::collections::{BTreeMap, HashMap};
 use std::io::{BufRead, Write};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::time::Instant;
 
+use serde_json::value::RawValue;
 pub use serde_json::{Value, json};
 
 /// One citation of a document.
@@ -52,9 +54,14 @@ pub enum Work {
     Append(Vec<Citation>),
 }
 
-pub struct Job {
+pub struct Job<'j> {
     pub style: String,
-    pub items: Vec<Value>,
+    /// The references as a JSON array. It stays text, because every engine has
+    /// its own types, and another copy would count as the memory of the engine.
+    pub items: &'j str,
+    /// Locale files by their language: American English, and all with the
+    /// language of the style.
+    pub locales: HashMap<String, String>,
     pub work: Work,
 }
 
@@ -105,11 +112,17 @@ pub fn final_document(steps: &[Step]) -> Vec<Citation> {
         .collect()
 }
 
-fn read_job(line: &str) -> Result<Job, String> {
-    let v: Value = serde_json::from_str(line).map_err(|e| e.to_string())?;
+fn read_job(line: &str) -> Result<Job<'_>, String> {
+    let fields: BTreeMap<String, &RawValue> =
+        serde_json::from_str(line).map_err(|e| e.to_string())?;
+    let field = |key: &str| {
+        let field = fields.get(key).map(|raw| serde_json::from_str(raw.get()));
+        field.transpose().map_err(|e| format!("{key}: {e}"))
+    };
+    let field = |key: &str| Ok::<Value, String>(field(key)?.unwrap_or_default());
     let list = |v: &Value| v.as_array().cloned().unwrap_or_default();
-    let items = list(&v["items"]);
-    let bibliography = v["bibliography"].as_bool().unwrap_or(false);
+    let citations = field("citations")?;
+    let bibliography = field("bibliography")?.as_bool().unwrap_or(false);
     let context = |v: &Value| {
         list(v)
             .iter()
@@ -121,13 +134,12 @@ fn read_job(line: &str) -> Result<Job, String> {
             })
             .collect::<Vec<_>>()
     };
-    let work = match v["work"].as_str() {
-        Some("clusters") => Work::Clusters(
-            list(&v["citations"]).iter().map(list).collect(),
-            bibliography,
-        ),
+    let work = match field("work")?.as_str() {
+        Some("clusters") => {
+            Work::Clusters(list(&citations).iter().map(list).collect(), bibliography)
+        }
         Some("steps") => Work::Steps(
-            list(&v["citations"])
+            list(&citations)
                 .iter()
                 .enumerate()
                 .map(|(i, s)| Step {
@@ -139,7 +151,7 @@ fn read_job(line: &str) -> Result<Job, String> {
             bibliography,
         ),
         Some(kind @ ("document" | "append")) => {
-            let citations = list(&v["citations"])
+            let citations = list(&citations)
                 .iter()
                 .enumerate()
                 .map(|(i, c)| Citation::read(c, i))
@@ -152,9 +164,11 @@ fn read_job(line: &str) -> Result<Job, String> {
         }
         other => return Err(format!("unknown work {other:?}")),
     };
+    let style = field("style")?.as_str().unwrap_or_default().to_owned();
     Ok(Job {
-        style: v["style"].as_str().unwrap_or_default().to_owned(),
-        items,
+        locales: read_locales(&style),
+        style,
+        items: fields.get("items").map_or("[]", |raw| raw.get()),
         work,
     })
 }
@@ -178,10 +192,11 @@ pub fn serve(mut engine: impl Engine) {
             elapsed = start.elapsed().as_secs_f64() * 1e6;
         }
         let answer = match result {
+            // The texts are moved, as a copy would count for the engine.
             Ok(Ok(o)) => json!({
-                "citations": o.citations,
+                "citations": Value::Array(o.citations.into_iter().map(Value::from).collect()),
                 "updated": o.updated,
-                "bibliography": o.bibliography,
+                "bibliography": o.bibliography.map_or(Value::Null, Value::from),
                 "append_us": o.append_us,
                 "elapsed_us": elapsed,
             }),
@@ -204,16 +219,19 @@ pub fn serve(mut engine: impl Engine) {
     }
 }
 
-/// Reads the CSL locale files from the directory in the first argument, by
-/// language tag.
-pub fn read_locales() -> std::collections::HashMap<String, String> {
+/// Reads the locale files that a style can need from the directory in the first
+/// argument.
+fn read_locales(style: &str) -> HashMap<String, String> {
     let dir = std::env::args().nth(1).expect("locale directory");
-    let mut locales = std::collections::HashMap::new();
+    let (_, behind) = style.split_once("default-locale=").unwrap_or_default();
+    let default = behind.split(['"', '\'']).nth(1).unwrap_or_default();
+    let language = |tag: &str| tag.split('-').next().unwrap_or_default().to_owned();
+    let mut locales = HashMap::new();
     for entry in std::fs::read_dir(dir).expect("locale directory").flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
-        if let Some(tag) = name
-            .strip_prefix("locales-")
-            .and_then(|n| n.strip_suffix(".xml"))
+        let tag = name.strip_prefix("locales-");
+        if let Some(tag) = tag.and_then(|n| n.strip_suffix(".xml"))
+            && (tag == "en-US" || language(tag) == language(default))
         {
             let xml = std::fs::read_to_string(entry.path()).expect("locale file");
             locales.insert(tag.to_owned(), xml);

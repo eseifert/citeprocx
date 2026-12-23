@@ -1,20 +1,17 @@
 //! Adapter for citeprocx.
 
-use std::collections::HashMap;
 use std::time::Instant;
 
 use citeprocx::{Cite, Document, Limits, Locale, OutputFormat, Reference, StyleFile};
 use conformance_adapter::{
-    Citation, Engine, Job, Output, Value, Work, final_document, read_locales, serve, text,
+    Citation, Engine, Job, Output, Value, Work, final_document, serve, text,
 };
 
 /// What citeproc-js writes if a style renders nothing for a reference. The
 /// test suite expects it, while citeprocx leaves the choice to the caller.
 const NOTHING: &str = "[CSL STYLE ERROR: reference with no printed form.]";
 
-struct Citeprocx {
-    locales: HashMap<String, Locale>,
-}
+struct Citeprocx;
 
 fn citation(citation: &Citation) -> citeprocx::Citation {
     let cite = |value: &Value| {
@@ -85,14 +82,13 @@ impl Engine for Citeprocx {
             Ok(StyleFile::Dependent(_)) => return Err("dependent style".to_owned()),
             Err(e) => return Err(e.to_string()),
         };
-        let files: Vec<&Locale> = style
-            .locales(None)
-            .iter()
-            .filter_map(|lang| self.locales.get(lang))
-            .collect();
-        let json = Value::Array(job.items.clone()).to_string();
-        let references =
-            Reference::parse_all(json.as_bytes(), &limits).map_err(|e| e.to_string())?;
+        let wanted = style.locales(None);
+        let files = wanted.iter().filter_map(|lang| job.locales.get(lang));
+        let files = files.map(|xml| Locale::parse(xml.as_bytes(), &limits));
+        let files: Vec<Locale> = files.collect::<Result<_, _>>().map_err(|e| e.to_string())?;
+        let files: Vec<&Locale> = files.iter().collect();
+        let references = Reference::parse_all(job.items.as_bytes(), &limits);
+        let references = references.map_err(|e| e.to_string())?;
         let ids: Vec<String> = references.iter().map(|r| r.id().to_owned()).collect();
         let mut document = Document::new(&style, None, &files, OutputFormat::Html, limits);
         document.add_references(references);
@@ -186,13 +182,5 @@ fn shown(document: &Document) -> Vec<String> {
 }
 
 fn main() {
-    let limits = Limits::default();
-    let locales = read_locales()
-        .into_iter()
-        .map(|(lang, xml)| {
-            let locale = Locale::parse(xml.as_bytes(), &limits).expect("locale file");
-            (lang, locale)
-        })
-        .collect();
-    serve(Citeprocx { locales });
+    serve(Citeprocx);
 }

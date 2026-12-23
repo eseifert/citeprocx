@@ -1,6 +1,6 @@
 //! Adapter for weavon-citeproc.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::BTreeMap;
 
 use conformance_adapter::{Citation, Engine, Job, Output, Value, Work, final_document, serve, text};
 use weavon_ast::Inline;
@@ -15,9 +15,7 @@ use weavon_core::Context;
 /// Low enough for the stack of the main thread, far above any real input.
 const DEPTH: usize = 200;
 
-struct Weavon {
-    locales: HashMap<String, String>,
-}
+struct Weavon;
 
 impl Engine for Weavon {
     fn render(&mut self, job: &Job) -> Result<Output, String> {
@@ -27,7 +25,7 @@ impl Engine for Weavon {
 
         let language = effective_language(None, &style);
         let mut lookup = |code: &str| {
-            Ok::<_, String>(self.locales.get(code).map(|xml| parse_locale(xml, DEPTH)))
+            Ok::<_, String>(job.locales.get(code).map(|xml| parse_locale(xml, DEPTH)))
         };
         let english = lookup("en-US")?.ok_or("no en-US locale")?.map_err(|e| e.to_string())?;
         let base = match get_locale(&language, &mut lookup)? {
@@ -36,8 +34,7 @@ impl Engine for Weavon {
         };
         let locale = merge_locales(&style, &language, &base);
 
-        let json = Value::Array(job.items.clone()).to_string();
-        let references = weavon_citeproc::csljson::read_references(&json, DEPTH)
+        let references = weavon_citeproc::csljson::read_references(job.items, DEPTH)
             .map_err(|e| e.to_string())?
             .into_iter()
             .map(|r| to_inlines(r, &locale))
@@ -226,5 +223,5 @@ fn escape(text: &str, out: &mut String) {
 }
 
 fn main() {
-    serve(Weavon { locales: conformance_adapter::read_locales() });
+    serve(Weavon);
 }

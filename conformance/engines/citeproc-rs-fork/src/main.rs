@@ -13,9 +13,7 @@ use citeproc::engine::{
 use citeproc::prelude::Reference;
 use conformance_adapter::{Citation, Engine, Job, Output, Value, Work, serve, text};
 
-struct Adapter {
-    locales: HashMap<String, Arc<String>>,
-}
+struct Adapter;
 
 fn cites(items: &[Value]) -> Vec<CiteInput> {
     let string = |v: &Value| v.as_str().map(str::to_owned);
@@ -41,14 +39,13 @@ fn cluster(c: &Citation) -> ClusterInput {
 impl Engine for Adapter {
     fn render(&mut self, job: &Job) -> Result<Output, String> {
         let e = |e: citeproc::engine::EngineError| format!("{e:?}");
-        let fetcher = Arc::new(MapLocaleFetcher::from_arc_map(self.locales.clone()));
+        let locales = job.locales.iter();
+        let locales = locales.map(|(tag, xml)| (tag.clone(), Arc::new(xml.clone())));
+        let fetcher = Arc::new(MapLocaleFetcher::from_arc_map(locales.collect()));
         let mut engine = Fork::new(&job.style, None, false, Some(fetcher)).map_err(e)?;
         engine.set_output_format(OutputFormatKind::Html);
-        let items: Vec<Reference> = job
-            .items
-            .iter()
-            .map(|i| serde_json::from_value(i.clone()).map_err(|e| e.to_string()))
-            .collect::<Result<_, _>>()?;
+        let items: Vec<Reference> =
+            serde_json::from_str(job.items).map_err(|e| e.to_string())?;
         engine.update_items(items);
 
         let mut out = Output::default();
@@ -125,9 +122,5 @@ impl Engine for Adapter {
 }
 
 fn main() {
-    let locales = conformance_adapter::read_locales()
-        .into_iter()
-        .map(|(k, v)| (k, Arc::new(v)))
-        .collect();
-    serve(Adapter { locales });
+    serve(Adapter);
 }
