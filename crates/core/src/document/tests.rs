@@ -302,3 +302,20 @@ fn limits_everything_that_a_document_keeps() {
     document.remove_citation(0).unwrap();
     assert!(document.update().is_ok());
 }
+
+#[test]
+fn returns_removed_citations_as_they_were() {
+    let style = style("<layout/>", "<layout/>");
+    let mut document = document(&style);
+    let mut citation = cite("a b");
+    citation.note = 3;
+    citation.cites[1] = Cite {
+        id: "b".to_owned(),
+        locator: " ch. 5 ".to_owned(),
+        label: "page".to_owned(),
+        prefix: "see ".to_owned(),
+        suffix: ".".to_owned(),
+    };
+    document.push_citation(citation.clone()).unwrap();
+    assert_eq!(document.remove_citation(0), Ok(citation));
+}

@@ -110,15 +110,16 @@ struct Source {
     /// The number in the bibliography, or zero if it does not belong to it.
     number: u32,
     /// The sort keys for citations and for the bibliography.
-    keys: [Option<Keys>; 2],
+    keys: [Option<Box<Keys>>; 2],
     /// Where the keys for the bibliography stood among all others when it was
     /// sorted last. Equal keys have equal ranks. Unset for new keys.
     rank: Option<u32>,
     /// The short form without any detail, if it is known.
-    short_form: Option<ambiguity::ShortForm>,
-    detail: Detail,
+    short_form: Option<Box<ambiguity::ShortForm>>,
+    /// What tells its cites from others, if anything is needed.
+    detail: Option<Box<Detail>>,
     /// The entry of the bibliography.
-    text: Option<String>,
+    text: Option<Box<str>>,
     made_from: Option<EntryInput>,
     /// The names of the entry, for the next one.
     names: EntryNames,
@@ -145,13 +146,21 @@ struct CiteInput {
     number: u32,
 }
 
-/// What the text of a cite means, found once when it is added.
-#[derive(Clone, Copy, Debug)]
+/// A cite of the document. Most cites are nothing but a reference, so the rest
+/// only takes memory where the user has written something.
+#[derive(Debug)]
 struct Known {
     /// The place of the reference.
     source: u32,
     label: Term,
-    /// The locator without a label in front of it.
+    written: Option<Box<Written>>,
+}
+
+#[derive(Debug)]
+struct Written {
+    /// Without the id.
+    cite: Cite,
+    /// The part of the locator without a label in front of it.
     locator: (usize, usize),
 }
 
@@ -160,18 +169,32 @@ impl Known {
         let (label, locator) = split_locator(&cite.locator, &cite.label);
         // It is a part of the text, so it cannot start in front of it.
         let start = locator.as_ptr() as usize - cite.locator.as_ptr() as usize;
+        let locator = (start, start + locator.len());
+        let cite = Cite {
+            id: String::new(),
+            ..cite.clone()
+        };
+        let written = (cite != Cite::default()).then(|| Box::new(Written { cite, locator }));
         Known {
             source,
             label,
-            locator: (start, start + locator.len()),
+            written,
         }
     }
 
-    fn locator<'c>(&self, cite: &'c Cite) -> &'c str {
-        let (start, end) = self.locator;
-        cite.locator.get(start..end).unwrap_or_default()
+    /// The locator, the prefix and the suffix.
+    fn texts(&self) -> [&str; 3] {
+        let Some(written) = &self.written else {
+            return [""; 3];
+        };
+        let (cite, (start, end)) = (&written.cite, written.locator);
+        let locator = cite.locator.get(start..end).unwrap_or_default();
+        [locator, &cite.prefix, &cite.suffix]
     }
 }
+
+/// The index of a citation, its new text and what it was made from.
+type NewCitation = (usize, String, Box<[CiteInput]>);
 
 /// Counts the bytes that a document keeps.
 #[derive(Debug)]
@@ -202,12 +225,11 @@ impl Room {
 /// A citation at its place.
 #[derive(Debug)]
 struct Placed {
-    citation: Citation,
-    /// What is known about each cite.
     cites: Box<[Known]>,
-    text: Option<String>,
+    note: u32,
+    text: Option<Box<str>>,
     /// Unset if the user has changed the citation.
-    made_from: Option<Vec<CiteInput>>,
+    made_from: Option<Box<[CiteInput]>>,
 }
 
 impl<'a> Document<'a> {
@@ -253,7 +275,7 @@ impl<'a> Document<'a> {
                 keys: [None, None],
                 rank: None,
                 short_form: None,
-                detail: Detail::default(),
+                detail: None,
                 text: None,
                 made_from: None,
                 names: EntryNames::default(),
@@ -322,7 +344,7 @@ impl<'a> Document<'a> {
         }
         let placed = Placed {
             cites: self.find_all(&citation)?,
-            citation,
+            note: citation.note,
             text: None,
             made_from: None,
         };
@@ -337,7 +359,7 @@ impl<'a> Document<'a> {
     pub fn replace_citation(&mut self, index: usize, citation: Citation) -> Result<()> {
         let cites = self.find_all(&citation)?;
         let placed = self.placed(index)?;
-        placed.citation = citation;
+        placed.note = citation.note;
         placed.cites = cites;
         placed.made_from = None;
         Ok(())
@@ -345,7 +367,20 @@ impl<'a> Document<'a> {
 
     pub fn remove_citation(&mut self, index: usize) -> Result<Citation> {
         self.placed(index)?;
-        Ok(self.citations.remove(index).citation)
+        let placed = self.citations.remove(index);
+        let cites = placed.cites.into_iter().map(|known| Cite {
+            id: source_at(&self.sources, known.source)
+                .map(|source| source.reference.id().to_owned())
+                .unwrap_or_default(),
+            ..known
+                .written
+                .map(|written| written.cite)
+                .unwrap_or_default()
+        });
+        Ok(Citation {
+            cites: cites.collect(),
+            note: placed.note,
+        })
     }
 
     /// Moves a citation, so that it has the index `to` afterwards.
@@ -359,7 +394,7 @@ impl<'a> Document<'a> {
 
     /// Changes the number of the note in which a citation stands.
     pub fn set_note(&mut self, index: usize, note: u32) -> Result<()> {
-        self.placed(index)?.citation.note = note;
+        self.placed(index)?.note = note;
         Ok(())
     }
 
@@ -401,8 +436,8 @@ impl<'a> Document<'a> {
         for (index, text, input) in citations {
             if let Some(placed) = self.citations.get_mut(index) {
                 placed.made_from = Some(input);
-                if placed.text.as_ref() != Some(&text) {
-                    placed.text = Some(text);
+                if placed.text.as_deref() != Some(&*text) {
+                    placed.text = Some(text.into());
                     changes.citations.push(index);
                 }
             }
@@ -413,8 +448,8 @@ impl<'a> Document<'a> {
             if let Some(Some(source)) = source {
                 source.made_from = Some(entry.input);
                 source.names = entry.names;
-                if source.text.as_ref() != Some(&entry.text) {
-                    source.text = Some(entry.text);
+                if source.text.as_deref() != Some(&*entry.text) {
+                    source.text = Some(entry.text.into());
                     changes.entries.push(entry.index);
                 }
             }
@@ -423,7 +458,7 @@ impl<'a> Document<'a> {
     }
 
     /// Renders the citations of which some input has changed.
-    fn new_citations(&mut self, room: &mut Room) -> Result<Vec<(usize, String, Vec<CiteInput>)>> {
+    fn new_citations(&mut self, room: &mut Room) -> Result<Vec<NewCitation>> {
         let facts = self.renderer.setup.needs.citation;
         let near = self.style.citation_options.near_note_distance;
         let mut tracker = Tracker::new(self.sources.len(), near);
@@ -434,7 +469,7 @@ impl<'a> Document<'a> {
         for (index, placed) in self.citations.iter().enumerate() {
             arrange::cites(section, &self.sources, &self.sorter, placed, &mut cites);
             if has_standing {
-                tracker.assign(placed.citation.note, &mut cites);
+                tracker.assign(placed.note, &mut cites);
             }
             let input = cites.iter().map(|cite| CiteInput {
                 source: cite.source,
@@ -445,9 +480,12 @@ impl<'a> Document<'a> {
                 },
                 number: used(facts.citation_number, cite.number),
             });
-            let made_from = placed.made_from.iter().flatten().copied();
+            let made_from = placed
+                .made_from
+                .iter()
+                .flat_map(|input| input.iter().copied());
             if placed.made_from.is_some() && input.clone().eq(made_from) {
-                room.add(placed.text.as_ref().map_or(0, String::len))?;
+                room.add(placed.text.as_ref().map_or(0, |text| text.len()))?;
                 continue;
             }
             let input = input.collect();
@@ -499,7 +537,7 @@ impl<'a> Document<'a> {
                     input,
                 });
             } else {
-                room.add(source.text.as_ref().map_or(0, String::len) + source.names.len())?;
+                room.add(source.text.as_ref().map_or(0, |text| text.len()) + source.names.len())?;
             }
             before = Some((place, source));
         }
@@ -513,7 +551,7 @@ impl<'a> Document<'a> {
     pub fn render_citation(&mut self, citation: &Citation) -> Result<String> {
         let placed = Placed {
             cites: self.find_all(citation)?,
-            citation: citation.clone(),
+            note: citation.note,
             text: None,
             made_from: None,
         };

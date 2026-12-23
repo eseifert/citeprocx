@@ -5,7 +5,7 @@ use std::cmp::Ordering;
 use super::{Document, Placed, Room, Source, source_at};
 use crate::error::Result;
 use crate::options::SortKey;
-use crate::render::sort::{Keys, Sorter};
+use crate::render::sort::Sorter;
 use crate::renderer::{self, Renderer};
 use crate::style::Section;
 
@@ -13,7 +13,7 @@ impl Source {
     pub(super) fn cite(&self) -> renderer::Cite<'_> {
         renderer::Cite {
             number: self.number,
-            detail: Some(&self.detail),
+            detail: self.detail.as_deref(),
             ..renderer::Cite::new(&self.reference)
         }
     }
@@ -33,7 +33,7 @@ impl Source {
         let keys = keys.map_err(|e| e.within("reference", self.reference.id()))?;
         room.add(keys.len())?;
         if let Some(known) = self.keys.get_mut(index) {
-            *known = Some(keys);
+            *known = Some(Box::new(keys));
         }
         Ok(())
     }
@@ -45,7 +45,7 @@ impl Document<'_> {
     pub(super) fn arrange(&mut self, room: &mut Room) -> Result<Vec<u32>> {
         for source in self.sources.iter_mut().flatten() {
             source.number = 0;
-            room.add(source.keys.iter().flatten().map(Keys::len).sum())?;
+            room.add(source.keys.iter().flatten().map(|keys| keys.len()).sum())?;
         }
         let mut order = Vec::with_capacity(self.order.len());
         let cited = self.citations.iter().flat_map(|c| &c.cites);
@@ -107,7 +107,7 @@ impl Document<'_> {
         let by_keys = |a: u32, b: u32| match (rank(a), rank(b)) {
             (Some(a), Some(b)) => a.cmp(&b),
             _ => {
-                let keys = |place| Some((source(place)?.keys[1].as_ref()?, number(place)));
+                let keys = |place| Some((source(place)?.keys[1].as_deref()?, number(place)));
                 let both = keys(a).zip(keys(b));
                 both.map_or(Ordering::Equal, |(a, b)| sorter.compare(by, a, b))
             }
@@ -185,20 +185,20 @@ pub(super) fn cites<'s>(
     out: &mut Vec<renderer::Cite<'s>>,
 ) {
     out.clear();
-    let all = placed.citation.cites.iter().zip(&placed.cites);
-    out.extend(all.filter_map(|(cite, known)| {
+    out.extend(placed.cites.iter().filter_map(|known| {
+        let [locator, prefix, suffix] = known.texts();
         Some(renderer::Cite {
             source: known.source,
-            locator: known.locator(cite),
+            locator,
             label: known.label,
-            prefix: &cite.prefix,
-            suffix: &cite.suffix,
+            prefix,
+            suffix,
             ..source_at(sources, known.source)?.cite()
         })
     }));
     if out.len() > 1 && !section.sort.is_empty() {
         let keys = |cite: &renderer::Cite| {
-            let keys = source_at(sources, cite.source)?.keys[0].as_ref()?;
+            let keys = source_at(sources, cite.source)?.keys[0].as_deref()?;
             Some((keys, cite.number))
         };
         out.sort_by(|a, b| {

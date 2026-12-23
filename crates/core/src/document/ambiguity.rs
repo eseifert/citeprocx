@@ -147,8 +147,10 @@ impl Document<'_> {
             forms.retain_mut(|form| mem::take(&mut form.is_used));
         }
         for (source, detail) in self.sources.iter_mut().zip(details) {
-            if let Some(source) = source.as_mut().filter(|source| source.detail != detail) {
-                source.detail = detail;
+            let detail = (detail != Detail::default()).then_some(detail);
+            let is_new = |source: &&mut Source| source.detail.as_deref() != detail.as_ref();
+            if let Some(source) = source.as_mut().filter(is_new) {
+                source.detail = detail.map(Box::new);
                 self.revision += 1;
                 source.revision = self.revision;
             }
@@ -160,7 +162,7 @@ impl Document<'_> {
     /// of them, all are forgotten and those in use are rendered again.
     fn forget_texts(&mut self) -> bool {
         let forms = self.sources.iter().flatten();
-        let forms = forms.filter_map(|source| source.short_form.as_ref());
+        let forms = forms.filter_map(|source| source.short_form.as_deref());
         // Names that the short form hides can be needed as well.
         let names = |form: &ShortForm| form.lists.iter().map(|list| list.count).sum::<usize>();
         let used = forms.map(|form| 1 + 3 * names(form)).sum::<usize>();
@@ -194,12 +196,12 @@ impl Document<'_> {
                 true => form.lists.iter().map(names).collect(),
                 false => Box::default(),
             };
-            source.short_form = Some(ShortForm {
+            source.short_form = Some(Box::new(ShortForm {
                 names,
                 text,
                 lists: form.lists.into(),
                 conditions: form.conditions,
-            });
+            }));
         }
         Ok(())
     }
@@ -222,7 +224,7 @@ fn render<'r>(
 fn members<'s>(sources: &'s [Option<Source>], order: &[u32]) -> Vec<Member<'s>> {
     let member = |(rank, &place): (usize, &u32)| {
         let source = source_at(sources, place)?;
-        let form = source.short_form.as_ref()?;
+        let form = source.short_form.as_deref()?;
         Some(Member {
             source,
             lists: &form.lists,
@@ -439,7 +441,9 @@ impl Splitter<'_, '_> {
     ) -> Result<()> {
         let mut open = vec![(members, 1)];
         while let Some((mut members, count)) = open.pop() {
-            let forms = members.iter().filter_map(|m| m.source.short_form.as_ref());
+            let forms = members
+                .iter()
+                .filter_map(|m| m.source.short_form.as_deref());
             let most = forms.map(|form| form.conditions).max().unwrap_or(0);
             if members.len() < 2 || count > most {
                 done.append(&mut members);
