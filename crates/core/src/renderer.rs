@@ -1,5 +1,6 @@
 //! Puts single cites together to citations and finishes their text.
 
+use crate::document::Standing;
 use crate::error::{Error, Limits, Result};
 use crate::lang::Lang;
 use crate::locale::Locale;
@@ -15,8 +16,11 @@ use crate::vocab::Term;
 #[derive(Clone, Copy, Debug)]
 pub struct Cite<'a> {
     pub reference: &'a Reference,
+    /// Tells references apart.
+    pub source: u32,
+    pub standing: Standing,
     pub locator: &'a str,
-    pub label: &'a str,
+    pub label: Term,
     pub prefix: &'a str,
     pub suffix: &'a str,
     /// The number of the reference in the bibliography, starting with one.
@@ -27,8 +31,10 @@ impl<'a> Cite<'a> {
     pub fn new(reference: &'a Reference) -> Self {
         Cite {
             reference,
+            source: 0,
+            standing: Standing::FIRST,
             locator: "",
-            label: "",
+            label: Term::Page,
             prefix: "",
             suffix: "",
             number: 0,
@@ -184,13 +190,17 @@ impl<'a> Renderer<'a> {
         in_bibliography: bool,
         capitalize: bool,
     ) -> Result<Place> {
-        let (label, locator) = split_locator(cite.locator.trim());
-        let label = label.or_else(|| Term::locator(cite.label.trim()));
         let number = cite.number.to_string();
+        let first_note = match cite.standing.first_note {
+            0 => String::new(),
+            note => note.to_string(),
+        };
         let item = Item {
-            locator,
-            label: label.unwrap_or(Term::Page),
+            locator: cite.locator,
+            label: cite.label,
             citation_number: &number,
+            standing: (!in_bibliography).then_some(cite.standing),
+            first_note: &first_note,
             in_bibliography,
             capitalize,
             ..Item::new(cite.reference)
@@ -238,39 +248,6 @@ fn needs_space_behind(prefix: &str) -> bool {
 fn needs_space_before(suffix: &str) -> bool {
     let first = suffix.chars().next();
     first.is_some_and(|c| c.is_alphanumeric() || "([<“‘\"".contains(c))
-}
-
-/// Takes the label off a locator such as "vol. 3".
-fn split_locator(locator: &str) -> (Option<Term>, &str) {
-    let Some((label, rest)) = locator.split_once(". ") else {
-        return (None, locator);
-    };
-    let term = match label {
-        "app" => Term::Appendix,
-        "art" => Term::ArticleLocator,
-        "bk" => Term::Book,
-        "ch" => Term::Chapter,
-        "col" => Term::Column,
-        "fig" => Term::Figure,
-        "fol" => Term::Folio,
-        "l" => Term::Line,
-        "n" => Term::Note,
-        "no" => Term::Issue,
-        "op" => Term::Opus,
-        "p" | "pp" => Term::Page,
-        "para" => Term::Paragraph,
-        "pt" => Term::Part,
-        "r" => Term::Rule,
-        "sec" => Term::Section,
-        "supp" => Term::Supplement,
-        "sv" => Term::SubVerbo,
-        "tbl" => Term::Table,
-        "tit" => Term::TitleLocator,
-        "vol" => Term::Volume,
-        "vrs" => Term::Verse,
-        _ => return (None, locator),
-    };
-    (Some(term), rest.trim_start())
 }
 
 #[cfg(test)]
@@ -418,19 +395,5 @@ mod tests {
             citation("note", layout, change),
             "see ibid. So it is. Ibid. cf. ibid."
         );
-    }
-
-    #[test]
-    fn finds_labels_in_locators() {
-        let layout = "<layout><label variable='locator' form='short'/>\
-                      <text variable='locator' prefix=' '/></layout>";
-        for (label, locator, expected) in [
-            ("volume", " 3 ", "vol. 3"),
-            ("", "vol. 3", "vol. 3"),
-            ("", "3", " 3"),
-        ] {
-            let change = |c: &mut [Cite]| (c[0].label, c[0].locator) = (label, locator);
-            assert_eq!(citation("in-text", layout, change), expected);
-        }
     }
 }

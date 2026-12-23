@@ -1,6 +1,7 @@
 //! `cs:names`.
 
 use super::{FrameKind, Piece, Walker};
+use crate::condition::Position;
 use crate::error::Result;
 use crate::names::SortOrder;
 use crate::names::{Affixed, And, DelimiterPrecedes, NameForm, NameLabel, NameOptions, Names};
@@ -105,6 +106,12 @@ impl<'a> Walker<'a> {
     /// bibliography.
     pub(super) fn name_options(&self, options: &[NameOptions; 2]) -> NameOptions {
         let mut options = options[usize::from(self.item.in_bibliography)];
+        let standing = self.item.standing;
+        if standing.is_some_and(|standing| standing.position != Position::First) {
+            options.et_al_min = options.et_al_subsequent_min.or(options.et_al_min);
+            let first = options.et_al_subsequent_use_first;
+            options.et_al_use_first = first.or(options.et_al_use_first);
+        }
         if let Some(key) = self.item.sort {
             options.et_al_min = key.names_min.or(options.et_al_min);
             options.et_al_use_first = key.names_use_first.or(options.et_al_use_first);

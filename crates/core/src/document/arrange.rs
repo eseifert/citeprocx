@@ -1,5 +1,6 @@
 //! Numbers and sorts the references of a document.
 
+use super::position::split_locator;
 use super::{Document, Placed, Source, source_at};
 use crate::error::Result;
 use crate::render::sort::{Keys, Sorter};
@@ -91,9 +92,11 @@ pub(super) fn cites<'s>(
     let mut cites: Vec<(renderer::Cite, Option<&Keys>)> = all
         .filter_map(|(cite, &place)| {
             let source = source_at(sources, place)?;
+            let (label, locator) = split_locator(&cite.locator, &cite.label);
             let all = renderer::Cite {
-                locator: &cite.locator,
-                label: &cite.label,
+                source: place,
+                locator,
+                label,
                 prefix: &cite.prefix,
                 suffix: &cite.suffix,
                 ..source.cite()

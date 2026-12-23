@@ -1,8 +1,12 @@
 //! Documents with citations and a bibliography.
 
 mod arrange;
+mod position;
 
 use std::collections::BTreeMap;
+
+pub use position::Standing;
+use position::Tracker;
 
 use crate::error::{Error, Limits, Result, quote};
 use crate::lang::Lang;
@@ -266,9 +270,12 @@ impl<'a> Document<'a> {
     /// is corrected.
     pub fn update(&mut self) -> Result<Changes> {
         let order = self.arrange()?;
+        let near = self.style.citation_options.near_note_distance;
+        let mut tracker = Tracker::new(self.sources.len(), near);
         let mut citations = Vec::new();
         for (index, placed) in self.citations.iter().enumerate() {
-            let cites = arrange::cites(self.style, &self.sources, &self.sorter, placed);
+            let mut cites = arrange::cites(self.style, &self.sources, &self.sorter, placed);
+            tracker.assign(placed.citation.note, &mut cites);
             let text = self.renderer.citation(&cites);
             let text = text.map_err(|e| e.within("citation", &index.to_string()))?;
             if placed.text.as_ref() != Some(&text) {
@@ -328,7 +335,9 @@ impl<'a> Document<'a> {
             let message = "a reference is neither cited nor listed as uncited";
             return Err(Error::request(message));
         }
-        let cites = arrange::cites(self.style, &self.sources, &self.sorter, &placed);
+        let mut cites = arrange::cites(self.style, &self.sources, &self.sorter, &placed);
+        let near = self.style.citation_options.near_note_distance;
+        Tracker::new(self.sources.len(), near).assign(citation.note, &mut cites);
         self.renderer.citation(&cites)
     }
 

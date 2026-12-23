@@ -2,10 +2,28 @@
 
 use super::Walker;
 use crate::condition::{Condition, Match, Position, Test};
+use crate::document::Standing;
 use crate::error::Result;
 use crate::number;
 use crate::reference::Field;
 use crate::vocab::Variable;
+
+/// Whether a test for a position is true. Some positions include others.
+fn is_at(standing: Standing, tested: Position) -> bool {
+    let is_repeated = standing.position != Position::First;
+    match tested {
+        Position::First => !is_repeated,
+        Position::Subsequent => is_repeated,
+        Position::Ibid => matches!(
+            standing.position,
+            Position::Ibid | Position::IbidWithLocator
+        ),
+        Position::IbidWithLocator => standing.position == Position::IbidWithLocator,
+        Position::NearNote => is_repeated && standing.is_near,
+        Position::FarNote => is_repeated && !standing.is_near,
+        Position::ContainerSubsequent => false,
+    }
+}
 
 impl Walker<'_> {
     pub(super) fn holds(&mut self, condition: Condition) -> Result<bool> {
@@ -45,14 +63,16 @@ impl Walker<'_> {
                 Some(Field::Date { date, .. }) if date.uncertain
             ),
             Test::Locator(label) => item.label == label,
-            // Only citations have a position. Later cites follow.
-            Test::Position(position) => !self.item.in_bibliography && position == Position::First,
+            Test::Position(position) => {
+                let standing = item.standing;
+                standing.is_some_and(|standing| is_at(standing, position))
+            }
             Test::IsMultiple(variable) => number::is_plural(item.text(variable), self.setup.and()),
             Test::IsPlural(variable) => matches!(
                 item.reference.field(variable),
                 Some(Field::Names { count: 2.., .. })
             ),
-            // Disambiguation and most of CSL-M follow in later phases.
+            // Disambiguation and most of CSL-M follow.
             _ => false,
         }
     }

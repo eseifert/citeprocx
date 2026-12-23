@@ -13,6 +13,7 @@ pub mod sort;
 
 use std::ops::Range;
 
+use crate::document::Standing;
 use crate::error::{Error, Limits, Result};
 use crate::format::{Format, TextCase};
 use crate::locale::Locale;
@@ -63,6 +64,10 @@ pub struct Item<'a> {
     pub label: Term,
     /// Empty if the references are not numbered.
     pub citation_number: &'a str,
+    /// Where a cite stands in the document. Unset in the bibliography.
+    pub standing: Option<Standing>,
+    /// The number of the note with the first cite, or an empty text.
+    pub first_note: &'a str,
     /// Name options can differ between citations and the bibliography.
     pub in_bibliography: bool,
     /// Starts with a capital if the first text is a term, as in "Ibid.".
@@ -78,6 +83,8 @@ impl<'a> Item<'a> {
             locator: "",
             label: Term::Page,
             citation_number: "",
+            standing: None,
+            first_note: "",
             in_bibliography: false,
             capitalize: false,
             sort: None,
@@ -93,6 +100,7 @@ impl<'a> Item<'a> {
         match variable {
             Variable::Locator => self.locator.trim(),
             Variable::CitationNumber => self.citation_number,
+            Variable::FirstReferenceNoteNumber => self.first_note,
             Variable::PageFirst if field(variable).is_empty() => {
                 let page = field(Variable::Page).trim_start();
                 let end = page.find(|c: char| !c.is_alphanumeric());

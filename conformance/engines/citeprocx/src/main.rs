@@ -32,6 +32,46 @@ fn citation(citation: &Citation) -> citeprocx::Citation {
     }
 }
 
+/// Renders a citation whose cites state their positions, as citeproc-js allows.
+/// Earlier citations of the same references give them these positions.
+fn repeated(document: &mut Document, items: &[Value]) -> Result<String, citeprocx::Error> {
+    const IBID: u64 = 2;
+    const IBID_WITH_LOCATOR: u64 = 3;
+    let citation = |items: &[Value], note| {
+        citation(&Citation {
+            id: String::new(),
+            note,
+            items: items.to_vec(),
+        })
+    };
+    let start = document.citation_count();
+    let mut note = 0;
+    for item in items {
+        note += 1;
+        let position = item["position"].as_u64();
+        let mut before = item.clone();
+        if position == Some(IBID_WITH_LOCATOR) {
+            before["locator"] = Value::Null;
+        }
+        if position > Some(0) {
+            document.push_citation(citation(&[before], note))?;
+        }
+        if position < Some(IBID) {
+            // A note without a citation ends every "ibid.".
+            note += 1;
+        }
+    }
+    document.push_citation(citation(items, note + 1))?;
+    document.update()?;
+    let last = document.citation_count() - 1;
+    let text = document.citation(last).unwrap_or_default().to_owned();
+    for _ in start..=last {
+        document.remove_citation(start)?;
+    }
+    document.update()?;
+    Ok(text)
+}
+
 fn or_nothing(text: &str) -> &str {
     if text.is_empty() { NOTHING } else { text }
 }
@@ -64,6 +104,11 @@ impl Engine for Citeprocx {
                 document.set_uncited(all).map_err(error)?;
                 document.update().map_err(error)?;
                 for items in clusters {
+                    if items.iter().any(|item| item["position"].as_u64() > Some(0)) {
+                        let text = repeated(&mut document, items).map_err(error)?;
+                        out.citations.push(or_nothing(&text).to_owned());
+                        continue;
+                    }
                     let single = Citation {
                         id: String::new(),
                         note: 0,
