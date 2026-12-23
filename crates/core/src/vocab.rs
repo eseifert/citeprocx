@@ -31,6 +31,8 @@ macro_rules! words {
     };
 }
 
+pub(crate) use words;
+
 /// Sorts a word list at compile time, so that lookup is a binary search
 /// whatever order the declaration has.
 pub(crate) const fn sorted<T: Copy, const N: usize>(

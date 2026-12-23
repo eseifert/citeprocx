@@ -55,9 +55,11 @@ pub struct Reader<'a> {
 
 impl<'a> Reader<'a> {
     pub fn new(bytes: &'a [u8], limits: &Limits) -> Result<Self> {
-        if bytes.len() > limits.xml_bytes {
-            let message = format!("the file is larger than {} bytes", limits.xml_bytes);
-            return Err(Error::limit(limits.xml_bytes, message));
+        // Positions of strings are stored in 32 bits.
+        let largest = limits.xml_bytes.min(u32::MAX as usize);
+        if bytes.len() > largest {
+            let message = format!("the file is larger than {largest} bytes");
+            return Err(Error::limit(largest, message));
         }
         let text = std::str::from_utf8(bytes)
             .map_err(|e| Error::syntax(e.valid_up_to(), "the file is not valid UTF-8"))?;
