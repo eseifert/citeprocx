@@ -1,6 +1,7 @@
 //! Scores CSL engines against the test suite, compares them with citeproc-js
 //! and measures their speed. See `conformance/README.md`.
 
+mod check;
 mod compare;
 mod engine;
 mod fixture;
@@ -18,6 +19,7 @@ use serde_json::{Value, json};
 const USAGE: &str = "usage: conformance COMMAND
   fetch                        download the pinned test data
   build                        build the Rust engine adapters
+  check [--warnings]           compile all styles and locales with citeprocx
   suite ENGINE [FILTER]        run the test suite; with FILTER, show differences
   styles ENGINE...             compare with citeproc-js over the styles repository
   bench ENGINE STYLE COUNT [document|append]
@@ -30,6 +32,8 @@ fn main() -> ExitCode {
     let result = match args[..] {
         ["fetch"] => fetch(&paths),
         ["build"] => build(&paths),
+        ["check"] => check::run(&paths, false),
+        ["check", "--warnings"] => check::run(&paths, true),
         ["suite", engine] => suite(&paths, engine, None),
         ["suite", engine, filter] => suite(&paths, engine, Some(filter)),
         ["styles", ref engines @ ..] if !engines.is_empty() => styles(&paths, engines),
