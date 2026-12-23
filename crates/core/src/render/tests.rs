@@ -315,17 +315,6 @@ fn short_substitutes_look_like_the_names_they_replace() {
 }
 
 #[test]
-fn blocks_contain_the_affixes() {
-    assert_eq!(
-        show(
-            "",
-            "<text value='a' prefix='[' suffix=']' display='block'/>"
-        ),
-        "<div class=\"csl-block\">[a]</div>"
-    );
-}
-
-#[test]
 fn addresses_stay_as_they_are() {
     assert_eq!(
         show("", "<text variable='URL'/>"),

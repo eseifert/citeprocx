@@ -5,6 +5,7 @@ use crate::condition::{Condition, Match, Test};
 use crate::csl_m::Extra;
 use crate::csl_m::{GroupTest, InstitutionParts};
 use crate::date_format::{DateForm, DateParts};
+use crate::format::Display;
 use crate::names::Affixed;
 use crate::names::{And, NameForm};
 use crate::options::{Collapse, PageRangeFormat};
@@ -318,6 +319,31 @@ fn short_substitutes_look_like_the_names_around_them() {
             (Kind::Substitute, 12),
             (Kind::Names(1), 3)
         ]
+    );
+}
+
+#[test]
+fn only_blocks_of_an_entry_have_a_display() {
+    let block = "<text value='x' display='block'/>";
+    let content = format!(
+        "{block}<choose><if type='book'><group display='indent'>{block}</group></if>\
+         <else>{block}</else></choose><group>{block}</group>"
+    );
+    let xml = file("1.0", &format!("<macro name='m'>{block}</macro>"), block).replace(
+        "</style>",
+        &format!("<bibliography><layout>{content}</layout></bibliography></style>"),
+    );
+    let style = compile_file(&xml).unwrap();
+    let displays = |nodes: Range<u32>| -> Vec<_> {
+        let nodes = &style.nodes[nodes.start as usize..nodes.end as usize];
+        nodes.iter().filter_map(|n| n.format.display).collect()
+    };
+    let layout = |section: &Section| section.layouts[0].nodes.clone();
+    assert_eq!(displays(layout(&style.citation)), []);
+    assert_eq!(displays(style.macros[0].nodes.clone().unwrap()), []);
+    assert_eq!(
+        displays(layout(style.bibliography.as_ref().unwrap())),
+        [Display::Block, Display::Indent, Display::Block]
     );
 }
 

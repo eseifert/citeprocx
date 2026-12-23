@@ -2,6 +2,7 @@
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
+use std::ops::Range;
 
 use crate::csl_m;
 use crate::date_format::add;
@@ -12,7 +13,7 @@ use crate::locale::Locale;
 use crate::names::NameOptions;
 use crate::options::{BibliographyOptions, CitationOptions, SortBy, SortKey, StyleOptions};
 use crate::strings::{Interner, Strings, Sym};
-use crate::style::{DependentStyle, Layout, Macro, Section, Style, StyleClass, StyleFile};
+use crate::style::{DependentStyle, Kind, Layout, Macro, Section, Style, StyleClass, StyleFile};
 use crate::xml::{Attribute, Event, Reader};
 
 mod elements;
@@ -256,6 +257,11 @@ impl<'a> Compiler<'a> {
                     if section.layouts.last().is_none_or(|l| !l.locales.is_empty()) =>
                 {
                     let layout = self.layout()?;
+                    if is_bibliography {
+                        self.remove_nested_display(layout.nodes.clone());
+                    } else {
+                        self.remove_display(layout.nodes.clone());
+                    }
                     section.layouts.push(layout);
                 }
                 Event::Start(name) => return Err(self.reader.unexpected(name)),
@@ -355,6 +361,30 @@ impl<'a> Compiler<'a> {
         Ok(layout)
     }
 
+    /// Leaves `display` only on the outermost elements of a layout. They split
+    /// an entry into blocks, and a block within a line of text makes no sense.
+    fn remove_nested_display(&mut self, layout: Range<u32>) {
+        let mut index = layout.start;
+        while index < layout.end {
+            let Some(node) = self.style.nodes.get(index as usize) else {
+                return;
+            };
+            let end = node.end.max(index + 1);
+            index += 1;
+            if !matches!(node.kind, Kind::Choose | Kind::Branch(_)) {
+                self.remove_display(index..end);
+                index = end;
+            }
+        }
+    }
+
+    fn remove_display(&mut self, nodes: Range<u32>) {
+        let nodes = nodes.start as usize..nodes.end as usize;
+        for node in self.style.nodes.get_mut(nodes).unwrap_or_default() {
+            node.format.display = None;
+        }
+    }
+
     /// The index of a macro, which may be defined later.
     fn macro_index(&mut self, name: Cow<'a, str>) -> u32 {
         if let Some(&index) = self.macros.get(&name) {
@@ -398,6 +428,7 @@ impl<'a> Compiler<'a> {
         self.current_macro = Some(index);
         let nodes = self.elements()?;
         self.current_macro = None;
+        self.remove_display(nodes.clone());
         if let Some(definition) = self.style.macros.get_mut(index as usize) {
             definition.nodes = Some(nodes);
         }

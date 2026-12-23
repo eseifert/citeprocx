@@ -374,6 +374,12 @@ mod tests {
     }
 
     #[test]
+    fn blocks_contain_the_affixes() {
+        let layout = "<layout><text value='a' prefix='[' suffix=']' display='block'/></layout>";
+        assert_eq!(entry("", layout), "<div class=\"csl-block\">[a]</div>");
+    }
+
+    #[test]
     fn entries_have_no_position() {
         let position = "<choose><if position='first'><text value='a'/></if>\
                         <else><text value='b'/></else></choose>";
