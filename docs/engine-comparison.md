@@ -42,7 +42,7 @@ This table compares citeprocx with the engines that exist for C, C++, Python, Ru
 
 | Rank | Engine | Language | Version | Test suite | CSL-M tests | APA | Chicago notes | IEEE | Peak memory |
 |---:|---|---|---|---:|---:|---:|---:|---:|---:|
-| 1 | **citeprocx** | Rust | 0.0.0 | 833 (98.5%) | 284 (91.9%) | **9.3 ms** | **17 ms** | **4.1 ms** | **4.5 MB** |
+| 1 | **citeprocx** | Rust | 0.0.0 | 833 (98.5%) | 284 (91.9%) | **10 ms** | **18 ms** | **4.3 ms** | **4.8 MB** |
 | 2 | citeproc-go | Go | cb70ebc | 828 (97.9%) | 69 (22.3%) | 30 ms | 51 ms | 19 ms | 18 MB |
 | 3 | citeproc-rs-fork | Rust | be06f97 | 813 (96.2%) | 140 (45.3%) | 114 ms | 483 ms | 27 ms | 45 MB |
 | 4 | weavon | Rust | 0.3.2 | 757 (89.5%) | 33 (10.6%) | 114 ms | 169 ms | 51 ms | 20 MB |
@@ -79,7 +79,7 @@ Not all engines do the same work:
 - citeproc-php refuses the Chicago style because of `page-range-format="chicago-16"`. citeproc-ruby returns empty citations for IEEE. The released WebAssembly package of citeproc-rs dates from 2021 and refuses all three styles, because it does not know newer variables and types. Its fork in the table does.
 - No engine for C or C++ was found. `front-matter/citeproc` for Go states that it does not work yet. Packages that only wrap citeproc-js or hayagriva are left out.
 
-**Accuracy:** the machine has 16 cores and was idle apart from a desktop. The load was 1.8 at the start and 5.5 at the end, which comes from the engines themselves and from the test suite that runs before each of them. Engines that are as close as citeproc-rs-fork and weavon cannot be ranked by this. citeproc-py had a single round for APA and for Chicago, citeproc-ruby two for each.
+**Accuracy:** the machine has 16 cores and was idle apart from a desktop. The times and the memory of citeprocx are from a later run on the same day with `conformance bench`, after the rest of CSL-M was added, at a load of 1.9. For all others, the load was 1.8 at the start and 5.5 at the end, which comes from the engines themselves and from the test suite that runs before each of them. Engines that are as close as citeproc-rs-fork and weavon cannot be ranked by this. citeproc-py had a single round for APA and for Chicago, citeproc-ruby two for each.
 
 ## Lessons for citeprocx
 
