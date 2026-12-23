@@ -355,6 +355,7 @@ In a CSL-M style, `issue`, `locator`, `number`, `page`, `page-first`, `section`,
 - A term that contains `%s` stands around each number, as in `[1]–[6]` for `[%s]`. Then `cs:label` shows nothing.
 
 - `label-form` changes the form of all `cs:label` within a macro or a group, also in `cs:names`, and with them the form of the labels inside of their numbers. If several elements have it, the outermost one wins. A label with `form="static"` keeps this form. On `cs:number` it changes the labels inside of the number. Terms of `cs:text` keep their own form.
+- `substring="-3"` on `cs:number` renders the last three characters, and `substring="3"` leaves out the first three. The rest of the number is not formatted. No specification mentions it, but published styles use it for patents, as in `the ’575 Patent`.
 - `gender` on `cs:number` replaces the gender of the noun in ordinals, as in `1er` and `1re`. The specification of CSL-M does not mention it, but its test suite does.
 - `label-capitalize-if-first` on a macro or a group gives every label within it a capital, whatever its place.
 

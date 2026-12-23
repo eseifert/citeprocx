@@ -71,7 +71,8 @@ pub enum Extra {
     CapitalizeIfFirst,
     /// Take the term from the default locale of the style.
     DefaultLocale,
-    /// Render only this many characters, from the end if negative.
+    /// Leave out so many characters at the start or, if negative, keep only so
+    /// many at the end.
     Substring(i16),
     LeadingNoiseWords(NoiseWords),
     RequireMatch,

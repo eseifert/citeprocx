@@ -71,6 +71,32 @@ impl NearLabel {
 impl<'a> Walker<'a> {
     /// Renders a number variable for `cs:number`, or for `cs:text` if there is
     /// no form.
+    /// CSL-M: renders a part of a number, such as the last three digits.
+    #[inline(never)]
+    pub(super) fn part_of_number(
+        &mut self,
+        node: &Node,
+        variable: Variable,
+        start: i16,
+    ) -> Result<()> {
+        let text = self.value(variable).trim();
+        self.charge(text.len() / BYTES_PER_STEP)?;
+        let count = usize::from(start.unsigned_abs());
+        let first = if start < 0 {
+            // Without so many characters the text stays whole.
+            let last = text.char_indices().rev().take(count).last();
+            last.map_or(0, |(at, _)| at)
+        } else {
+            let mut all = text.char_indices().skip(count);
+            all.next().map_or(text.len(), |(at, _)| at)
+        };
+        let part = text.get(first..).unwrap_or_default().trim_start();
+        if self.call(variable, !part.is_empty()) {
+            self.plain(node, part)?;
+        }
+        Ok(())
+    }
+
     pub(super) fn number(
         &mut self,
         node: &Node,

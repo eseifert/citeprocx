@@ -132,6 +132,23 @@ fn a_label_can_stand_around_any_number() {
 }
 
 #[test]
+fn a_number_can_be_cut() {
+    for (volume, start, expected) in [
+        ("12345", "-3", "’345"),
+        ("12", "-3", "’12"),
+        ("１２３４", "-3", "’２３４"),
+        ("12345", "3", "’45"),
+        ("12345", "0", "’12345"),
+        ("12", "2", ""),
+        ("No. 123", "3", "’123"),
+        ("12", "-32768", "’12"),
+    ] {
+        let number = format!("<number variable='volume' substring='{start}' prefix='’'/>");
+        assert_eq!(show(volume, &number), expected, "{volume} {start}");
+    }
+}
+
+#[test]
 fn a_locator_appears_once() {
     let twice = "<number variable='locator'/><text variable='locator'/>";
     assert_eq!(show("5", twice), "5");

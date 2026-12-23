@@ -660,6 +660,9 @@ impl<'a> Walker<'a> {
                     match *extra {
                         Extra::LabelForm(form) => self.memory.form_in_number = Some(form),
                         Extra::Gender(gender) => self.memory.gender = Some(gender),
+                        Extra::Substring(start) => {
+                            return self.part_of_number(node, variable, start);
+                        }
                         _ => {}
                     }
                 }
