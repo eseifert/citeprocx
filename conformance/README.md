@@ -18,6 +18,7 @@ cargo run --release -p conformance -- csl-m citeprocx          # run the tests o
 cargo run --release -p conformance -- styles weavon hayagriva  # compare with citeproc-js over all styles
 cargo run --release -p conformance -- csl-m-styles citeprocx   # the same for the published styles of CSL-M
 cargo run --release -p conformance -- bench weavon apa 1000    # measure time and memory
+cargo run --release -p conformance -- bench citeprocx apa 500 append  # add the citations one by one and time the last ones
 cargo run --release -p conformance -- prepare                  # install the engines for other languages
 cargo run --release -p conformance -- ranking                  # compare the conformance, speed and memory of all engines
 ```

@@ -2,7 +2,21 @@
 
 A processor for the [Citation Style Language](https://citationstyles.org/) in Rust. It turns bibliographic data and a citation style into formatted citations and bibliographies.
 
-**Status:** early versions, whose interface can still change. The processor reads styles, locales and references and renders whole documents with citations and a bibliography, and after an edit only what it can change. It supports the CSL-M extensions, including the style modules for jurisdictions, fields in several languages and abbreviation lists. It can be used from Rust, and there are no bindings for other languages yet. There are also tools that compare CSL engines with each other and with the official test suite (see [conformance](conformance/README.md) and the [first results](docs/engine-comparison.md)).
+**Status:** version 0.1, whose interface can still change. It can be used from Rust; bindings for other languages are planned. It supports CSL 1.0.2 and the CSL-M extensions, renders whole documents as HTML or plain text, and after an edit only what has changed.
+
+## How it compares
+
+citeproc-js is the implementation that the results are measured against. The [comparison](docs/engine-comparison.md) has the conditions and ten more engines.
+
+| | citeprocx 0.1.0 | citeproc-js 2.5.0 |
+|---|---:|---:|
+| Tests of the CSL project passed | 833 of 845 | 841 of 845 |
+| Tests of CSL-M passed | 284 of 309 | 294 of 309 |
+| 1,000 references in APA | 38 ms | 4.0 s |
+| Peak memory for them | 6.6 MB | 201 MB |
+| One more citation in a document with 500, APA | 0.23 ms | 3.8 ms |
+
+Over all 2,867 published styles that both can render, 94% of the citations and entries are the same. Nine of the failed tests differ on purpose, mostly because the specification says something else than the test. [docs/behaviour.md](docs/behaviour.md) lists the differences.
 
 ## Quick start
 
@@ -10,7 +24,7 @@ The [README of the crate](crates/core/README.md#quick-start) shows how to render
 
 ## Goals
 
-- CSL 1.0.2 and the CSL-M extensions for legal and multilingual citations
+- Complete support of CSL 1.0.2 and of the CSL-M extensions for legal and multilingual citations
 - Live editing of documents as well as rendering them in one go
 - High speed, low memory use, and safe handling of untrusted styles and data
 - A C interface with idiomatic bindings for C++, Python, Ruby, PHP and Java, and WebAssembly for JavaScript, TypeScript and Go
@@ -21,9 +35,7 @@ The [README of the crate](crates/core/README.md#quick-start) shows how to render
 - [`conformance`](conformance/README.md): tools that compare CSL engines, for development only
 - [`fuzz`](fuzz/README.md): fuzzers for the parsers and for rendering, for development only
 
-How a release is made is described in [docs/releasing.md](docs/releasing.md).
-
-Differences from citeproc-js are listed in [docs/behaviour.md](docs/behaviour.md), and all changes in the [changelog](CHANGELOG.md).
+All changes are listed in the [changelog](CHANGELOG.md). [docs/releasing.md](docs/releasing.md) describes how a release is made.
 
 ## Security
 

@@ -17,4 +17,4 @@ Wrong citations are ordinary bugs. Please open a public issue for them.
 
 ## Supported versions
 
-Fixes go to the latest minor version, and into a new patch release of it.
+Fixes go into a new patch release of the latest minor version.
