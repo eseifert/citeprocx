@@ -42,7 +42,7 @@ This table compares citeprocx with the engines that exist for C, C++, Python, Ru
 
 | Rank | Engine | Language | Version | Test suite | CSL-M tests | APA | Chicago notes | IEEE | Peak memory |
 |---:|---|---|---|---:|---:|---:|---:|---:|---:|
-| 1 | **citeprocx** | Rust | 0.0.0 | 833 (98.5%) | 284 (91.9%) | **9.2 ms** | **14 ms** | **4.2 ms** | **4.8 MB** |
+| 1 | **citeprocx** | Rust | 0.1.0 | 833 (98.5%) | 284 (91.9%) | **9.2 ms** | **14 ms** | **4.2 ms** | **4.8 MB** |
 | 2 | citeproc-go | Go | cb70ebc | 828 (97.9%) | 69 (22.3%) | 30 ms | 51 ms | 19 ms | 18 MB |
 | 3 | citeproc-rs-fork | Rust | be06f97 | 813 (96.2%) | 140 (45.3%) | 114 ms | 483 ms | 27 ms | 45 MB |
 | 4 | weavon | Rust | 0.3.2 | 757 (89.5%) | 33 (10.6%) | 114 ms | 169 ms | 51 ms | 20 MB |

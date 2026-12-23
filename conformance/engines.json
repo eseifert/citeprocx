@@ -1,7 +1,7 @@
 {
   "citeprocx": {
     "language": "Rust",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "build": "citeprocx",
     "command": ["{engines}/citeprocx/release/engine-citeprocx", "{upstream}/locales", "{upstream}/csl-m-modules"]
   },

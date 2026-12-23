@@ -6,7 +6,9 @@ Changes of the rendered text have a section of their own, because applications m
 
 ## [Unreleased]
 
-Nothing has been released yet. This section covers everything since the project began on 2026-12-23.
+## [0.1.0] - 2026-12-23
+
+The first release: the processor as a Rust crate.
 
 ### Added
 
@@ -75,6 +77,7 @@ Nothing has been released yet. This section covers everything since the project 
 - The limit on the work to tell cites apart grows with the number of references, so that very large documents are not refused.
 - Reading a text counts as work by its length, so a style cannot test a long text again and again without reaching the limit.
 - The size of everything that a document keeps is limited, because a long title that is cited often could fill the memory.
-- Vulnerabilities can be reported in private, see [SECURITY.md](SECURITY.md).
+- Vulnerabilities can be reported in private, see the [security policy](https://github.com/eseifert/citeprocx/blob/main/SECURITY.md).
 
-[Unreleased]: https://github.com/eseifert/citeprocx/commits/main
+[Unreleased]: https://github.com/eseifert/citeprocx/compare/v0.1.0...main
+[0.1.0]: https://github.com/eseifert/citeprocx/releases/tag/v0.1.0
