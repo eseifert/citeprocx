@@ -377,6 +377,8 @@ In a CSL-M style, `name-as-sort-order` on `cs:style-options` lists languages who
 
 In documents in Czech, French and Russian, a no-break space stands between a particle and the family name. This follows citeproc-js, because the specification does not mention it.
 
+No space is added around a word for "and" in Chinese, Japanese or Korean, nor around a sign such as `、`. In a CSL-M style, the delimiter in front of it is left out as well unless the style has `delimiter-precedes-last="always"`, as in `葉俊榮, 林子儀與簡資修`. This follows the tests of CSL-M. citeproc-js does this in plain styles, too, but the specification of CSL asks for the delimiter.
+
 The format and the affixes of `cs:name` apply to each name, as in `[A], [B]`, and not to the delimiters, the word for "and" or "et al.". They also surround what `subsequent-author-substitute` puts in the place of single names.
 
 A `cs:names` without children in `cs:substitute` looks like the element around it, with its affixes, format and label. This also holds within `cs:choose` and `cs:group`, but not within a macro. The specification does not mention these cases, so this follows citeproc-js.

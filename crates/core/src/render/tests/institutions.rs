@@ -70,6 +70,23 @@ fn joins_institutions_and_persons() {
 }
 
 #[test]
+fn east_asian_words_for_and_stand_alone() {
+    let locale = "<locale xmlns='http://purl.org/net/xbiblio/csl' xml:lang='en-US'><terms>\
+        <term name='and'>與</term><term name='and' form='symbol'>、</term></terms></locale>";
+    let show = |version, options| {
+        let item = r#"{"id": "1", "author": [{"family": "A"}, {"family": "B"}, {"family": "C"}]}"#;
+        let layout = format!("<names variable='author'><name {options}/></names>");
+        let (locator, limits) = (("", Term::Page), Limits::default());
+        render_cite(version, locale, item, locator, "", &layout, &limits).unwrap()
+    };
+    assert_eq!(show("1.1mlz1", "and='text'"), "A, B與C");
+    assert_eq!(show("1.1mlz1", "and='symbol'"), "A, B、C");
+    let always = "and='text' delimiter-precedes-last='always'";
+    assert_eq!(show("1.1mlz1", always), "A, B, 與C");
+    assert_eq!(show("1.0", "and='text'"), "A, B, 與C");
+}
+
+#[test]
 fn institutions_have_a_look_of_their_own() {
     let look = "<name prefix='['/><institution><institution-part name='long' \
                 font-style='italic' prefix='('/></institution>";

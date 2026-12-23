@@ -475,15 +475,20 @@ impl<'a> Walker<'a> {
             self.out.affix(delimiter);
             return;
         }
+        // East Asian languages put no space around the word or the sign, and
+        // CSL-M no comma in front of it either.
+        let is_mark = |c| matches!(c, '\u{3001}'..='\u{3003}' | '\u{ff01}'..='\u{ff0f}');
+        let is_east_asian = and.ends_with(|c| is_east_asian(c) || is_mark(c));
         let has_delimiter = match options.delimiter_precedes_last {
             Some(DelimiterPrecedes::Always) => true,
             Some(DelimiterPrecedes::Never) => false,
             Some(DelimiterPrecedes::AfterInvertedName) => last_inverted,
-            None | Some(DelimiterPrecedes::Contextual) => count > 2,
+            None | Some(DelimiterPrecedes::Contextual) => {
+                count > 2 && !(is_east_asian && self.setup.style.csl_m)
+            }
         };
-        // East Asian languages put no space around the word. A Hebrew locale
-        // ends it with the space that it wants.
-        let space = if and.ends_with(|c| is_east_asian(c) || c.is_whitespace()) {
+        // A Hebrew locale ends the word with the space that it wants.
+        let space = if is_east_asian || and.ends_with(char::is_whitespace) {
             ""
         } else {
             " "
