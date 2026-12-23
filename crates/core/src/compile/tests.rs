@@ -1,6 +1,6 @@
 use super::*;
 use crate::ErrorKind;
-use crate::condition::Match;
+use crate::condition::Context;
 use crate::names::{And, NameForm};
 use crate::options::{Collapse, PageRangeFormat};
 
@@ -368,6 +368,75 @@ fn compiles_dates() {
         (style.nodes[2].kind, style.warnings().len()),
         (Kind::Unknown, 1)
     );
+}
+
+/// Compiles a CSL-M style with this layout.
+fn csl_m(xml: &str) -> Result<Style> {
+    compile_file(&file("1.1mlz1", "", xml))
+}
+
+#[test]
+fn compiles_nested_conditions_of_csl_m() {
+    let xml = "<choose><if><conditions match='any'><condition type='bill' country='at'/><condition match='none' has-day='issued' context='citation'/></conditions><text value='x'/></if></choose>";
+    let style = csl_m(xml).unwrap();
+    let Kind::Branch(Some(outer)) = style.nodes[1].kind else {
+        panic!()
+    };
+    assert_eq!(
+        outer,
+        Condition {
+            matches: Match::Any,
+            first: 4,
+            count: 2
+        }
+    );
+    let nested = |matches, first| {
+        Test::Nested(Condition {
+            matches,
+            first,
+            count: 2,
+        })
+    };
+    assert_eq!(
+        style.tests[4..],
+        [nested(Match::All, 0), nested(Match::None, 2)]
+    );
+    assert!(matches!(style.tests[1], Test::Country(s) if style.strings.get(s) == "at"));
+    assert_eq!(
+        style.tests[2..4],
+        [
+            Test::HasDay(Variable::Issued),
+            Test::Context(Context::Citation)
+        ]
+    );
+    assert!(layout(xml).is_err(), "plain CSL has no cs:conditions");
+}
+
+#[test]
+fn plain_styles_do_not_know_the_tests_of_csl_m() {
+    let xml = "<choose><if country='at'/></choose>";
+    let plain = layout(xml).unwrap();
+    assert_eq!(
+        (&plain.tests[..], plain.warnings().len()),
+        (&[Test::Never][..], 1)
+    );
+    assert!(csl_m(xml).unwrap().warnings().is_empty());
+}
+
+#[test]
+fn refuses_broken_conditions_of_csl_m() {
+    for bad in [
+        "",
+        "<conditions/>",
+        "<conditions><condition/></conditions>",
+        "<conditions><text value='x'/></conditions>",
+        "<text value='x'/>",
+    ] {
+        assert!(
+            csl_m(&format!("<choose><if>{bad}</if></choose>")).is_err(),
+            "{bad}"
+        );
+    }
 }
 
 #[test]

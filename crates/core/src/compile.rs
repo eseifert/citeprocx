@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
-use crate::condition::{self, Condition};
+use crate::condition::{self, Condition, Match, Test};
 use crate::date_format::{Date, DateForm, DatePart, DateParts, add};
 use crate::error::{Error, Limits, Result, quote};
 use crate::format::{Format, count, flag, word};
@@ -549,7 +549,7 @@ impl<'a> Compiler<'a> {
                     let condition = if name == "else" {
                         None
                     } else {
-                        Some(self.condition()?)
+                        Some(self.branch_condition()?)
                     };
                     self.push(Kind::Branch(condition), Format::default());
                     Step::Open(Content::Elements)
@@ -567,6 +567,54 @@ impl<'a> Compiler<'a> {
         Ok(start..self.style.nodes.len() as u32)
     }
 
+    /// Reads the conditions of a branch. In CSL-M they can also stand in a
+    /// child element, which must come first.
+    fn branch_condition(&mut self) -> Result<Condition> {
+        let has_tests = self.reader.attributes().iter().any(|a| a.name != "match");
+        if has_tests || !self.style.csl_m {
+            return self.condition();
+        }
+        match self.reader.next()? {
+            Event::Start("conditions") => {}
+            _ => {
+                return Err(Error::invalid(
+                    self.reader.offset(),
+                    "the branch has no condition",
+                ));
+            }
+        }
+        let matches = match self.reader.attributes().iter().find(|a| a.name == "match") {
+            Some(a) => word(a, Match::parse)?,
+            None => Match::All,
+        };
+        let mut nested = Vec::new();
+        loop {
+            match self.reader.next()? {
+                Event::Start("condition") => nested.push(Test::Nested(self.condition()?)),
+                Event::Start(name) => return Err(self.reader.unexpected(name)),
+                Event::Text(_) => {
+                    return Err(Error::invalid(self.reader.offset(), "unexpected text"));
+                }
+                Event::End | Event::Eof => break,
+            }
+            self.reader.skip()?;
+        }
+        if nested.is_empty() {
+            return Err(Error::invalid(
+                self.reader.offset(),
+                "cs:conditions is empty",
+            ));
+        }
+        let first = self.style.tests.len() as u32;
+        let count = nested.len() as u32;
+        self.style.tests.append(&mut nested);
+        Ok(Condition {
+            matches,
+            first,
+            count,
+        })
+    }
+
     /// Reads the conditions of the element that was just opened.
     fn condition(&mut self) -> Result<Condition> {
         let offset = self.reader.offset();
@@ -575,6 +623,7 @@ impl<'a> Compiler<'a> {
             self.reader.attributes(),
             offset,
             &mut self.style.tests,
+            self.style.csl_m.then_some(&mut self.strings),
             |offset, message| {
                 warn(warnings, offset, message);
             },

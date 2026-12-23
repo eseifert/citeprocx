@@ -2,6 +2,7 @@
 
 use crate::error::{Error, Result, quote};
 use crate::format::word;
+use crate::strings::{Interner, Sym};
 use crate::vocab::{ItemType, ItemTypes, Term, Variable, VariableKind, words};
 use crate::xml::Attribute;
 
@@ -25,6 +26,19 @@ Position {
     Ibid = "ibid",
     IbidWithLocator = "ibid-with-locator",
     NearNote = "near-note",
+    /// CSL-M: an earlier cite exists, but not near enough.
+    FarNote = "far-note",
+    /// CSL-M: something from the same container was cited before.
+    ContainerSubsequent = "container-subsequent",
+}
+}
+
+words! {
+/// CSL-M: the part of the style that is being rendered.
+Context {
+    Citation = "citation",
+    Bibliography = "bibliography",
+    Alternative = "alternative",
 }
 }
 
@@ -54,14 +68,75 @@ pub enum Test {
     Disambiguate,
     /// Tests for something unknown never succeed.
     Never,
+
+    // The other tests belong to CSL-M.
+    /// A `cs:condition` inside `cs:conditions`. Its own tests are never of
+    /// this kind, so the depth is fixed.
+    Nested(Condition),
+    /// Like `Disambiguate`, but also in back-references.
+    DisambiguateWithBackreference,
+    Context(Context),
+    HasYearOnly(Variable),
+    HasMonthOrSeasonOnly(Variable),
+    HasDay(Variable),
+    /// The variable has more than one name.
+    IsPlural(Variable),
+    /// The variable has more than one number.
+    IsMultiple(Variable),
+    HasSubunit(Variable),
+    /// The label inside the page or the number variable.
+    PageLabel(Term),
+    NumberLabel(Term),
+    Jurisdiction(Sym),
+    Country(Sym),
+    CourtClass(Sym),
+    Locale(Sym),
+    Genre(Sym),
+    ContainerMultiple(bool),
+    ContainerSubsequent(bool),
+    /// The number that an abbreviation list gives to the reference.
+    CiteForm(u16),
 }
 
-/// Reads conditions from the attributes of an element. Problems that do not
+/// Reads a test that only CSL-M has.
+fn csl_m_test(name: &str, value: &str, strings: &mut Interner) -> Option<Test> {
+    let variable = Variable::parse(value);
+    // Copied, because the list that contains the value is given up.
+    let mut sym = || strings.add(value.to_owned());
+    let flag = || value.parse().ok();
+    match name {
+        "disambiguate" => (value == "check-ambiguity-and-backreference")
+            .then_some(Test::DisambiguateWithBackreference),
+        "context" => Context::parse(value).map(Test::Context),
+        "has-year-only" => date(value).map(Test::HasYearOnly),
+        "has-to-month-or-season" => date(value).map(Test::HasMonthOrSeasonOnly),
+        "has-day" => date(value).map(Test::HasDay),
+        "is-plural" => variable.map(Test::IsPlural),
+        // Not in the schema, but used by published modules.
+        "is-multiple" => variable.map(Test::IsMultiple),
+        "has-subunit" => variable.map(Test::HasSubunit),
+        "page" => Term::locator(value).map(Test::PageLabel),
+        "number" => Term::locator(value).map(Test::NumberLabel),
+        "jurisdiction" => Some(Test::Jurisdiction(sym())),
+        "country" => Some(Test::Country(sym())),
+        "court-class" => Some(Test::CourtClass(sym())),
+        "locale" => Some(Test::Locale(sym())),
+        "genre" => Some(Test::Genre(sym())),
+        "container-multiple" => flag().map(Test::ContainerMultiple),
+        "container-subsequent" => flag().map(Test::ContainerSubsequent),
+        "cite-form" => value.parse().ok().map(Test::CiteForm),
+        _ => None,
+    }
+}
+
+/// Reads conditions from the attributes of an element. `csl_m` holds the
+/// strings of the style if it may use the tests of CSL-M. Problems that do not
 /// keep the style from working are passed to `warn`.
 pub fn read(
     attributes: &[Attribute],
     offset: usize,
     tests: &mut Vec<Test>,
+    mut csl_m: Option<&mut Interner>,
     mut warn: impl FnMut(usize, String),
 ) -> Result<Condition> {
     let first = tests.len() as u32;
@@ -94,6 +169,7 @@ pub fn read(
                 "disambiguate" => (value == "true").then_some(Test::Disambiguate),
                 _ => None,
             };
+            let test = test.or_else(|| csl_m_test(a.name, value, csl_m.as_deref_mut()?));
             if test.is_none() {
                 warn(
                     a.offset,
@@ -135,7 +211,7 @@ mod tests {
             })
             .collect();
         let (mut tests, mut warnings) = (vec![Test::Never], 0);
-        let condition = read(&attributes, 5, &mut tests, |_, _| warnings += 1);
+        let condition = read(&attributes, 5, &mut tests, None, |_, _| warnings += 1);
         (condition, tests.split_off(1), warnings)
     }
 
