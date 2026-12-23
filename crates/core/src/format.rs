@@ -96,6 +96,17 @@ impl Format {
         Ok(true)
     }
 
+    /// Whether it marks the text in no way. This holds for most elements.
+    pub fn is_plain(&self) -> bool {
+        self.font_style.is_none()
+            & self.font_variant.is_none()
+            & self.font_weight.is_none()
+            & self.text_decoration.is_none()
+            & self.vertical_align.is_none()
+            & self.display.is_none()
+            & !self.quotes
+    }
+
     /// Fills the gaps from another format.
     pub fn or(&self, other: &Self) -> Self {
         Format {

@@ -29,7 +29,7 @@ fn is_at(standing: Standing, tested: Position) -> bool {
 impl Walker<'_> {
     pub(super) fn holds(&mut self, condition: Condition) -> Result<bool> {
         self.combine(condition, |walker, test| match test {
-            Test::Nested(inner) => walker.combine(inner, |walker, test| Ok(walker.test(test))),
+            Test::Nested(inner) => walker.combine(*inner, |walker, test| Ok(walker.test(test))),
             test => Ok(walker.test(test)),
         })
     }
@@ -37,7 +37,7 @@ impl Walker<'_> {
     fn combine(
         &mut self,
         condition: Condition,
-        test: impl Fn(&mut Self, Test) -> Result<bool>,
+        test: impl Fn(&mut Self, &Test) -> Result<bool>,
     ) -> Result<bool> {
         let first = condition.first as usize;
         let tests = self.setup.style.tests.get(first..);
@@ -45,7 +45,7 @@ impl Walker<'_> {
         // One result ends the search. For `all` it is a test that fails.
         let ends_search = !matches!(condition.matches, Match::All | Match::Nand);
         let result = matches!(condition.matches, Match::Any | Match::Nand);
-        for &one in tests.unwrap_or_default() {
+        for one in tests.unwrap_or_default() {
             self.charge(1)?;
             if test(self, one)? == ends_search {
                 return Ok(result);
@@ -54,9 +54,9 @@ impl Walker<'_> {
         Ok(!result)
     }
 
-    fn test(&mut self, test: Test) -> bool {
+    fn test(&mut self, test: &Test) -> bool {
         let item = self.item;
-        match test {
+        match *test {
             Test::Disambiguate => {
                 let count = item.detail.map_or(0, |detail| detail.conditions);
                 let is_met = self.memory.conditions < count;
@@ -86,7 +86,7 @@ impl Walker<'_> {
                 item.reference.field(variable),
                 Some(Field::Names { count: 2.., .. })
             ),
-            _ => self.rare_test(test),
+            _ => self.rare_test(*test),
         }
     }
 

@@ -314,6 +314,10 @@ impl Buffer {
     /// adds its prefix. Blocks contain the affixes of their element, all other
     /// looks do not.
     pub fn open(&mut self, format: &Format, prefix: &str) {
+        if format.is_plain() {
+            self.affix(prefix);
+            return;
+        }
         if let Some(display) = format.display {
             self.mark(MarkKind::Open(Look::Display(display)));
         }
@@ -328,6 +332,10 @@ impl Buffer {
 
     /// Ends what `open` began and adds the suffix.
     pub fn close(&mut self, format: &Format, suffix: &str) {
+        if format.is_plain() {
+            self.affix(suffix);
+            return;
+        }
         for _ in looks(format).into_iter().flatten() {
             self.mark(MarkKind::Close);
         }
