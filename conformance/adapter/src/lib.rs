@@ -1,0 +1,231 @@
+//! Line protocol between the conformance runner and an engine under test.
+//!
+//! The runner writes one JSON job per line to the adapter's standard input and
+//! reads one JSON answer per line. A panic inside an engine becomes an error
+//! answer, so one bad case does not end the run.
+
+use std::io::{BufRead, Write};
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::time::Instant;
+
+pub use serde_json::{Value, json};
+
+/// One citation of a document.
+#[derive(Clone, Debug)]
+pub struct Citation {
+    pub id: String,
+    pub note: u32,
+    pub items: Vec<Value>,
+}
+
+impl Citation {
+    fn read(value: &Value, index: usize) -> Self {
+        Citation {
+            id: text(&value["citationID"]).unwrap_or_else(|| format!("citation-{index}")),
+            note: value["properties"]["noteIndex"].as_u64().unwrap_or(0) as u32,
+            items: value["citationItems"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default(),
+        }
+    }
+}
+
+/// One editing step: a citation, and the citations before and after it.
+#[derive(Clone, Debug)]
+pub struct Step {
+    pub citation: Citation,
+    pub before: Vec<(String, u32)>,
+    pub after: Vec<(String, u32)>,
+}
+
+/// What to render.
+#[derive(Clone, Debug)]
+pub enum Work {
+    /// Citations with no document context. The flag asks for the bibliography.
+    Clusters(Vec<Vec<Value>>, bool),
+    /// Editing steps, as a word processor would send them.
+    Steps(Vec<Step>, bool),
+    /// A whole document at once, always with its bibliography.
+    Document(Vec<Citation>),
+    /// A whole document, one appended citation at a time.
+    Append(Vec<Citation>),
+}
+
+pub struct Job {
+    pub style: String,
+    pub items: Vec<Value>,
+    pub work: Work,
+}
+
+#[derive(Default)]
+pub struct Output {
+    /// The text of each citation, in document order.
+    pub citations: Vec<String>,
+    /// Which citations the last step changed. Batch engines leave this empty.
+    pub updated: Option<Vec<bool>>,
+    pub bibliography: Option<String>,
+    /// Time of each appended citation in microseconds.
+    pub append_us: Vec<f64>,
+}
+
+pub trait Engine {
+    fn render(&mut self, job: &Job) -> Result<Output, String>;
+}
+
+/// The text of a JSON string or number.
+pub fn text(value: &Value) -> Option<String> {
+    match value {
+        Value::String(s) => Some(s.clone()),
+        Value::Number(n) => Some(n.to_string()),
+        _ => None,
+    }
+}
+
+/// The document that a series of editing steps ends with, for engines that
+/// can only render whole documents.
+pub fn final_document(steps: &[Step]) -> Vec<Citation> {
+    let Some(last) = steps.last() else {
+        return Vec::new();
+    };
+    let order = last
+        .before
+        .iter()
+        .cloned()
+        .chain([(last.citation.id.clone(), last.citation.note)])
+        .chain(last.after.iter().cloned());
+    order
+        .filter_map(|(id, note)| {
+            let step = steps.iter().rev().find(|s| s.citation.id == id)?;
+            Some(Citation {
+                note,
+                ..step.citation.clone()
+            })
+        })
+        .collect()
+}
+
+fn read_job(line: &str) -> Result<Job, String> {
+    let v: Value = serde_json::from_str(line).map_err(|e| e.to_string())?;
+    let list = |v: &Value| v.as_array().cloned().unwrap_or_default();
+    let items = list(&v["items"]);
+    let bibliography = v["bibliography"].as_bool().unwrap_or(false);
+    let context = |v: &Value| {
+        list(v)
+            .iter()
+            .map(|p| {
+                (
+                    text(&p[0]).unwrap_or_default(),
+                    p[1].as_u64().unwrap_or(0) as u32,
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    let work = match v["work"].as_str() {
+        Some("clusters") => Work::Clusters(
+            list(&v["citations"]).iter().map(list).collect(),
+            bibliography,
+        ),
+        Some("steps") => Work::Steps(
+            list(&v["citations"])
+                .iter()
+                .enumerate()
+                .map(|(i, s)| Step {
+                    citation: Citation::read(&s[0], i),
+                    before: context(&s[1]),
+                    after: context(&s[2]),
+                })
+                .collect(),
+            bibliography,
+        ),
+        Some(kind @ ("document" | "append")) => {
+            let citations = list(&v["citations"])
+                .iter()
+                .enumerate()
+                .map(|(i, c)| Citation::read(c, i))
+                .collect();
+            if kind == "append" {
+                Work::Append(citations)
+            } else {
+                Work::Document(citations)
+            }
+        }
+        other => return Err(format!("unknown work {other:?}")),
+    };
+    Ok(Job {
+        style: v["style"].as_str().unwrap_or_default().to_owned(),
+        items,
+        work,
+    })
+}
+
+/// The largest resident memory of this process so far, in kB.
+fn peak_kb() -> Option<u64> {
+    let status = std::fs::read_to_string("/proc/self/status").ok()?;
+    let line = status.lines().find(|l| l.starts_with("VmHWM:"))?;
+    line.split_whitespace().nth(1)?.parse().ok()
+}
+
+/// Answers jobs until standard input ends.
+pub fn serve(mut engine: impl Engine) {
+    std::panic::set_hook(Box::new(|_| {}));
+    let mut out = std::io::stdout().lock();
+    for line in std::io::stdin().lock().lines() {
+        let Ok(line) = line else { break };
+        let start = Instant::now();
+        let mut elapsed = 0.0;
+        let result = catch_unwind(AssertUnwindSafe(|| {
+            let job = read_job(&line)?;
+            let start = Instant::now();
+            let output = engine.render(&job);
+            elapsed = start.elapsed().as_secs_f64() * 1e6;
+            output
+        }));
+        if elapsed == 0.0 {
+            elapsed = start.elapsed().as_secs_f64() * 1e6;
+        }
+        let answer = match result {
+            Ok(Ok(o)) => json!({
+                "citations": o.citations,
+                "updated": o.updated,
+                "bibliography": o.bibliography,
+                "append_us": o.append_us,
+                "elapsed_us": elapsed,
+                "peak_kb": peak_kb(),
+            }),
+            Ok(Err(e)) => json!({ "error": e }),
+            Err(p) => {
+                let message = p
+                    .downcast_ref::<String>()
+                    .cloned()
+                    .or_else(|| p.downcast_ref::<&str>().map(|s| s.to_string()))
+                    .unwrap_or_default();
+                json!({ "error": format!("panic: {message}") })
+            }
+        };
+        if writeln!(out, "{answer}")
+            .and_then(|()| out.flush())
+            .is_err()
+        {
+            break;
+        }
+    }
+}
+
+/// Reads the CSL locale files from the directory in the first argument, by
+/// language tag.
+pub fn read_locales() -> std::collections::HashMap<String, String> {
+    let dir = std::env::args().nth(1).expect("locale directory");
+    let mut locales = std::collections::HashMap::new();
+    for entry in std::fs::read_dir(dir).expect("locale directory").flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if let Some(tag) = name
+            .strip_prefix("locales-")
+            .and_then(|n| n.strip_suffix(".xml"))
+        {
+            let xml = std::fs::read_to_string(entry.path()).expect("locale file");
+            locales.insert(tag.to_owned(), xml);
+        }
+    }
+    locales
+}
