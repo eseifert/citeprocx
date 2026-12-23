@@ -3,8 +3,9 @@
 use std::fmt::Write;
 
 use super::trial::Lead;
-use super::{BYTES_PER_STEP, Walker};
+use super::{BYTES_PER_STEP, Labels, Walker};
 use crate::error::Result;
+use crate::format::TextCase;
 use crate::number::labels::{self, Label, Section};
 use crate::number::{self, Joiner};
 use crate::options::PageRangeFormat;
@@ -41,6 +42,16 @@ pub(super) struct NearLabel {
     has_form: bool,
 }
 
+impl NearLabel {
+    fn new(variable: Variable, (form, has_form): (TermForm, bool), labels: Labels) -> Self {
+        NearLabel {
+            variable,
+            form: labels.form.unwrap_or(form),
+            has_form: has_form || labels.form.is_some(),
+        }
+    }
+}
+
 impl<'a> Walker<'a> {
     /// Renders a number variable for `cs:number`, or for `cs:text` if there is
     /// no form.
@@ -51,6 +62,7 @@ impl<'a> Walker<'a> {
         form: Option<NumberForm>,
     ) -> Result<()> {
         let is_text = form.is_none();
+        let form_of_labels = self.memory.form_in_number.take();
         let form = form.unwrap_or(NumberForm::Numeric);
         let (label, text) = self.labeled(variable);
         if !self.call(variable, !text.is_empty()) {
@@ -65,7 +77,7 @@ impl<'a> Walker<'a> {
         let mut buffer = std::mem::take(&mut self.memory.text);
         buffer.clear();
         if csl_m && can_have_labels(variable) {
-            self.labeled_number(variable, form, label, text, &mut buffer)?;
+            self.labeled_number(variable, (form, form_of_labels), label, text, &mut buffer)?;
         } else {
             let joiner = self.joiner(variable, form, label);
             let write = |text: &str, out: &mut String| self.write_number(form, label, text, out);
@@ -140,7 +152,7 @@ impl<'a> Walker<'a> {
     fn labeled_number(
         &mut self,
         variable: Variable,
-        form: NumberForm,
+        (form, form_of_labels): (NumberForm, Option<TermForm>),
         main: Option<Term>,
         text: &str,
         out: &mut String,
@@ -151,8 +163,8 @@ impl<'a> Walker<'a> {
             _ => self.near_label(variable)?,
         };
         let main_form = near.map(|near| near.form);
-        let other_form = near.filter(|near| near.has_form);
-        let other_form = other_form.map_or(TermForm::Short, |near| near.form);
+        let other_form = near.filter(|near| near.has_form).map(|near| near.form);
+        let other_form = form_of_labels.or(other_form).unwrap_or(TermForm::Short);
         let joiner = self.joiner(variable, form, main);
         let and = joiner.and;
         let locale = &self.setup.locale;
@@ -245,11 +257,8 @@ impl<'a> Walker<'a> {
                     has_form,
                     ..
                 } if other == variable => {
-                    return Ok(Some(NearLabel {
-                        variable,
-                        form,
-                        has_form,
-                    }));
+                    let form = (form, has_form);
+                    return Ok(Some(NearLabel::new(variable, form, frame.labels)));
                 }
                 _ => index = node.end.max(index + 1),
             }
@@ -320,22 +329,27 @@ impl<'a> Walker<'a> {
                 number::is_plural(text, and) || (is_count && number::is_more_than_one(text))
             }
         };
+        let labels = self.current_labels();
         if csl_m {
-            self.memory.near_label = Some(NearLabel {
-                variable,
-                form,
-                has_form,
-            });
+            let near = NearLabel::new(variable, (form, has_form), labels);
+            self.memory.near_label = Some(near);
         }
+        let form = labels.form.unwrap_or(form);
         let term = self.setup.locale.term(term, form, is_plural);
         if csl_m && !term.is_empty() {
             self.lead(Lead::of_term(term));
         }
-        match term {
+        if csl_m && term.contains("%s") {
             // It stands around the numbers instead.
-            term if csl_m && term.contains("%s") => Ok(()),
-            term => self.leaf(node, term),
+            return Ok(());
         }
+        let start = self.out.place();
+        self.leaf(node, term)?;
+        if labels.capitalize {
+            let case = TextCase::CapitalizeFirst;
+            self.out.change_case(start, case, self.case_rules);
+        }
+        Ok(())
     }
 }
 

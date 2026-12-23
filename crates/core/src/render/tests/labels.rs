@@ -59,6 +59,28 @@ fn labels_inside_have_the_form_of_the_label_outside() {
 }
 
 #[test]
+fn elements_around_a_label_change_its_form() {
+    let limits = Limits::default();
+    let render = |layout: &str| {
+        let macros = "<macro name='m'><label variable='locator'/><number variable='locator'/></macro>\
+                      <macro name='n'><text macro='m' label-form='long'/></macro>";
+        let locator = ("5 n. 3", Term::Chapter);
+        render_cite("1.1mlz1", LOCALE, ITEM, locator, macros, layout, &limits).unwrap()
+    };
+    assert_eq!(render("<text macro='m'/>"), "chapter5 n. 3");
+    assert_eq!(render("<text macro='m' label-form='short'/>"), "ch.5 n. 3");
+    // The outermost form wins, and it ends with its element.
+    let symbol = "<text macro='n' label-form='symbol'/>";
+    assert_eq!(render(symbol), "[5] * 3");
+    let both = format!("{symbol}<label variable='locator'/>");
+    assert_eq!(render(&both), "[5] * 3chapter");
+    let number = "<number variable='locator' label-form='symbol'/>";
+    assert_eq!(render(number), "5 * 3");
+    let capital = "<text macro='m' label-capitalize-if-first='true'/>";
+    assert_eq!(render(capital), "Chapter5 n. 3");
+}
+
+#[test]
 fn pages_show_their_own_label() {
     let number = "<number variable='page'/>";
     assert_eq!(show("ch. 5-7 n. 3", number), "chs. 5–7 n. 3");

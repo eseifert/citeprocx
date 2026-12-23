@@ -211,6 +211,9 @@ In a CSL-M style, `locator`, `number`, `page` and `page-first` can contain label
 - Such a text is numeric if all its parts are. A `form` such as `ordinal` only applies to the numbers of the first label, and only these decide about the plural of `cs:label`.
 - A term that contains `%s` stands around each number, as in `[1]–[6]` for `[%s]`. Then `cs:label` shows nothing.
 
+- `label-form` changes the form of all `cs:label` within a macro or a group, also in `cs:names`, and with them the form of the labels inside of their numbers. If several elements have it, the outermost one wins. On `cs:number` it changes the labels inside of the number. Terms of `cs:text` keep their own form.
+- `label-capitalize-if-first` on a macro or a group gives every label within it a capital, whatever its place.
+
 The specification of CSL-M gives only a part of these rules. The others follow its tests and citeproc-js, except for these cases:
 
 | Input | citeproc-js | citeprocx |
@@ -218,6 +221,9 @@ The specification of CSL-M gives only a part of these rules. The others follow i
 | `subpara. 4` | is ordinary text | has a label, as the specification of CSL-M says |
 | `page-first` for the pages `ch. 5` | has the label "page" and is not numeric | has the label "chapter" and is numeric |
 | `ch. 5 n. 3 & 4` in other variables, such as `volume` | `ch. 5 nn. 3 & 4` with `cs:number` | stays as it is |
+| `label-form` on `cs:number` | has no effect | changes the labels inside of the number, as the specification of CSL-M says |
+| A label behind a macro with `label-form` | keeps the form of the macro | has its own form |
+| `label-capitalize-if-first="false"` | is the same as `true` | has no effect |
 | `is-multiple` for `5 vols.` | false | true, because it contains a space, as the specification of CSL-M says |
 
 ### Groups with a test in CSL-M

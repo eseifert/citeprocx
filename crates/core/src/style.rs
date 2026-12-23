@@ -138,6 +138,9 @@ impl Style {
 
     /// The further attributes of a node.
     pub(crate) fn extras(&self, node: u32) -> &[(u32, Extra)] {
+        if self.extras.is_empty() {
+            return &[];
+        }
         let start = self.extras.partition_point(|(index, _)| *index < node);
         let rest = self.extras.get(start..).unwrap_or_default();
         let count = rest.iter().take_while(|(index, _)| *index == node).count();

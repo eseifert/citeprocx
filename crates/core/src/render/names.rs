@@ -210,7 +210,11 @@ impl<'a> Walker<'a> {
                 .into_iter()
                 .flatten();
             let locale = &self.setup.locale;
-            let has_terms = labels.all(|label| !locale.term(term, label.form, false).is_empty());
+            let form = self.current_labels().form;
+            let has_terms = labels.all(|label| {
+                let form = form.unwrap_or(label.form);
+                !locale.term(term, form, false).is_empty()
+            });
             let (a, b) = (list(*a), list(*b));
             if has_terms
                 && same_names(reference, a.names, b.names)
@@ -283,10 +287,8 @@ impl<'a> Walker<'a> {
             Plural::Never => false,
             Plural::Contextual => list.names.len() > 1,
         };
-        self.styled(
-            &label.look,
-            self.setup.locale.term(term, label.form, plural),
-        )
+        let form = self.current_labels().form.unwrap_or(label.form);
+        self.styled(&label.look, self.setup.locale.term(term, form, plural))
     }
 
     /// Adds text with a look of its own. Empty text leaves nothing behind.

@@ -21,6 +21,7 @@ use detail::{Detail, NameList};
 use substitute::{EntryNames, Substitute};
 use trial::{Lead, Verdict};
 
+use crate::csl_m::Extra;
 use crate::date::Date;
 use crate::document::Standing;
 use crate::error::{Error, Limits, Result};
@@ -193,6 +194,14 @@ struct Frame {
     /// A variable was asked for, and one had a value.
     called: bool,
     valued: bool,
+    labels: Labels,
+}
+
+/// CSL-M: what an element changes about the labels within it.
+#[derive(Clone, Copy, Debug, Default)]
+struct Labels {
+    form: Option<TermForm>,
+    capitalize: bool,
 }
 
 /// Where the output of an element begins.
@@ -266,6 +275,8 @@ pub struct Memory {
     counts_names: bool,
     /// CSL-M: the label that was rendered last.
     near_label: Option<number::NearLabel>,
+    /// CSL-M: the form that `cs:number` asks for in the labels within it.
+    form_in_number: Option<TermForm>,
     /// CSL-M: the groups on trial, and the length of the output up to the last
     /// number.
     trials: Vec<trial::Trial>,
@@ -341,6 +352,7 @@ impl<'a> Walker<'a> {
         memory.conditions = 0;
         memory.counts_names = false;
         memory.near_label = None;
+        memory.form_in_number = None;
         memory.knows_page_label = false;
         memory.trials.clear();
         memory.number_end = 0;
@@ -377,6 +389,7 @@ impl<'a> Walker<'a> {
             first: place,
             called: false,
             valued: false,
+            labels: Labels::default(),
         });
         loop {
             let depth = self.memory.frames.len();
@@ -452,7 +465,14 @@ impl<'a> Walker<'a> {
                 }
                 self.leaf(node, text)
             }
-            Kind::Number { variable, form } => self.number(node, variable, Some(form)),
+            Kind::Number { variable, form } => {
+                let form_of_labels = |(_, extra): &(u32, Extra)| match extra {
+                    Extra::LabelForm(form) => Some(*form),
+                    _ => None,
+                };
+                self.memory.form_in_number = style.extras(index).iter().find_map(form_of_labels);
+                self.number(node, variable, Some(form))
+            }
             Kind::Label {
                 variable,
                 form,
@@ -518,7 +538,28 @@ impl<'a> Walker<'a> {
             first: piece.content,
             called: false,
             valued: false,
+            labels: self.labels(index),
         });
+    }
+
+    /// What applies to the labels at this place.
+    fn current_labels(&self) -> Labels {
+        let frame = self.memory.frames.last();
+        frame.map_or_else(Labels::default, |frame| frame.labels)
+    }
+
+    /// What applies to labels within an element. The form that the outermost
+    /// element asks for wins.
+    fn labels(&self, node: u32) -> Labels {
+        let mut labels = self.current_labels();
+        for (_, extra) in self.setup.style.extras(node) {
+            match *extra {
+                Extra::LabelForm(form) => labels.form = labels.form.or(Some(form)),
+                Extra::LabelCapitalizeIfFirst => labels.capitalize = true,
+                _ => {}
+            }
+        }
+        labels
     }
 
     /// Starts an element whose children count as those of the one around it.
