@@ -354,7 +354,7 @@ A group that fails its test uses up no variables, so a locator in it can still a
 
 Particles in lower case at the start of a family name or at the end of a given name are recognized, as in `van Gogh` and `Alexander von`, and so is a suffix behind a comma in the given name, as in `Martin Luther, Jr.`. A suffix such as "Jr." loses its periods if `initialize-with` has none. A given name that is written in full to tell cites apart is shown as it was entered, so `initialize-with` does not change initials in it unless the style has `initialize="false"`. A family name in straight quotation marks, such as `"van Gogh"`, is not split. `parse-names` set to `false` turns all of this off. Names in Chinese, Japanese and Korean script are written with the family name first and without a space. A name with only a given name has the format of given names.
 
-In a CSL-M style, `name-as-sort-order` on `cs:style-options` lists languages whose names have the family name first in any text, and `name-never-short` those without a short form. The language of a name is `main` in its `multi`, or else the one of the reference. The lists of all `cs:locale` elements of the style count together, because they describe the names and not the language of the document. The names have no suffix then. citeproc-js uses the first list for plain styles as well and ignores the second one.
+In a CSL-M style, `name-as-sort-order` on `cs:style-options` lists languages whose names have the family name first in any text, and `name-never-short` those without a short form. The language of a name is `main` in its `multi`, or else the one of the reference. The lists of all `cs:locale` elements of the style count together, because they describe the names and not the language of the document. The names have no suffix then. citeproc-js uses the first list for plain styles as well, puts the family name of Japanese and Chinese names first even without a list, and ignores the second one except for transliterated names.
 
 In documents in Czech, French and Russian, a no-break space stands between a particle and the family name. This follows citeproc-js, because the specification does not mention it.
 
@@ -368,13 +368,15 @@ If the names of `editor` and `translator` are the same but the term `editortrans
 
 ## Fields in several languages
 
-The data can have transliterations and translations of a field in `multi`, as in Jurism. `Document::set_multilingual` says which of them are shown. Without it, only the original is. This works with every style. The setting names the main version for titles, journals, publishers and places, and additional versions with the texts around them, as in `Minpō (民法) [Civil Code]`. The tags of the wanted languages come from the application and from the `default-locale` of the style, as in `en-US-x-translit-ja-alalc97-x-translat-en-x-sort-ja-Hrkt`. A version in `ja` also counts for `ja-alalc97`. An additional translation can also be in the language of the document.
+The data can have transliterations and translations of a field in `multi`, as in Jurism. `Document::set_multilingual` says which of them are shown. Without it, only the original is. This works with every style. The setting names the main version for persons, institutions, titles, journals, publishers and places, and additional versions with the texts around them, as in `Minpō (民法) [Civil Code]`. The tags of the wanted languages come from the application and from the `default-locale` of the style, as in `en-US-x-translit-ja-alalc97-x-translat-en-x-sort-ja-Hrkt`. A version in `ja` also counts for `ja-alalc97`. An additional translation can also be in the language of the document.
 
 - If the data does not have the main version, the original takes its place. An additional version is left out if it is missing or the same as the main one.
 - The affixes, quotation marks, italics and bold type of an element only apply to the main version, but the other formats to all. Punctuation at the start of the suffix stands behind all versions.
 - `text-case` follows the language of each version. The language of the original is the one in `main` of `multi`, or else that of the reference.
 - The short form of a title in another version is the title in that version if the data has no short form there. `title-short` never has additional versions.
 - If the style tests the position of cites, only the first cite of a reference has additional versions.
+- The additional versions of a name stand within the format of `cs:name`, and each one has the order of its own language. If this order puts the family name first, a transliterated or translated name is not shortened to initials.
+- Cites are told apart by the names that they show, so two people with the same transliteration count as the same name.
 - References are sorted by the original, unless a tag with `x-sort` or the application asks for another version.
 - Conditions always test the original.
 

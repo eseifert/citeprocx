@@ -131,6 +131,8 @@ fn multilingual(languages: &Value, affixes: &Value) -> Multilingual {
         versions
     };
     Multilingual {
+        persons: versions("persons", 0),
+        institutions: versions("institutions", 1),
         titles: versions("titles", 2),
         journals: versions("journals", 3),
         publishers: versions("publishers", 4),

@@ -418,8 +418,9 @@ pub struct Memory {
     /// CSL-M: the style has asked for the label of the pages, so it takes care
     /// of this label itself.
     knows_page_label: bool,
-    /// CSL-M: the number of the first name in the current list.
-    first_name: u32,
+    /// CSL-M: the variable of the current list of names, and the number of its
+    /// first name.
+    list_of_names: Option<(Variable, u32)>,
     /// CSL-M: what a cite tells the next one.
     pub series: Series,
     /// The work that was needed.
@@ -997,6 +998,7 @@ impl<'a> Walker<'a> {
         let court = match reference.field(Variable::Authority) {
             Some(&Field::Names { first, count }) => {
                 let name = reference.names(first, count).first();
+                let name = reference.original_name(first).or(name);
                 name.map_or("", |name| reference.get(name.literal))
             }
             _ => self.item.text(Variable::Authority),

@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::slice;
 
 use super::detail::{Given, NameList, NamesDetail};
+use super::versions::{NameVersion, main_institution};
 use super::{FirstNames, FrameKind, Walker, language};
 use crate::condition::Position;
 use crate::error::Result;
@@ -231,8 +232,9 @@ impl<'a> Walker<'a> {
         options: &NameOptions,
         variables: &[Variable],
     ) -> Result<()> {
-        let style = self.setup.style;
-        let reference = self.item.reference;
+        let (setup, item) = (self.setup, self.item);
+        let style = setup.style;
+        let reference = item.reference;
         let list = |variable: Variable| List {
             variable,
             first: match reference.field(variable) {
@@ -249,7 +251,7 @@ impl<'a> Walker<'a> {
         // CSL-M: a plain text is the name of an institution.
         let single = |variable: Variable| match reference.field(variable) {
             Some(&Field::Text(literal)) if style.csl_m => Some(Name {
-                literal,
+                literal: main_institution(setup, item, variable).unwrap_or(literal),
                 ..Name::default()
             }),
             _ => None,
@@ -395,7 +397,7 @@ impl<'a> Walker<'a> {
             });
         }
         let given = |index| detail.map_or(Given::Unchanged, |detail| detail.given.get(index));
-        self.memory.first_name = list.first;
+        self.memory.list_of_names = Some((list.variable, list.first));
         let list = list.names;
         let delimiter = options
             .delimiter
@@ -513,6 +515,9 @@ impl<'a> Walker<'a> {
                 ..*options
             },
         };
+        let version = self.version_for_sorting(position);
+        let version = version.unwrap_or_else(|| self.shown_version(name, position));
+        let name = &version.name;
         // `cs:name` describes each name and not what stands between them.
         let institution = self.institution(names, name);
         let look = match institution {
@@ -526,8 +531,11 @@ impl<'a> Walker<'a> {
             self.write_institution(names, options, list, text, own)?;
             false
         } else {
-            self.write_name(names, options, name, position, given)?
+            self.write_name(names, options, &version, position, given)?
         };
+        if self.item.reference.has_variants() && !self.has_single_version() {
+            self.other_versions(names, options, (list, name, position), given)?;
+        }
         self.change(&look.format, content);
         if self.records_names() {
             let end = self.out.place();
@@ -537,22 +545,27 @@ impl<'a> Walker<'a> {
         Ok(is_inverted)
     }
 
-    fn write_name(
+    pub(super) fn write_name(
         &mut self,
         names: &Names,
         options: &NameOptions,
-        name: &Name,
+        version: &NameVersion,
         position: usize,
         shown: Given,
     ) -> Result<bool> {
         let setup = self.setup;
-        let mut person = Person::new(self.item.reference, name);
+        let mut person = Person::new(self.item.reference, &version.name);
         let strings = &setup.style.strings;
         let mut is_short = options.form == Some(NameForm::Short);
+        let mut initialize_with = options.initialize_with;
         if setup.style.csl_m {
-            let order = self.order_of_language(position);
+            let order = self.order_of_language(version);
             person.family_first |= order.family_first;
             is_short &= !order.never_short;
+            if version.is_variant && order.family_first {
+                // "Kitano T." would hide which part is the family name.
+                initialize_with = None;
+            }
         }
         if person.is_east_asian() {
             self.styled(&names.family, person.family)?;
@@ -578,7 +591,7 @@ impl<'a> Walker<'a> {
             )?;
             return Ok(false);
         }
-        if let Some(with) = options.initialize_with {
+        if let Some(with) = initialize_with {
             // The initials are put together before they count as output.
             let capitals = person.given.chars().filter(|c| c.is_uppercase()).count();
             self.check_size(capitals.saturating_mul(strings.get(with).len()))?;
@@ -586,7 +599,7 @@ impl<'a> Walker<'a> {
         let mut given = std::mem::take(&mut self.memory.given);
         given.clear();
         let shorten = options.initialize != Some(false);
-        match options.initialize_with {
+        match initialize_with {
             // A name that is shown in full stays as it was entered.
             Some(with) if !shorten || shown != Given::Full => Initials {
                 with: strings.get(with),
@@ -613,13 +626,10 @@ impl<'a> Walker<'a> {
         Ok(inverted && !person.family_first && !person.given.is_empty())
     }
 
-    /// CSL-M: what the language of a name says about its order. The place in
-    /// the list tells which name it is.
+    /// CSL-M: what the language of a name says about its order.
     #[inline(never)]
-    fn order_of_language(&self, position: usize) -> LanguageOrder {
-        let index = self.memory.first_name.saturating_add(position as u32);
-        let own = self.item.reference.language_of_name(index);
-        let lang = match own {
+    fn order_of_language(&self, version: &NameVersion) -> LanguageOrder {
+        let lang = match version.language {
             Some(own) => Lang::parse(own),
             None => language(self.item.reference),
         };

@@ -176,3 +176,121 @@ fn sorts_by_another_version() {
         ["B A"]
     );
 }
+
+const NAMES: &str = r#"[
+    {"id": 1, "author": [
+        {"family": "北野", "given": "武", "multi": {"main": "ja", "_key": {
+            "ja-alalc97": {"family": "Kitano", "given": "Takeshi"},
+            "en": {"family": "Beat", "given": "Tak"}}}},
+        {"family": "Doe", "given": "Jane"}]},
+    {"id": 2, "author": [
+        {"literal": "東京大学", "multi": {"_key": {"en": {"literal": "University of Tokyo"}}}}]},
+    {"id": 3, "author": [
+        {"family": "北野", "given": "太郎", "multi": {"_key": {
+            "ja-alalc97": {"family": "Kitano", "given": "Taro"}}}}]},
+    {"id": 4, "author": [
+        {"family": "北川", "given": "次郎", "multi": {"_key": {
+            "ja-alalc97": {"family": "Kitano", "given": "Jiro"}}}}]}]"#;
+
+fn names(version: &str, options: &str, name: &str, cites: &[&str]) -> Vec<String> {
+    let wanted = Multilingual {
+        persons: all_versions(),
+        institutions: all_versions(),
+        ..Multilingual::default()
+    };
+    let parts = format!(
+        "<locale><style-options {options}/></locale><citation {name}><layout delimiter='; '>\
+         <names variable='author'><name {name}/></names></layout></citation>"
+    );
+    show(version, LOCALE, &parts, NAMES, cites, Some(wanted))
+}
+
+#[test]
+fn shows_several_versions_of_a_name() {
+    let show = |name, cite| names("1.0", "", name, &[cite]).remove(0);
+    assert_eq!(
+        show("", "1"),
+        "Takeshi Kitano (北野武) [Tak Beat], Jane Doe"
+    );
+    assert_eq!(show("form='short'", "1"), "Kitano (北野) [Beat], Doe");
+    assert_eq!(
+        show("prefix='-' initialize-with='.'", "1"),
+        "-T. Kitano (北野武) [T. Beat], -J. Doe"
+    );
+    assert_eq!(show("", "2"), "東京大学 [University of Tokyo]");
+}
+
+#[test]
+fn a_transliterated_name_keeps_its_order() {
+    let options = "name-as-sort-order='ja'";
+    let show = |name| names("1.1mlz1", options, name, &["1"]).remove(0);
+    let expected = "Kitano Takeshi (北野武) [Tak Beat], Jane Doe";
+    assert_eq!(show(""), expected);
+    assert_eq!(
+        show("initialize-with='.'"),
+        expected.replace("Tak ", "T. ").replace("Jane", "J.")
+    );
+}
+
+#[test]
+fn compares_the_names_that_are_shown() {
+    let parts = "<citation disambiguate-add-givenname='true'><layout>\
+                 <names variable='author'><name form='short'/></names></layout></citation>";
+    let names = |cites, main| {
+        let persons = Versions {
+            main,
+            ..Versions::default()
+        };
+        let wanted = Multilingual {
+            persons,
+            ..Multilingual::default()
+        };
+        show("1.0", LOCALE, parts, NAMES, cites, Some(wanted))
+    };
+    let main = Version::Transliteration;
+    assert_eq!(names(&["3"], main), ["Kitano"]);
+    // Only the transliterations of the family names are the same.
+    assert_eq!(names(&["3", "4"], main), ["Taro Kitano", "Jiro Kitano"]);
+    assert_eq!(names(&["3", "4"], Version::Original), ["北野", "北川"]);
+}
+
+#[test]
+fn changes_the_versions_of_an_open_document() {
+    let parts = "<citation><sort><key variable='author'/></sort><layout delimiter='; '>\
+                 <names variable='author'/></layout></citation>";
+    let xml = format!(
+        "<style xmlns='http://purl.org/net/xbiblio/csl' class='note' version='1.0'>\
+         <info><title>T</title><id>i</id></info>{parts}</style>"
+    );
+    let limits = Limits::default();
+    let Ok(StyleFile::Independent(style)) = StyleFile::parse(xml.as_bytes(), &limits) else {
+        panic!("not a style");
+    };
+    let items = r#"[
+        {"id": 1, "author": [{"family": "A", "multi": {"_key": {"de": {"family": "Z"}}}}]},
+        {"id": 2, "author": [{"family": "B", "multi": {"_key": {"de": {"family": "Y"}}}}]}]"#;
+    let mut document = Document::new(&style, None, &[], OutputFormat::Plain, limits.clone());
+    document.add_references(Reference::parse_all(items.as_bytes(), &limits).unwrap());
+    let cites = vec![Cite::new("1"), Cite::new("2")];
+    document.push_citation(Citation { cites, note: 1 }).unwrap();
+    let translated = |sorting: &[&str]| Multilingual {
+        translations: vec!["de".to_owned()],
+        sorting: sorting.iter().map(|tag| (*tag).to_owned()).collect(),
+        persons: Versions {
+            main: Version::Translation,
+            ..Versions::default()
+        },
+        ..Multilingual::default()
+    };
+    for (wanted, expected) in [
+        (Multilingual::default(), "A; B"),
+        // The order follows the original unless the user wants another one.
+        (translated(&[]), "Z; Y"),
+        (translated(&["de"]), "Y; Z"),
+        (Multilingual::default(), "A; B"),
+    ] {
+        document.set_multilingual(wanted);
+        document.update().unwrap();
+        assert_eq!(document.citation(0), Some(expected));
+    }
+}

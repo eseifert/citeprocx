@@ -295,6 +295,7 @@ impl<'a> Document<'a> {
         }
         self.style = style;
         self.renderer.set_style(style, &lang, locales);
+        self.choose_names();
         self.sorter = Sorter::new(lang.as_str());
         self.forget();
     }
@@ -310,7 +311,15 @@ impl<'a> Document<'a> {
     /// languages.
     pub fn set_multilingual(&mut self, multilingual: Multilingual) {
         self.renderer.set_multilingual(multilingual);
+        self.choose_names();
         self.forget();
+    }
+
+    fn choose_names(&mut self) {
+        let wanted = self.renderer.setup.wanted.as_ref();
+        for source in self.sources.iter_mut().flatten() {
+            source.reference.choose_names(wanted);
+        }
     }
 
     /// Lets the next update render everything again.
@@ -333,7 +342,9 @@ impl<'a> Document<'a> {
     /// Adds references. One with a known `id` replaces the old one. They only
     /// appear in the bibliography if they are cited or listed as uncited.
     pub fn add_references(&mut self, references: impl IntoIterator<Item = Reference>) {
-        for reference in references {
+        for mut reference in references {
+            // It may come from another document.
+            reference.choose_names(self.renderer.setup.wanted.as_ref());
             let id: Box<str> = reference.id().into();
             self.revision += 1;
             let mut source = Source {

@@ -28,14 +28,9 @@
     "name_TranslatorInMultiLayout"
   ],
   "not supported yet: fields in several languages": [
-    "bugreports_AllDecorCrash",
     "eclac_BookWithUnSalesNumber",
     "jasoc_example07",
     "multilingual_DisableItalic",
-    "multilingual_InstitutionalAuthors",
-    "multilingual_NameFormatOverride",
-    "multilingual_NameTransliteration",
-    "name_AsianEtAl",
     "parallel_MultiTough"
   ],
   "not examined yet": [

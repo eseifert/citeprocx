@@ -2,11 +2,15 @@
 
 use std::borrow::Cow;
 
-use super::Walker;
+use super::detail::Given;
+use super::{Item, Setup, Walker};
 use crate::condition::Position;
 use crate::error::Result;
 use crate::format::{Display, FontStyle, FontWeight, Format};
 use crate::multilingual::{Purpose, Version};
+use crate::names::{NameOptions, Names};
+use crate::person::Person;
+use crate::reference::{Field, Name, Span};
 use crate::strings::Sym;
 use crate::style::Node;
 use crate::vocab::Variable;
@@ -16,6 +20,15 @@ struct Shown<'t> {
     text: Cow<'t, str>,
     /// Empty if the data does not say it.
     language: &'t str,
+}
+
+/// One version of a name.
+pub(super) struct NameVersion<'a> {
+    pub name: Name,
+    /// Unset if the data does not say it.
+    pub language: Option<&'a str>,
+    /// It is a transliteration or a translation.
+    pub is_variant: bool,
 }
 
 /// How the versions behind the main one differ from the text around them.
@@ -30,6 +43,14 @@ const PLAIN: Format = Format {
     quotes: false,
     strip_periods: false,
 };
+
+/// CSL-M: the main version of a text that stands for an institution.
+pub(super) fn main_institution(setup: &Setup, item: &Item, variable: Variable) -> Option<Span> {
+    let wanted = setup.wanted.as_ref().filter(|_| item.sort.is_none())?;
+    let purpose = Purpose::Main(wanted.of_name(true).main);
+    let texts = item.reference.versions_of(variable);
+    Some(wanted.find(item.reference, texts, purpose)?.value)
+}
 
 impl<'a> Walker<'a> {
     /// Whether only the main version of a field is shown. A style that tells
@@ -197,6 +218,158 @@ impl<'a> Walker<'a> {
         }
         self.end(&around, piece);
         self.case_rules = rules;
+        Ok(())
+    }
+
+    /// The number that a name of the current list has among all names.
+    fn name_index(&self, position: usize) -> u32 {
+        // No name has the number that stands for a missing list.
+        let first = self
+            .memory
+            .list_of_names
+            .map_or(u32::MAX, |(_, first)| first);
+        first.saturating_add(position as u32)
+    }
+
+    /// The name in the data, with its language.
+    fn original_version(&self, name: &Name, position: usize) -> NameVersion<'a> {
+        let index = self.name_index(position);
+        let reference = self.item.reference;
+        NameVersion {
+            name: *reference.original_name(index).unwrap_or(name),
+            language: reference.language_of_name(index),
+            is_variant: false,
+        }
+    }
+
+    /// The version that stands in the list of names.
+    pub(super) fn shown_version(&self, name: &Name, position: usize) -> NameVersion<'a> {
+        let reference = self.item.reference;
+        let none = NameVersion {
+            name: *name,
+            language: None,
+            is_variant: false,
+        };
+        if !reference.has_variants() {
+            return none;
+        }
+        let index = self.name_index(position);
+        match reference.language_of_variant(index) {
+            Some(language) => NameVersion {
+                language: Some(language),
+                is_variant: true,
+                ..none
+            },
+            None => NameVersion {
+                language: reference.language_of_name(index),
+                ..none
+            },
+        }
+    }
+
+    /// Finds a version of a name of the current list, or of the text that
+    /// stands for a single institution.
+    fn name_version(&self, position: usize, purpose: Purpose) -> Option<NameVersion<'a>> {
+        let reference = self.item.reference;
+        let wanted = self.setup.wanted.as_ref()?;
+        let index = self.name_index(position);
+        let (variable, _) = self.memory.list_of_names?;
+        let (name, language) = if let Some(Field::Text(_)) = reference.field(variable) {
+            let texts = reference.versions_of(variable);
+            let found = wanted.find(reference, texts, purpose)?;
+            let name = Name {
+                literal: found.value,
+                ..Name::default()
+            };
+            (name, found.language)
+        } else {
+            let names = reference.versions_of_name(index);
+            let found = wanted.find(reference, names, purpose)?;
+            (found.value, found.language)
+        };
+        Some(NameVersion {
+            name,
+            language: Some(reference.get(language)),
+            is_variant: true,
+        })
+    }
+
+    /// The version that is compared with other names, if it is not the one in
+    /// the list.
+    pub(super) fn version_for_sorting(&self, position: usize) -> Option<NameVersion<'a>> {
+        if self.item.sort.is_none() || !self.item.reference.has_variants() {
+            return None;
+        }
+        let original = || {
+            let index = self.name_index(position);
+            let name = self.item.reference.original_name(index)?;
+            Some(self.original_version(name, position))
+        };
+        let found = self.name_version(position, Purpose::Sorting);
+        found.or_else(original)
+    }
+
+    /// Writes the additional versions of a name behind the main one.
+    #[inline(never)]
+    pub(super) fn other_versions(
+        &mut self,
+        names: &Names,
+        options: &NameOptions,
+        (list, name, position): (&[Name], &Name, usize),
+        given: Given,
+    ) -> Result<()> {
+        let setup = self.setup;
+        let Some((wanted, (variable, _))) = setup.wanted.as_ref().zip(self.memory.list_of_names)
+        else {
+            return Ok(());
+        };
+        let reference = self.item.reference;
+        let versions = wanted.of_name(name.is_literal());
+        let count = reference.versions_of(variable).len()
+            + reference.versions_of_name(self.name_index(position)).len();
+        self.charge(count)?;
+        let original = match reference.field(variable) {
+            Some(&Field::Text(literal)) => NameVersion {
+                name: Name {
+                    literal,
+                    ..Name::default()
+                },
+                language: None,
+                is_variant: false,
+            },
+            _ => self.original_version(name, position),
+        };
+        let find = |version| self.name_version(position, Purpose::Additional(version));
+        let others = [
+            (Some(original), &versions.original),
+            (find(Version::Transliteration), &versions.transliteration),
+            (find(Version::Translation), &versions.translation),
+        ];
+        for (version, affixes) in others {
+            let (Some(version), Some([prefix, suffix])) = (version, affixes) else {
+                continue;
+            };
+            if Person::new(reference, &version.name) == Person::new(reference, name) {
+                continue;
+            }
+            self.check_size(prefix.len() + suffix.len())?;
+            let institution = self.institution(names, &version.name);
+            // A person has the look of `cs:name`, which is already open.
+            let plain = if institution.is_some() {
+                PLAIN
+            } else {
+                Format::default()
+            };
+            self.out.open(&plain, "");
+            self.out.affix(prefix);
+            if let Some((text, own)) = institution {
+                self.write_institution(names, options, list, text, own)?;
+            } else {
+                self.write_name(names, options, &version, position, given)?;
+            }
+            self.out.affix(suffix);
+            self.out.close(&plain, "");
+        }
         Ok(())
     }
 }

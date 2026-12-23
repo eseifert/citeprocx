@@ -3,6 +3,7 @@
 use crate::date::{Date, integer};
 use crate::error::{Error, Limits, Result};
 use crate::json::{Reader, Value};
+use crate::multilingual::{Purpose, Wanted};
 use crate::note;
 use crate::vocab::{ItemType, Variable, VariableKind};
 
@@ -79,9 +80,20 @@ pub struct Variants {
     pub texts: Vec<Variant<Variable, Span>>,
     /// Variants of names, by the index of the name.
     pub names: Vec<Variant<u32, Name>>,
+    /// The names that stand in the place of others.
+    replaced: Vec<Replaced>,
     /// The languages of the fields themselves.
     pub text_languages: Vec<(Variable, Span)>,
     pub name_languages: Vec<(u32, Span)>,
+}
+
+/// A name that is not shown, because one of its variants takes its place.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Replaced {
+    of: u32,
+    original: Name,
+    /// The language of the variant.
+    language: Span,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -138,6 +150,11 @@ pub struct Name {
 }
 
 impl Name {
+    /// Whether it is the name of an institution or one that cannot be split.
+    pub(crate) fn is_literal(&self) -> bool {
+        self.is_institution || !self.literal.is_empty()
+    }
+
     fn is_empty(&self) -> bool {
         self.family.is_empty() && self.given.is_empty() && self.literal.is_empty()
     }
@@ -297,6 +314,65 @@ impl Reference {
         let found = languages.binary_search_by_key(&index, |(name, _)| *name);
         let (_, language) = languages.get(found.ok()?)?;
         Some(self.get(*language))
+    }
+
+    /// The versions of one of all names in other languages.
+    pub(crate) fn versions_of_name(&self, index: u32) -> &[Variant<u32, Name>] {
+        let names = self.variants.as_ref().map(|v| v.names.as_slice());
+        let names = names.unwrap_or_default();
+        let start = names.partition_point(|v| v.of < index);
+        let end = names.partition_point(|v| v.of <= index);
+        names.get(start..end).unwrap_or_default()
+    }
+
+    fn replaced(&self, index: u32) -> Option<&Replaced> {
+        let replaced = &self.variants.as_ref()?.replaced;
+        let found = replaced.binary_search_by_key(&index, |r| r.of);
+        replaced.get(found.ok()?)
+    }
+
+    /// The name from the data if [`Reference::choose_names`] has replaced it.
+    pub(crate) fn original_name(&self, index: u32) -> Option<&Name> {
+        self.replaced(index).map(|replaced| &replaced.original)
+    }
+
+    /// The language of the variant that stands in the place of a name.
+    pub(crate) fn language_of_variant(&self, index: u32) -> Option<&str> {
+        let replaced = self.replaced(index)?;
+        Some(self.get(replaced.language))
+    }
+
+    /// Puts the wanted version of each name in the place of the name, so that
+    /// cites are compared by what they show.
+    pub(crate) fn choose_names(&mut self, wanted: Option<&Wanted>) {
+        let Some(mut variants) = self.variants.take() else {
+            return;
+        };
+        for replaced in variants.replaced.drain(..) {
+            if let Some(name) = self.names.get_mut(replaced.of as usize) {
+                *name = replaced.original;
+            }
+        }
+        if let Some(wanted) = wanted {
+            for versions in variants.names.chunk_by(|a, b| a.of == b.of) {
+                let of = versions.first().map_or(0, |v| v.of);
+                let Some(&original) = self.names.get(of as usize) else {
+                    continue;
+                };
+                let purpose = Purpose::Main(wanted.of_name(original.is_literal()).main);
+                if let Some(found) = wanted.find(self, versions, purpose)
+                    && let Some(name) = self.names.get_mut(of as usize)
+                {
+                    *name = found.value;
+                    variants.replaced.push(Replaced {
+                        of,
+                        original,
+                        language: found.language,
+                    });
+                }
+            }
+        }
+        self.variants = Some(variants);
     }
 
     pub(crate) fn names(&self, first: u32, count: u32) -> &[Name] {

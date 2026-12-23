@@ -40,6 +40,8 @@ pub struct Multilingual {
     pub translations: Vec<String>,
     /// The versions by which references are sorted instead of the original.
     pub sorting: Vec<String>,
+    pub persons: Versions,
+    pub institutions: Versions,
     /// Titles of works, series and events, and genres and media.
     pub titles: Versions,
     /// Titles of journals and other containers, and names of archives.
@@ -123,6 +125,14 @@ impl Wanted {
 
     pub fn of_text(&self, variable: Variable) -> Option<&Versions> {
         self.versions.of_text(variable)
+    }
+
+    pub fn of_name(&self, is_institution: bool) -> &Versions {
+        if is_institution {
+            &self.versions.institutions
+        } else {
+            &self.versions.persons
+        }
     }
 
     /// Finds a version among all that the data has of a field.
