@@ -21,24 +21,24 @@
     "citeprocjs_AuthorListing",
     "condition_Locale",
     "condition_Locale2",
-    "eclac_BookWithUnSalesNumber",
     "institutions_ItalicInstitutionHarvard",
     "language_Condition",
     "magic_cslReverseLookupOnSys",
-    "multilingual_NameFormatOverride",
-    "multilingual_NameTransliteration",
     "name_EditorTranslatorRequireMatch",
-    "name_TranslatorInMultiLayout",
-    "parallel_MultiTough"
+    "name_TranslatorInMultiLayout"
   ],
   "not supported yet: fields in several languages": [
     "bugreports_AllDecorCrash",
+    "eclac_BookWithUnSalesNumber",
     "jasoc_example07",
     "multilingual_DisableItalic",
     "multilingual_InstitutionalAuthors",
+    "multilingual_NameFormatOverride",
+    "multilingual_NameTransliteration",
     "multilingual_ShortFormTitleVariant",
     "multilingual_ShortTitleVariant",
-    "name_AsianEtAl"
+    "name_AsianEtAl",
+    "parallel_MultiTough"
   ],
   "not examined yet": [
     "affix_SuppressDelimiterCharsWhenFullStopInSuffix",

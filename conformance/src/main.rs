@@ -192,7 +192,7 @@ fn answers(
         }
         Suite::CslM => {
             let dir = paths.upstream.join("citeproc-js/fixtures/local");
-            fixture::read_all(&dir, |source| source.contains("version=\"1.1mlz1\""))?
+            fixture::read_all(&dir, fixture::is_csl_m)?
         }
     };
     if let Some(filter) = filter {

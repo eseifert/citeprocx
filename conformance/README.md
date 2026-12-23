@@ -39,7 +39,9 @@ A test passes if the text is identical after ignoring white space around block t
 
 `csl-m` runs the 309 tests in the repository of citeproc-js whose styles are written in CSL-M. They come with more than the official tests: abbreviation lists, preferred languages, affixes for translated texts, and options of citeproc-js. The jobs contain them as `abbreviations`, `languages`, `affixes` and `options`. Unless `modules` is false, the adapters may read the style modules for jurisdictions from `target/upstream/csl-m-modules`.
 
-citeproc-js itself passes 290 of them. Of the other 19, at least two need the abbreviation lists of Jurism, which are not part of the tests, and several expect older versions of the locale files, such as "tran." instead of "trans.".
+Most of these tests do not say which version of a translated field they want, although citeproc-js shows the original unless it is told otherwise. With transliterated names and titles, translated publishers and places, and a translation behind each title, citeproc-js gives the expected results. So the jobs ask for this if a test has no setting of its own.
+
+citeproc-js itself passes 294 of them. Of the other 15, at least two need the abbreviation lists of Jurism, which are not part of the tests, and several expect older versions of the locale files, such as "tran." instead of "trans.".
 
 ## Known failures
 

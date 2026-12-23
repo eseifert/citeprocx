@@ -53,6 +53,25 @@ const CONTEXT: [(&str, &str); 4] = [
     ("MULTIAFFIX", "affixes"),
 ];
 
+/// Which versions of a field the tests of CSL-M expect if they do not say it.
+/// The files do not mention it, but citeproc-js only gives their results with
+/// such a setting.
+fn usual_languages() -> Value {
+    json!({
+        "persons": ["translit"],
+        "institutions": ["translit"],
+        "titles": ["translit", "translat"],
+        "journals": ["translit"],
+        "publishers": ["translat"],
+        "places": ["translat"],
+    })
+}
+
+/// Whether the style of a fixture is written in CSL-M.
+pub fn is_csl_m(source: &str) -> bool {
+    source.contains("version=\"1.1mlz1\"")
+}
+
 pub fn parse(name: &str, source: &str) -> Result<Fixture, String> {
     let sections = sections(source);
     let get = |key: &str| sections.get(key).ok_or(format!("{name}: no section {key}"));
@@ -78,6 +97,9 @@ pub fn parse(name: &str, source: &str) -> Result<Fixture, String> {
         if let Some(value) = json(section)? {
             job[key] = value;
         }
+    }
+    if is_csl_m(source) && job["languages"].is_null() {
+        job["languages"] = usual_languages();
     }
     let mut items = json("INPUT")?.ok_or(format!("{name}: no section INPUT"))?;
     // A few fixtures leave out the id, which no engine accepts.
@@ -192,6 +214,10 @@ mod tests {
         let job = parse("sample", &source).unwrap().job;
         assert_eq!(job["options"], json!({ "a": true }));
         assert_eq!(job["modules"], json!(true));
+        assert!(job["languages"].is_null());
+        let csl_m = source.replace("<style/>", "<style version=\"1.1mlz1\"/>");
+        let job = parse("sample", &csl_m).unwrap().job;
+        assert_eq!(job["languages"], usual_languages());
         let source = source.replace("\ncitation\n", "\ncitation-nojuris\n");
         assert_eq!(
             parse("sample", &source).unwrap().job["modules"],
