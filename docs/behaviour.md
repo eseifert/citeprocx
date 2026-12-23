@@ -70,6 +70,8 @@ A macro is treated like `cs:group`: it is left out if it asks for variables and 
 
 Rendering one cite or bibliography entry stops with an error if it exceeds the limits on work or on the size of the output. The limits count elements and bytes, not time, so the result does not depend on the machine.
 
+The defaults come from measurements. One cite or entry may take 100,000 steps. All 2,914 published styles need at most 1,199, even for a reference with every field and 100 people in each role, and a style that shows 3,000 authors needs 3,269. All cites and entries of a document may take 10,000 steps on average, so the limit grows with the document. This is counted for each update, and it includes the sort keys and the first comparison of ambiguous cites. An edit takes less work than a new document, so a document close to the limit can be edited, but refused as a whole.
+
 ## Citations and bibliography entries
 
 | Input | citeproc-js | citeprocx |

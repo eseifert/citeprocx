@@ -123,9 +123,16 @@ pub struct Limits {
     pub json_depth: usize,
     /// Number of references in one input.
     pub references: usize,
-    /// Number of elements and conditions that one cite or bibliography entry
-    /// may take, with an extra one for every 64 bytes of text.
+    /// Number of elements, conditions and names that one cite or bibliography
+    /// entry may take, with an extra one for every 64 bytes of text that is
+    /// read. The published styles need up to 1,200, and one more for each name
+    /// if they show thousands of them.
     pub render_steps: usize,
+    /// Number of such steps that all cites and entries may take on average in
+    /// one update of a document, together with their sort keys. This keeps a
+    /// style from using up `render_steps` for each of them. A single one can
+    /// still do that, because this is added once.
+    pub average_render_steps: usize,
     /// Number of such steps that it may take to tell the ambiguous cites of a
     /// document apart. Very ambiguous documents take about 80 for each
     /// reference.
@@ -150,7 +157,8 @@ impl Default for Limits {
             json_bytes: 64 << 20,
             json_depth: 32,
             references: 250_000,
-            render_steps: 250_000,
+            render_steps: 100_000,
+            average_render_steps: 10_000,
             disambiguation_steps: 5_000_000,
             output_bytes: 1 << 20,
             document_bytes: 256 << 20,

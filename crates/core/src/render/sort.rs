@@ -41,7 +41,8 @@ impl Keys {
         self.ends.len()
     }
 
-    /// Renders the missing ones of the first `count` keys of a section.
+    /// Renders the missing ones of the first `count` keys of a section and
+    /// returns the number of steps.
     pub fn add(
         &mut self,
         count: usize,
@@ -50,7 +51,8 @@ impl Keys {
         item: &Item,
         memory: &mut Memory,
         out: &mut Buffer,
-    ) -> Result<()> {
+    ) -> Result<usize> {
+        let mut work = 0_usize;
         let mut text = String::from(std::mem::take(&mut self.text));
         let mut ends = Vec::from(std::mem::take(&mut self.ends));
         for key in section.sort.iter().take(count).skip(ends.len()) {
@@ -69,6 +71,7 @@ impl Keys {
                 }
                 SortBy::Unknown => {}
             }
+            work = work.saturating_add(1 + walker.work.get());
             if out.text.is_empty() && memory.counts_names {
                 // No names at all are fewer than one, and not a missing key.
                 out.text.push('0');
@@ -81,7 +84,7 @@ impl Keys {
             text: text.into(),
             ends: ends.into(),
         };
-        Ok(())
+        Ok(work)
     }
 
     fn get(&self, index: usize) -> &str {

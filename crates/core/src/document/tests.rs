@@ -5,9 +5,13 @@ const TITLE: &str = "<text variable='title'/>";
 const NUMBER: &str = "<text variable='citation-number'/>";
 
 fn style(citation: &str, bibliography: &str) -> Box<Style> {
+    style_with(citation, bibliography, "")
+}
+
+fn style_with(citation: &str, bibliography: &str, macros: &str) -> Box<Style> {
     let xml = format!(
         "<style xmlns='http://purl.org/net/xbiblio/csl' class='note' version='1.0'>\
-         <info><title>T</title><id>i</id></info>\
+         <info><title>T</title><id>i</id></info>{macros}\
          <citation>{citation}</citation>\
          <bibliography>{bibliography}</bibliography></style>"
     );
@@ -354,6 +358,47 @@ fn limits_everything_that_a_document_keeps() {
     );
     document.remove_citation(0).unwrap();
     assert!(document.update().is_ok());
+}
+
+#[test]
+fn limits_the_work_for_all_cites_and_entries() {
+    let limits = Limits {
+        render_steps: 200,
+        average_render_steps: 10,
+        ..Limits::default()
+    };
+    let many = "<group/>".repeat(150);
+    let few = format!("<layout>{TITLE}</layout>");
+    let key = "<key macro='m'/>";
+    // Every cite, entry or sort key takes about 150 steps, and the first update takes only one.
+    for (citation, bibliography) in [
+        (format!("<layout>{TITLE}{many}</layout>"), few.clone()),
+        (few.clone(), format!("<layout>{TITLE}{many}</layout>")),
+        (few.clone(), format!("<sort>{key}</sort>{few}")),
+    ] {
+        let style = style_with(
+            &citation,
+            &bibliography,
+            &format!("<macro name='m'>{many}{TITLE}</macro>"),
+        );
+        let format = OutputFormat::Plain;
+        let mut document = Document::new(&style, None, &[], format, limits.clone());
+        document.add_references(references(
+            r#"[{"id": "a", "title": "a"}, {"id": "b", "title": "b"},
+                {"id": "c", "title": "c"}]"#,
+        ));
+        document.push_citation(cite("a")).unwrap();
+        document.update().unwrap();
+        document.push_citation(cite("b")).unwrap();
+        document.push_citation(cite("c")).unwrap();
+        let error = document.update().unwrap_err();
+        let expected = "the cites need more than 10 steps on average";
+        assert!(error.message().ends_with(expected), "{error}");
+        // Less at a time is fine.
+        document.remove_citation(2).unwrap();
+        document.update().unwrap();
+        assert_eq!(show(&document), "a; b / a b");
+    }
 }
 
 #[test]

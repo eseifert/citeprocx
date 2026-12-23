@@ -60,7 +60,9 @@ fn edit(document: &mut Document, content: &mut Content, ids: &[String], bytes: [
 // behind the JSON are edits.
 fuzz_target!(|data: &[u8]| {
     static LOCALE: OnceLock<Locale> = OnceLock::new();
-    let limits = Limits::default();
+    // An edit takes less work than a new document, so only one of them could reach
+    // this limit.
+    let limits = Limits { average_render_steps: usize::MAX, ..Limits::default() };
     let locale = LOCALE.get_or_init(|| {
         Locale::parse(include_bytes!("../seeds/locale/de.xml"), &Limits::default()).unwrap()
     });

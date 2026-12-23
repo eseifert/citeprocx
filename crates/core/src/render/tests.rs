@@ -510,7 +510,7 @@ fn limits_work_and_size() {
         error.to_string()
     };
     let limits = Limits::default();
-    assert_eq!(limited(&limits), "one cite needs more than 250000 steps");
+    assert_eq!(limited(&limits), "one cite needs more than 100000 steps");
     let limits = Limits {
         output_bytes: 1000,
         ..limits

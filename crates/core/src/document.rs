@@ -541,6 +541,9 @@ impl<'a> Document<'a> {
     /// texts stay as they were. The document can be used again after the cause
     /// is corrected.
     pub fn update(&mut self) -> Result<Changes> {
+        let cites: usize = self.citations.iter().map(|c| c.cites.len()).sum();
+        // Every cite can add an entry.
+        self.renderer.allow(2 * cites + self.uncited.len());
         let mut room = Room::new(&self.renderer.setup.limits);
         let (cited, listed) = self.arrange(&mut room)?;
         self.disambiguate(&cited)?;
@@ -793,6 +796,7 @@ impl<'a> Document<'a> {
             return Err(Error::request(message));
         }
         let section = &self.style.citation;
+        self.renderer.allow(placed.cites.len());
         let mut room = Room::new(&self.renderer.setup.limits);
         let keys = (&mut self.renderer, section);
         arrange::add_cite_keys(&mut self.sources, keys, &placed, &mut room)?;

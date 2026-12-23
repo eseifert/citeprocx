@@ -3,7 +3,7 @@
 mod citation;
 
 use crate::document::Standing;
-use crate::error::{Limits, Result};
+use crate::error::{Error, Limits, Result};
 use crate::lang::Lang;
 use crate::locale::Locale;
 use crate::multilingual::{Multilingual, Wanted};
@@ -86,6 +86,8 @@ pub struct Renderer<'a> {
     /// The text in the output format.
     written: String,
     scratch: Scratch,
+    /// The steps that are left for everything.
+    steps_left: usize,
     /// How often an item was rendered.
     #[cfg(test)]
     pub count: usize,
@@ -126,6 +128,7 @@ impl<'a> Renderer<'a> {
     ) -> Self {
         let merge = |lang: &Lang| Locale::merge(lang, &style.locales, locales);
         Renderer {
+            steps_left: limits.render_steps,
             setup: Setup::new(style, lang, merge, limits),
             format,
             memory: Memory::default(),
@@ -159,6 +162,24 @@ impl<'a> Renderer<'a> {
         let lang = lang.unwrap_or_default();
         setup.wanted = Wanted::new(Some(&multilingual), &setup.style.tags, &lang);
         setup.multilingual = Some(multilingual);
+    }
+
+    /// Sets how much work is allowed from now on, for this number of cites and
+    /// entries.
+    pub fn allow(&mut self, items: usize) {
+        let limits = &self.setup.limits;
+        let average = limits.average_render_steps.saturating_mul(items);
+        self.steps_left = limits.render_steps.saturating_add(average);
+    }
+
+    fn spend(&mut self, work: usize) -> Result<()> {
+        let Some(left) = self.steps_left.checked_sub(work) else {
+            let most = self.setup.limits.average_render_steps;
+            let message = format!("the cites need more than {most} steps on average");
+            return Err(Error::rendering(message));
+        };
+        self.steps_left = left;
+        Ok(())
     }
 
     /// Renders one entry of the bibliography. The result is empty if the style
@@ -275,14 +296,15 @@ impl<'a> Renderer<'a> {
             in_bibliography,
             ..Item::new(cite.reference)
         };
-        keys.add(
+        let work = keys.add(
             count,
             &self.setup,
             section,
             &item,
             &mut self.memory,
             &mut self.buffer,
-        )
+        )?;
+        self.spend(work)
     }
 
     /// Returns the place behind the format and in front of the prefix.
@@ -378,13 +400,18 @@ impl<'a> Renderer<'a> {
             self.count += 1;
         }
         let nodes = layout.nodes.clone();
-        render(
+        let place = render(
             &self.setup,
             &item,
             nodes,
             &mut self.memory,
             &mut self.buffer,
-        )
+        )?;
+        // Forms with a detail are limited where cites are told apart.
+        if !matches!(part, Part::ShortForm) || cite.detail.is_none() {
+            self.spend(self.memory.work)?;
+        }
+        Ok(place)
     }
 
     /// Adds the prefix or suffix of a cite, which come from the user.
