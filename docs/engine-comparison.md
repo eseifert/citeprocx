@@ -55,7 +55,7 @@ This table compares citeprocx with the engines that exist for C, C++, Python, Ru
 | 11 | citeproc-py | Python | 0.13.2 | 575 (68.0%) | 11392 ms | 32251 ms | 1058 ms | 31 MB |
 | – | citeproc-rs-wasm | JavaScript (WASM) | 0.2.0 | 731 (86.5%) | fails | fails | fails | – |
 
-Time is that of the fastest of up to five rounds and includes parsing the style, but not the start of the process. Every round is a new process, so engines with a JIT compiler do not reach their full speed. Peak memory is the largest of the three styles and includes the runtime of the language. citeprocx is behind citeproc-js in the test suite by eight tests, because it follows the specification where the two disagree; [behaviour.md](behaviour.md) lists the differences.
+Time is that of the fastest of up to five rounds and includes parsing the style, but not the start of the process. Every round is a new process, so engines with a JIT compiler do not reach their full speed. Peak memory is the largest of the three styles and includes the runtime of the language. citeprocx passes eight tests fewer than citeproc-js: it fails nine that citeproc-js passes, and passes one that citeproc-js fails. All nine differ on purpose. In six of them the expected result contradicts the text of the specification. In the other three the specification is silent, and citeprocx keeps spaces as the user typed them, returns an empty text instead of an error message, or leaves out a space at the start of an entry. [behaviour.md](behaviour.md) lists the differences. Both engines fail another three tests.
 
 The result of the test suite needs some care:
 
