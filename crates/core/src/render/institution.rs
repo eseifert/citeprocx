@@ -79,6 +79,8 @@ impl<'a> Walker<'a> {
                 let entire = whole(Category::InstitutionEntire);
                 entire.or_else(|| whole(Category::InstitutionPart))
             }
+            // Only parts can be left out.
+            _ if own.stop_first > 0 && own.use_last.is_some() => None,
             _ => whole(Category::InstitutionPart),
         };
         let mut parts: Vec<&str> = split_parts(text).collect();
@@ -98,8 +100,12 @@ impl<'a> Walker<'a> {
         };
         let is_person = |name| literal(self.item.reference, name).is_none();
         if let Some((first, last)) = own.shown(list.iter().any(is_person)) {
+            let start = own.stop_first.min(parts.len());
             let end = parts.len().saturating_sub(last);
-            if first < end {
+            if last > 0 && end < start {
+                // The rest is too short for `last`.
+                parts.drain(first.min(start)..start);
+            } else if first < end {
                 parts.drain(first..end);
             }
         }

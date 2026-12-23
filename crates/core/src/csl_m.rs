@@ -158,6 +158,8 @@ pub struct Institution {
     pub substitute_use_first: Option<u16>,
     /// Number of subunits to show from the end.
     pub use_last: Option<u16>,
+    /// Number of subunits at the start that `use_last` leaves out.
+    pub stop_first: usize,
     pub delimiter_precedes_last: Option<DelimiterPrecedes>,
     pub long: Affixed,
     pub short: Affixed,
@@ -178,6 +180,7 @@ impl Institution {
             use_first: None,
             substitute_use_first: None,
             use_last: None,
+            stop_first: 0,
             delimiter_precedes_last: None,
             long: Affixed::default(),
             short: Affixed::default(),
@@ -221,6 +224,7 @@ impl Institution {
             "use-first" => self.use_first = Some(count(a)?),
             "substitute-use-first" => self.substitute_use_first = Some(count(a)?),
             "use-last" => self.use_last = Some(count(a)?),
+            "stop-first" => self.stop_first = usize::from(count(a)?),
             "delimiter-precedes-last" => {
                 self.delimiter_precedes_last = Some(word(a, DelimiterPrecedes::parse)?);
             }

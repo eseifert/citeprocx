@@ -199,7 +199,7 @@ Only the parts between the first and the last one that differ are written twice 
 
 A dash between single letters behind digits is part of the number, as in `12a-c`, and so is a colon in front of letters, as in `12:xx`. This follows the test suite.
 
-Hyphens in ranges become dashes even if the style does not set `page-range-format`. The specification asks for this only with that option, but the test suite and citeproc-js do it always.
+Hyphens in ranges become dashes even if the style does not set `page-range-format`. The specification asks for this only with that option, but the test suite and citeproc-js do it always. The `number` of a reference with the type `legal_case` keeps its hyphens as in citeproc-js, because docket numbers such as `12-345` are no ranges.
 
 ### Layouts by language in CSL-M
 
@@ -241,7 +241,7 @@ In a CSL-M style, `locator`, `number`, `page` and `page-first` can contain label
 - Such a text is numeric if all its parts are. A `form` such as `ordinal` only applies to the numbers of the first label, and only these decide about the plural of `cs:label`.
 - A term that contains `%s` stands around each number, as in `[1]–[6]` for `[%s]`. Then `cs:label` shows nothing.
 
-- `label-form` changes the form of all `cs:label` within a macro or a group, also in `cs:names`, and with them the form of the labels inside of their numbers. If several elements have it, the outermost one wins. On `cs:number` it changes the labels inside of the number. Terms of `cs:text` keep their own form.
+- `label-form` changes the form of all `cs:label` within a macro or a group, also in `cs:names`, and with them the form of the labels inside of their numbers. If several elements have it, the outermost one wins. A label with `form="static"` keeps this form. On `cs:number` it changes the labels inside of the number. Terms of `cs:text` keep their own form.
 - `label-capitalize-if-first` on a macro or a group gives every label within it a capital, whatever its place.
 
 The specification of CSL-M gives only a part of these rules. The others follow its tests and citeproc-js, except for these cases:
@@ -337,5 +337,6 @@ Persons are not grouped with the institution that follows them. The specificatio
 | `substitute-use-first="1" use-last="1"` for an institution without persons | the last part | the first and the last part, as the specification of CSL-M says |
 | `if-short="true"` for an institution without a short form | the look is used | the look is not used, as the specification of CSL-M says |
 | `suppress-min="0"` | no effect | no effect, although the specification of CSL-M wants to leave out all persons or all institutions, because the test suite of CSL-M expects them |
-| `stop-first` and `stop-last` | an effect in a few cases | no effect, because the specification of CSL-M does not mention them |
+| `stop-last` | an effect together with a `use-first` above 1 | no effect, because the specification of CSL-M does not mention it |
+| `stop-first` together with `use-last` and short forms | leaves out this number of parts at the start, and shows the others in the long form | leaves them out as well, and shows the others in the short form that the style asks for |
 | `delimiter-precedes-last` of `cs:name` in front of an institution | no effect | the same effect as in front of a person |

@@ -291,6 +291,16 @@ struct Labels {
     capitalize: bool,
 }
 
+impl Labels {
+    /// The form of a label that asks for `own`. A static one never changes.
+    fn form_for(&self, own: TermForm) -> TermForm {
+        match own {
+            TermForm::Static => own,
+            _ => self.form.unwrap_or(own),
+        }
+    }
+}
+
 /// Where the output of an element begins.
 #[derive(Clone, Copy, Debug, Default)]
 struct Piece {

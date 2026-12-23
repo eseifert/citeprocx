@@ -110,3 +110,31 @@ fn many_labels_take_little_time() {
     }
     assert!(start.elapsed().as_secs() < 20);
 }
+
+#[test]
+fn a_static_label_keeps_its_form() {
+    let locale = "<locale xmlns='http://purl.org/net/xbiblio/csl' xml:lang='en-US'><terms>\
+        <term name='chapter' form='short'>ch.</term>\
+        <term name='chapter' form='static'>[%s]</term></terms></locale>";
+    let limits = Limits::default();
+    let layout = "<group label-form='short'><label variable='locator' form='static'/>\
+                  <number variable='locator'/></group>";
+    let locator = ("5", Term::Chapter);
+    let item = r#"{"id": "1", "type": "book"}"#;
+    let text = render_cite("1.1mlz1", locale, item, locator, "", layout, &limits);
+    assert_eq!(text.unwrap(), "[5]");
+}
+
+#[test]
+fn docket_numbers_are_no_ranges() {
+    let layout = "<number variable='number'/>";
+    for (item_type, expected) in [("legal_case", "12-345"), ("report", "12–345")] {
+        let item = format!(r#"{{"id": "1", "type": "{item_type}", "number": "12-345"}}"#);
+        for version in ["1.0", "1.1mlz1"] {
+            let locator = ("", Term::Page);
+            let limits = Limits::default();
+            let text = render_cite(version, LOCALE, &item, locator, "", layout, &limits);
+            assert_eq!(text.unwrap(), expected);
+        }
+    }
+}

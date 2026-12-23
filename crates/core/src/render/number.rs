@@ -10,7 +10,7 @@ use crate::number::labels::{self, Label, Section};
 use crate::number::{self, Joiner};
 use crate::options::PageRangeFormat;
 use crate::style::{Kind, Node, NumberForm, Plural};
-use crate::vocab::{Term, TermForm, Variable, VariableKind};
+use crate::vocab::{ItemType, Term, TermForm, Variable, VariableKind};
 
 /// Whether hyphens in a variable stand for ranges, unlike in a version or in
 /// the name of an edition.
@@ -46,7 +46,7 @@ impl NearLabel {
     fn new(variable: Variable, (form, has_form): (TermForm, bool), labels: Labels) -> Self {
         NearLabel {
             variable,
-            form: labels.form.unwrap_or(form),
+            form: labels.form_for(form),
             has_form: has_form || labels.form.is_some(),
         }
     }
@@ -76,7 +76,12 @@ impl<'a> Walker<'a> {
         self.charge(text.len() / BYTES_PER_STEP)?;
         let mut buffer = std::mem::take(&mut self.memory.text);
         buffer.clear();
-        if csl_m && can_have_labels(variable) {
+        // Docket numbers such as "12-345" are no ranges.
+        let is_docket = variable == Variable::Number
+            && self.item.reference.item_type == Some(ItemType::LegalCase);
+        if is_docket && text.contains('-') {
+            buffer.push_str(text);
+        } else if csl_m && can_have_labels(variable) {
             self.labeled_number(variable, (form, form_of_labels), label, text, &mut buffer)?;
         } else {
             let joiner = self.joiner(variable, form, label);
@@ -333,7 +338,7 @@ impl<'a> Walker<'a> {
             let near = NearLabel::new(variable, (form, has_form), labels);
             self.memory.near_label = Some(near);
         }
-        let form = labels.form.unwrap_or(form);
+        let form = labels.form_for(form);
         let term = self.locale.term(term, form, is_plural);
         if csl_m && !term.is_empty() {
             self.lead(Lead::of_term(term));
