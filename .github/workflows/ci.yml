@@ -3,15 +3,21 @@ on:
   push:
     branches: [main]
   pull_request:
-permissions:
-  contents: read
+permissions: {}
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 env:
   CARGO_TERM_COLOR: always
 jobs:
   test:
+    name: Test
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read # to check out the repository
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
@@ -19,28 +25,54 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
   licences:
+    name: Licences and advisories
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read # to check out the repository
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: cargo install cargo-deny --locked
+      - run: cargo install cargo-deny --version 0.22.3 --locked
       - run: cargo deny check
       - run: cargo deny --manifest-path fuzz/Cargo.toml --config deny.toml check
-  fuzz:
+  workflows:
+    name: Workflows
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # to check out the repository
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # This commit of the action also fixes the version of zizmor.
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          persona: auditor
+          # Findings fail the job. Uploading them would need write access.
+          advanced-security: false
+  fuzz:
+    name: Fuzz ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read # to check out the repository
     strategy:
       fail-fast: false
       matrix:
         target: [style, locale, references, render, csl_m]
+    env:
+      TARGET: ${{ matrix.target }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: rustup toolchain install nightly --profile minimal
-      - run: cargo install cargo-fuzz --locked
-      - run: mkdir -p fuzz/corpus/${{ matrix.target }}
+      - run: cargo install cargo-fuzz --version 0.13.2 --locked
+      - run: mkdir -p "fuzz/corpus/$TARGET"
       - run: >-
-          cargo +nightly fuzz run ${{ matrix.target }} -s none
-          fuzz/corpus/${{ matrix.target }} fuzz/seeds/${{ matrix.target }} --
+          cargo +nightly fuzz run "$TARGET" -s none
+          "fuzz/corpus/$TARGET" "fuzz/seeds/$TARGET" --
           -max_total_time=60 -rss_limit_mb=1024 -timeout=5 -max_len=65536

@@ -1,0 +1,10 @@
+version: 2
+updates:
+  # The workflows name the exact commit of every action.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # Time for others to notice a compromised release.
+    cooldown:
+      default-days: 7
