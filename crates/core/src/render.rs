@@ -158,7 +158,6 @@ enum FrameKind {
     Root,
     /// Groups and macros, which are left out if all their variables are empty.
     Group,
-    Choose,
     Branch,
     Substitute,
 }
@@ -174,7 +173,7 @@ struct Frame {
     end: u32,
     piece: Piece,
     /// What stands between the children, and where the first of them begins.
-    /// `cs:choose` and `cs:substitute` take both from the element around them.
+    /// Branches and `cs:substitute` take both from the element around them.
     delimiter: Sym,
     first: Place,
     /// A variable was asked for, and one had a value.
@@ -339,8 +338,7 @@ impl<'a> Walker<'a> {
             match node.filter(|_| index < frame.end && !is_replaced) {
                 Some(node) => {
                     frame.next = node.end.max(index + 1);
-                    if first_depth.is_none() && !matches!(node.kind, Kind::Choose | Kind::Branch(_))
-                    {
+                    if first_depth.is_none() && node.kind != Kind::Choose {
                         first_depth = Some(depth);
                     }
                     self.charge(1)?;
@@ -420,27 +418,30 @@ impl<'a> Walker<'a> {
                 }
                 Ok(())
             }
-            Kind::Choose => {
-                self.transparent(FrameKind::Choose, index, children);
-                Ok(())
-            }
-            Kind::Branch(condition) => {
-                let holds = match condition {
-                    Some(condition) => self.holds(condition)?,
-                    None => true,
-                };
-                if holds {
-                    if let Some(choose) = self.memory.frames.last_mut() {
-                        choose.next = choose.end;
-                    }
-                    self.transparent(FrameKind::Branch, index, children);
-                }
-                Ok(())
-            }
+            Kind::Choose => self.choose(children),
             Kind::Date { variable, date } => self.date(node, variable, date),
             Kind::Names(names) => self.names(index, node, names),
             _ => Ok(()),
         }
+    }
+
+    /// Starts the first branch whose condition holds.
+    fn choose(&mut self, branches: Range<u32>) -> Result<()> {
+        let nodes = &self.setup.style.nodes;
+        let mut index = branches.start;
+        while let Some(branch) = nodes.get(index as usize).filter(|_| index < branches.end) {
+            self.charge(1)?;
+            let holds = match branch.kind {
+                Kind::Branch(Some(condition)) => self.holds(condition)?,
+                kind => kind == Kind::Branch(None),
+            };
+            if holds {
+                self.transparent(FrameKind::Branch, index, index + 1..branch.end);
+                break;
+            }
+            index = branch.end.max(index + 1);
+        }
+        Ok(())
     }
 
     fn group(&mut self, index: u32, node: &Node, children: Range<u32>, delimiter: Sym) {
