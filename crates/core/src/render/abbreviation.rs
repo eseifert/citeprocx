@@ -1,6 +1,7 @@
 //! Short forms of variables.
 
 use super::Walker;
+use super::title::Title;
 use crate::abbreviations::{Category, split};
 use crate::vocab::Variable;
 
@@ -18,7 +19,10 @@ impl<'a> Walker<'a> {
 
     /// The text of a variable, or an empty one if it has none.
     pub(super) fn value(&self, variable: Variable) -> &'a str {
-        let is_special = matches!(variable, Variable::CourtClass | Variable::Authority);
+        let is_special = matches!(
+            variable,
+            Variable::CourtClass | Variable::Authority | Variable::TitleMain | Variable::TitleSub
+        );
         if is_special || self.setup.abbreviations.is_some() {
             self.special_value(variable)
         } else {
@@ -33,6 +37,15 @@ impl<'a> Walker<'a> {
             Variable::CourtClass => Some(self.court_class()),
             // It is a name there and not meant for `cs:text`.
             Variable::Authority if self.setup.style.csl_m => Some(""),
+            Variable::TitleMain | Variable::TitleSub if self.setup.style.csl_m => {
+                let [title, short] = [Variable::Title, Variable::TitleShort];
+                let title = Title::split(self.item.text(title), self.item.text(short));
+                Some(if variable == Variable::TitleMain {
+                    title.main
+                } else {
+                    title.sub
+                })
+            }
             _ if self.setup.abbreviations.is_none() => None,
             Variable::Hereinafter => {
                 self.abbreviation(Category::Hereinafter, self.item.reference.id())

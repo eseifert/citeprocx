@@ -2,6 +2,7 @@ mod abbreviations;
 mod conditions;
 mod institutions;
 mod labels;
+mod titles;
 mod trial;
 
 use super::*;

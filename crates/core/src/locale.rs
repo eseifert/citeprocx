@@ -119,6 +119,12 @@ impl Locale {
         self.strings.get(list.unwrap_or_default())
     }
 
+    /// CSL-M: words that can move to the end of a title, separated by commas.
+    pub(crate) fn leading_noise_words(&self) -> &str {
+        let words = self.options.leading_noise_words;
+        self.strings.get(words.unwrap_or_default())
+    }
+
     /// Whether a line must not break between a particle and the family name.
     pub(crate) fn binds_particles(&self) -> bool {
         let language = self.lang.as_ref().map(Lang::language);

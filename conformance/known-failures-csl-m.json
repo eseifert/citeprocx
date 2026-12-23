@@ -51,12 +51,6 @@
     "name_MixedFormatsWithDecorationsPlusEtAlDecorations",
     "name_VietnameseHungarianSimple"
   ],
-  "not supported yet: main title and subtitle as variables": [
-    "abbrevs_TitleMainTitleSub"
-  ],
-  "not supported yet: leading words that are ignored or moved in titles": [
-    "magic_TitleLeadingNoiseWords"
-  ],
   "not supported yet: the attribute gender of numbers": [
     "number_ForceGender"
   ],

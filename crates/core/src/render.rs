@@ -16,6 +16,7 @@ mod number;
 pub mod parallel;
 pub mod sort;
 pub mod substitute;
+mod title;
 mod trial;
 
 use std::ops::Range;
@@ -597,6 +598,10 @@ impl<'a> Walker<'a> {
                 variable: Variable::CitationLabel,
                 ..
             } => self.label_of_work(node),
+            Kind::Variable {
+                variable: Variable::Title,
+                short,
+            } if style.csl_m => self.title(index, node, short),
             Kind::Variable { variable, short } => {
                 let text = self.variable(variable, short);
                 if variable == Variable::YearSuffix {
