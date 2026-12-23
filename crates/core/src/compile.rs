@@ -3,6 +3,7 @@
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 
+use crate::condition::{self, Condition};
 use crate::date_format::add;
 use crate::error::{Error, Limits, Result, quote};
 use crate::format::{Format, flag, word};
@@ -35,6 +36,7 @@ pub fn compile(xml: &[u8], limits: &Limits) -> Result<StyleFile> {
         strings: Strings::default(),
         nodes: Vec::new(),
         macros: Vec::new(),
+        tests: Vec::new(),
         citation: Section::default(),
         bibliography: None,
         locales: Vec::new(),
@@ -50,6 +52,12 @@ pub fn compile(xml: &[u8], limits: &Limits) -> Result<StyleFile> {
         max_macro_depth: limits.macro_depth,
     }
     .file()
+}
+
+fn warn(warnings: &mut Vec<Error>, offset: usize, message: String) {
+    if warnings.len() < MAX_WARNINGS {
+        warnings.push(Error::invalid(offset, message));
+    }
 }
 
 struct Compiler<'a> {
@@ -159,14 +167,13 @@ impl<'a> Compiler<'a> {
         style.strings = self.strings.finish();
         style.nodes.shrink_to_fit();
         style.macros.shrink_to_fit();
+        style.tests.shrink_to_fit();
         Ok(StyleFile::Independent(Box::new(style)))
     }
 
     /// Notes a problem that does not keep the style from working.
     fn warn(&mut self, offset: usize, message: String) {
-        if self.style.warnings.len() < MAX_WARNINGS {
-            self.style.warnings.push(Error::invalid(offset, message));
-        }
+        warn(&mut self.style.warnings, offset, message);
     }
 
     /// Reads the metadata. Returns the parent of a dependent style.
@@ -403,7 +410,12 @@ impl<'a> Compiler<'a> {
                     }
                     *first = false;
                     *closed = name == "else";
-                    self.push(Kind::Branch, Format::default());
+                    let condition = if name == "else" {
+                        None
+                    } else {
+                        Some(self.condition()?)
+                    };
+                    self.push(Kind::Branch(condition), Format::default());
                     Some(Content::Elements)
                 }
             };
@@ -416,6 +428,20 @@ impl<'a> Compiler<'a> {
             }
         }
         Ok(start..self.style.nodes.len() as u32)
+    }
+
+    /// Reads the conditions of the element that was just opened.
+    fn condition(&mut self) -> Result<Condition> {
+        let offset = self.reader.offset();
+        let warnings = &mut self.style.warnings;
+        condition::read(
+            self.reader.attributes(),
+            offset,
+            &mut self.style.tests,
+            |offset, message| {
+                warn(warnings, offset, message);
+            },
+        )
     }
 
     fn push(&mut self, kind: Kind, format: Format) {

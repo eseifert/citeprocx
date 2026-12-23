@@ -1,5 +1,6 @@
 use super::*;
 use crate::ErrorKind;
+use crate::condition::Match;
 
 /// A style with the given root children in front of the citation.
 fn file(version: &str, before: &str, layout: &str) -> String {
@@ -203,6 +204,34 @@ fn warns_about_unknown_words() {
 }
 
 #[test]
+fn compiles_branches() {
+    let style = layout(
+        "<choose><if type='book'><text value='1'/></if><else-if variable='title volume' match='any'/><else><text value='2'/></else></choose>",
+    )
+    .unwrap();
+    let branch = |matches, first, count| {
+        Kind::Branch(Some(Condition {
+            matches,
+            first,
+            count,
+        }))
+    };
+    let kinds = kinds(&style);
+    assert_eq!(
+        [kinds[0], kinds[1]],
+        [Kind::Choose, branch(Match::All, 0, 1)]
+    );
+    assert_eq!(
+        [kinds[3], kinds[4]],
+        [branch(Match::Any, 1, 2), Kind::Branch(None)]
+    );
+    assert_eq!(
+        style.nodes.iter().map(|n| n.end).collect::<Vec<_>>(),
+        [6, 3, 3, 4, 6, 6]
+    );
+}
+
+#[test]
 fn refuses_broken_structure() {
     for bad in [
         "<text/>",
@@ -213,6 +242,8 @@ fn refuses_broken_structure() {
         "<if type='book'/>",
         "<choose/>",
         "<choose><else/></choose>",
+        "<choose><if/></choose>",
+        "<choose><if type='book'/><else/><else/></choose>",
         "<choose><text value='a'/></choose>",
         "text",
     ] {

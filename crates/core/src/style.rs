@@ -7,6 +7,7 @@
 
 use std::ops::Range;
 
+use crate::condition::{Condition, Test};
 use crate::error::{Error, Limits, Result};
 use crate::format::Format;
 use crate::lang::Lang;
@@ -81,6 +82,7 @@ pub struct Style {
     pub(crate) strings: Strings,
     pub(crate) nodes: Vec<Node>,
     pub(crate) macros: Vec<Macro>,
+    pub(crate) tests: Vec<Test>,
     pub(crate) citation: Section,
     pub(crate) bibliography: Option<Section>,
     pub(crate) locales: Vec<Locale>,
@@ -180,8 +182,8 @@ pub enum Kind {
     },
     /// Its children are the branches, of which the first match is rendered.
     Choose,
-    /// `cs:if`, `cs:else-if` and `cs:else`.
-    Branch,
+    /// `cs:if`, `cs:else-if` and `cs:else`, the last one without a condition.
+    Branch(Option<Condition>),
     /// An element that refers to something unknown and is always empty.
     Unknown,
 }
