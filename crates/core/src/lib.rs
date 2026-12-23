@@ -15,6 +15,7 @@ mod format;
 mod lang;
 mod locale;
 mod names;
+mod options;
 mod strings;
 mod style;
 mod vocab;

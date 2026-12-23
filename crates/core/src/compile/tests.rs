@@ -2,6 +2,7 @@ use super::*;
 use crate::ErrorKind;
 use crate::condition::Match;
 use crate::names::{And, NameForm};
+use crate::options::{Collapse, PageRangeFormat};
 
 /// A style with the given root children in front of the citation.
 fn file(version: &str, before: &str, layout: &str) -> String {
@@ -310,6 +311,38 @@ fn names_inherit_options_for_citations_and_bibliography() {
 }
 
 #[test]
+fn reads_options_and_sort_keys() {
+    let xml = file("1.0", "<macro name='m'><text value='x'/></macro>", "")
+        .replace("class='note'", "class='note' page-range-format='chicago' initialize-with-hyphen='false' and='text'")
+        .replace("<citation>", "<citation collapse='year' near-note-distance='3' et-al-min='4'><sort><key macro='m' names-min='2'/><key variable='issued' sort='descending'/></sort>")
+        .replace("</style>", "<bibliography hanging-indent='true' subsequent-author-substitute=''><sort><key variable='smell'/></sort><layout/></bibliography></style>");
+    let style = compile_file(&xml).unwrap();
+    assert_eq!(
+        style.options.page_range_format,
+        Some(PageRangeFormat::Chicago)
+    );
+    assert!(!style.options.initialize_with_hyphen && style.name_options.and.is_some());
+    assert_eq!(style.citation_options.collapse, Some(Collapse::Year));
+    assert_eq!(style.citation_options.near_note_distance, 3);
+    assert_eq!(style.citation.name_options.et_al_min, Some(4));
+    let keys = &style.citation.sort;
+    assert_eq!(
+        [keys[0].by, keys[1].by],
+        [SortBy::Macro(0), SortBy::Variable(Variable::Issued)]
+    );
+    assert_eq!(
+        (keys[0].names_min, keys[0].descending, keys[1].descending),
+        (Some(2), false, true)
+    );
+    assert!(style.bibliography_options.hanging_indent);
+    assert_eq!(
+        style.bibliography_options.subsequent_author_substitute,
+        Some(Sym::default())
+    );
+    assert_eq!(style.bibliography.unwrap().sort[0].by, SortBy::Unknown);
+}
+
+#[test]
 fn compiles_dates() {
     let style = layout(
         "<date variable='issued' form='text' date-parts='year' suffix='.'/><date variable='accessed' delimiter='-'>\
@@ -365,7 +398,8 @@ fn refuses_broken_structure() {
     for (from, to) in [
         ("1.0", "2.0"),
         ("class='note'", ""),
-        ("<layout", "<sort/><layout"),
+        ("<layout", "<sort><key/></sort><layout"),
+        ("<layout", "<sort><key macro='m'/></sort><layout"),
         ("</citation>", "</citation><citation><layout/></citation>"),
         ("<citation>", "<macro/><citation>"),
     ] {

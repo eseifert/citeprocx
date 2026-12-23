@@ -14,6 +14,7 @@ use crate::format::Format;
 use crate::lang::Lang;
 use crate::locale::Locale;
 use crate::names::{NameOptions, Names};
+use crate::options::{BibliographyOptions, CitationOptions, SortKey, StyleOptions};
 use crate::strings::{Strings, Sym};
 use crate::vocab::{Term, TermForm, Variable, words};
 
@@ -79,6 +80,7 @@ pub struct Style {
     pub(crate) class: StyleClass,
     /// The style follows the rules of CSL-M instead of plain CSL.
     pub(crate) csl_m: bool,
+    pub(crate) options: StyleOptions,
     pub(crate) name_options: NameOptions,
     pub(crate) strings: Strings,
     pub(crate) nodes: Vec<Node>,
@@ -89,7 +91,9 @@ pub struct Style {
     pub(crate) names: Vec<Names>,
     pub(crate) name_variables: Vec<Variable>,
     pub(crate) citation: Section,
+    pub(crate) citation_options: CitationOptions,
     pub(crate) bibliography: Option<Section>,
+    pub(crate) bibliography_options: BibliographyOptions,
     pub(crate) locales: Vec<Locale>,
     pub(crate) warnings: Vec<Error>,
 }
@@ -127,6 +131,7 @@ impl Style {
 #[derive(Debug, Default)]
 pub struct Section {
     pub name_options: NameOptions,
+    pub sort: Vec<SortKey>,
     pub layouts: Vec<Layout>,
 }
 

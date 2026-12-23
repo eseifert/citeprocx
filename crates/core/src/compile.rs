@@ -6,10 +6,11 @@ use std::collections::BTreeMap;
 use crate::condition::{self, Condition};
 use crate::date_format::{Date, DateForm, DatePart, DateParts, add};
 use crate::error::{Error, Limits, Result, quote};
-use crate::format::{Format, flag, word};
+use crate::format::{Format, count, flag, word};
 use crate::lang::Lang;
 use crate::locale::Locale;
 use crate::names::{Affixed, NameLabel, NameOptions, Names};
+use crate::options::{BibliographyOptions, CitationOptions, SortBy, SortKey, StyleOptions};
 use crate::strings::{Interner, Strings, Sym};
 use crate::style::{
     DependentStyle, Kind, Layout, Macro, Node, NumberForm, Plural, Section, Style, StyleClass,
@@ -32,6 +33,7 @@ pub fn compile(xml: &[u8], limits: &Limits) -> Result<StyleFile> {
         default_locale: None,
         class: StyleClass::InText,
         csl_m: false,
+        options: StyleOptions::default(),
         name_options: NameOptions::default(),
         strings: Strings::default(),
         nodes: Vec::new(),
@@ -42,7 +44,9 @@ pub fn compile(xml: &[u8], limits: &Limits) -> Result<StyleFile> {
         names: Vec::new(),
         name_variables: Vec::new(),
         citation: Section::default(),
+        citation_options: CitationOptions::default(),
         bibliography: None,
+        bibliography_options: BibliographyOptions::default(),
         locales: Vec::new(),
         warnings: Vec::new(),
     };
@@ -131,10 +135,13 @@ impl<'a> Compiler<'a> {
                     })?;
                 }
                 _ => {
-                    _ = self
+                    if !self
                         .style
                         .name_options
                         .read_inherited(a, &mut self.strings)?
+                    {
+                        self.style.options.read(a)?;
+                    }
                 }
             }
         }
@@ -154,10 +161,10 @@ impl<'a> Compiler<'a> {
                 }
                 Event::Start("citation") => {
                     has_citation = true;
-                    self.style.citation = self.section()?;
+                    self.style.citation = self.section(false)?;
                 }
                 Event::Start("bibliography") if self.style.bibliography.is_none() => {
-                    let section = self.section()?;
+                    let section = self.section(true)?;
                     self.style.bibliography = Some(section);
                 }
                 Event::Start(name) => return Err(self.reader.unexpected(name)),
@@ -237,16 +244,26 @@ impl<'a> Compiler<'a> {
     }
 
     /// Reads `cs:citation` or `cs:bibliography`.
-    fn section(&mut self) -> Result<Section> {
+    fn section(&mut self, is_bibliography: bool) -> Result<Section> {
         let mut section = Section::default();
         let start = self.reader.offset();
         let mut attributes = self.reader.take_attributes();
         for a in &mut attributes {
-            section.name_options.read_inherited(a, &mut self.strings)?;
+            if section.name_options.read_inherited(a, &mut self.strings)? {
+                continue;
+            }
+            if is_bibliography {
+                self.style.bibliography_options.read(a, &mut self.strings)?;
+            } else {
+                self.style.citation_options.read(a, &mut self.strings)?;
+            }
         }
         self.reader.recycle(attributes);
         loop {
             match self.reader.next()? {
+                Event::Start("sort") if section.sort.is_empty() => {
+                    section.sort = self.sort_keys()?;
+                }
                 Event::Start("layout") if section.layouts.is_empty() => {
                     let layout = self.layout()?;
                     section.layouts.push(layout);
@@ -262,6 +279,63 @@ impl<'a> Compiler<'a> {
             return Err(Error::invalid(start, "the element has no layout"));
         }
         Ok(section)
+    }
+
+    /// Reads the content of `cs:sort` including its end.
+    fn sort_keys(&mut self) -> Result<Vec<SortKey>> {
+        let mut keys = Vec::new();
+        loop {
+            match self.reader.next()? {
+                Event::Start("key") => {}
+                Event::Start(name) => return Err(self.reader.unexpected(name)),
+                Event::Text(_) => {
+                    return Err(Error::invalid(self.reader.offset(), "unexpected text"));
+                }
+                Event::End | Event::Eof => return Ok(keys),
+            }
+            let offset = self.reader.offset();
+            let mut attributes = self.reader.take_attributes();
+            let mut by = None;
+            let mut key = SortKey {
+                by: SortBy::Unknown,
+                descending: false,
+                names_min: None,
+                names_use_first: None,
+                names_use_last: None,
+            };
+            for a in &mut attributes {
+                match a.name {
+                    "variable" => {
+                        by = Some(
+                            self.variable(a.value.trim(), a.offset)
+                                .map_or(SortBy::Unknown, SortBy::Variable),
+                        )
+                    }
+                    "macro" => {
+                        by = Some(SortBy::Macro(
+                            self.call(std::mem::take(&mut a.value), a.offset),
+                        ))
+                    }
+                    "sort" => {
+                        key.descending = word(a, |order| match order {
+                            "ascending" => Some(false),
+                            "descending" => Some(true),
+                            _ => None,
+                        })?;
+                    }
+                    "names-min" => key.names_min = Some(count(a)?),
+                    "names-use-first" => key.names_use_first = Some(count(a)?),
+                    "names-use-last" => key.names_use_last = Some(flag(a)?),
+                    _ => {}
+                }
+            }
+            self.reader.recycle(attributes);
+            key.by = by.ok_or_else(|| {
+                Error::invalid(offset, "a sort key has neither a variable nor a macro")
+            })?;
+            keys.push(key);
+            self.reader.skip()?;
+        }
     }
 
     fn layout(&mut self) -> Result<Layout> {
