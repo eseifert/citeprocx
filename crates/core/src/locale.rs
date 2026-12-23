@@ -108,6 +108,128 @@ impl Locale {
         self.lang.as_ref().map(Lang::as_str)
     }
 
+    /// Combines the locales inside a style with locale files for one language,
+    /// following the fallback order of the specification. Every term, date
+    /// format and option comes from the first source that has it.
+    pub(crate) fn merge(lang: &Lang, in_style: &[Locale], files: &[&Locale]) -> Self {
+        let chain = lang.fallback();
+        let dialect = chain.first();
+        let is = |locale: &Locale, wanted: Option<&Lang>| locale.lang.as_ref() == wanted;
+        // Within a style, the last of several equal definitions counts.
+        let in_style = |wanted: Option<&Lang>| {
+            let matching: Vec<&Locale> = in_style.iter().rev().filter(|l| is(l, wanted)).collect();
+            matching
+        };
+        let mut sources = in_style(dialect);
+        sources.extend(in_style(Lang::parse(lang.language()).as_ref()));
+        sources.extend(in_style(None));
+        sources.extend(
+            chain
+                .iter()
+                .filter_map(|l| files.iter().copied().find(|f| is(f, Some(l)))),
+        );
+
+        let mut strings = Interner::default();
+        let mut merged = Locale {
+            lang: dialect.cloned(),
+            ..Locale::default()
+        };
+        for source in sources {
+            merged.add_missing(source, &mut strings);
+        }
+        merged.terms.sort_by_key(|t| (t.term, t.form));
+        merged.terms.dedup_by_key(|t| (t.term, t.form));
+        merged.strings = strings.finish();
+        merged
+    }
+
+    /// Adds what a source of lower priority has and `self` lacks. Terms are
+    /// only appended, so that a stable sort leaves the first one in front.
+    fn add_missing<'a>(&mut self, source: &'a Locale, strings: &mut Interner<'a>) {
+        let mut copy = |sym: Sym| strings.add(source.strings.get(sym));
+        self.terms.extend(source.terms.iter().map(|t| TermEntry {
+            single: copy(t.single),
+            multiple: copy(t.multiple),
+            ..*t
+        }));
+        // Ordinal suffixes only make sense together, so they are not mixed.
+        if self.ordinals.is_empty() {
+            let suffixes = source.ordinals.iter();
+            self.ordinals = suffixes
+                .map(|o| Ordinal {
+                    text: copy(o.text),
+                    ..*o
+                })
+                .collect();
+        }
+        for o in &source.long_ordinals {
+            let same = |known: &Ordinal| (known.number, known.gender) == (o.number, o.gender);
+            if !self.long_ordinals.iter().any(same) {
+                self.long_ordinals.push(Ordinal {
+                    text: copy(o.text),
+                    ..*o
+                });
+            }
+        }
+        for (slot, date) in self.dates.iter_mut().zip(&source.dates) {
+            if let (None, Some(date)) = (&slot, date) {
+                let part = |p: &DatePart| DatePart {
+                    prefix: copy(p.prefix),
+                    suffix: copy(p.suffix),
+                    range_delimiter: p.range_delimiter.map(&mut copy),
+                    ..*p
+                };
+                let parts = date.parts.iter().map(part).collect();
+                *slot = Some(DateFormat {
+                    parts,
+                    delimiter: copy(date.delimiter),
+                    ..*date
+                });
+            }
+        }
+        let (own, other) = (&mut self.options, &source.options);
+        own.limit_day_ordinals_to_day_1 = own
+            .limit_day_ordinals_to_day_1
+            .or(other.limit_day_ordinals_to_day_1);
+        own.punctuation_in_quote = own.punctuation_in_quote.or(other.punctuation_in_quote);
+        for (own, other) in [
+            (&mut own.skip_words, other.skip_words),
+            (&mut own.leading_noise_words, other.leading_noise_words),
+            (&mut own.name_as_sort_order, other.name_as_sort_order),
+            (&mut own.name_never_short, other.name_never_short),
+            (
+                &mut own.jurisdiction_preference,
+                other.jurisdiction_preference,
+            ),
+        ] {
+            *own = own.or_else(|| other.map(&mut copy));
+        }
+        self.court_classes
+            .extend(source.court_classes.iter().map(|c| CourtClass {
+                name: copy(c.name),
+                country: copy(c.country),
+                courts: copy(c.courts),
+            }));
+    }
+
+    /// Finds a term. A form that is not defined falls back to another one,
+    /// and an unknown term is empty.
+    pub(crate) fn term(&self, term: Term, form: TermForm, plural: bool) -> &str {
+        let mut form = Some(form);
+        while let Some(wanted) = form {
+            if let Ok(i) = self
+                .terms
+                .binary_search_by_key(&(term, wanted), |t| (t.term, t.form))
+            {
+                let entry = self.terms.get(i);
+                let sym = entry.map(|t| if plural { t.multiple } else { t.single });
+                return self.strings.get(sym.unwrap_or_default());
+            }
+            form = wanted.fallback();
+        }
+        ""
+    }
+
     /// Reads a `cs:locale` whose start tag was just returned.
     pub(crate) fn read(reader: &mut Reader) -> Result<Self> {
         let mut locale = Locale::default();
@@ -367,6 +489,79 @@ mod tests {
             [LastDigit, WholeNumber, LastTwoDigits]
         );
         assert_eq!(locale.long_ordinals.len(), 1);
+    }
+
+    /// A locale with one term that names its source, an option and ordinals.
+    fn tagged(lang: &str, body: &str) -> Locale {
+        let lang = if lang.is_empty() {
+            String::new()
+        } else {
+            format!("xml:lang='{lang}'")
+        };
+        let xml = format!("<locale xmlns='http://purl.org/net/xbiblio/csl' {lang}>{body}</locale>");
+        let mut reader = Reader::new(xml.as_bytes(), &Limits::default()).unwrap();
+        reader.next().unwrap();
+        Locale::read(&mut reader).unwrap()
+    }
+
+    fn term(name: &str, text: &str) -> String {
+        format!("<terms><term name='{name}'>{text}</term></terms>")
+    }
+
+    #[test]
+    fn follows_the_fallback_order() {
+        let lang = Lang::parse("de-AT").unwrap();
+        let in_style = ["", "de", "de-AT", "de-CH", "de"]
+            .map(|l| tagged(l, &term("and", &format!("style {l}"))));
+        let files = ["en-US", "de-DE", "de-AT", "fr-FR"]
+            .map(|l| tagged(l, &term("and", &format!("file {l}"))));
+        let files: Vec<&Locale> = files.iter().collect();
+        let found = |in_style: &[Locale], files: &[&Locale]| {
+            Locale::merge(&lang, in_style, files)
+                .term(Term::And, TermForm::Long, false)
+                .to_owned()
+        };
+        assert_eq!(found(&in_style, &files), "style de-AT");
+        assert_eq!(found(&in_style[..2], &files), "style de");
+        assert_eq!(found(&in_style[..1], &files), "style ");
+        assert_eq!(found(&in_style[3..4], &files), "file de-AT");
+        assert_eq!(found(&[], &files[..2]), "file de-DE");
+        assert_eq!(found(&[], &files[..1]), "file en-US");
+        assert_eq!(found(&[], &files[3..]), "");
+    }
+
+    #[test]
+    fn empty_terms_stop_the_fallback() {
+        let lang = Lang::parse("en-US").unwrap();
+        let file = tagged("en-US", &term("and", "and"));
+        let merged = Locale::merge(&lang, &[tagged("en", &term("and", ""))], &[&file]);
+        assert_eq!(merged.term(Term::And, TermForm::Short, false), "");
+    }
+
+    #[test]
+    fn falls_back_to_other_forms() {
+        let locale = parse(FRENCH).unwrap();
+        let edition = |form, plural| locale.term(Term::Edition, form, plural);
+        assert_eq!(edition(TermForm::Symbol, true), "éd.");
+        assert_eq!(edition(TermForm::VerbShort, true), "éditions");
+        assert_eq!(locale.term(Term::Page, TermForm::Long, false), "");
+    }
+
+    #[test]
+    fn replaces_ordinals_as_a_whole_but_options_one_by_one() {
+        let lang = Lang::parse("en-US").unwrap();
+        let style = "<style-options punctuation-in-quote='true'/><terms><term name='ordinal'>.</term><term name='long-ordinal-02'>zwote</term></terms>";
+        let file = "<style-options punctuation-in-quote='false' limit-day-ordinals-to-day-1='true'/><terms><term name='ordinal-01'>st</term><term name='long-ordinal-01'>first</term><term name='long-ordinal-02'>second</term></terms>";
+        let merged = Locale::merge(&lang, &[tagged("", style)], &[&tagged("en-US", file)]);
+        let texts = |list: &[Ordinal]| {
+            list.iter()
+                .map(|o| merged.strings.get(o.text).to_owned())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(texts(&merged.ordinals), ["."]);
+        assert_eq!(texts(&merged.long_ordinals), ["zwote", "first"]);
+        assert_eq!(merged.options.punctuation_in_quote, Some(true));
+        assert_eq!(merged.options.limit_day_ordinals_to_day_1, Some(true));
     }
 
     #[test]
