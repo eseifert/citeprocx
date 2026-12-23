@@ -17,18 +17,26 @@ use super::{Compiler, warn};
 #[derive(Clone, Copy, PartialEq)]
 enum Content {
     /// Any rendering element.
-    Elements,
+    Elements { outer: Option<Outer> },
     /// The branches of `cs:choose`.
-    Branches { first: bool, closed: bool },
+    Branches {
+        outer: Option<Outer>,
+        first: bool,
+        closed: bool,
+    },
     /// The parts of `cs:names`.
     Names {
         index: u32,
-        /// The names around the `cs:substitute` that this element stands in.
-        outer: Option<u32>,
+        outer: Option<Outer>,
         bare: bool,
     },
-    /// Rendering elements that can replace the names with this index.
-    Substitute(u32),
+}
+
+/// The `cs:names` around the `cs:substitute` in which an element stands.
+#[derive(Clone, Copy, PartialEq)]
+struct Outer {
+    names: u32,
+    node: u32,
 }
 
 /// What is left to do after the start of an element was read.
@@ -53,7 +61,7 @@ impl<'a> Compiler<'a> {
     pub(super) fn elements(&mut self) -> Result<std::ops::Range<u32>> {
         let start = self.style.nodes.len() as u32;
         let mut open = vec![Open {
-            content: Content::Elements,
+            content: Content::Elements { outer: None },
             node: None,
         }];
         while let Some(top) = open.last_mut() {
@@ -72,10 +80,10 @@ impl<'a> Compiler<'a> {
                             outer: Some(outer),
                             bare: true,
                         } => {
-                            let outer = self.style.names.get(outer as usize).copied();
+                            let others = self.style.names.get(outer.names as usize).copied();
                             let names = self.style.names.get_mut(index as usize);
-                            if let (Some(names), Some(outer)) = (names, outer) {
-                                names.inherit(&outer);
+                            if let (Some(names), Some(others)) = (names, others) {
+                                names.inherit(&others, outer.node);
                             }
                         }
                         _ => {}
@@ -90,17 +98,23 @@ impl<'a> Compiler<'a> {
                 }
             };
             let step = match &mut top.content {
-                Content::Elements => self.element(name, None)?,
-                Content::Substitute(names) => {
-                    let names = *names;
-                    self.element(name, Some(names))?
+                Content::Elements { outer } => {
+                    let outer = *outer;
+                    self.element(name, outer)?
                 }
                 Content::Names { index, bare, .. } => {
                     *bare = false;
-                    let index = *index;
-                    self.names_child(name, index)?
+                    let outer = Outer {
+                        names: *index,
+                        node: top.node.unwrap_or_default(),
+                    };
+                    self.names_child(name, outer)?
                 }
-                Content::Branches { first, closed } => {
+                Content::Branches {
+                    outer,
+                    first,
+                    closed,
+                } => {
                     let allowed = match name {
                         "if" if self.style.csl_m => !*closed,
                         "if" => *first,
@@ -116,13 +130,14 @@ impl<'a> Compiler<'a> {
                     }
                     *first = false;
                     *closed = name == "else";
+                    let outer = *outer;
                     let condition = if name == "else" {
                         None
                     } else {
                         Some(self.branch_condition()?)
                     };
                     self.push(Kind::Branch(condition), Format::default());
-                    Step::Open(Content::Elements)
+                    Step::Open(Content::Elements { outer })
                 }
             };
             match step {
@@ -155,8 +170,8 @@ impl<'a> Compiler<'a> {
     }
 
     /// Reads the start tag of a rendering element and adds its node. `outer`
-    /// is set for the direct children of `cs:substitute`.
-    fn element(&mut self, name: &'a str, outer: Option<u32>) -> Result<Step> {
+    /// is set within `cs:substitute`.
+    fn element(&mut self, name: &'a str, outer: Option<Outer>) -> Result<Step> {
         let offset = self.reader.offset();
         let mut attributes = self.reader.take_attributes();
         let mut node = Node {
@@ -172,7 +187,7 @@ impl<'a> Compiler<'a> {
             "number" => self.number(&attributes, offset)?,
             "label" => self.label(&attributes, offset)?,
             "group" => {
-                step = Step::Open(Content::Elements);
+                step = Step::Open(Content::Elements { outer });
                 let delimiter = attributes.iter_mut().find(|a| a.name == "delimiter");
                 Kind::Group {
                     delimiter: delimiter
@@ -182,6 +197,7 @@ impl<'a> Compiler<'a> {
             }
             "choose" => {
                 step = Step::Open(Content::Branches {
+                    outer,
                     first: true,
                     closed: false,
                 });
@@ -201,7 +217,7 @@ impl<'a> Compiler<'a> {
                 self.date(&mut attributes, offset)?
             }
             "alternative" if self.style.csl_m => {
-                step = Step::Open(Content::Elements);
+                step = Step::Open(Content::Elements { outer });
                 Kind::Alternative
             }
             "alternative-text" if self.style.csl_m => Kind::AlternativeText,
@@ -434,8 +450,9 @@ impl<'a> Compiler<'a> {
         Ok(self.style.names.len() as u32 - 1)
     }
 
-    /// Reads a child of the `cs:names` with this index.
-    fn names_child(&mut self, name: &str, index: u32) -> Result<Step> {
+    /// Reads a child of `cs:names`.
+    fn names_child(&mut self, name: &str, outer: Outer) -> Result<Step> {
+        let index = outer.names;
         let mut attributes = self.reader.take_attributes();
         let Some(names) = self.style.names.get_mut(index as usize) else {
             return Ok(Step::Skip);
@@ -492,7 +509,7 @@ impl<'a> Compiler<'a> {
             "substitute" => {
                 self.reader.recycle(attributes);
                 self.push(Kind::Substitute, Format::default());
-                return Ok(Step::Open(Content::Substitute(index)));
+                return Ok(Step::Open(Content::Elements { outer: Some(outer) }));
             }
             _ => return Err(self.reader.unexpected(name)),
         }

@@ -270,6 +270,30 @@ fn substitutes_empty_names() {
 }
 
 #[test]
+fn short_substitutes_look_like_the_names_they_replace() {
+    let around = |substitute: &str| {
+        let layout = format!(
+            "<names variable='author' font-weight='bold' prefix='[' suffix=']'><name and='text'/>\
+             <label prefix=' '/><substitute>{substitute}</substitute></names>"
+        );
+        let macros = "<macro name='m'><names variable='editor'/></macro>";
+        let item = r#"{"id": 1, "editor": [{"family": "Doe"}, {"family": "Roe"}]}"#;
+        render_item(item, macros, &layout, &Limits::default()).unwrap()
+    };
+    let editor = "<names variable='editor'/>";
+    let same = "[<b>Doe and Roe editors</b>]";
+    assert_eq!(around(editor), same);
+    let choose = format!("<choose><if type='book'/><else>{editor}</else></choose>");
+    assert_eq!(around(&choose), same);
+    let group = format!("<group prefix='('>{editor}</group>");
+    assert_eq!(around(&group), format!("({same}"));
+    // These have a look of their own.
+    let own = "<names variable='editor'><name/></names>";
+    assert_eq!(around(own), "Doe, Roe");
+    assert_eq!(around("<text macro='m'/>"), "Doe, Roe");
+}
+
+#[test]
 fn blocks_contain_the_affixes() {
     assert_eq!(
         show(

@@ -176,8 +176,11 @@ Hyphens in ranges become dashes even if the style does not set `page-range-forma
 | `et-al-use-last="true"` with `et-al-min="3"` and `et-al-use-first="2"` | shows only the first name in front of the ellipsis | shows both |
 | `editor translator` with the same names for both and no `cs:label` | the names twice | the names once, as the specification says |
 | A term in `cs:substitute` that is defined as an empty text | ends the search, so nothing is shown | the next element is tried, because the specification asks for the first result that is not empty |
+| `cs:names` with children of its own in `cs:substitute`, but without a `cs:name-part` | takes over the `cs:name-part` of the element around it | has only its own look, because the specification lets only elements without children inherit |
 
 Particles in lower case at the start of a family name or at the end of a given name are recognized, as in `van Gogh` and `Alexander von`, and so is a suffix behind a comma in the given name, as in `Martin Luther, Jr.`. A family name in straight quotation marks, such as `"van Gogh"`, is not split. `parse-names` set to `false` turns all of this off. Names in Chinese, Japanese and Korean script are written with the family name first and without a space.
+
+A `cs:names` without children in `cs:substitute` looks like the element around it, with its affixes, format and label. This also holds within `cs:choose` and `cs:group`, but not within a macro. The specification does not mention these cases, so this follows citeproc-js.
 
 If the names of `editor` and `translator` are the same but the term `editortranslator` is empty, both are shown with their own labels. This follows the test suite.
 

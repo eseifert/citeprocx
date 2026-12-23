@@ -282,13 +282,28 @@ fn compiles_names() {
 fn short_substitutes_look_like_the_names_around_them() {
     let style = layout(
         "<names variable='author'><name form='short'/><label form='verb'/><substitute><names variable='editor'/>\
-         <names variable='translator'><name and='symbol'/></names><group><names variable='director'/></group></substitute></names>",
+         <names variable='translator'><name and='symbol'/><substitute><names variable='composer'/></substitute></names>\
+         <choose><if type='book'><group><names variable='director'/></group></if><else><names variable='director'/></else></choose>\
+         </substitute></names><names variable='director'/>",
     )
     .unwrap();
     let forms: Vec<_> = style.names.iter().map(|n| n.options[0].form).collect();
     assert_eq!(
         forms,
-        [Some(NameForm::Short), Some(NameForm::Short), None, None]
+        [
+            Some(NameForm::Short),
+            Some(NameForm::Short),
+            None,
+            None,
+            Some(NameForm::Short),
+            Some(NameForm::Short),
+            None
+        ]
+    );
+    let outer: Vec<_> = style.names.iter().map(|n| n.outer).collect();
+    assert_eq!(
+        outer,
+        [None, Some(0), None, Some(3), Some(0), Some(0), None]
     );
     assert!(style.names[1].label_after.is_some() && style.names[2].label_after.is_none());
     assert_eq!(
@@ -299,8 +314,8 @@ fn short_substitutes_look_like_the_names_around_them() {
     assert_eq!(
         ends[..3],
         [
-            (Kind::Names(0), 6),
-            (Kind::Substitute, 6),
+            (Kind::Names(0), 12),
+            (Kind::Substitute, 12),
             (Kind::Names(1), 3)
         ]
     );

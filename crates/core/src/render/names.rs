@@ -1,7 +1,7 @@
 //! `cs:names`.
 
 use super::detail::{Given, NameList, NamesDetail};
-use super::{FirstNames, FrameKind, Piece, Walker};
+use super::{FirstNames, FrameKind, Walker};
 use crate::condition::Position;
 use crate::error::Result;
 use crate::names::SortOrder;
@@ -71,27 +71,17 @@ impl<'a> Walker<'a> {
         };
         let options = &self.name_options(&names.options);
         // Names that stand in for others also get the look of these.
-        let around = self.memory.frames.iter().rev();
-        let around = around.take_while(|f| f.kind == FrameKind::Substitute);
-        // Hardly ever filled, so this seldom allocates.
-        let around: Vec<&Node> = around
-            .filter_map(|frame| style.nodes.get(frame.node as usize))
-            .collect();
-        let nodes = || around.iter().rev().copied().chain([node]);
+        let outer = names.outer.and_then(|o| style.nodes.get(o as usize));
 
         self.begin_names();
-        let mut piece = Piece::default();
-        for (i, node) in nodes().enumerate() {
-            if i == 0 {
-                piece = self.begin(node);
-            } else {
-                self.out.open(&node.format, style.strings.get(node.prefix));
-            }
+        let mut piece = self.begin(outer.unwrap_or(node));
+        if outer.is_some() {
+            self.out.open(&node.format, style.strings.get(node.prefix));
+            piece.content = self.out.place();
         }
-        piece.content = self.out.place();
         self.lists(names, options)?;
         if self.out.has_text_since(piece.content) {
-            for node in [node].into_iter().chain(around.iter().copied()) {
+            for node in [Some(node), outer].into_iter().flatten() {
                 self.change(&node.format, piece.content);
                 self.out.close(&node.format, style.strings.get(node.suffix));
             }

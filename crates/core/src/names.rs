@@ -208,6 +208,8 @@ pub struct Names {
     pub label_after: Option<NameLabel>,
     /// CSL-M: index of the look of institutions.
     pub institution: Option<u32>,
+    /// The node of the `cs:names` whose look this one takes over.
+    pub outer: Option<u32>,
 }
 
 impl Names {
@@ -226,18 +228,21 @@ impl Names {
             label_before: None,
             label_after: None,
             institution: None,
+            outer: None,
         }
     }
 
     /// Takes over what the children of `other` say. A `cs:names` without
-    /// children inside `cs:substitute` looks like the one around it.
-    pub fn inherit(&mut self, other: &Self) {
+    /// children inside `cs:substitute` looks like the one around it, which has
+    /// this node.
+    pub fn inherit(&mut self, other: &Self, node: u32) {
         let [own, _] = self.options;
         let [others, _] = &other.options;
         *self = Names {
             first_variable: self.first_variable,
             variable_count: self.variable_count,
             options: [own.or(others), NameOptions::default()],
+            outer: Some(node),
             ..*other
         };
     }
