@@ -5,7 +5,7 @@ use std::ops::Range;
 
 use super::Walker;
 use crate::date::{Date as Value, DatePoint, RangeEnd};
-use crate::date_format::{Date, DatePart, DatePartForm, DatePartName, DateParts};
+use crate::date_format::{Date, DateForm, DatePart, DatePartForm, DatePartName, DateParts};
 use crate::error::Result;
 use crate::format::Format;
 use crate::locale::{DateFormat, Locale};
@@ -35,6 +35,15 @@ const SEASONS: [Term; 4] = [
     Term::Season04,
 ];
 
+/// The eras of Japan and the days on which they began, from new to old.
+const ERAS: [((i32, u8, u8), &str); 5] = [
+    ((2019, 5, 1), "令和"),
+    ((1989, 1, 8), "平成"),
+    ((1926, 12, 25), "昭和"),
+    ((1912, 7, 30), "大正"),
+    ((1868, 9, 8), "明治"),
+];
+
 /// The format of a date, either from the style alone or from the locale with
 /// changes by the style.
 #[derive(Clone, Copy)]
@@ -47,6 +56,8 @@ struct Pattern<'a> {
     /// Changes to the look of the parts, with the strings of the style.
     changes: &'a [DatePart],
     style_strings: &'a Strings,
+    /// The form of the year, if the parts do not set one.
+    year_form: Option<DatePartForm>,
 }
 
 /// One end of a range, of which an outer affix is left out.
@@ -73,10 +84,17 @@ impl<'a> Pattern<'a> {
             shown: DateParts::YearMonthDay,
             changes: &[],
             style_strings: &style.strings,
+            year_form: None,
         };
         let Some(form) = date.form else {
             return Some((pattern, Format::default()));
         };
+        let mut localized = locale.date(form);
+        if form == DateForm::Imperial {
+            pattern.year_form = Some(DatePartForm::Imperial);
+            // The official locales do not have this form.
+            localized = localized.or_else(|| locale.date(DateForm::Text));
+        }
         let (
             DateFormat {
                 parts,
@@ -84,7 +102,7 @@ impl<'a> Pattern<'a> {
                 format,
             },
             strings,
-        ) = locale.date(form)?;
+        ) = localized?;
         pattern.parts = parts;
         pattern.strings = strings;
         pattern.delimiter = *delimiter;
@@ -291,6 +309,9 @@ impl Walker<'_> {
             is_first = false;
             let change = pattern.change(part.name);
             let form = change.and_then(|c| c.form).or(part.form);
+            let form = form.or(pattern
+                .year_form
+                .filter(|_| part.name == DatePartName::Year));
             let format = change.map_or(part.format, |c| c.format.or(&part.format));
             self.out.open(&format, prefix);
             let content = self.out.place();
@@ -306,7 +327,7 @@ impl Walker<'_> {
         text.clear();
         let locale = self.locale;
         match name {
-            DatePartName::Year => write_year(&mut text, date.year, form, locale),
+            DatePartName::Year => write_year(&mut text, date, form, locale),
             DatePartName::Month => write_month(&mut text, date, form, locale),
             DatePartName::Day => write_day(&mut text, date, form, locale),
         }
@@ -331,7 +352,19 @@ fn month(date: &DatePoint) -> Option<Term> {
 
 // Writing to a string cannot fail, so the results below are ignored.
 
-fn write_year(out: &mut String, year: i32, form: Option<DatePartForm>, locale: &Locale) {
+fn write_year(out: &mut String, date: &DatePoint, form: Option<DatePartForm>, locale: &Locale) {
+    let year = date.year;
+    if form == Some(DatePartForm::Imperial) {
+        let date = (year, date.month, date.day);
+        if let Some(((first, ..), era)) = ERAS.iter().find(|(start, _)| *start <= date) {
+            _ = write!(
+                out,
+                "{era}{}",
+                year.saturating_sub(*first).saturating_add(1)
+            );
+            return;
+        }
+    }
     if form == Some(DatePartForm::Short) && year >= 1000 {
         _ = write!(out, "{:02}", year % 100);
         return;
