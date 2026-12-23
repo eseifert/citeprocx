@@ -48,6 +48,8 @@ Fields whose value makes no sense for their variable, such as a list where a tex
 | `text-case` on `cs:text` with a macro | ignored | applied to the output of the macro, as the specification allows |
 | Quotation marks of nested elements that both have `quotes="true"` | the same marks twice | outer and inner marks alternate |
 | `strip-periods="false"` on a text in quotation marks | keeps a comma or period behind it out of the quotation marks | makes no difference, because it is the default |
+| A comma or period from another element behind a formatted text in quotation marks, if the locale puts it inside of the marks | stands outside of the marks or of the formatted text, as in `“<i>A</i>”, B` or `“<i>A</i>,” B` | stands inside of both: `“<i>A,</i>” B` |
+| `vertical-align="baseline"` within a superscript | `<span style="baseline">` | `<span class="baseline">`, as the test suite expects |
 | `font-weight="light"` | no markup | `font-weight:lighter` |
 | Markup and quotation marks in `URL` and `DOI` | read like those of a title, which breaks some addresses | kept as they are |
 | A space at the end of a formatted element and one at the start of the next, as in `<i>A</i> ` and ` B` | both are kept | one is kept, as between elements without a format |
@@ -88,6 +90,7 @@ An empty `subsequent-author-substitute` turns the first entry of an author into 
 | Input | citeproc-js | citeprocx |
 |---|---|---|
 | Cites with the same names that do not stand next to each other, in an in-text style with `cite-group-delimiter` or with `collapse` by year | stay where they are and do not form a group | are moved behind the first of them, as the specification says. In note styles they stay where they are |
+| A cite without names behind one with names, in a style with `collapse` by year | belongs to the group of the cite in front of it: `(Doe, 2005, 1987)` | does not belong to a group: `(Doe, 2005; 1987)` |
 | `after-collapse-delimiter` behind a single cite with `collapse="year"` | used | the delimiter of the layout, because the specification only uses the other one behind a collapsed group |
 | `after-collapse-delimiter` without `cite-group-delimiter` | the delimiter of the layout stands within a group | `, ` stands within a group, which is the default of the specification |
 | `collapse="year-suffix"` with a locator | the letter alone stands in front of the locator: `2000a, b, p. 5` | the year is repeated for this cite and for the next one, as in the example of the specification: `2000a, 2000b, p. 5, 2000c` |
@@ -141,7 +144,8 @@ Names in a key are written with the family name first, without labels, the word 
 
 | Input | citeproc-js | citeprocx |
 |---|---|---|
-| `value` as the only text of a key, for example for "Anonymous" | the key counts as missing | sorted by this text |
+| A `term` or `value` that stands in for missing names in a key, for example "Anonymous" in `cs:substitute` | the key counts as missing | sorted by this text |
+| A space at the start of a key, for example from a prefix | comes before all letters | does not count |
 | Cites with equal keys in a style with `collapse` | change their order | stay in the order of the citation |
 
 ## Text case
