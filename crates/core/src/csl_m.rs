@@ -75,6 +75,19 @@ pub enum Extra {
 }
 
 impl Extra {
+    /// Whether it compares a cite with the one next to it.
+    pub fn is_about_near(&self) -> bool {
+        matches!(
+            self,
+            Self::NoRepeat(_)
+                | Self::ParallelFirst(_)
+                | Self::ParallelLast(_)
+                | Self::ParallelLastToFirst(_)
+                | Self::ParallelDelimiterOverride(_)
+                | Self::ParallelDelimiterOverrideOnSuppress(_)
+        )
+    }
+
     /// Reads one attribute of a rendering element. `None` stands for other
     /// attributes and for those that are switched off.
     pub fn read<'a>(a: &mut Attribute<'a>, strings: &mut Interner<'a>) -> Result<Option<Self>> {

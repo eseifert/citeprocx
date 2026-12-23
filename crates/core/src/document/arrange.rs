@@ -178,7 +178,7 @@ pub(super) fn add_cite_keys(
 
 /// Puts the cites of a citation into `out`, in the order of the style.
 pub(super) fn cites<'s>(
-    section: &Section,
+    (section, needs_near): (&Section, bool),
     sources: &'s [Option<Source>],
     sorter: &Sorter,
     placed: &'s Placed,
@@ -208,5 +208,30 @@ pub(super) fn cites<'s>(
                 sorter.compare(&section.sort, a, b)
             })
         });
+    }
+    if needs_near {
+        add_near(out);
+    }
+}
+
+/// CSL-M: finds the cites that belong to a series. The first one names the
+/// others. If a reference comes again, another series begins.
+fn add_near(cites: &mut [renderer::Cite]) {
+    let mut first: Option<renderer::Cite> = None;
+    let mut before: Option<&mut renderer::Cite> = None;
+    for cite in cites {
+        if let Some(before) = before {
+            let belongs = |first: &renderer::Cite| {
+                ![first.source, before.source].contains(&cite.source)
+                    && first.reference.names_as_related(cite.reference)
+            };
+            cite.near.before = Some(before.reference);
+            cite.near.follows = first.as_ref().is_some_and(belongs);
+            before.near.after = cite.near.follows.then_some(cite.reference);
+        }
+        if !cite.near.follows {
+            first = Some(*cite);
+        }
+        before = Some(cite);
     }
 }

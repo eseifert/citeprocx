@@ -37,6 +37,8 @@ pub struct Reference {
     fields: Box<[Field]>,
     names: Box<[Name]>,
     dates: Box<[DateField]>,
+    /// The ids in `seeAlso`, sorted by their text.
+    related: Box<[Span]>,
     /// Few references have any, so the others only pay for a pointer.
     variants: Option<Box<Variants>>,
 }
@@ -139,6 +141,17 @@ impl Name {
     fn is_empty(&self) -> bool {
         self.family.is_empty() && self.given.is_empty() && self.literal.is_empty()
     }
+
+    fn parts(&self) -> [Span; 6] {
+        [
+            self.family,
+            self.given,
+            self.dropping_particle,
+            self.non_dropping_particle,
+            self.suffix,
+            self.literal,
+        ]
+    }
 }
 
 impl Reference {
@@ -212,6 +225,46 @@ impl Reference {
         }
     }
 
+    /// Whether both have the same value for a variable. `None` if neither of
+    /// them has a value.
+    pub(crate) fn has_same(&self, other: &Reference, variable: Variable) -> Option<bool> {
+        let same = |a, b| self.get(a) == other.get(b);
+        Some(match (self.field(variable), other.field(variable)) {
+            (None, None) if variable == Variable::PageFirst => {
+                return self.has_same(other, Variable::Page);
+            }
+            (None, None) => return None,
+            (Some(&Field::Text(a)), Some(&Field::Text(b))) => same(a, b),
+            (Some(&Field::Date(a)), Some(&Field::Date(b))) => {
+                let (a, b) = (self.dates.get(a as usize)?, other.dates.get(b as usize)?);
+                a.date == b.date && same(a.literal, b.literal)
+            }
+            (
+                Some(&Field::Names { first: a, count }),
+                Some(&Field::Names { first: b, count: n }),
+            ) => {
+                let pairs = self.names(a, count).iter().zip(other.names(b, n));
+                count == n
+                    && pairs.into_iter().all(|(a, b)| {
+                        let parts = a.parts().into_iter().zip(b.parts());
+                        parts.into_iter().all(|(a, b)| same(a, b))
+                    })
+            }
+            _ => false,
+        })
+    }
+
+    /// Whether `seeAlso` has the id of another reference.
+    pub(crate) fn names_as_related(&self, other: &Reference) -> bool {
+        let order = |span: &Span| self.get(*span).cmp(other.id());
+        self.related.binary_search_by(order).is_ok()
+    }
+
+    /// The length of all texts.
+    pub(crate) fn size(&self) -> usize {
+        self.text.len()
+    }
+
     pub(crate) fn variants(&self) -> Option<&Variants> {
         self.variants.as_deref()
     }
@@ -244,6 +297,7 @@ struct Builder {
     fields: Vec<(Variable, Field)>,
     names: Vec<Name>,
     dates: Vec<DateField>,
+    related: Vec<Span>,
     variants: Variants,
 }
 
@@ -269,6 +323,7 @@ impl Builder {
         self.fields.clear();
         self.names.clear();
         self.dates.clear();
+        self.related.clear();
         self.variants = Variants::default();
         let offset = reader.offset();
         let mut id = None;
@@ -280,6 +335,7 @@ impl Builder {
                 ("id", Value::Number(text)) => id = Some(self.add(text)),
                 ("type", Value::String(text)) => item_type = ItemType::parse(text),
                 ("multi", Value::Object) => self.text_variants(reader)?,
+                ("seeAlso", Value::Array) => self.see_also(reader)?,
                 (key, _) => match variable(key) {
                     Some(variable) => self.field(reader, variable, value)?,
                     None => reader.skip(&value)?,
@@ -292,6 +348,8 @@ impl Builder {
         self.fields.sort_by_key(|(variable, _)| *variable);
         self.fields.dedup_by_key(|(variable, _)| *variable);
         self.note(&mut item_type);
+        let text = self.text.as_str();
+        self.related.sort_unstable_by_key(|span| span.of(text));
         let variants = std::mem::take(&mut self.variants);
         let variants = (!variants.is_empty()).then(|| {
             let mut variants = Box::new(variants);
@@ -309,8 +367,25 @@ impl Builder {
             fields: self.fields.iter().map(|(_, field)| *field).collect(),
             names: self.names.as_slice().into(),
             dates: self.dates.as_slice().into(),
+            related: self.related.as_slice().into(),
             variants,
         })
+    }
+
+    /// Reads the ids of references that are cited together with this one.
+    fn see_also(&mut self, reader: &mut Reader) -> Result<()> {
+        while reader.item()? {
+            let id = match reader.value()? {
+                Value::String(id) => self.add(&id),
+                Value::Number(id) => self.add(id),
+                other => {
+                    reader.skip(&other)?;
+                    continue;
+                }
+            };
+            self.related.push(id);
+        }
+        Ok(())
     }
 
     fn field(&mut self, reader: &mut Reader, variable: Variable, value: Value) -> Result<()> {

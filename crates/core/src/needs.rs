@@ -27,6 +27,8 @@ pub struct Needs {
     pub bibliography_keys: Facts,
     /// Years get a suffix without an element for it.
     pub has_implicit_suffix: bool,
+    /// CSL-M: cites depend on the ones next to them.
+    pub near: bool,
 }
 
 impl Needs {
@@ -41,6 +43,7 @@ impl Needs {
             has_implicit_suffix: style.citation_options.disambiguate_add_year_suffix
                 && !citation.year_suffix
                 && !entry.year_suffix,
+            near: style.extras.iter().any(|(_, extra)| extra.is_about_near()),
             citation_keys: keys(style, &style.citation),
             bibliography_keys: bibliography.map_or(Facts::default(), |b| keys(style, b)),
         }

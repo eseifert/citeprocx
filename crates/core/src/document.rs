@@ -516,7 +516,7 @@ impl<'a> Document<'a> {
         let mut tracker = Tracker::new(self.sources.len(), near);
         let has_standing = facts.position || facts.first_note;
         let mut new = Vec::new();
-        let section = &self.style.citation;
+        let section = (&self.style.citation, self.renderer.setup.needs.near);
         let mut cites = Vec::new();
         for (index, placed) in self.citations.iter().enumerate() {
             arrange::cites(section, &self.sources, &self.sorter, placed, &mut cites);
@@ -619,6 +619,7 @@ impl<'a> Document<'a> {
         let mut room = Room::new(&self.renderer.setup.limits);
         let keys = (&mut self.renderer, section);
         arrange::add_cite_keys(&mut self.sources, keys, &placed, &mut room)?;
+        let section = (section, self.renderer.setup.needs.near);
         let mut cites = Vec::new();
         arrange::cites(section, &self.sources, &self.sorter, &placed, &mut cites);
         let near = self.style.citation_options.near_note_distance;

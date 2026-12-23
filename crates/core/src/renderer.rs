@@ -10,6 +10,7 @@ use crate::output::write::{OutputFormat, write};
 use crate::output::{Buffer, Place, join};
 use crate::reference::Reference;
 use crate::render::detail::{Detail, NameList};
+use crate::render::parallel::Near;
 use crate::render::sort::Keys;
 use crate::render::substitute::{EntryNames, Substitute};
 use crate::render::{Item, Memory, Setup, render};
@@ -33,6 +34,8 @@ pub struct Cite<'a> {
     /// The number of the reference in the bibliography, starting with one.
     pub number: u32,
     pub detail: Option<&'a Detail>,
+    /// CSL-M: set by [`Renderer::citation`].
+    pub near: Near<'a>,
 }
 
 impl<'a> Cite<'a> {
@@ -48,6 +51,7 @@ impl<'a> Cite<'a> {
             suffix: "",
             number: 0,
             detail: None,
+            near: Near::default(),
         }
     }
 
@@ -261,6 +265,7 @@ impl<'a> Renderer<'a> {
                 without_names,
             } => Item {
                 standing: Some(cite.standing),
+                near: cite.near,
                 capitalize,
                 without_names,
                 ..item

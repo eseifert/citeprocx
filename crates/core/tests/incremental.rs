@@ -5,7 +5,7 @@ use citeprocx::{
 };
 
 /// Everything that depends on other cites, in different combinations.
-const STYLES: [(&str, &str); 5] = [
+const STYLES: [(&str, &str); 6] = [
     (
         "names by cite, collapsing and substitution",
         "<style xmlns='http://purl.org/net/xbiblio/csl' class='in-text' version='1.0'>
@@ -88,6 +88,19 @@ const STYLES: [(&str, &str); 5] = [
         <bibliography><sort><key variable='citation-label'/></sort><layout>
           <text variable='citation-label'/></layout></bibliography></style>",
     ),
+    (
+        "parallel cites",
+        "<style xmlns='http://purl.org/net/xbiblio/csl' class='note' version='1.1mlz1'>
+        <info><title>T</title><id>i</id></info>
+        <citation><layout delimiter='; '><group delimiter=' '>
+          <group parallel-first='author' parallel-delimiter-override=', '>
+            <names variable='author'/></group>
+          <choose><if position='ibid'><text value='ibid'/></if></choose>
+          <group parallel-last-to-first='issued'><text variable='title'/></group>
+          <group parallel-last='issued'><text variable='issued'/></group></group>
+        </layout></citation>
+        <bibliography><layout><text variable='title'/></layout></bibliography></style>",
+    ),
 ];
 
 const REFERENCES: usize = 14;
@@ -118,10 +131,12 @@ fn reference(id: usize, random: &mut Random) -> String {
         })
         .collect();
     format!(
-        r#"{{"id": {id}, "title": "T{}", "author": [{}], "issued": {{"date-parts": [[{}]]}}}}"#,
+        r#"{{"id": {id}, "title": "T{}", "author": [{}], "issued": {{"date-parts": [[{}]]}},
+            "seeAlso": [{}]}}"#,
         random.below(8),
         names.join(","),
         random.pick(&["2000", "2000", "2001"]),
+        random.pick(&["", "1, 2, 3", "4, 5, 6, 7, 8, 9"]),
     )
 }
 

@@ -51,20 +51,6 @@
     "name_MixedFormatsWithDecorationsPlusEtAlDecorations",
     "name_VietnameseHungarianSimple"
   ],
-  "not supported yet: parallel citations and parts that are not repeated": [
-    "name_CourtCollapse",
-    "parallel_FrenchCaseAndComments",
-    "parallel_LastToFirstOverride",
-    "parallel_LongParallel",
-    "parallel_MatchAll",
-    "parallel_NewZealand",
-    "parallel_NoRepeat",
-    "parallel_ProceduralHistory",
-    "parallel_SubsequentDiffers",
-    "parallel_TrailingIbid",
-    "parallel_TreatiesMcGill",
-    "parallel_VendorNeutralSuppression"
-  ],
   "not supported yet: references that share a container": [
     "consolidation_ChapterItemBibliographySubsequent",
     "consolidation_ChapterItemConsolidation",

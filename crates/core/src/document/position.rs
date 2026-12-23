@@ -96,6 +96,8 @@ impl<'s> Tracker<'s> {
                 !is_alone || (before.is_alone && note.checked_sub(before.note) <= Some(1));
             before.only.filter(|_| follows && note >= before.note)
         });
+        // The first cite of the series that ends with the last one.
+        let mut start = last;
         let only = (cites.len() == 1).then_some(*first);
         for cite in cites {
             let Some(seen) = stream.seen.get_mut(cite.source as usize) else {
@@ -113,13 +115,16 @@ impl<'s> Tracker<'s> {
                     let distance = note.checked_sub(seen.last);
                     seen.last = note;
                     Standing {
-                        position: repeat(last.as_ref(), cite),
+                        position: repeat([last, start], cite),
                         is_near: distance.is_some_and(|distance| distance <= self.near),
                         first_note: seen.first,
                     }
                 }
             };
             last = Some(*cite);
+            if !cite.near.follows {
+                start = last;
+            }
         }
         stream.before = Some(Before {
             note,
@@ -130,8 +135,9 @@ impl<'s> Tracker<'s> {
 }
 
 /// The position of a cite whose reference was cited before.
-fn repeat(last: Option<&Cite>, cite: &Cite) -> Position {
-    let Some(last) = last.filter(|last| last.source == cite.source) else {
+fn repeat(before: [Option<Cite>; 2], cite: &Cite) -> Position {
+    let mut before = before.into_iter().flatten();
+    let Some(last) = before.find(|last| last.source == cite.source) else {
         return Position::Subsequent;
     };
     if last.locator_extra != cite.locator_extra {

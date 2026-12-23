@@ -9,6 +9,7 @@ use crate::error::Result;
 use crate::options::Collapse;
 use crate::output::{Buffer, Place};
 use crate::render::detail::suffix_number;
+use crate::strings::Sym;
 use crate::style::Layout;
 
 /// A cite whose text stands in the list of rendered cites.
@@ -22,6 +23,10 @@ struct Piece<'c, 'a> {
     own: (Place, Place),
     names: (Place, Place),
     year_suffix: (Place, Place),
+    /// CSL-M: replaces the delimiter behind the cite in front.
+    delimiter: Option<Sym>,
+    /// The number of the cite in the order of the citation.
+    index: usize,
     /// Equal for cites that belong together.
     group: usize,
 }
@@ -44,9 +49,10 @@ impl<'a> Renderer<'a> {
         let style = self.setup.style;
         self.cites.clear();
         let mut pieces = Vec::with_capacity(cites.len());
-        for cite in cites {
+        for (index, cite) in cites.iter().enumerate() {
             let is_first = pieces.is_empty();
-            pieces.extend(self.piece(cite, is_first, false)?);
+            let piece = self.piece(cite, is_first, false)?;
+            pieces.extend(piece.map(|piece| Piece { index, ..piece }));
         }
         let (Some(layout), false) = (style.citation.layouts.last(), pieces.is_empty()) else {
             return Ok(String::new());
@@ -87,12 +93,14 @@ impl<'a> Renderer<'a> {
                     after_collapsed: std::mem::take(&mut is_collapsed),
                 }
             };
-            if is_member && collapse.is_some_and(Collapse::is_by_year) {
+            let in_series = piece.cite.near.is_in_series();
+            if is_member && !in_series && collapse.is_some_and(Collapse::is_by_year) {
                 is_collapsed = true;
                 match self.piece(piece.cite, false, true)? {
                     Some(shorter) => {
                         piece = Piece {
                             group: piece.group,
+                            index: piece.index,
                             ..shorter
                         }
                     }
@@ -191,6 +199,7 @@ impl<'a> Renderer<'a> {
             capitalize: starts_sentence && self.setup.style.uses_notes(),
             without_names,
         };
+        self.memory.start_cite(&cite.near);
         self.item(cite, (layout, language), part)?;
         let end = self.buffer.place();
         let names = self.memory.names();
@@ -212,6 +221,8 @@ impl<'a> Renderer<'a> {
             own: (own, end),
             names: (names.start, names.end),
             year_suffix: (year_suffix.start, year_suffix.end),
+            delimiter: self.memory.series.delimiter,
+            index: 0,
             group: 0,
         }))
     }
@@ -261,6 +272,9 @@ impl<'a> Renderer<'a> {
                         .get(special.unwrap_or(before.layout.delimiter))
                 }
             };
+            // It only counts where nothing has come between the two.
+            let own = piece.delimiter.filter(|_| before.index + 1 == piece.index);
+            let delimiter = own.map_or(delimiter, |own| style.strings.get(own));
             self.buffer
                 .affix(delimiter_between(before.cite, piece.cite, delimiter));
         }

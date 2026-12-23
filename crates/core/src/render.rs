@@ -13,6 +13,7 @@ mod institution;
 mod label;
 mod names;
 mod number;
+pub mod parallel;
 pub mod sort;
 pub mod substitute;
 mod trial;
@@ -20,6 +21,7 @@ mod trial;
 use std::ops::Range;
 
 use detail::{Detail, NameList};
+use parallel::{Near, Series};
 use substitute::{EntryNames, Substitute};
 use trial::{Lead, Verdict};
 
@@ -177,6 +179,8 @@ pub struct Item<'a> {
     pub sort: Option<&'a SortKey>,
     /// The number of the language in which the reference is rendered.
     pub language: u8,
+    /// CSL-M: empty if the style does not ask for it.
+    pub near: Near<'a>,
 }
 
 impl<'a> Item<'a> {
@@ -197,6 +201,7 @@ impl<'a> Item<'a> {
             capitalize: false,
             sort: None,
             language: 0,
+            near: Near::default(),
         }
     }
 
@@ -389,6 +394,8 @@ pub struct Memory {
     /// CSL-M: the style has asked for the label of the pages, so it takes care
     /// of this label itself.
     knows_page_label: bool,
+    /// CSL-M: what a cite tells the next one.
+    pub series: Series,
     /// The work that was needed.
     pub work: usize,
     frames: Vec<Frame>,
@@ -619,8 +626,8 @@ impl<'a> Walker<'a> {
                 self.leaf(node, style.strings.get(text))
             }
             Kind::Group { delimiter } => {
-                if !style.extras.is_empty() {
-                    self.begin_trial(index)?;
+                if !style.extras.is_empty() && !self.enter_group(index)? {
+                    return Ok(());
                 }
                 self.group(index, node, children, delimiter);
                 Ok(())
@@ -667,6 +674,20 @@ impl<'a> Walker<'a> {
             index = branch.end.max(index + 1);
         }
         Ok(())
+    }
+
+    /// Whether a group is shown, or at least tried.
+    #[inline(never)]
+    fn enter_group(&mut self, index: u32) -> Result<bool> {
+        if self.is_left_out(index)? {
+            // The group around it sees a variable without a value.
+            if let Some(frame) = self.memory.frames.last_mut() {
+                frame.called = true;
+            }
+            return Ok(false);
+        }
+        self.begin_trial(index)?;
+        Ok(true)
     }
 
     fn group(&mut self, index: u32, node: &Node, children: Range<u32>, delimiter: Sym) {

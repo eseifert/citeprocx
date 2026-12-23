@@ -110,6 +110,25 @@ An empty `subsequent-author-substitute` turns the first entry of an author into 
 
 A range of citation numbers has at least three numbers, and its cites may only differ in the number. A locator, a suffix, or a prefix on any but the first cite ends it. In note styles, the delimiter of the layout also stands within a group if there is no `cite-group-delimiter`. If a cite follows one with a locator in the same group, `after-collapse-delimiter` stands between them. A cite of which a collapsed group leaves nothing to show is left out. A range of year suffixes has at least three letters. If there is no `year-suffix-delimiter`, but a `cite-group-delimiter`, the latter stands between year suffixes. All of this follows the test suite and citeproc-js.
 
+### Parallel cites in CSL-M
+
+A series is a run of cites in one citation whose references belong together, such as reports of one decision in several journals. The first reference names the others in the field `seeAlso`, which holds their ids. If a reference comes again, another series begins.
+
+- `parallel-first` leaves out a group if the cite in front has the same values, and `parallel-last` if the next cite has. All variables of the list must agree, and at least one of them must have a value. If a group has both attributes, only the first one counts, because otherwise no cite would show it.
+- `parallel-last-to-first` makes the following cites treat its variables in `parallel-last` like those in `parallel-first`.
+- `no-repeat` compares with the cite in front if the cite does not belong to a series.
+- `parallel-delimiter-override` stands in front of every cite of a series except the first one, and in front of a cite that leaves out a group with `no-repeat`. `parallel-delimiter-override-on-suppress` replaces it if the group is left out.
+- Directly behind a series, a cite of its first reference is an "ibid.".
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| Left-out groups without a delimiter for this case | often no delimiter at all | the delimiter of the layout |
+| `parallel-first` and `parallel-last` without a series | often still leave out groups | no effect, as the specification of CSL-M says |
+| `no-repeat` within a series | leaves out groups | no effect, as the specification of CSL-M says |
+| `parallel-first` with several variables, one of which neither reference has | no effect | the others decide |
+| `no-repeat="issued"` for dates that only share the year | leaves out the group | shows it |
+| These attributes in a style without CSL-M | the same effect | no effect |
+
 ## Ambiguous cites
 
 Cites are ambiguous if their short forms are equal. This is the text of a repeated cite without locator, affixes, format and access date. References that only stand in the bibliography count as well.
