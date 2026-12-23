@@ -7,15 +7,19 @@
 #![allow(non_camel_case_types)]
 
 mod boundary;
+mod citation;
 mod error;
 mod limits;
 mod locale;
+mod reference;
 mod style;
 mod texts;
 
+pub use citation::*;
 pub use error::*;
 pub use limits::*;
 pub use locale::*;
+pub use reference::*;
 pub use style::*;
 pub use texts::*;
 

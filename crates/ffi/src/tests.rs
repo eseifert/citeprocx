@@ -93,6 +93,9 @@ fn threads() {
     fn shared<T: Send + Sync>() {}
     shared::<cpx_style>();
     shared::<cpx_locale>();
+    shared::<cpx_references>();
+    shared::<cpx_reference>();
+    shared::<cpx_citation>();
     shared::<cpx_limits>();
     shared::<cpx_texts>();
     shared::<cpx_error>();
@@ -183,7 +186,26 @@ fn accepts_null_handles() {
         cpx_limits_free(null_mut());
         cpx_style_free(null_mut());
         cpx_locale_free(null_mut());
+        cpx_references_free(null_mut());
+        cpx_reference_free(null_mut());
+        cpx_citation_free(null_mut());
         cpx_texts_free(null_mut());
         assert!(cpx_texts_offsets(null()).is_null());
     }
+}
+
+#[test]
+fn limits_the_number_of_references() {
+    let limits = cpx_limits_new();
+    ok(|e| unsafe { cpx_limits_set(limits, CPX_LIMIT_REFERENCES, 1, e) });
+    let references = unsafe { cpx_references_new(limits) };
+    unsafe { cpx_limits_free(limits) };
+    let (mut reference, id, kind) = (null_mut(), c("x"), c("book"));
+    ok(|e| unsafe { cpx_reference_new(id.0, id.1, kind.0, kind.1, &raw mut reference, e) });
+    ok(|e| unsafe { cpx_references_add(references, reference, e) });
+    fails(CPX_ERROR_LIMIT, |e| unsafe {
+        cpx_references_add(references, reference, e)
+    });
+    unsafe { cpx_reference_free(reference) };
+    unsafe { cpx_references_free(references) };
 }

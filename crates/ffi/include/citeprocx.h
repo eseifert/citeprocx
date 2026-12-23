@@ -36,6 +36,21 @@
 // Changes with every incompatible change of the functions in this header.
 #define CPX_ABI_VERSION 1
 
+// Part of a cite: the place in the source, for example a page. It may start
+// with an abbreviated label, as in "vol. 3".
+#define CPX_CITE_LOCATOR 0
+
+// Part of a cite: the kind of locator, for example `chapter`. Pages if it is
+// not set.
+#define CPX_CITE_LABEL 1
+
+// Part of a cite: the text in front of it. It may contain the same markup as a
+// title.
+#define CPX_CITE_PREFIX 2
+
+// Part of a cite: the text behind it, also with markup.
+#define CPX_CITE_SUFFIX 3
+
 // Size of a style or locale file in bytes.
 #define CPX_LIMIT_XML_BYTES 0
 
@@ -75,6 +90,20 @@
 // Size of all texts that a document keeps, in bytes.
 #define CPX_LIMIT_DOCUMENT_BYTES 12
 
+// Part of a name: a particle that is left out if only the family name is
+// shown, such as "von" in "Ludwig von Beethoven".
+#define CPX_NAME_DROPPING_PARTICLE 0
+
+// Part of a name: a particle that always stays, such as "de" in "Willem de
+// Kooning".
+#define CPX_NAME_NON_DROPPING_PARTICLE 1
+
+// Part of a name: a suffix such as "Jr.".
+#define CPX_NAME_SUFFIX 2
+
+// One or more references that are cited at the same place.
+typedef struct cpx_citation cpx_citation;
+
 // Explains why a function failed.
 typedef struct cpx_error cpx_error;
 
@@ -86,6 +115,13 @@ typedef struct cpx_limits cpx_limits;
 // The terms, dates and punctuation of a language. It never changes, so any
 // number of threads can use one at the same time.
 typedef struct cpx_locale cpx_locale;
+
+// A reference that is put together field by field, for programs that have no
+// CSL-JSON.
+typedef struct cpx_reference cpx_reference;
+
+// A list of references.
+typedef struct cpx_references cpx_references;
 
 // A compiled style. Any number of documents and threads can use one at the
 // same time.
@@ -129,6 +165,41 @@ uint32_t cpx_abi_version(void);
 
 // Returns the version of the library as `major << 16 | minor << 8 | patch`.
 uint32_t cpx_version(void);
+
+// Starts a citation without any cites. `note` is the number of its footnote or
+// endnote, or zero in the text. Free it with `cpx_citation_free`.
+cpx_citation *cpx_citation_new(uint32_t note);
+
+// Adds a cite of the reference with this `id`.
+//
+// # Safety
+//
+// `citation` must be a citation that was not freed, `id` must point to `length`
+// bytes, and `error` must be null or valid for writing.
+cpx_status cpx_citation_add(cpx_citation *citation,
+                            const char *id,
+                            size_t length,
+                            cpx_error **error);
+
+// Sets a part, which is a `CPX_CITE_...`, of the cite that was added last.
+//
+// # Safety
+//
+// `citation` must be a citation that was not freed, `value` must point to
+// `length` bytes, and `error` must be null or valid for writing.
+cpx_status cpx_citation_set(cpx_citation *citation,
+                            int32_t part,
+                            const char *value,
+                            size_t length,
+                            cpx_error **error);
+
+// Frees a citation. Documents to which it was added do not need it any more.
+// Null is ignored.
+//
+// # Safety
+//
+// `citation` must be null or a citation that was not freed before.
+void cpx_citation_free(cpx_citation *citation);
 
 // Returns the status with which the function failed.
 //
@@ -220,6 +291,169 @@ const char *cpx_locale_lang(const cpx_locale *locale, size_t *length);
 //
 // `locale` must be null or a locale that was not freed before.
 void cpx_locale_free(cpx_locale *locale);
+
+// Reads a CSL-JSON array of references, or a single one. `limits` can be null
+// for the defaults.
+//
+// Values that make no sense for their variable are left out. Malformed JSON
+// and references without an `id` are errors.
+//
+// # Safety
+//
+// `json` must point to `length` bytes, `limits` must be null or limits that
+// were not freed, `references` must be valid for writing, and `error` null or
+// valid for writing.
+cpx_status cpx_references_parse(const char *json,
+                                size_t length,
+                                const cpx_limits *limits,
+                                cpx_references **references,
+                                cpx_error **error);
+
+// Returns an empty list, to fill it with `cpx_references_add`. `limits` can be
+// null for the defaults. Free it with `cpx_references_free`.
+//
+// # Safety
+//
+// `limits` must be null or limits that were not freed.
+cpx_references *cpx_references_new(const cpx_limits *limits);
+
+// Adds a copy of a reference to a list. It can be changed and added again.
+//
+// # Safety
+//
+// `references` must be a list and `reference` a reference that were not freed,
+// and `error` null or valid for writing.
+cpx_status cpx_references_add(cpx_references *references,
+                              const cpx_reference *reference,
+                              cpx_error **error);
+
+// Lists the `id` of each reference. Cites name references by it.
+//
+// # Safety
+//
+// `references` must be a list that was not freed, `ids` valid for writing, and
+// `error` null or valid for writing.
+cpx_status cpx_references_ids(const cpx_references *references,
+                              cpx_texts **ids,
+                              cpx_error **error);
+
+// Frees a list. Documents to which it was added do not need it any more. Null
+// is ignored.
+//
+// # Safety
+//
+// `references` must be null or a list that was not freed before.
+void cpx_references_free(cpx_references *references);
+
+// Starts a reference with its `id` and its type, such as `article-journal`.
+//
+// # Safety
+//
+// `id` and `item_type` must point to as many bytes as their lengths say,
+// `reference` must be valid for writing, and `error` null or valid for writing.
+cpx_status cpx_reference_new(const char *id,
+                             size_t id_length,
+                             const char *item_type,
+                             size_t item_type_length,
+                             cpx_reference **reference,
+                             cpx_error **error);
+
+// Sets a variable of CSL-JSON, such as `title` or `volume`, to a text. This
+// replaces its old value. Dates can be written as `2020-05-17`, `2020/2021` or
+// `~2020`; any other text is shown as it is.
+//
+// As in CSL-JSON, a variable that CSL does not know has no effect.
+//
+// # Safety
+//
+// `reference` must be a reference that was not freed, `variable` and `value`
+// must point to as many bytes as their lengths say, and `error` must be null or
+// valid for writing.
+cpx_status cpx_reference_set(cpx_reference *reference,
+                             const char *variable,
+                             size_t variable_length,
+                             const char *value,
+                             size_t value_length,
+                             cpx_error **error);
+
+// Sets a variable such as `issued` to a date. A month or day of zero is not
+// known. Months from 13 to 16 are the seasons from spring to winter. Years
+// before Christ are negative.
+//
+// # Safety
+//
+// As for `cpx_reference_set`.
+cpx_status cpx_reference_set_date(cpx_reference *reference,
+                                  const char *variable,
+                                  size_t variable_length,
+                                  int32_t year,
+                                  int32_t month,
+                                  int32_t day,
+                                  cpx_error **error);
+
+// Sets the end of a date, which must have been set before. A year of zero means
+// that the range has not ended yet.
+//
+// # Safety
+//
+// As for `cpx_reference_set`.
+cpx_status cpx_reference_set_date_end(cpx_reference *reference,
+                                      const char *variable,
+                                      size_t variable_length,
+                                      int32_t year,
+                                      int32_t month,
+                                      int32_t day,
+                                      cpx_error **error);
+
+// Adds a person to a variable such as `author`. Either name can be empty.
+//
+// # Safety
+//
+// `reference` must be a reference that was not freed, the texts must point to
+// as many bytes as their lengths say, and `error` must be null or valid for
+// writing.
+cpx_status cpx_reference_add_name(cpx_reference *reference,
+                                  const char *variable,
+                                  size_t variable_length,
+                                  const char *family,
+                                  size_t family_length,
+                                  const char *given,
+                                  size_t given_length,
+                                  cpx_error **error);
+
+// Adds an institution, or a person whose name must stay as it is, to a variable
+// such as `author`.
+//
+// # Safety
+//
+// As for `cpx_reference_add_name`.
+cpx_status cpx_reference_add_literal_name(cpx_reference *reference,
+                                          const char *variable,
+                                          size_t variable_length,
+                                          const char *name,
+                                          size_t name_length,
+                                          cpx_error **error);
+
+// Sets a further part, which is a `CPX_NAME_...`, of the name that was added
+// last.
+//
+// # Safety
+//
+// `reference` must be a reference that was not freed, `value` must point to
+// `length` bytes, and `error` must be null or valid for writing.
+cpx_status cpx_reference_set_name_part(cpx_reference *reference,
+                                       int32_t part,
+                                       const char *value,
+                                       size_t length,
+                                       cpx_error **error);
+
+// Frees a reference. Lists to which it was added do not need it any more. Null
+// is ignored.
+//
+// # Safety
+//
+// `reference` must be null or a reference that was not freed before.
+void cpx_reference_free(cpx_reference *reference);
 
 // Reads and compiles a style file. `limits` can be null for the defaults.
 //

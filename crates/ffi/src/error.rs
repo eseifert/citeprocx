@@ -31,12 +31,17 @@ pub enum Failure {
     /// Text is not UTF-8 from this byte on.
     Encoding(usize),
     Argument(String),
+    Limit(String),
     Internal,
 }
 
 impl Failure {
     pub fn argument(message: impl Into<String>) -> Self {
         Failure::Argument(message.into())
+    }
+
+    pub fn limit(message: impl Into<String>) -> Self {
+        Failure::Limit(message.into())
     }
 
     pub fn status(&self) -> cpx_status {
@@ -47,6 +52,7 @@ impl Failure {
                 _ => CPX_ERROR_INVALID,
             },
             Failure::Null | Failure::Encoding(_) | Failure::Argument(_) => CPX_ERROR_ARGUMENT,
+            Failure::Limit(_) => CPX_ERROR_LIMIT,
             Failure::Internal => CPX_ERROR_INTERNAL,
         }
     }
@@ -72,7 +78,7 @@ impl From<Failure> for cpx_error {
             Failure::Core(error) => (error.message().to_owned(), error.offset()),
             Failure::Null => ("a required pointer is null".to_owned(), None),
             Failure::Encoding(offset) => ("the text is not UTF-8".to_owned(), Some(offset)),
-            Failure::Argument(message) => (message, None),
+            Failure::Argument(message) | Failure::Limit(message) => (message, None),
             Failure::Internal => ("a bug in citeprocx, please report it".to_owned(), None),
         };
         cpx_error {
