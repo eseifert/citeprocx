@@ -10,13 +10,14 @@ use std::collections::BTreeMap;
 
 pub use container::InContainer;
 pub use position::Standing;
-use position::{Tracker, split_locator};
+use position::{Cited, Tracker, split_locator};
 
 use crate::abbreviations::Abbreviations;
 use crate::error::{Error, Limits, Result, quote};
 use crate::lang::Lang;
 use crate::locale::Locale;
 use crate::multilingual::Multilingual;
+use crate::needs::Facts;
 use crate::output::write::OutputFormat;
 use crate::reference::Reference;
 use crate::render::detail::Detail;
@@ -163,6 +164,20 @@ struct CiteInput {
     number: u32,
 }
 
+impl CiteInput {
+    /// Leaves out what the style does not use.
+    fn used(self, facts: Facts) -> Self {
+        CiteInput {
+            standing: Standing {
+                first_note: used(facts.first_note, self.standing.first_note),
+                ..self.standing
+            },
+            number: used(facts.citation_number, self.number),
+            ..self
+        }
+    }
+}
+
 /// A cite of the document. Most cites are nothing but a reference, so the rest
 /// only takes memory where the user has written something.
 #[derive(Debug)]
@@ -214,6 +229,18 @@ impl Known {
         let part = |(start, end)| cite.locator.get(start..end).unwrap_or_default();
         let [locator, extra] = written.locator.map(part);
         [locator, extra, &cite.prefix, &cite.suffix]
+    }
+
+    /// What its position depends on in a plain style.
+    fn cited(&self) -> Cited<'_> {
+        let [locator, locator_extra, ..] = self.texts();
+        Cited {
+            work: self.source,
+            label: self.label,
+            locator,
+            locator_extra,
+            section: "",
+        }
     }
 }
 
@@ -603,13 +630,38 @@ impl<'a> Document<'a> {
         let section = (&self.style.citation, self.renderer.setup.needs.near);
         let mut cites = Vec::new();
         let is_simple = !has_standing && counts.is_none();
+        // Only CSL-M knows containers, laws and series.
+        let is_plain = has_standing && !self.style.csl_m;
         for (index, placed) in self.citations.iter().enumerate() {
             if is_simple && self.is_as_before(placed) {
                 room.add(placed.text.as_ref().map_or(0, |text| text.len()))?;
                 continue;
             }
+            let only = match &*placed.cites {
+                [known] if is_plain => {
+                    source_at(&self.sources, known.source).map(|source| (known, source))
+                }
+                _ => None,
+            };
+            let only = only.map(|(known, source)| {
+                let input = CiteInput {
+                    source: known.source,
+                    revision: source.revision,
+                    standing: tracker.assign_only(placed.note, known.cited()),
+                    number: source.number,
+                };
+                input.used(facts)
+            });
+            if let (Some(input), Some(&[before])) = (only, placed.made_from.as_deref())
+                && input == before
+            {
+                room.add(placed.text.as_ref().map_or(0, |text| text.len()))?;
+                continue;
+            }
             arrange::cites(section, &self.sources, &self.sorter, placed, &mut cites);
-            if has_standing {
+            if let (Some(input), [cite]) = (only, &mut *cites) {
+                cite.standing = input.standing;
+            } else if has_standing {
                 tracker.assign(placed.note, &mut cites);
             }
             if let Some(counts) = &counts {
@@ -618,14 +670,14 @@ impl<'a> Document<'a> {
                     cite.standing.has_others = count.is_some_and(|&count| count > 1);
                 }
             }
-            let input = cites.iter().map(|cite| CiteInput {
-                source: cite.source,
-                revision: source_at(&self.sources, cite.source).map_or(0, |s| s.revision),
-                standing: Standing {
-                    first_note: used(facts.first_note, cite.standing.first_note),
-                    ..cite.standing
-                },
-                number: used(facts.citation_number, cite.number),
+            let input = cites.iter().map(|cite| {
+                let input = CiteInput {
+                    source: cite.source,
+                    revision: source_at(&self.sources, cite.source).map_or(0, |s| s.revision),
+                    standing: cite.standing,
+                    number: cite.number,
+                };
+                input.used(facts)
             });
             let made_from = placed
                 .made_from

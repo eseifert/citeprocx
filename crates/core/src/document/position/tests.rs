@@ -11,6 +11,8 @@ fn positions(citations: &[(u32, &str)]) -> String {
         .unwrap()
         .remove(0);
     let mut tracker = Tracker::new(3, 2);
+    // Takes the short way for single cites.
+    let mut other = Tracker::new(3, 2);
     let mut shown = Vec::new();
     for (note, cites) in citations {
         let cites = cites.split_whitespace().map(|cite| {
@@ -26,7 +28,14 @@ fn positions(citations: &[(u32, &str)]) -> String {
             }
         });
         let mut cites: Vec<Cite> = cites.collect();
-        tracker.assign(*note, &mut cites);
+        if let [cite] = cites[..] {
+            let standing = other.assign_only(*note, Cited::new(&cite));
+            tracker.assign(*note, &mut cites);
+            assert_eq!(standing, cites[0].standing);
+        } else {
+            other.assign(*note, &mut cites.clone());
+            tracker.assign(*note, &mut cites);
+        }
         let cites = cites.iter().map(|cite| {
             let position = match cite.standing.position {
                 Position::First => return "first".to_owned(),

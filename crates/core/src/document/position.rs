@@ -60,14 +60,14 @@ struct Stream<'s> {
     before: Option<Before<'s>>,
 }
 
-/// What later cites are compared with. A whole cite is much larger.
+/// What cites are compared by. A whole cite is much larger.
 #[derive(Clone, Copy, Debug)]
-struct Cited<'s> {
-    work: u32,
-    label: Term,
-    locator: &'s str,
-    locator_extra: &'s str,
-    section: &'s str,
+pub struct Cited<'s> {
+    pub work: u32,
+    pub label: Term,
+    pub locator: &'s str,
+    pub locator_extra: &'s str,
+    pub section: &'s str,
 }
 
 impl<'s> Cited<'s> {
@@ -117,50 +117,19 @@ impl<'s> Tracker<'s> {
 
     /// Sets the positions of the cites of the next citation.
     pub fn assign(&mut self, note: u32, cites: &mut [Cite<'s>]) {
-        let stream = if note == 0 {
-            &mut self.text
-        } else {
-            &mut self.notes
-        };
         let Some(first) = cites.first() else {
             return;
         };
-        let mut is_alone = true;
+        let only = (cites.len() == 1).then(|| Cited::new(first));
+        let near = self.near;
+        let stream = self.stream(note);
         // The cite that stands directly in front of the next one.
-        let mut last = stream.before.and_then(|before| {
-            is_alone = before.note != note;
-            let follows =
-                !is_alone || (before.is_alone && note.checked_sub(before.note) <= Some(1));
-            before.only.filter(|_| follows && note >= before.note)
-        });
+        let mut last = stream.next(note, only);
         // The first cite of the series that ends with the last one.
         let mut start = last;
-        let only = (cites.len() == 1).then(|| Cited::new(first));
         for cite in cites {
-            let Some(seen) = stream.seen.get_mut(cite.work as usize) else {
-                continue;
-            };
             let in_container = cite.standing.in_container;
-            cite.standing = match seen {
-                None => {
-                    *seen = Some(Seen {
-                        first: note,
-                        last: note,
-                    });
-                    Standing::FIRST
-                }
-                Some(seen) => {
-                    let distance = note.checked_sub(seen.last);
-                    seen.last = note;
-                    Standing {
-                        position: repeat([last, start], cite),
-                        is_near: distance.is_some_and(|distance| distance <= self.near),
-                        // The variable stands for a note before this one.
-                        first_note: if seen.first == note { 0 } else { seen.first },
-                        ..Standing::FIRST
-                    }
-                }
-            };
+            cite.standing = stream.standing(note, near, [last, start], &Cited::new(cite));
             if let Some(container) = cite.container {
                 let known = stream.containers.insert(container, note);
                 // The first one stays.
@@ -176,16 +145,79 @@ impl<'s> Tracker<'s> {
                 start = last;
             }
         }
-        stream.before = Some(Before {
+    }
+
+    /// The position of the next citation, if it is a single cite and nothing
+    /// depends on its container.
+    pub fn assign_only(&mut self, note: u32, cite: Cited<'s>) -> Standing {
+        let near = self.near;
+        let stream = self.stream(note);
+        let last = stream.next(note, Some(cite));
+        stream.standing(note, near, [last, None], &cite)
+    }
+
+    fn stream(&mut self, note: u32) -> &mut Stream<'s> {
+        if note == 0 {
+            &mut self.text
+        } else {
+            &mut self.notes
+        }
+    }
+}
+
+impl<'s> Stream<'s> {
+    /// Goes to the next citation, whose cite is `only` if it has a single one.
+    /// Returns the cite of the last citation if it stands directly in front.
+    fn next(&mut self, note: u32, only: Option<Cited<'s>>) -> Option<Cited<'s>> {
+        let mut is_alone = true;
+        let last = self.before.and_then(|before| {
+            is_alone = before.note != note;
+            let follows =
+                !is_alone || (before.is_alone && note.checked_sub(before.note) <= Some(1));
+            before.only.filter(|_| follows && note >= before.note)
+        });
+        self.before = Some(Before {
             note,
             only,
             is_alone,
         });
+        last
+    }
+
+    /// Where a cite stands, except for its container.
+    fn standing(
+        &mut self,
+        note: u32,
+        near: u32,
+        before: [Option<Cited>; 2],
+        cite: &Cited,
+    ) -> Standing {
+        match self.seen.get_mut(cite.work as usize) {
+            Some(Some(seen)) => {
+                let distance = note.checked_sub(seen.last);
+                seen.last = note;
+                Standing {
+                    position: repeat(before, cite),
+                    is_near: distance.is_some_and(|distance| distance <= near),
+                    // The variable stands for a note before this one.
+                    first_note: if seen.first == note { 0 } else { seen.first },
+                    ..Standing::FIRST
+                }
+            }
+            Some(seen) => {
+                *seen = Some(Seen {
+                    first: note,
+                    last: note,
+                });
+                Standing::FIRST
+            }
+            None => Standing::FIRST,
+        }
     }
 }
 
 /// The position of a cite whose reference was cited before.
-fn repeat(before: [Option<Cited>; 2], cite: &Cite) -> Position {
+fn repeat(before: [Option<Cited>; 2], cite: &Cited) -> Position {
     let mut before = before.into_iter().flatten();
     let Some(last) = before.find(|last| last.work == cite.work) else {
         return Position::Subsequent;
