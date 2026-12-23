@@ -6,7 +6,8 @@ use std::fmt;
 pub enum ErrorKind {
     /// The input is not well-formed XML or JSON.
     Syntax,
-    /// The input is well-formed, but not a valid style, locale or reference.
+    /// The input is well-formed, but not a valid style, locale or reference,
+    /// or a call names a reference or citation that does not exist.
     Invalid,
     /// The input exceeds one of the [`Limits`].
     Limit,
@@ -50,11 +51,26 @@ impl Error {
         }
     }
 
+    /// A call that does not fit the state of a document.
+    pub(crate) fn request(message: impl Into<String>) -> Self {
+        Error {
+            kind: ErrorKind::Invalid,
+            offset: None,
+            message: message.into(),
+        }
+    }
+
+    /// Adds what the error is about.
+    pub(crate) fn within(mut self, what: &str, name: &str) -> Self {
+        self.message = format!("{what} {}: {}", quote(name), self.message);
+        self
+    }
+
     pub fn kind(&self) -> ErrorKind {
         self.kind
     }
 
-    /// Position in the input, in bytes. Errors of rendering have none.
+    /// Position in the input, in bytes. Errors of documents have none.
     pub fn offset(&self) -> Option<usize> {
         self.offset
     }

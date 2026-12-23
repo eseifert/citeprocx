@@ -6,7 +6,7 @@
 use std::time::{Duration, Instant};
 
 use citeprocx::{
-    Cite, Error, ErrorKind, Limits, Locale, OutputFormat, Processor, Reference, StyleFile,
+    Citation, Cite, Document, Error, ErrorKind, Limits, Locale, OutputFormat, Reference, StyleFile,
 };
 
 fn on_small_stack<T: Send + 'static>(run: impl FnOnce() -> T + Send + 'static) -> T {
@@ -183,14 +183,17 @@ fn render(style: String, json: String) -> Result<usize, Error> {
             panic!("dependent");
         };
         let references = Reference::parse_all(json.as_bytes(), &limits)?;
-        let cites: Vec<Cite> = references.iter().map(Cite::new).collect();
-        let mut processor = Processor::new(&style, None, &[], OutputFormat::Html, limits);
-        let mut largest = processor.citation(&cites)?.len();
-        for reference in &references {
-            let entry = processor.bibliography_entry(reference, Some(1))?;
-            largest = largest.max(entry.len());
-        }
-        Ok(largest)
+        let citation = Citation {
+            cites: references.iter().map(|r| Cite::new(r.id())).collect(),
+            note: 1,
+        };
+        let mut document = Document::new(&style, None, &[], OutputFormat::Html, limits);
+        document.add_references(references);
+        document.push_citation(citation)?;
+        document.update()?;
+        let entries = document.bibliography().map(|entry| entry.text.len());
+        let largest = entries.chain(document.citation(0).map(str::len)).max();
+        Ok(largest.unwrap_or_default())
     })
 }
 

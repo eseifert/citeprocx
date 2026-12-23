@@ -1,0 +1,169 @@
+use super::*;
+use crate::style::StyleFile;
+
+const TITLE: &str = "<text variable='title'/>";
+const NUMBER: &str = "<text variable='citation-number'/>";
+
+fn style(citation: &str, bibliography: &str) -> Box<Style> {
+    let xml = format!(
+        "<style xmlns='http://purl.org/net/xbiblio/csl' class='note' version='1.0'>\
+         <info><title>T</title><id>i</id></info>\
+         <citation>{citation}</citation>\
+         <bibliography>{bibliography}</bibliography></style>"
+    );
+    match StyleFile::parse(xml.as_bytes(), &Limits::default()) {
+        Ok(StyleFile::Independent(style)) => style,
+        other => panic!("{other:?}"),
+    }
+}
+
+/// A document with four references whose titles are the same as their ids.
+fn document(style: &Style) -> Document<'_> {
+    let format = OutputFormat::Plain;
+    let mut document = Document::new(style, None, &[], format, Limits::default());
+    document.add_references(references(
+        r#"[{"id": "d", "title": "d"}, {"id": "b", "title": "b"},
+            {"id": "a", "title": "a"}, {"id": "c", "title": "c"}]"#,
+    ));
+    document
+}
+
+fn references(json: &str) -> Vec<Reference> {
+    Reference::parse_all(json.as_bytes(), &Limits::default()).unwrap()
+}
+
+fn cite(ids: &str) -> Citation {
+    Citation {
+        cites: ids.split(' ').map(Cite::new).collect(),
+        note: 0,
+    }
+}
+
+fn show(document: &Document) -> String {
+    let citations = (0..document.citation_count()).map(|i| document.citation(i).unwrap());
+    let entries = document.bibliography().map(|entry| entry.text);
+    let citations: Vec<&str> = citations.collect();
+    let entries: Vec<&str> = entries.collect();
+    format!("{} / {}", citations.join("; "), entries.join(" "))
+}
+
+fn changes(citations: &[usize], entries: &[usize], order: bool) -> Changes {
+    Changes {
+        citations: citations.to_vec(),
+        entries: entries.to_vec(),
+        order,
+    }
+}
+
+#[test]
+fn numbers_follow_the_bibliography() {
+    let citation = format!("<layout delimiter=','>{NUMBER}</layout>");
+    let layout = format!("<layout>{NUMBER}{TITLE}</layout>");
+    let style = style(&citation, &layout);
+    let mut document = document(&style);
+    document.push_citation(cite("b a")).unwrap();
+    document.push_citation(cite("c")).unwrap();
+    document.set_uncited(["d", "a"]).unwrap();
+    document.update().unwrap();
+    assert_eq!(show(&document), "1,2; 3 / 1b 2a 3c 4d");
+}
+
+#[test]
+fn reports_what_an_edit_changes() {
+    let layout = format!("<layout>{NUMBER}{TITLE}</layout>");
+    let style = style(&layout, &layout);
+    let mut document = document(&style);
+    document.push_citation(cite("b")).unwrap();
+    document.push_citation(cite("d")).unwrap();
+    assert_eq!(document.update(), Ok(changes(&[0, 1], &[0, 1], true)));
+    assert_eq!(document.update(), Ok(Changes::default()));
+
+    document.insert_citation(1, cite("c")).unwrap();
+    assert_eq!(document.update(), Ok(changes(&[1, 2], &[1, 2], true)));
+    assert_eq!(show(&document), "1b; 2c; 3d / 1b 2c 3d");
+
+    document.add_references(references(r#"[{"id": "d", "title": "e"}]"#));
+    assert_eq!(document.update(), Ok(changes(&[2], &[2], false)));
+
+    document.move_citation(2, 0).unwrap();
+    assert_eq!(document.update(), Ok(changes(&[0, 1, 2], &[0, 1, 2], true)));
+    assert_eq!(document.remove_citation(0), Ok(cite("d")));
+    document.update().unwrap();
+    assert_eq!(show(&document), "1b; 2c / 1b 2c");
+}
+
+#[test]
+fn refuses_what_does_not_exist() {
+    let layout = format!("<layout>{TITLE}</layout>");
+    let style = style(&layout, &layout);
+    let mut document = document(&style);
+    let error = document.push_citation(cite("a x")).unwrap_err();
+    assert_eq!(error.to_string(), "there is no reference \"x\"");
+    assert!(document.insert_citation(1, cite("a")).is_err());
+    assert!(document.set_note(0, 1).is_err());
+    assert!(document.move_citation(0, 0).is_err());
+    assert!(document.set_uncited(["x"]).is_err());
+
+    document.push_citation(cite("a")).unwrap();
+    assert!(document.remove_reference("a").is_err());
+    document.remove_citation(0).unwrap();
+    document.remove_reference("a").unwrap();
+    assert!(document.remove_reference("a").is_err());
+    assert!(document.push_citation(cite("a")).is_err());
+    // The next reference takes over the place of the removed one.
+    document.add_references(references(r#"[{"id": "x", "title": "x"}]"#));
+    document.push_citation(cite("x b")).unwrap();
+    document.update().unwrap();
+    assert_eq!(show(&document), "xb / x b");
+}
+
+#[test]
+fn names_what_exceeds_a_limit() {
+    let layout = format!("<layout>{TITLE}</layout>");
+    let style = style(&layout, &layout);
+    let limits = Limits {
+        output_bytes: 10,
+        ..Limits::default()
+    };
+    let mut document = Document::new(&style, None, &[], OutputFormat::Plain, limits);
+    document.add_references(references(r#"[{"id": "a", "title": "longer than that"}]"#));
+    document.set_uncited(["a"]).unwrap();
+    let error = document.update().unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        "reference \"a\": more than 10 bytes of output"
+    );
+    document.set_uncited([]).unwrap();
+    assert_eq!(document.update(), Ok(Changes::default()));
+}
+
+#[test]
+fn a_failed_update_changes_nothing() {
+    let layout = format!("<layout>{TITLE}</layout>");
+    let style = style(&layout, &layout);
+    let limits = Limits {
+        output_bytes: 10,
+        ..Limits::default()
+    };
+    let mut document = Document::new(&style, None, &[], OutputFormat::Plain, limits);
+    let long = r#"[{"id": "a", "title": "a"}, {"id": "b", "title": "longer than that"}]"#;
+    document.add_references(references(long));
+    document.push_citation(cite("a")).unwrap();
+    document.push_citation(cite("b")).unwrap();
+    assert!(document.update().is_err());
+    assert_eq!(document.citation(0), None);
+    document.remove_citation(1).unwrap();
+    assert_eq!(document.update(), Ok(changes(&[0], &[0], true)));
+}
+
+#[test]
+fn renders_citations_without_adding_them() {
+    let layout = format!("<layout>{NUMBER}{TITLE}</layout>");
+    let style = style(&layout, &layout);
+    let mut document = document(&style);
+    assert!(document.render_citation(&cite("a")).is_err());
+    document.set_uncited(["b", "a"]).unwrap();
+    document.update().unwrap();
+    assert_eq!(document.render_citation(&cite("a")).unwrap(), "2a");
+    assert_eq!(document.update(), Ok(Changes::default()));
+}

@@ -56,7 +56,6 @@
   ],
   "need whole documents: positions, disambiguation, year suffixes, collapsing, grouping, author substitution or labels made from the data": [
     "affix_WithCommas",
-    "bugreports_AutomaticallyDeleteItemsFails",
     "bugreports_BadCitationUpdate",
     "bugreports_BadDelimiterBeforeCollapse",
     "bugreports_CitationSortsWithEtAl",

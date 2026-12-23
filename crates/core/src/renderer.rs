@@ -1,4 +1,4 @@
-//! The interface for rendering citations and bibliographies.
+//! Puts single cites together to citations and finishes their text.
 
 use crate::error::{Error, Limits, Result};
 use crate::lang::Lang;
@@ -10,20 +10,16 @@ use crate::render::{Item, Memory, Setup, render};
 use crate::style::{Layout, Section, Style};
 use crate::vocab::Term;
 
-/// A reference in a citation.
+/// A cite with everything that its place in the document adds to it.
 #[derive(Clone, Copy, Debug)]
 pub struct Cite<'a> {
     pub reference: &'a Reference,
-    /// The place in the source, for example a page. It may start with an
-    /// abbreviated label, as in "vol. 3".
     pub locator: &'a str,
-    /// The kind of locator, for example `chapter`. Pages if it is empty.
     pub label: &'a str,
-    /// Text around the cite. It may contain the same markup as a title.
     pub prefix: &'a str,
     pub suffix: &'a str,
     /// The number of the reference in the bibliography, starting with one.
-    pub number: Option<u32>,
+    pub number: u32,
 }
 
 impl<'a> Cite<'a> {
@@ -34,37 +30,31 @@ impl<'a> Cite<'a> {
             label: "",
             prefix: "",
             suffix: "",
-            number: None,
+            number: 0,
         }
     }
 }
 
 /// Renders citations and bibliography entries, each one for itself.
 #[derive(Debug)]
-pub struct Processor<'a> {
-    setup: Setup<'a>,
+pub struct Renderer<'a> {
+    pub setup: Setup<'a>,
     format: OutputFormat,
     memory: Memory,
     buffer: Buffer,
     joined: Buffer,
 }
 
-impl<'a> Processor<'a> {
-    /// `lang` overrides the language of the style. `locales` holds the files
-    /// that [`Style::locales`] asks for, in any order.
+impl<'a> Renderer<'a> {
     pub fn new(
         style: &'a Style,
-        lang: Option<&str>,
+        lang: &Lang,
         locales: &[&Locale],
         format: OutputFormat,
         limits: Limits,
     ) -> Self {
-        let lang = lang
-            .and_then(Lang::parse)
-            .or_else(|| style.default_locale.clone())
-            .unwrap_or_default();
-        let locale = Locale::merge(&lang, &style.locales, locales);
-        Processor {
+        let locale = Locale::merge(lang, &style.locales, locales);
+        Renderer {
             setup: Setup::new(style, locale, limits),
             format,
             memory: Memory::default(),
@@ -121,11 +111,7 @@ impl<'a> Processor<'a> {
 
     /// Renders one entry of the bibliography. The result is empty if the style
     /// has no bibliography or nothing to show for the reference.
-    pub fn bibliography_entry(
-        &mut self,
-        reference: &Reference,
-        number: Option<u32>,
-    ) -> Result<String> {
+    pub fn entry(&mut self, reference: &Reference, number: u32) -> Result<String> {
         let section = self.setup.style.bibliography.as_ref();
         let Some(layout) = section.and_then(|Section { layouts, .. }| layouts.last()) else {
             return Ok(String::new());
@@ -182,7 +168,7 @@ impl<'a> Processor<'a> {
     ) -> Result<Place> {
         let (label, locator) = split_locator(cite.locator.trim());
         let label = label.or_else(|| Term::locator(cite.label.trim()));
-        let number = cite.number.map(|n| n.to_string()).unwrap_or_default();
+        let number = cite.number.to_string();
         let item = Item {
             locator,
             label: label.unwrap_or(Term::Page),
@@ -315,9 +301,9 @@ mod tests {
         let mut cites: Vec<Cite> = references.iter().map(Cite::new).collect();
         change(&mut cites);
         let format = OutputFormat::Html;
-        let mut processor = Processor::new(&style, None, &[&locale], format, limits);
-        let entry = processor.bibliography_entry(&references[1], Some(2));
-        (processor.citation(&cites).unwrap(), entry.unwrap())
+        let mut renderer = Renderer::new(&style, &Lang::default(), &[&locale], format, limits);
+        let entry = renderer.entry(&references[1], 2);
+        (renderer.citation(&cites).unwrap(), entry.unwrap())
     }
 
     const TITLE: &str =

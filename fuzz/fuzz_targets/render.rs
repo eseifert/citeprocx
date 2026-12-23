@@ -2,7 +2,7 @@
 
 use std::sync::OnceLock;
 
-use citeprocx::{Cite, Limits, Locale, OutputFormat, Processor, Reference, StyleFile};
+use citeprocx::{Citation, Cite, Document, Limits, Locale, OutputFormat, Reference, StyleFile};
 use libfuzzer_sys::fuzz_target;
 
 /// Checks that the text only has the tags of the writer, that they are nested
@@ -54,27 +54,24 @@ fuzz_target!(|data: &[u8]| {
     let Ok(references) = Reference::parse_all(json, &limits) else {
         return;
     };
-    let cites: Vec<Cite> = references
-        .iter()
-        .take(20)
-        .map(|reference| Cite {
-            locator: reference.id(),
-            prefix: reference.id(),
-            suffix: reference.id(),
-            number: Some(1),
-            ..Cite::new(reference)
-        })
-        .collect();
-    for format in [OutputFormat::Html, OutputFormat::Plain] {
-        let mut processor = Processor::new(&style, Some("de"), &[locale], format, limits.clone());
-        let entries = cites
-            .iter()
-            .map(|cite| processor.bibliography_entry(cite.reference, cite.number))
-            .collect::<Vec<_>>();
-        let citation = processor.citation(&cites);
-        if format == OutputFormat::Html {
-            entries.iter().flatten().for_each(|html| check_html(html));
-            citation.iter().for_each(|html| check_html(html));
+    let ids: Vec<String> = references.iter().map(|r| r.id().to_owned()).take(20).collect();
+    let cites = ids.iter().map(|id| Cite {
+        locator: id.clone(),
+        prefix: id.clone(),
+        suffix: id.clone(),
+        ..Cite::new(id)
+    });
+    let citation = Citation { cites: cites.collect(), note: 1 };
+    let mut document =
+        Document::new(&style, Some("de"), &[locale], OutputFormat::Html, limits.clone());
+    document.add_references(references);
+    document.push_citation(citation.clone()).expect("known references");
+    // Too much work is an error, and then there is nothing to check.
+    if document.update().is_ok() {
+        document.bibliography().for_each(|entry| check_html(entry.text));
+        check_html(document.citation(0).expect("a text"));
+        if let Ok(html) = document.render_citation(&citation) {
+            check_html(&html);
         }
     }
 });

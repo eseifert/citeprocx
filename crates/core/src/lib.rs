@@ -4,7 +4,7 @@
 //! file, network or environment access. Broken input leads to an [`Error`],
 //! never to a panic, and input beyond the [`Limits`] is refused, never cut off.
 
-// Whole documents follow.
+// The rest of CSL-M follows.
 #![allow(dead_code)]
 
 mod compile;
@@ -12,6 +12,7 @@ mod condition;
 mod csl_m;
 mod date;
 mod date_format;
+mod document;
 mod error;
 mod format;
 mod json;
@@ -23,18 +24,18 @@ mod number;
 mod options;
 mod output;
 mod person;
-mod processor;
 mod reference;
 mod render;
+mod renderer;
 mod strings;
 mod style;
 mod text_case;
 mod vocab;
 mod xml;
 
+pub use document::{Changes, Citation, Cite, Document, Entry};
 pub use error::{Error, ErrorKind, Limits};
 pub use locale::Locale;
 pub use output::write::OutputFormat;
-pub use processor::{Cite, Processor};
 pub use reference::Reference;
 pub use style::{DependentStyle, Style, StyleFile};

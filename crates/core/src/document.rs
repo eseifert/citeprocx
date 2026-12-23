@@ -1,0 +1,350 @@
+//! Documents with citations and a bibliography.
+
+mod arrange;
+
+use std::collections::BTreeMap;
+
+use crate::error::{Error, Limits, Result, quote};
+use crate::lang::Lang;
+use crate::locale::Locale;
+use crate::output::write::OutputFormat;
+use crate::reference::Reference;
+use crate::renderer::Renderer;
+use crate::style::Style;
+
+/// A reference in a citation.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Cite {
+    /// The `id` of the reference.
+    pub id: String,
+    /// The place in the source, for example a page. It may start with an
+    /// abbreviated label, as in "vol. 3".
+    pub locator: String,
+    /// The kind of locator, for example `chapter`. Pages if it is empty.
+    pub label: String,
+    /// Text around the cite. It may contain the same markup as a title.
+    pub prefix: String,
+    pub suffix: String,
+}
+
+impl Cite {
+    pub fn new(id: impl Into<String>) -> Self {
+        Cite {
+            id: id.into(),
+            ..Cite::default()
+        }
+    }
+}
+
+/// One or more references that are cited at the same place.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Citation {
+    pub cites: Vec<Cite>,
+    /// The number of the footnote or endnote, or zero in the text.
+    pub note: u32,
+}
+
+/// What an update has changed.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Changes {
+    /// The indices of all citations with a new text.
+    pub citations: Vec<usize>,
+    /// The positions of all bibliography entries with a new text.
+    pub entries: Vec<usize>,
+    /// Entries were added, removed or moved.
+    pub order: bool,
+}
+
+/// An entry of the bibliography.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Entry<'a> {
+    /// The `id` of the reference.
+    pub id: &'a str,
+    /// Empty if the style renders nothing for the reference.
+    pub text: &'a str,
+}
+
+/// Renders the citations and the bibliography of a document.
+///
+/// Edits only take effect with [`Document::update`], which renders everything
+/// that they change. So a whole document costs one update, and so does every
+/// single edit while somebody is writing.
+#[derive(Debug)]
+pub struct Document<'a> {
+    style: &'a Style,
+    renderer: Renderer<'a>,
+    /// Places in this list never change. Removed references leave a gap.
+    sources: Vec<Option<Source>>,
+    gaps: Vec<u32>,
+    /// The place of every reference by its id. A search tree gives hostile
+    /// input no way to cause collisions.
+    ids: BTreeMap<Box<str>, u32>,
+    citations: Vec<Placed>,
+    uncited: Vec<u32>,
+    /// The bibliography.
+    order: Vec<u32>,
+}
+
+/// A reference with everything that is known about it.
+#[derive(Debug)]
+struct Source {
+    reference: Reference,
+    /// The number in the bibliography, or zero if it does not belong to it.
+    number: u32,
+    text: Option<String>,
+}
+
+/// A citation at its place.
+#[derive(Debug)]
+struct Placed {
+    citation: Citation,
+    /// The place of the reference of each cite.
+    sources: Vec<u32>,
+    text: Option<String>,
+}
+
+impl<'a> Document<'a> {
+    /// `lang` overrides the language of the style. `locales` holds the files
+    /// that [`Style::locales`] asks for, in any order.
+    pub fn new(
+        style: &'a Style,
+        lang: Option<&str>,
+        locales: &[&Locale],
+        format: OutputFormat,
+        limits: Limits,
+    ) -> Self {
+        let lang = lang
+            .and_then(Lang::parse)
+            .or_else(|| style.default_locale.clone())
+            .unwrap_or_default();
+        Document {
+            style,
+            renderer: Renderer::new(style, &lang, locales, format, limits),
+            sources: Vec::new(),
+            gaps: Vec::new(),
+            ids: BTreeMap::new(),
+            citations: Vec::new(),
+            uncited: Vec::new(),
+            order: Vec::new(),
+        }
+    }
+
+    /// Adds references. One with a known `id` replaces the old one. They only
+    /// appear in the bibliography if they are cited or listed as uncited.
+    pub fn add_references(&mut self, references: impl IntoIterator<Item = Reference>) {
+        for reference in references {
+            let id: Box<str> = reference.id().into();
+            let mut source = Source {
+                reference,
+                number: 0,
+                text: None,
+            };
+            if let Some(&place) = self.ids.get(&id) {
+                if let Some(Some(old)) = self.sources.get_mut(place as usize) {
+                    source.text = old.text.take();
+                    *old = source;
+                }
+                continue;
+            }
+            // The size of the input keeps this far below four billion.
+            let place = self.gaps.pop().unwrap_or(self.sources.len() as u32);
+            match self.sources.get_mut(place as usize) {
+                Some(gap) => *gap = Some(source),
+                None => self.sources.push(Some(source)),
+            }
+            self.ids.insert(id, place);
+        }
+    }
+
+    /// Removes a reference that is no longer cited.
+    pub fn remove_reference(&mut self, id: &str) -> Result<()> {
+        let place = self.find(id)?;
+        if self.citations.iter().any(|c| c.sources.contains(&place)) {
+            let message = format!("the reference {} is still cited", quote(id));
+            return Err(Error::request(message));
+        }
+        self.ids.remove(id);
+        self.uncited.retain(|&p| p != place);
+        self.order.retain(|&p| p != place);
+        if let Some(source) = self.sources.get_mut(place as usize) {
+            *source = None;
+            self.gaps.push(place);
+        }
+        Ok(())
+    }
+
+    /// Sets the references that stand in the bibliography without a citation.
+    /// They follow the cited ones.
+    pub fn set_uncited<'i>(&mut self, ids: impl IntoIterator<Item = &'i str>) -> Result<()> {
+        let places: Result<Vec<u32>> = ids.into_iter().map(|id| self.find(id)).collect();
+        self.uncited = places?;
+        Ok(())
+    }
+
+    pub fn citation_count(&self) -> usize {
+        self.citations.len()
+    }
+
+    /// Adds a citation in front of the one with this index, or at the end if
+    /// the index is the number of citations.
+    pub fn insert_citation(&mut self, index: usize, citation: Citation) -> Result<()> {
+        if index > self.citations.len() {
+            return Err(no_citation(index));
+        }
+        let sources = self.find_all(&citation)?;
+        let placed = Placed {
+            citation,
+            sources,
+            text: None,
+        };
+        self.citations.insert(index, placed);
+        Ok(())
+    }
+
+    pub fn push_citation(&mut self, citation: Citation) -> Result<()> {
+        self.insert_citation(self.citations.len(), citation)
+    }
+
+    pub fn replace_citation(&mut self, index: usize, citation: Citation) -> Result<()> {
+        let sources = self.find_all(&citation)?;
+        let placed = self.placed(index)?;
+        placed.citation = citation;
+        placed.sources = sources;
+        Ok(())
+    }
+
+    pub fn remove_citation(&mut self, index: usize) -> Result<Citation> {
+        self.placed(index)?;
+        Ok(self.citations.remove(index).citation)
+    }
+
+    /// Moves a citation, so that it has the index `to` afterwards.
+    pub fn move_citation(&mut self, from: usize, to: usize) -> Result<()> {
+        self.placed(from)?;
+        self.placed(to)?;
+        let placed = self.citations.remove(from);
+        self.citations.insert(to, placed);
+        Ok(())
+    }
+
+    /// Changes the number of the note in which a citation stands.
+    pub fn set_note(&mut self, index: usize, note: u32) -> Result<()> {
+        self.placed(index)?.citation.note = note;
+        Ok(())
+    }
+
+    /// The text of a citation as of the last update.
+    pub fn citation(&self, index: usize) -> Option<&str> {
+        self.citations.get(index)?.text.as_deref()
+    }
+
+    /// The entries of the bibliography as of the last update.
+    /// There are none if the style has no bibliography.
+    pub fn bibliography(&self) -> impl Iterator<Item = Entry<'_>> {
+        let sources = self.order.iter();
+        let sources = sources.filter_map(|&place| source_at(&self.sources, place));
+        let sources = sources.filter(|_| self.style.has_bibliography());
+        sources.map(|source| Entry {
+            id: source.reference.id(),
+            text: source.text.as_deref().unwrap_or_default(),
+        })
+    }
+
+    /// Renders everything that has changed since the last update.
+    ///
+    /// If one citation or entry exceeds a limit, the error names it, and all
+    /// texts stay as they were. The document can be used again after the cause
+    /// is corrected.
+    pub fn update(&mut self) -> Result<Changes> {
+        let order = self.arrange();
+        let mut citations = Vec::new();
+        for (index, placed) in self.citations.iter().enumerate() {
+            let cites = arrange::cites(&self.sources, placed);
+            let text = self.renderer.citation(&cites);
+            let text = text.map_err(|e| e.within("citation", &index.to_string()))?;
+            if placed.text.as_ref() != Some(&text) {
+                citations.push((index, text));
+            }
+        }
+        let mut entries = Vec::new();
+        for (index, &place) in order.iter().enumerate() {
+            let Some(source) =
+                source_at(&self.sources, place).filter(|_| self.style.has_bibliography())
+            else {
+                continue;
+            };
+            let text = self.renderer.entry(&source.reference, source.number);
+            let text = text.map_err(|e| e.within("reference", source.reference.id()))?;
+            if source.text.as_ref() != Some(&text) {
+                entries.push((index, text));
+            }
+        }
+
+        // Nothing below can fail.
+        let changes = Changes {
+            citations: citations.iter().map(|(index, _)| *index).collect(),
+            entries: entries.iter().map(|(index, _)| *index).collect(),
+            order: order != self.order,
+        };
+        for (index, text) in citations {
+            if let Some(placed) = self.citations.get_mut(index) {
+                placed.text = Some(text);
+            }
+        }
+        for (index, text) in entries {
+            let place = order.get(index).map_or(usize::MAX, |&place| place as usize);
+            if let Some(Some(source)) = self.sources.get_mut(place) {
+                source.text = Some(text);
+            }
+        }
+        self.order = order;
+        Ok(changes)
+    }
+
+    /// Renders a citation without adding it to the document, for example for a
+    /// preview or for a page without any other citations. The references must
+    /// belong to the bibliography since the last update. The citation counts as
+    /// the first one.
+    pub fn render_citation(&mut self, citation: &Citation) -> Result<String> {
+        let placed = Placed {
+            sources: self.find_all(citation)?,
+            citation: citation.clone(),
+            text: None,
+        };
+        let mut numbers = placed.sources.iter().map(|&place| {
+            let source = source_at(&self.sources, place);
+            source.map_or(0, |source| source.number)
+        });
+        if numbers.any(|number| number == 0) {
+            let message = "a reference is neither cited nor listed as uncited";
+            return Err(Error::request(message));
+        }
+        let cites = arrange::cites(&self.sources, &placed);
+        self.renderer.citation(&cites)
+    }
+
+    fn find(&self, id: &str) -> Result<u32> {
+        let place = self.ids.get(id).copied();
+        place.ok_or_else(|| Error::request(format!("there is no reference {}", quote(id))))
+    }
+
+    fn find_all(&self, citation: &Citation) -> Result<Vec<u32>> {
+        citation.cites.iter().map(|c| self.find(&c.id)).collect()
+    }
+
+    fn placed(&mut self, index: usize) -> Result<&mut Placed> {
+        let placed = self.citations.get_mut(index);
+        placed.ok_or_else(|| no_citation(index))
+    }
+}
+
+fn source_at(sources: &[Option<Source>], place: u32) -> Option<&Source> {
+    sources.get(place as usize)?.as_ref()
+}
+
+fn no_citation(index: usize) -> Error {
+    Error::request(format!("there is no citation with the index {index}"))
+}
+
+#[cfg(test)]
+mod tests;
