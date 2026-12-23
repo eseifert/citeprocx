@@ -116,7 +116,7 @@ impl<'a> Processor<'a> {
         if !self.buffer.has_text_since(first) {
             return Ok(String::new());
         }
-        Ok(self.finish(layout))
+        Ok(self.finish(layout, true))
     }
 
     /// Renders one entry of the bibliography. The result is empty if the style
@@ -140,16 +140,12 @@ impl<'a> Processor<'a> {
         if !self.buffer.has_text_since(first) {
             return Ok(String::new());
         }
-        if self
-            .setup
-            .style
-            .bibliography_options
-            .second_field_align
-            .is_some()
-        {
+        let options = &self.setup.style.bibliography_options;
+        let is_aligned = options.second_field_align.is_some();
+        if is_aligned {
             self.buffer.align_second_field(start, first_field_end);
         }
-        Ok(self.finish(layout))
+        Ok(self.finish(layout, is_aligned))
     }
 
     /// Returns the place behind the format and in front of the prefix.
@@ -162,10 +158,13 @@ impl<'a> Processor<'a> {
         start
     }
 
-    fn finish(&mut self, layout: &Layout) -> String {
+    /// `trim` removes spaces at the end.
+    fn finish(&mut self, layout: &Layout, trim: bool) -> String {
         let suffix = self.setup.style.strings.get(layout.suffix);
-        // Nothing follows that a space could separate.
-        self.buffer.layout_suffix(suffix.trim_end_matches(' '));
+        self.buffer.layout_suffix(suffix);
+        if trim {
+            self.buffer.trim_end();
+        }
         self.buffer.close(&layout.format, "");
         let in_quote = self.setup.locale.punctuation_in_quote();
         join(&self.buffer, &mut self.joined, in_quote);
@@ -366,12 +365,21 @@ mod tests {
             assert_eq!(entry("second-field-align='flush'", &layout), expected);
         }
         let layout =
-            format!("<layout prefix='(' suffix=')' font-weight='bold'>{number}{title}</layout>");
-        assert_eq!(entry("", &layout), "<b>(2. C)</b>");
+            format!("<layout prefix='(' suffix=') ' font-weight='bold'>{number}{title}</layout>");
+        assert_eq!(entry("", &layout), "<b>(2. C) </b>");
         assert_eq!(
             entry("second-field-align='margin'", &layout),
             format!("<b>{left}(2. </div>{right}C)</div></b>")
         );
+    }
+
+    #[test]
+    fn entries_have_no_position() {
+        let position = "<choose><if position='first'><text value='a'/></if>\
+                        <else><text value='b'/></else></choose>";
+        let layout = format!("<layout>{position}</layout>");
+        assert_eq!(entry("", &layout), "b");
+        assert_eq!(citation("note", &layout, |_| ()), "aaa");
     }
 
     #[test]

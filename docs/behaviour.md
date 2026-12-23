@@ -69,7 +69,7 @@ A locator can start with one of the abbreviated labels `app.`, `art.`, `bk.`, `c
 
 With `second-field-align`, the first element of the layout goes into the left margin (`csl-left-margin`) and the rest next to it (`csl-right-inline`). An element counts even if it is a `cs:group` or a macro that contains more than one field, but `cs:choose` does not. The suffix of the layout belongs to the text next to the margin. This follows citeproc-js.
 
-Spaces at the end of the layout's suffix are left out. citeproc-js does this in citations and next to the margin, but keeps them in other entries.
+Spaces at the end are left out in citations and in entries with `second-field-align`, but kept in other entries.
 
 ## Text case
 

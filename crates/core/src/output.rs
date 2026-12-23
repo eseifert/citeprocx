@@ -175,6 +175,18 @@ impl Buffer {
         }
     }
 
+    /// Removes spaces at the end.
+    pub fn trim_end(&mut self) {
+        let length = self.text.trim_end_matches(' ').len();
+        self.text.truncate(length);
+        for mark in self.marks.iter_mut().rev() {
+            if mark.at as usize <= length {
+                break;
+            }
+            mark.at = length as u32;
+        }
+    }
+
     pub fn mark(&mut self, kind: MarkKind) {
         // The limit on the size of the output is far below 4 GiB.
         let at = self.text.len() as u32;

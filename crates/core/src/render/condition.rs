@@ -45,7 +45,8 @@ impl Walker<'_> {
                 Some(Field::Date { date, .. }) if date.uncertain
             ),
             Test::Locator(label) => item.label == label,
-            Test::Position(position) => position == Position::First,
+            // Only citations have a position. Later cites follow.
+            Test::Position(position) => !self.item.in_bibliography && position == Position::First,
             Test::IsMultiple(variable) => number::is_plural(item.text(variable), self.setup.and()),
             Test::IsPlural(variable) => matches!(
                 item.reference.field(variable),
