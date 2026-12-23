@@ -426,13 +426,8 @@ impl<'a> Walker<'a> {
     ) -> Result<bool> {
         let options = &match given {
             Given::Unchanged => *options,
-            Given::Initials => NameOptions {
+            Given::Initials | Given::Full => NameOptions {
                 form: Some(NameForm::Long),
-                ..*options
-            },
-            Given::Full => NameOptions {
-                form: Some(NameForm::Long),
-                initialize: Some(false),
                 ..*options
             },
         };
@@ -441,7 +436,7 @@ impl<'a> Walker<'a> {
         let strings = &self.setup.style.strings;
         self.out.open(&look.format, strings.get(look.prefix));
         let content = self.out.place();
-        let is_inverted = self.write_name(names, options, name, position)?;
+        let is_inverted = self.write_name(names, options, name, position, given)?;
         self.change(&look.format, content);
         if self.records_names() {
             let end = self.out.place();
@@ -457,6 +452,7 @@ impl<'a> Walker<'a> {
         options: &NameOptions,
         name: &Name,
         position: usize,
+        shown: Given,
     ) -> Result<bool> {
         let setup = self.setup;
         let person = Person::new(self.item.reference, name);
@@ -488,14 +484,16 @@ impl<'a> Walker<'a> {
         }
         let mut given = std::mem::take(&mut self.memory.given);
         given.clear();
+        let shorten = options.initialize != Some(false);
         match options.initialize_with {
-            Some(with) => Initials {
+            // A name that is shown in full stays as it was entered.
+            Some(with) if !shorten || shown != Given::Full => Initials {
                 with: strings.get(with),
-                shorten: options.initialize != Some(false),
+                shorten,
                 hyphen: setup.style.options.initialize_with_hyphen,
             }
             .write(person.given, &mut given),
-            None => given.push_str(person.given),
+            _ => given.push_str(person.given),
         }
         let inverted = match options.sort_order {
             Some(SortOrder::All) => true,

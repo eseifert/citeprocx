@@ -173,6 +173,10 @@ fn expands_given_names_step_by_step() {
         cites(GIVEN, AUTHOR, &names),
         ["Ann Doe", "Al Doe", "Bob Doe", "Roe"]
     );
+    assert_eq!(
+        cites(GIVEN, INITIALS, &["Doe Ann K", "Doe Al K"]),
+        ["Ann K Doe", "Al K Doe"]
+    );
     let limited = format!("{GIVEN} givenname-disambiguation-rule='by-cite'");
     let same = ["Doe Ann", "Doe Ann"];
     assert_eq!(cites(&limited, INITIALS, &same), ["Doe", "Doe"]);
