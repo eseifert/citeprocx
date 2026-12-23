@@ -1,0 +1,320 @@
+//! Writes the output in a format. Text is escaped here and nowhere else.
+
+use super::rich::Quotes;
+use super::{Buffer, Look, MarkKind, Quote};
+use crate::format::{FontStyle, FontVariant, FontWeight, TextDecoration, VerticalAlign};
+
+mod html;
+
+/// A format for the rendered text.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum OutputFormat {
+    #[default]
+    Html,
+    /// Text without any markup.
+    Plain,
+}
+
+/// What a format must be able to write. Everything that is opened is closed
+/// in reverse order.
+trait Writer {
+    fn text(&self, out: &mut String, text: &str);
+    fn open(&self, out: &mut String, look: Look);
+    fn close(&self, out: &mut String, look: Look);
+}
+
+struct Plain;
+
+impl Writer for Plain {
+    fn text(&self, out: &mut String, text: &str) {
+        out.push_str(text);
+    }
+
+    fn open(&self, _: &mut String, _: Look) {}
+
+    fn close(&self, _: &mut String, _: Look) {}
+}
+
+/// The look of the text at one position.
+#[derive(Clone, Copy, Debug)]
+struct State {
+    align: VerticalAlign,
+    decoration: TextDecoration,
+    weight: FontWeight,
+    variant: FontVariant,
+    style: FontStyle,
+}
+
+const NORMAL: State = State {
+    align: VerticalAlign::Baseline,
+    decoration: TextDecoration::None,
+    weight: FontWeight::Normal,
+    variant: FontVariant::Normal,
+    style: FontStyle::Normal,
+};
+
+impl State {
+    fn looks(&self) -> [Look; 5] {
+        [
+            Look::Align(self.align),
+            Look::Decoration(self.decoration),
+            Look::Weight(self.weight),
+            Look::Variant(self.variant),
+            Look::Style(self.style),
+        ]
+    }
+
+    fn has(&self, look: Look) -> bool {
+        self.looks().contains(&look)
+    }
+
+    fn set(&mut self, look: Look) {
+        match look {
+            Look::Display(_) => {}
+            Look::Align(value) => self.align = value,
+            Look::Decoration(value) => self.decoration = value,
+            Look::Weight(value) => self.weight = value,
+            Look::Variant(value) => self.variant = value,
+            Look::Style(value) => self.style = value,
+        }
+    }
+}
+
+/// The look that undoes this one.
+fn normal(look: Look) -> Look {
+    match look {
+        Look::Display(_) => look,
+        Look::Align(_) => Look::Align(NORMAL.align),
+        Look::Decoration(_) => Look::Decoration(NORMAL.decoration),
+        Look::Weight(_) => Look::Weight(NORMAL.weight),
+        Look::Variant(_) => Look::Variant(NORMAL.variant),
+        Look::Style(_) => Look::Style(NORMAL.style),
+    }
+}
+
+/// Something that was opened.
+struct Open {
+    kind: MarkKind,
+    before: State,
+    /// Number of entries in the list of written looks.
+    written: usize,
+    /// The inner quotation marks were used.
+    is_inner: bool,
+}
+
+struct Run<'a, W> {
+    writer: W,
+    quotes: &'a Quotes,
+    out: &'a mut String,
+    state: State,
+    open: Vec<Open>,
+    /// Number of entries in `open` that already had an effect. The others
+    /// wait for text, so that nothing is written around empty text.
+    begun: usize,
+    /// All looks that must be closed again.
+    written: Vec<Look>,
+    /// Number of elements with quotation marks around the current text.
+    quoted: usize,
+}
+
+/// Writes a buffer whose pieces were joined.
+pub fn write(buffer: &Buffer, quotes: &Quotes, format: OutputFormat, out: &mut String) {
+    match format {
+        OutputFormat::Html => run(html::Html, buffer, quotes, out),
+        OutputFormat::Plain => run(Plain, buffer, quotes, out),
+    }
+}
+
+fn run<W: Writer>(writer: W, buffer: &Buffer, quotes: &Quotes, out: &mut String) {
+    let mut run = Run {
+        writer,
+        quotes,
+        out,
+        state: NORMAL,
+        open: Vec::new(),
+        begun: 0,
+        written: Vec::new(),
+        quoted: 0,
+    };
+    let mut start = 0;
+    for mark in &buffer.marks {
+        run.text(buffer.text.get(start..mark.at as usize).unwrap_or_default());
+        start = mark.at as usize;
+        match mark.kind {
+            MarkKind::Seam { .. } => {}
+            MarkKind::Close | MarkKind::CloseQuote => run.close(),
+            kind => run.open.push(Open {
+                kind,
+                before: run.state,
+                written: 0,
+                is_inner: false,
+            }),
+        }
+    }
+    run.text(buffer.text.get(start..).unwrap_or_default());
+    while !run.open.is_empty() {
+        run.close();
+    }
+}
+
+impl<W: Writer> Run<'_, W> {
+    fn text(&mut self, text: &str) {
+        if text.is_empty() {
+            return;
+        }
+        while self.begun < self.open.len() {
+            self.begin();
+        }
+        self.writer.text(self.out, text);
+    }
+
+    /// Gives effect to the first entry that still waits.
+    fn begin(&mut self) {
+        let Some(open) = self.open.get_mut(self.begun) else {
+            return;
+        };
+        self.begun += 1;
+        open.before = self.state;
+        open.written = self.written.len();
+        match open.kind {
+            // Undoing something that was never done needs no markup.
+            MarkKind::Open(look) if look == normal(look) && self.state.has(look) => {}
+            MarkKind::Open(look) => self.written.push(look),
+            MarkKind::Toggle(look) if self.state.has(look) => self.written.push(normal(look)),
+            MarkKind::Toggle(look) => self.written.push(look),
+            MarkKind::Plain => {
+                let looks = self.state.looks().into_iter();
+                self.written
+                    .extend(looks.filter(|&l| l != normal(l)).map(normal));
+            }
+            MarkKind::Quote(quote) => {
+                open.is_inner = match quote {
+                    Quote::Element => self.quoted % 2 == 1,
+                    Quote::Text { inner, .. } if self.quoted == 0 => inner,
+                    Quote::Text { nested_inner, .. } => (self.quoted % 2 == 1) != nested_inner,
+                };
+                self.quoted += usize::from(quote == Quote::Element);
+                let [glyph, _] = if open.is_inner {
+                    &self.quotes.inner
+                } else {
+                    &self.quotes.outer
+                };
+                self.writer.text(self.out, glyph);
+            }
+            _ => {}
+        }
+        for &look in self.written.get(open.written..).unwrap_or_default() {
+            self.state.set(look);
+            self.writer.open(self.out, look);
+        }
+    }
+
+    /// Closes the last entry.
+    fn close(&mut self) {
+        let Some(open) = self.open.pop() else { return };
+        if self.open.len() >= self.begun {
+            return;
+        }
+        self.begun -= 1;
+        while self.written.len() > open.written
+            && let Some(look) = self.written.pop()
+        {
+            self.writer.close(self.out, look);
+        }
+        self.state = open.before;
+        if let MarkKind::Quote(quote) = open.kind {
+            self.quoted -= usize::from(quote == Quote::Element);
+            let [_, glyph] = if open.is_inner {
+                &self.quotes.inner
+            } else {
+                &self.quotes.outer
+            };
+            self.writer.text(self.out, glyph);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::format::{Display, Format};
+
+    fn show(format: OutputFormat, write_pieces: impl Fn(&mut Buffer, &Quotes)) -> String {
+        let quotes = Quotes {
+            outer: ["“", "”"].map(str::to_owned),
+            inner: ["‘", "’"].map(str::to_owned),
+        };
+        let mut buffer = Buffer::default();
+        write_pieces(&mut buffer, &quotes);
+        let mut out = String::new();
+        write(&buffer, &quotes, format, &mut out);
+        out
+    }
+
+    /// Text of a reference in an element with this format.
+    fn html(format: Format, text: &str) -> String {
+        show(OutputFormat::Html, |buffer, quotes| {
+            buffer.open(&format);
+            buffer.rich(text, quotes);
+            buffer.close(&format);
+        })
+    }
+
+    #[test]
+    fn nests_the_looks_of_an_element() {
+        let format = Format {
+            font_style: Some(FontStyle::Italic),
+            font_weight: Some(FontWeight::Bold),
+            display: Some(Display::Block),
+            quotes: true,
+            ..Format::default()
+        };
+        assert_eq!(
+            html(format, "A"),
+            "<div class=\"csl-block\">“<b><i>A</i></b>”</div>"
+        );
+        assert_eq!(html(format, ""), "");
+    }
+
+    #[test]
+    fn markup_in_text_stands_out() {
+        let italic = Format {
+            font_style: Some(FontStyle::Italic),
+            ..Format::default()
+        };
+        let normal = "<span style=\"font-style:normal;\">";
+        assert_eq!(
+            html(italic, "a <i>b <i>c</i></i>"),
+            format!("<i>a {normal}b <i>c</i></span></i>")
+        );
+        assert_eq!(
+            html(italic, "a <span class=\"nodecor\">b</span>"),
+            format!("<i>a {normal}b</span></i>")
+        );
+        assert_eq!(html(Format::default(), "<i></i>a"), "a");
+        let upright = Format {
+            font_style: Some(FontStyle::Normal),
+            ..Format::default()
+        };
+        assert_eq!(html(upright, "a"), "a");
+    }
+
+    #[test]
+    fn alternates_quotes() {
+        let quoted = Format {
+            quotes: true,
+            ..Format::default()
+        };
+        assert_eq!(html(quoted, "a \"b 'c'\""), "“a ‘b “c”’”");
+        assert_eq!(html(quoted, "a “b ‘c’”"), "“a ‘b “c”’”");
+        assert_eq!(html(quoted, "‘a’ b"), "“‘a’ b”");
+        assert_eq!(html(Format::default(), "‘a’ 'b'"), "‘a’ “b”");
+    }
+
+    #[test]
+    fn plain_text_has_no_markup() {
+        let text = show(OutputFormat::Plain, |b, q| b.rich("<i>a</i> < \"b²\"", q));
+        assert_eq!(text, "a < “b²”");
+    }
+}
