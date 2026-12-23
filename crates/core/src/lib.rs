@@ -10,6 +10,7 @@
 mod compile;
 mod condition;
 mod csl_m;
+mod date;
 mod date_format;
 mod error;
 mod format;
