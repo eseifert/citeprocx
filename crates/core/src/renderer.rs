@@ -6,6 +6,7 @@ use crate::locale::Locale;
 use crate::output::write::{OutputFormat, write};
 use crate::output::{Buffer, Place, join};
 use crate::reference::Reference;
+use crate::render::sort::Keys;
 use crate::render::{Item, Memory, Setup, render};
 use crate::style::{Layout, Section, Style};
 use crate::vocab::Term;
@@ -132,6 +133,23 @@ impl<'a> Renderer<'a> {
             self.buffer.align_second_field(start, first_field_end);
         }
         Ok(self.finish(layout, is_aligned))
+    }
+
+    /// Renders the sort keys that a section of the style has for a reference.
+    pub fn keys(&mut self, section: &Section, cite: &Cite, in_bibliography: bool) -> Result<Keys> {
+        let number = cite.number.to_string();
+        let item = Item {
+            citation_number: &number,
+            in_bibliography,
+            ..Item::new(cite.reference)
+        };
+        Keys::new(
+            &self.setup,
+            section,
+            &item,
+            &mut self.memory,
+            &mut self.buffer,
+        )
     }
 
     /// Returns the place behind the format and in front of the prefix.

@@ -7,8 +7,10 @@ use std::collections::BTreeMap;
 use crate::error::{Error, Limits, Result, quote};
 use crate::lang::Lang;
 use crate::locale::Locale;
+use crate::needs::Needs;
 use crate::output::write::OutputFormat;
 use crate::reference::Reference;
+use crate::render::sort::{Keys, Sorter};
 use crate::renderer::Renderer;
 use crate::style::Style;
 
@@ -72,7 +74,9 @@ pub struct Entry<'a> {
 #[derive(Debug)]
 pub struct Document<'a> {
     style: &'a Style,
+    needs: Needs,
     renderer: Renderer<'a>,
+    sorter: Sorter,
     /// Places in this list never change. Removed references leave a gap.
     sources: Vec<Option<Source>>,
     gaps: Vec<u32>,
@@ -91,6 +95,8 @@ struct Source {
     reference: Reference,
     /// The number in the bibliography, or zero if it does not belong to it.
     number: u32,
+    /// The sort keys for citations and for the bibliography.
+    keys: [Option<Keys>; 2],
     text: Option<String>,
 }
 
@@ -119,7 +125,9 @@ impl<'a> Document<'a> {
             .unwrap_or_default();
         Document {
             style,
+            needs: Needs::of(style),
             renderer: Renderer::new(style, &lang, locales, format, limits),
+            sorter: Sorter::new(lang.as_str()),
             sources: Vec::new(),
             gaps: Vec::new(),
             ids: BTreeMap::new(),
@@ -137,6 +145,7 @@ impl<'a> Document<'a> {
             let mut source = Source {
                 reference,
                 number: 0,
+                keys: [None, None],
                 text: None,
             };
             if let Some(&place) = self.ids.get(&id) {
@@ -174,7 +183,7 @@ impl<'a> Document<'a> {
     }
 
     /// Sets the references that stand in the bibliography without a citation.
-    /// They follow the cited ones.
+    /// They follow the cited ones if the style does not sort.
     pub fn set_uncited<'i>(&mut self, ids: impl IntoIterator<Item = &'i str>) -> Result<()> {
         let places: Result<Vec<u32>> = ids.into_iter().map(|id| self.find(id)).collect();
         self.uncited = places?;
@@ -256,10 +265,10 @@ impl<'a> Document<'a> {
     /// texts stay as they were. The document can be used again after the cause
     /// is corrected.
     pub fn update(&mut self) -> Result<Changes> {
-        let order = self.arrange();
+        let order = self.arrange()?;
         let mut citations = Vec::new();
         for (index, placed) in self.citations.iter().enumerate() {
-            let cites = arrange::cites(&self.sources, placed);
+            let cites = arrange::cites(self.style, &self.sources, &self.sorter, placed);
             let text = self.renderer.citation(&cites);
             let text = text.map_err(|e| e.within("citation", &index.to_string()))?;
             if placed.text.as_ref() != Some(&text) {
@@ -319,7 +328,7 @@ impl<'a> Document<'a> {
             let message = "a reference is neither cited nor listed as uncited";
             return Err(Error::request(message));
         }
-        let cites = arrange::cites(&self.sources, &placed);
+        let cites = arrange::cites(self.style, &self.sources, &self.sorter, &placed);
         self.renderer.citation(&cites)
     }
 

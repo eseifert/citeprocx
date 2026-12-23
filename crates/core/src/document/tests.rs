@@ -59,19 +59,49 @@ fn changes(citations: &[usize], entries: &[usize], order: bool) -> Changes {
 fn numbers_follow_the_bibliography() {
     let citation = format!("<layout delimiter=','>{NUMBER}</layout>");
     let layout = format!("<layout>{NUMBER}{TITLE}</layout>");
-    let style = style(&citation, &layout);
-    let mut document = document(&style);
-    document.push_citation(cite("b a")).unwrap();
-    document.push_citation(cite("c")).unwrap();
-    document.set_uncited(["d", "a"]).unwrap();
-    document.update().unwrap();
-    assert_eq!(show(&document), "1,2; 3 / 1b 2a 3c 4d");
+    for (sort, expected) in [
+        ("", "1,2; 3 / 1b 2a 3c 4d"),
+        (
+            "<sort><key variable='title'/></sort>",
+            "2,1; 3 / 1a 2b 3c 4d",
+        ),
+        (
+            "<sort><key variable='citation-number' sort='descending'/></sort>",
+            "4,3; 2 / 1d 2c 3a 4b",
+        ),
+    ] {
+        let style = style(&citation, &format!("{sort}{layout}"));
+        let mut document = document(&style);
+        document.push_citation(cite("b a")).unwrap();
+        document.push_citation(cite("c")).unwrap();
+        document.set_uncited(["d", "a"]).unwrap();
+        document.update().unwrap();
+        assert_eq!(show(&document), expected);
+    }
+}
+
+#[test]
+fn sorts_the_cites_of_a_citation() {
+    let citation = "<layout delimiter=','><text variable='title'/></layout>";
+    let layout = format!("<layout>{TITLE}</layout>");
+    for (key, expected) in [
+        ("variable='title'", "a,b,d / d b a"),
+        ("variable='title' sort='descending'", "d,b,a / d b a"),
+        ("variable='citation-number'", "d,b,a / d b a"),
+    ] {
+        let style = style(&format!("<sort><key {key}/></sort>{citation}"), &layout);
+        let mut document = document(&style);
+        document.push_citation(cite("d b a")).unwrap();
+        document.update().unwrap();
+        assert_eq!(show(&document), expected);
+    }
 }
 
 #[test]
 fn reports_what_an_edit_changes() {
     let layout = format!("<layout>{NUMBER}{TITLE}</layout>");
-    let style = style(&layout, &layout);
+    let sort = "<sort><key variable='title'/></sort>";
+    let style = style(&layout, &format!("{sort}{layout}"));
     let mut document = document(&style);
     document.push_citation(cite("b")).unwrap();
     document.push_citation(cite("d")).unwrap();
@@ -82,14 +112,18 @@ fn reports_what_an_edit_changes() {
     assert_eq!(document.update(), Ok(changes(&[1, 2], &[1, 2], true)));
     assert_eq!(show(&document), "1b; 2c; 3d / 1b 2c 3d");
 
-    document.add_references(references(r#"[{"id": "d", "title": "e"}]"#));
-    assert_eq!(document.update(), Ok(changes(&[2], &[2], false)));
+    document.move_citation(0, 2).unwrap();
+    assert_eq!(document.update(), Ok(Changes::default()));
+    assert_eq!(show(&document), "2c; 3d; 1b / 1b 2c 3d");
 
-    document.move_citation(2, 0).unwrap();
-    assert_eq!(document.update(), Ok(changes(&[0, 1, 2], &[0, 1, 2], true)));
-    assert_eq!(document.remove_citation(0), Ok(cite("d")));
-    document.update().unwrap();
-    assert_eq!(show(&document), "1b; 2c / 1b 2c");
+    document.add_references(references(r#"[{"id": "d", "title": "e"}]"#));
+    assert_eq!(document.update(), Ok(changes(&[1], &[2], false)));
+
+    document.replace_citation(2, cite("c")).unwrap();
+    assert_eq!(document.update(), Ok(changes(&[0, 1, 2], &[0, 1], true)));
+    assert_eq!(document.remove_citation(0), Ok(cite("c")));
+    assert_eq!(document.update(), Ok(Changes::default()));
+    assert_eq!(show(&document), "2e; 1c / 1c 2e");
 }
 
 #[test]

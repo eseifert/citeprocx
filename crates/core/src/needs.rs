@@ -1,0 +1,71 @@
+//! Finds out which facts about a document a style asks for, so that a change
+//! of the others does not cause any work.
+
+use std::ops::Range;
+
+use crate::options::SortBy;
+use crate::style::{Kind, Section, Style};
+use crate::vocab::Variable;
+
+/// What a part of a style can show or test.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Facts {
+    pub citation_number: bool,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Needs {
+    pub citation_keys: Facts,
+    pub bibliography_keys: Facts,
+}
+
+impl Needs {
+    pub fn of(style: &Style) -> Self {
+        let bibliography = style.bibliography.as_ref();
+        Needs {
+            citation_keys: keys(style, &style.citation),
+            bibliography_keys: bibliography.map_or(Facts::default(), |b| keys(style, b)),
+        }
+    }
+}
+
+fn keys(style: &Style, section: &Section) -> Facts {
+    let mut macros = section.sort.iter().filter_map(|key| match key.by {
+        SortBy::Macro(index) => style.macros.get(index as usize)?.nodes.clone(),
+        _ => None,
+    });
+    facts(style, &mut macros)
+}
+
+/// Looks at elements and at all macros that they call.
+fn facts(style: &Style, parts: &mut dyn Iterator<Item = Range<u32>>) -> Facts {
+    let mut facts = Facts::default();
+    let mut is_known = vec![false; style.macros.len()];
+    let mut open: Vec<Range<u32>> = parts.collect();
+    while let Some(nodes) = open.pop() {
+        let nodes = nodes.start as usize..nodes.end as usize;
+        for node in style.nodes.get(nodes).unwrap_or_default() {
+            match node.kind {
+                Kind::Macro(index) => {
+                    let known = is_known.get_mut(index as usize);
+                    let is_new = known.is_some_and(|known| !std::mem::replace(known, true));
+                    let called = style.macros.get(index as usize).filter(|_| is_new);
+                    open.extend(called.and_then(|called| called.nodes.clone()));
+                }
+                Kind::Variable { variable, .. }
+                | Kind::Number { variable, .. }
+                | Kind::Label { variable, .. } => facts.add(variable),
+                _ => {}
+            }
+        }
+    }
+    facts
+}
+
+impl Facts {
+    fn add(&mut self, variable: Variable) {
+        if variable == Variable::CitationNumber {
+            self.citation_number = true;
+        }
+    }
+}

@@ -19,6 +19,7 @@ mod json;
 mod lang;
 mod locale;
 mod names;
+mod needs;
 mod note;
 mod number;
 mod options;

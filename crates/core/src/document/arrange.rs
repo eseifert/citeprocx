@@ -1,7 +1,10 @@
-//! Numbers the references of a document.
+//! Numbers and sorts the references of a document.
 
 use super::{Document, Placed, Source, source_at};
-use crate::renderer;
+use crate::error::Result;
+use crate::render::sort::{Keys, Sorter};
+use crate::renderer::{self, Renderer};
+use crate::style::{Section, Style};
 
 impl Source {
     fn cite(&self) -> renderer::Cite<'_> {
@@ -10,12 +13,26 @@ impl Source {
             ..renderer::Cite::new(&self.reference)
         }
     }
+
+    /// Renders sort keys that are missing. `index` tells whether they are for
+    /// citations (0) or for the bibliography (1).
+    fn add_keys(&mut self, renderer: &mut Renderer, section: &Section, index: usize) -> Result<()> {
+        if section.sort.is_empty() || self.keys.get(index).is_none_or(Option::is_some) {
+            return Ok(());
+        }
+        let keys = renderer.keys(section, &self.cite(), index == 1);
+        let keys = keys.map_err(|e| e.within("reference", self.reference.id()))?;
+        if let Some(known) = self.keys.get_mut(index) {
+            *known = Some(keys);
+        }
+        Ok(())
+    }
 }
 
 impl Document<'_> {
     /// Finds the references that belong to the bibliography, numbers them and
     /// returns them in order.
-    pub(super) fn arrange(&mut self) -> Vec<u32> {
+    pub(super) fn arrange(&mut self) -> Result<Vec<u32>> {
         for source in self.sources.iter_mut().flatten() {
             source.number = 0;
         }
@@ -29,23 +46,67 @@ impl Document<'_> {
                 source.number = order.len() as u32;
             }
         }
-        order
+        if let Some(section) = &self.style.bibliography
+            && !section.sort.is_empty()
+        {
+            for &place in &order {
+                if let Some(Some(source)) = self.sources.get_mut(place as usize) {
+                    if self.needs.bibliography_keys.citation_number {
+                        source.keys[1] = None;
+                    }
+                    source.add_keys(&mut self.renderer, section, 1)?;
+                }
+            }
+            let (sources, sorter) = (&self.sources, &self.sorter);
+            let key = |place: u32| {
+                let source = source_at(sources, place)?;
+                Some((source.keys[1].as_ref()?, source.number))
+            };
+            order.sort_by(|&a, &b| match (key(a), key(b)) {
+                (Some(a), Some(b)) => sorter.compare(&section.sort, a, b),
+                _ => std::cmp::Ordering::Equal,
+            });
+        }
+        for (number, &place) in (1..).zip(&order) {
+            if let Some(Some(source)) = self.sources.get_mut(place as usize) {
+                source.number = number;
+                if self.needs.citation_keys.citation_number {
+                    source.keys[0] = None;
+                }
+                source.add_keys(&mut self.renderer, &self.style.citation, 0)?;
+            }
+        }
+        Ok(order)
     }
 }
 
+/// The cites of a citation in the order of the style.
 pub(super) fn cites<'s>(
+    style: &Style,
     sources: &'s [Option<Source>],
+    sorter: &Sorter,
     placed: &'s Placed,
 ) -> Vec<renderer::Cite<'s>> {
     let all = placed.citation.cites.iter().zip(&placed.sources);
-    all.filter_map(|(cite, &place)| {
-        Some(renderer::Cite {
-            locator: &cite.locator,
-            label: &cite.label,
-            prefix: &cite.prefix,
-            suffix: &cite.suffix,
-            ..source_at(sources, place)?.cite()
+    let mut cites: Vec<(renderer::Cite, Option<&Keys>)> = all
+        .filter_map(|(cite, &place)| {
+            let source = source_at(sources, place)?;
+            let all = renderer::Cite {
+                locator: &cite.locator,
+                label: &cite.label,
+                prefix: &cite.prefix,
+                suffix: &cite.suffix,
+                ..source.cite()
+            };
+            Some((all, source.keys[0].as_ref()))
         })
-    })
-    .collect()
+        .collect();
+    let sort = &style.citation.sort;
+    cites.sort_by(|a, b| match (a.1, b.1) {
+        (Some(a_keys), Some(b_keys)) => {
+            sorter.compare(sort, (a_keys, a.0.number), (b_keys, b.0.number))
+        }
+        _ => std::cmp::Ordering::Equal,
+    });
+    cites.into_iter().map(|(cite, _)| cite).collect()
 }
