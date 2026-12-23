@@ -1,0 +1,39 @@
+# Makes the header with the C interface:
+#   cbindgen --config crates/ffi/cbindgen.toml --crate citeprocx-ffi --output crates/ffi/include/citeprocx.h
+# It is in the repository, so that every change of the interface is reviewed.
+language = "C"
+header = """/* citeprocx.h: a processor for the Citation Style Language (CSL).
+ * Licensed under MIT or Apache-2.0.
+ * Made by cbindgen from crates/ffi. Do not edit it.
+ *
+ * All functions follow these rules:
+ *
+ * - Handles such as cpx_style and cpx_document are opaque. Free each one that
+ *   a function gives you with the function whose name ends in _free. They
+ *   ignore null. No handle needs another one to stay alive.
+ * - A function that can fail returns a cpx_status, which is CPX_OK or a
+ *   CPX_ERROR_... It writes results through pointers, and null if it fails.
+ *   The last argument can be null. If it is not, a failure stores an error
+ *   there, which you free with cpx_error_free, and success stores null.
+ * - Text is UTF-8. It is passed as a pointer and a length in bytes, needs no
+ *   zero byte at its end, and has none if the library returns it. Print it
+ *   with "%.*s". A pointer can be null if the length is zero. The length to
+ *   which a function writes can be null.
+ * - Text and arrays that a function returns directly belong to the handle and
+ *   are valid until it is changed or freed.
+ * - The library keeps no pointer that you pass. It copies what it needs.
+ * - Several threads can use the same handle at once in functions that take it
+ *   as const, except for cpx_document, which only one thread at a time can
+ *   use. Functions that change or free a handle need it for themselves. All
+ *   handles can move to other threads.
+ * - Later versions can add constants, so expect a status that you do not know.
+ * - The library does no file, network or environment access and never calls
+ *   back. Styles, locales and data can be untrusted. */"""
+include_guard = "CITEPROCX_H"
+cpp_compat = true
+usize_is_size_t = true
+documentation_style = "c99"
+sys_includes = ["stdbool.h", "stddef.h", "stdint.h"]
+no_includes = true
+style = "type"
+line_length = 80

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "conformance", "conformance/adapter", "conformance/engines/citeprocx"]
+members = ["crates/core", "crates/ffi", "conformance", "conformance/adapter", "conformance/engines/citeprocx"]
 exclude = ["conformance/engines", "fuzz"]
 
 [workspace.package]
@@ -14,3 +14,10 @@ serde_json = { version = "1", features = ["preserve_order"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+
+# The C library. It keeps unwinding, so that a panic becomes an error.
+[profile.release-capi]
+inherits = "release"
+lto = true
+codegen-units = 1
+strip = "debuginfo"

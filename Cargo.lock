@@ -11,6 +11,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "citeprocx-ffi"
+version = "0.1.0"
+dependencies = [
+ "citeprocx",
+]
+
+[[package]]
 name = "conformance"
 version = "0.1.0"
 dependencies = [

@@ -1,0 +1,46 @@
+[package]
+name = "citeprocx-ffi"
+description = "C interface of citeprocx"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository = "https://github.com/eseifert/citeprocx"
+publish = false
+
+[features]
+# cargo-c sets it when it builds the C library.
+capi = []
+
+[dependencies]
+citeprocx = { path = "../core" }
+
+# Build and install with `cargo cinstall -p citeprocx-ffi --profile release-capi`.
+[package.metadata.capi]
+min_version = "0.10.0"
+
+[package.metadata.capi.library]
+name = "citeprocx"
+
+# The header is in the repository, so that every change of the interface can be
+# reviewed. `cbindgen.toml` says how to make it.
+[package.metadata.capi.header]
+name = "citeprocx"
+subdirectory = false
+generation = false
+
+[package.metadata.capi.install.include]
+asset = [{ from = "include/citeprocx.h" }]
+
+[package.metadata.capi.pkg_config]
+name = "citeprocx"
+filename = "citeprocx"
+description = "Processor for the Citation Style Language (CSL)"
+
+# The workspace forbids `unsafe`, which this crate cannot do without.
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+undocumented_unsafe_blocks = "warn"
+missing_safety_doc = "warn"
