@@ -291,6 +291,19 @@ impl ItemTypes {
     pub fn contains(self, item_type: ItemType) -> bool {
         self.0 & (1 << item_type as u8) != 0
     }
+
+    pub fn is_empty(self) -> bool {
+        self.0 == 0
+    }
+
+    /// Reads a list whose items are separated by spaces. Types that this
+    /// version does not know have no references.
+    pub fn parse(list: &str) -> Self {
+        let mut types = Self::default();
+        let known = list.split_ascii_whitespace().filter_map(ItemType::parse);
+        known.for_each(|item_type| types.insert(item_type));
+        types
+    }
 }
 
 words! {

@@ -6,7 +6,7 @@ use crate::format::{count, flag, word};
 use crate::names::{Affixed, And, DelimiterPrecedes};
 use crate::options::PageRangeFormat;
 use crate::strings::{Interner, Sym};
-use crate::vocab::{TermForm, words};
+use crate::vocab::{ItemTypes, TermForm, words};
 use crate::xml::{Attribute, Event, Reader};
 
 words! {
@@ -125,15 +125,17 @@ impl Extra {
 pub struct Options {
     pub year_range_format: Option<PageRangeFormat>,
     pub require_comma_on_symbol: Option<RequireComma>,
-    /// Types of references that are followed through the document, as a list
-    /// separated by spaces like the ones below.
-    pub track_containers: Sym,
-    /// Jurisdictions.
+    /// Types of references whose containers are followed through the document.
+    pub track_containers: ItemTypes,
+    /// Jurisdictions, separated by spaces.
     pub disable_duplicate_year_suppression: Sym,
     /// Types that do not appear in the bibliography.
-    pub exclude_types: Sym,
+    pub exclude_types: ItemTypes,
+    /// References with one of these variables do not appear there either. The
+    /// list is separated by spaces.
+    pub exclude_with_fields: Sym,
     /// Types whose references in one container share an entry.
-    pub consolidate_containers: Sym,
+    pub consolidate_containers: ItemTypes,
 }
 
 impl Options {
@@ -143,12 +145,13 @@ impl Options {
             "require-comma-on-symbol" => {
                 self.require_comma_on_symbol = Some(word(a, RequireComma::parse)?)
             }
-            "track-containers" => self.track_containers = add(a, strings),
+            "track-containers" => self.track_containers = ItemTypes::parse(&a.value),
             "disable-duplicate-year-suppression" => {
                 self.disable_duplicate_year_suppression = add(a, strings)
             }
-            "exclude-types" => self.exclude_types = add(a, strings),
-            "consolidate-containers" => self.consolidate_containers = add(a, strings),
+            "exclude-types" => self.exclude_types = ItemTypes::parse(&a.value),
+            "exclude-with-fields" => self.exclude_with_fields = add(a, strings),
+            "consolidate-containers" => self.consolidate_containers = ItemTypes::parse(&a.value),
             _ => {}
         }
         Ok(())

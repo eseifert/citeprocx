@@ -79,19 +79,14 @@ pub struct Module {
 impl Module {
     /// `types` is the list in the module, if it has one.
     pub fn new(name: &str, types: Option<&str>, fallback: Option<&str>) -> Self {
-        let mut set = ItemTypes::default();
-        match types {
-            Some(types) => {
-                let types = types.split_ascii_whitespace();
-                types
-                    .filter_map(ItemType::parse)
-                    .for_each(|t| set.insert(t));
-            }
-            None => DEFAULT_TYPES.into_iter().for_each(|t| set.insert(t)),
-        }
+        let default = || {
+            let mut types = ItemTypes::default();
+            DEFAULT_TYPES.into_iter().for_each(|t| types.insert(t));
+            types
+        };
         Module {
             name: name.into(),
-            types: set,
+            types: types.map_or_else(default, ItemTypes::parse),
             fallback: fallback.and_then(code).map(Into::into),
             macros: [None; ROLES.len()],
         }

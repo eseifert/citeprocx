@@ -97,6 +97,14 @@ If the names of an entry repeat those of the entry before, `subsequent-author-su
 
 An empty `subsequent-author-substitute` turns the first entry of an author into a heading. The space between the names and the rest is left out of the other entries, while citeproc-js keeps it in front of their first block.
 
+### References without an entry in CSL-M
+
+With `exclude-types` on `cs:bibliography`, references of these types have no entry in the bibliography. `exclude-with-fields` does the same for references that have one of these variables. The specification of CSL-M has withdrawn it, but its test suite still has a test for it.
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| `citation-number` if some references have no entry | the numbers of the entries have gaps | the numbers of the entries have no gaps, and references without an entry come behind them |
+
 ## Groups of cites
 
 | Input | citeproc-js | citeprocx |

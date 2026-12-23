@@ -8,6 +8,7 @@ use crate::options::SortKey;
 use crate::render::sort::Sorter;
 use crate::renderer::{self, Renderer};
 use crate::style::Section;
+use crate::vocab::Variable;
 
 impl Source {
     pub(super) fn cite(&self) -> renderer::Cite<'_> {
@@ -40,9 +41,10 @@ impl Source {
 }
 
 impl Document<'_> {
-    /// Finds the references that belong to the bibliography, numbers them and
-    /// returns them in order.
-    pub(super) fn arrange(&mut self, room: &mut Room) -> Result<Vec<u32>> {
+    /// Finds the references that are cited or listed, numbers them and returns
+    /// them in the order of the bibliography. The second list has those with an
+    /// entry, unless all have one.
+    pub(super) fn arrange(&mut self, room: &mut Room) -> Result<(Vec<u32>, Option<Vec<u32>>)> {
         for source in self.sources.iter_mut().flatten() {
             source.number = 0;
             room.add(source.keys.iter().flatten().map(|keys| keys.len()).sum())?;
@@ -76,7 +78,13 @@ impl Document<'_> {
             }
             self.sort(&mut order, &section.sort);
         }
-        for (number, &place) in (1..).zip(&order) {
+        let entries = self.entries(&order);
+        // The others come last, so that the numbers of the entries have no gaps.
+        let (listed, others) = match &entries {
+            Some((listed, others)) => (listed, others.as_slice()),
+            None => (&order, [].as_slice()),
+        };
+        for (number, &place) in (1..).zip(listed.iter().chain(others)) {
             if let Some(Some(source)) = self.sources.get_mut(place as usize) {
                 source.number = number;
                 if self.renderer.setup.needs.citation_keys.citation_number {
@@ -92,7 +100,27 @@ impl Document<'_> {
                 room,
             )?;
         }
-        Ok(order)
+        Ok((order, entries.map(|(entries, _)| entries)))
+    }
+
+    /// CSL-M: splits the references into those with an entry in the
+    /// bibliography and those without.
+    fn entries(&self, order: &[u32]) -> Option<(Vec<u32>, Vec<u32>)> {
+        let options = &self.style.csl_m_options;
+        if options.exclude_types.is_empty() && options.exclude_with_fields.is_empty() {
+            return None;
+        }
+        let fields = self.style.strings.get(options.exclude_with_fields);
+        let fields = fields.split_ascii_whitespace().filter_map(Variable::parse);
+        let fields: Vec<Variable> = fields.collect();
+        let has_entry = |&place: &u32| {
+            source_at(&self.sources, place).is_some_and(|Source { reference, .. }| {
+                let item_type = reference.item_type;
+                !item_type.is_some_and(|t| options.exclude_types.contains(t))
+                    && !fields.iter().any(|&v| reference.field(v).is_some())
+            })
+        };
+        Some(order.iter().copied().partition(has_entry))
     }
 }
 

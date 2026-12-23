@@ -349,3 +349,44 @@ fn splits_locators_of_csl_m() {
     }
     assert_eq!(parts("5|a", false).1, "5|a");
 }
+
+/// Renders each reference in a citation and returns these with the entries.
+fn csl_m(attributes: &str, bibliography: &str, layout: &str, items: &str) -> String {
+    let xml = format!(
+        "<style xmlns='http://purl.org/net/xbiblio/csl' class='note' version='1.1mlz1'>\
+         <info><title>T</title><id>i</id></info><citation><layout>{layout}</layout></citation>\
+         <bibliography {attributes}>{bibliography}<layout>{layout}</layout></bibliography></style>"
+    );
+    let Ok(StyleFile::Independent(style)) = StyleFile::parse(xml.as_bytes(), &Limits::default())
+    else {
+        panic!("not a style: {xml}");
+    };
+    let format = OutputFormat::Plain;
+    let mut document = Document::new(&style, None, &[], format, Limits::default());
+    let references = references(items);
+    let ids: Vec<String> = references.iter().map(|r| r.id().to_owned()).collect();
+    document.add_references(references);
+    for (note, id) in (1..).zip(ids) {
+        let cites = vec![Cite::new(id)];
+        document.push_citation(Citation { cites, note }).unwrap();
+    }
+    document.update().unwrap();
+    let citations: Vec<_> = (0..document.citation_count())
+        .map(|i| document.citation(i).unwrap())
+        .collect();
+    let entries: Vec<_> = document.bibliography().map(|entry| entry.text).collect();
+    format!("{} | {}", citations.join(" "), entries.join(" "))
+}
+
+#[test]
+fn csl_m_can_leave_references_out_of_the_bibliography() {
+    let items = r#"[{"id": "a", "type": "book"}, {"id": "b", "type": "chapter"},
+        {"id": "c", "type": "map", "genre": "x"}, {"id": "d", "type": "map"}]"#;
+    let sort = "<sort><key variable='type' sort='descending'/></sort>";
+    // The numbers of the entries have no gaps.
+    let show = |attributes| csl_m(attributes, sort, NUMBER, items);
+    assert_eq!(show(""), "1 2 3 4 | 1 2 3 4");
+    assert_eq!(show("exclude-types='book map'"), "2 1 3 4 | 1");
+    assert_eq!(show("exclude-with-fields='genre title'"), "1 2 4 3 | 1 2 3");
+    assert_eq!(show("exclude-types='unknown'"), "1 2 3 4 | 1 2 3 4");
+}

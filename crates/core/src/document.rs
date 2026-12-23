@@ -474,9 +474,10 @@ impl<'a> Document<'a> {
     /// is corrected.
     pub fn update(&mut self) -> Result<Changes> {
         let mut room = Room::new(&self.renderer.setup.limits);
-        let order = self.arrange(&mut room)?;
-        self.disambiguate(&order)?;
+        let (cited, listed) = self.arrange(&mut room)?;
+        self.disambiguate(&cited)?;
         let citations = self.new_citations(&mut room)?;
+        let order = listed.unwrap_or(cited);
         let entries = self.new_entries(&order, &mut room)?;
 
         // Nothing below can fail.
