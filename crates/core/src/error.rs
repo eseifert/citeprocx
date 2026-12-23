@@ -127,7 +127,8 @@ pub struct Limits {
     /// may take, with an extra one for every 64 bytes of text.
     pub render_steps: usize,
     /// Number of such steps that it may take to tell the ambiguous cites of a
-    /// document apart.
+    /// document apart. Very ambiguous documents take about 80 for each
+    /// reference.
     pub disambiguation_steps: usize,
     /// Size of one citation or bibliography entry in bytes, without markup.
     pub output_bytes: usize,
@@ -146,7 +147,7 @@ impl Default for Limits {
             json_depth: 32,
             references: 250_000,
             render_steps: 250_000,
-            disambiguation_steps: 50_000_000,
+            disambiguation_steps: 5_000_000,
             output_bytes: 1 << 20,
         }
     }

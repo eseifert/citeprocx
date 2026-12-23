@@ -108,7 +108,8 @@ fn sets_that_only_split_one_by_one() {
             reference(id, &names.join(","))
         })
         .collect();
-    // The default limit takes far more references, and too long for a test.
+    // The default limit needs more references and takes seconds in a debug
+    // build.
     let limits = Limits {
         disambiguation_steps: 200_000,
         ..Limits::default()
