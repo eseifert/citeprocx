@@ -1,11 +1,4 @@
 {
-  "need whole documents: positions, disambiguation, year suffixes, collapsing, grouping, author substitution or labels made from the data": [
-    "disambiguate_CitationLabelDefault",
-    "disambiguate_CitationLabelInData",
-    "disambiguate_Trigraph",
-    "magic_CitationLabelInBibliography",
-    "magic_CitationLabelInCitation"
-  ],
   "differ on purpose: see docs/behaviour.md": [
     "number_OrdinalSpacing",
     "punctuation_FrenchOrthography",

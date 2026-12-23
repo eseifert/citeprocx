@@ -289,3 +289,17 @@ fn conditions_are_the_next_way_out() {
     let same = ["T | Doe A | 1", "T | Doe A | 1"];
     assert_eq!(show("", &same).0, "Doe; Doe");
 }
+
+#[test]
+fn labels_get_a_suffix() {
+    let label = "<text variable='citation-label'/>";
+    let entry = format!("<sort><key variable='citation-label'/></sort><layout>{label}</layout>");
+    let style = style(SUFFIX, &format!("{label} {YEAR}"), &entry);
+    let lines = ["B | Doe | 1999", "A | Doe | 1999", "C | Aalto | 2001"];
+    let document = document(&style, &lines);
+    assert_eq!(
+        citations(&document),
+        ["Doe99a1999", "Doe99b1999", "Aalt012001"]
+    );
+    assert_eq!(entries(&document), ["Aalt01", "Doe99a", "Doe99b"]);
+}

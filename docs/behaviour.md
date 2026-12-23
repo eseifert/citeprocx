@@ -107,6 +107,15 @@ The work for this is limited by `Limits::disambiguation_steps`. A document that 
 
 A `year-suffix` in the reference data is ignored, as in citeproc-js, because the letters depend on the document.
 
+## Labels
+
+If a reference has no `citation-label`, one is made from the letters of up to four names and two digits of the year, as in `RoNo78`. The specification leaves the details open, so this follows citeproc-js.
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| Label for a reference without an author | an error | made from the editors or, if there are none, from the title |
+| Label for a reference without a year | ends with `00` | has no digits |
+
 ## Positions of cites
 
 | Input | citeproc-js | citeprocx |

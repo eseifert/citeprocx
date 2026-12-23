@@ -177,6 +177,11 @@ impl Walker<'_> {
                 self.text(text)
             }
             _ if variable.kind() == VariableKind::Names => Ok(()),
+            _ if variable == Variable::CitationLabel => {
+                let mut label = String::new();
+                self.write_label(&mut label);
+                self.text(&label)
+            }
             _ => self.text(self.item.text(variable)),
         }
     }

@@ -8,6 +8,7 @@
 mod condition;
 mod date;
 pub mod detail;
+mod label;
 mod names;
 mod number;
 pub mod sort;
@@ -372,6 +373,10 @@ impl<'a> Walker<'a> {
             Kind::Variable { variable, .. } if number::can_have_ranges(variable) => {
                 self.number(node, variable, None)
             }
+            Kind::Variable {
+                variable: Variable::CitationLabel,
+                ..
+            } => self.label_of_work(node),
             Kind::Variable { variable, short } => {
                 let text = self.variable(variable, short);
                 if variable == Variable::YearSuffix {
@@ -593,6 +598,30 @@ impl<'a> Walker<'a> {
         self.check_size(text.len())?;
         self.out.rich(text, &self.setup.quotes);
         Ok(())
+    }
+
+    /// Renders the label of a reference, which is its whole cite in some
+    /// styles. The year suffix belongs to it like to a year.
+    fn label_of_work(&mut self, node: &Node) -> Result<()> {
+        let mut text = std::mem::take(&mut self.memory.text);
+        text.clear();
+        self.write_label(&mut text);
+        if self.call(Variable::CitationLabel, !text.is_empty()) {
+            if std::mem::take(&mut self.wants_suffix) {
+                text.push_str(self.item.year_suffix());
+            }
+            self.leaf(node, &text)?;
+        }
+        self.memory.text = text;
+        Ok(())
+    }
+
+    /// Writes the label from the data, or a new one if there is none.
+    fn write_label(&self, out: &mut String) {
+        match self.item.text(Variable::CitationLabel) {
+            "" => label::write(self.item.reference, out),
+            text => out.push_str(text),
+        }
     }
 
     /// Notes that an element asks for a variable. Returns whether it may be
