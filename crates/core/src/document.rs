@@ -86,6 +86,8 @@ pub struct Document<'a> {
     /// Places in this list never change. Removed references leave a gap.
     sources: Vec<Option<Source>>,
     gaps: Vec<u32>,
+    /// The known forms of the reference at each place.
+    forms: Vec<Vec<ambiguity::Form>>,
     /// The place of every reference by its id. A search tree gives hostile
     /// input no way to cause collisions.
     ids: BTreeMap<Box<str>, u32>,
@@ -169,6 +171,7 @@ impl<'a> Document<'a> {
             sorter: Sorter::new(lang.as_str()),
             sources: Vec::new(),
             gaps: Vec::new(),
+            forms: Vec::new(),
             ids: BTreeMap::new(),
             citations: Vec::new(),
             uncited: Vec::new(),
@@ -198,6 +201,9 @@ impl<'a> Document<'a> {
                 if let Some(Some(old)) = self.sources.get_mut(place as usize) {
                     source.text = old.text.take();
                     *old = source;
+                    if let Some(forms) = self.forms.get_mut(place as usize) {
+                        forms.clear();
+                    }
                 }
                 continue;
             }
@@ -224,6 +230,9 @@ impl<'a> Document<'a> {
         if let Some(source) = self.sources.get_mut(place as usize) {
             *source = None;
             self.gaps.push(place);
+            if let Some(forms) = self.forms.get_mut(place as usize) {
+                forms.clear();
+            }
         }
         Ok(())
     }

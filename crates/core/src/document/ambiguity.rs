@@ -5,6 +5,7 @@ mod given;
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
+use std::mem;
 
 use super::{Document, Source, source_at};
 use crate::error::{Error, Result};
@@ -22,6 +23,21 @@ pub(super) struct ShortForm {
     lists: Box<[NameList]>,
     /// The number of tests for `disambiguate`.
     conditions: usize,
+}
+
+/// So many forms are kept for each reference. Real ones need two or three, but
+/// thousands of names could fill the memory with as many forms.
+const MOST_FORMS: usize = 8;
+
+/// The short form with a detail, which is kept for the next update.
+#[derive(Debug)]
+pub(super) struct Form {
+    detail: Detail,
+    text: Box<str>,
+    /// The steps that it took. They count again whenever the form is used, so
+    /// that an edited document reaches the limit just like a new one.
+    work: usize,
+    is_used: bool,
 }
 
 /// A reference and the detail that has been found for it so far.
@@ -58,12 +74,17 @@ impl Document<'_> {
             return Ok(());
         }
         self.add_short_forms(order)?;
+        self.forms.resize_with(self.sources.len(), Vec::new);
+        if self.renderer.setup.needs.citation.citation_number {
+            self.forms.iter_mut().for_each(Vec::clear);
+        }
         let mut splitter = Splitter {
             work: Work {
                 most: self.renderer.setup.limits.disambiguation_steps,
                 done: 0,
             },
             renderer: &mut self.renderer,
+            forms: &mut self.forms,
             rules,
         };
         let mut members = members(&self.sources, order);
@@ -79,7 +100,7 @@ impl Document<'_> {
             splitter.expand_all(&mut done)?;
         }
         if has_conditions {
-            let members = std::mem::take(&mut done);
+            let members = mem::take(&mut done);
             for set in sets(members) {
                 splitter.by_conditions(set, &mut done)?;
             }
@@ -97,6 +118,9 @@ impl Document<'_> {
             }
         }
 
+        for forms in &mut self.forms {
+            forms.retain_mut(|form| mem::take(&mut form.is_used));
+        }
         details.sort_unstable_by_key(|(place, _)| *place);
         let mut details = details.into_iter().peekable();
         for (place, source) in (0..).zip(&mut self.sources) {
@@ -239,11 +263,40 @@ impl Work {
 /// Splits sets of equal cites into smaller ones by showing more.
 struct Splitter<'d, 'a> {
     renderer: &'d mut Renderer<'a>,
+    /// The known forms of each reference.
+    forms: &'d mut [Vec<Form>],
     work: Work,
     rules: Rules,
 }
 
 impl Splitter<'_, '_> {
+    /// The short form of a cite with this detail.
+    fn form(&mut self, member: &Member, detail: &Detail) -> Result<&str> {
+        let Some(forms) = self.forms.get_mut(member.place as usize) else {
+            return Ok("");
+        };
+        let known = forms.iter().position(|form| form.detail == *detail);
+        if known.is_none() && forms.len() >= MOST_FORMS {
+            forms.pop();
+        }
+        let index = known.unwrap_or(forms.len());
+        if known.is_none() {
+            let form = render(self.renderer, member.source, Some(detail))?;
+            forms.push(Form {
+                detail: detail.clone(),
+                text: form.text.into(),
+                work: form.work,
+                is_used: true,
+            });
+        }
+        let Some(form) = forms.get_mut(index) else {
+            return Ok("");
+        };
+        form.is_used = true;
+        self.work.charge(form.work)?;
+        Ok(&form.text)
+    }
+
     /// Expands given names and adds hidden names, one after the other. A set
     /// only keeps what split it from others.
     fn by_names<'s>(&mut self, members: Vec<Member<'s>>, done: &mut Vec<Member<'s>>) -> Result<()> {
@@ -371,18 +424,17 @@ impl Splitter<'_, '_> {
         for (index, member) in set.iter().enumerate() {
             let mut detail = member.detail.clone();
             change(member.lists, &mut detail);
-            let form = render(self.renderer, member.source, Some(&detail))?;
-            self.work.charge(form.work)?;
-            match parts.get_mut(form.text) {
+            let text = self.form(member, &detail)?;
+            match parts.get_mut(text) {
                 Some(part) => part.push(index),
-                None => _ = parts.insert(form.text.into(), vec![index]),
+                None => _ = parts.insert(text.into(), vec![index]),
             }
             details.push(detail);
         }
         if parts.len() < 2 {
             return Ok(None);
         }
-        let mut members: Vec<Option<Member>> = std::mem::take(set)
+        let mut members: Vec<Option<Member>> = mem::take(set)
             .into_iter()
             .zip(details)
             .map(|(member, detail)| Some(Member { detail, ..member }))

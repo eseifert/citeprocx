@@ -1,3 +1,4 @@
+use super::MOST_FORMS;
 use crate::document::{Citation, Cite, Document};
 use crate::error::Limits;
 use crate::output::write::OutputFormat;
@@ -302,4 +303,76 @@ fn labels_get_a_suffix() {
         ["Doe99a1999", "Doe99b1999", "Aalt012001"]
     );
     assert_eq!(entries(&document), ["Aalt01", "Doe99a", "Doe99b"]);
+}
+
+#[test]
+fn keeps_what_did_not_change() {
+    let options = format!("{NAMES} {GIVEN} givenname-disambiguation-rule='all-names'");
+    let citation = format!("{INITIALS}{YEAR}");
+    let style = style(&options, &citation, "<layout/>");
+    let lines = [
+        "T | A; B; Doe Ann | 1",
+        "T | A; B; Doe Bob | 1",
+        "T | Doe Cy | 1",
+    ];
+    let mut document = document(&style, &lines);
+    let expected = ["A, B, A. Doe1", "A, B, B. Doe1", "C. Doe1"];
+    assert_eq!(citations(&document), expected);
+
+    let mut update = |line: &str, id: usize| {
+        document.add_references([reference(id, line)]);
+        document.set_uncited(["3"]).unwrap();
+        document.renderer.count = 0;
+        document.update().unwrap();
+        (document.renderer.count, citations(&document))
+    };
+    // The short form of the new reference and its entry.
+    assert_eq!(
+        update("T | X | 1", 3),
+        (2, expected.map(str::to_owned).to_vec())
+    );
+    // Now there are two persons for "C. Doe", and both cites change.
+    let (count, texts) = update("T | Doe Cid | 1", 3);
+    assert_eq!(texts[2], "Cy Doe1");
+    // The short form, two expanded forms, a citation and two entries.
+    assert_eq!(count, 6);
+}
+
+#[test]
+fn edited_documents_have_the_same_limit() {
+    let options = format!("{NAMES} {GIVEN} givenname-disambiguation-rule='all-names'");
+    let style = style(&options, INITIALS, "<layout/>");
+    let lines = [
+        "T | A; B; Doe Ann | 1",
+        "T | A; B; Doe Bob | 1",
+        "T | Doe Cy | 1",
+    ];
+    let limits = |steps| Limits {
+        disambiguation_steps: steps,
+        ..Limits::default()
+    };
+    let works = |steps: &usize| open(&style, &lines, limits(*steps)).update().is_ok();
+    let least = (1..10_000).find(works).unwrap();
+    for (steps, is_enough) in [(least, true), (least - 1, false)] {
+        let mut document = open(&style, &lines, limits(steps));
+        // The last citation comes in a second update.
+        let last = document.remove_citation(2).unwrap();
+        document.update().unwrap();
+        document.push_citation(last).unwrap();
+        assert_eq!(document.update().is_ok(), is_enough);
+    }
+}
+
+#[test]
+fn long_lists_do_not_fill_the_memory() {
+    let style = style(NAMES, AUTHOR, "<layout/>");
+    // Every name but the last one differs only where nobody can see it.
+    let names = |given: &str| {
+        let names: Vec<String> = (0..50).map(|i| format!("N{i} {given}")).collect();
+        format!("T | {}; {given} | 1", names.join("; "))
+    };
+    let document = document(&style, &[&names("A"), &names("B")]);
+    let cites = citations(&document);
+    assert!(cites[0].ends_with("N49, A") && cites[1].ends_with("N49, B"));
+    assert!(document.forms.iter().all(|forms| forms.len() <= MOST_FORMS));
 }

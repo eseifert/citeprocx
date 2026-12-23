@@ -2,7 +2,7 @@
 
 use std::borrow::Cow;
 
-use super::{Member, Splitter, names_of, render};
+use super::{Member, Splitter, names_of};
 use crate::error::Result;
 use crate::person::{Initials, Person};
 use crate::render::detail::{Given, NameList};
@@ -56,9 +56,8 @@ impl Splitter<'_, '_> {
             }
         }
         for (member, _) in members.iter_mut().zip(is_changed).filter(|(_, c)| *c) {
-            let form = render(self.renderer, member.source, Some(&member.detail))?;
-            self.work.charge(form.work)?;
-            member.text = Cow::Owned(form.text.to_owned());
+            let text = self.form(member, &member.detail)?.to_owned();
+            member.text = Cow::Owned(text);
         }
         Ok(())
     }
