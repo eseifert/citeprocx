@@ -164,6 +164,8 @@ fn narrows_spaces_at_french_marks() {
         ("ab", "ab"),
         ("a  b   c", "a~ b~  c"),
         ("  ", "~ "),
+        ("a </span> b", "a~</span> b"),
+        ("a <span class=\"nocase\"> b", "a~<span class=\"nocase\"> b"),
         ("«  a  ; b", "«~ a~ ; b"),
     ] {
         assert_eq!(

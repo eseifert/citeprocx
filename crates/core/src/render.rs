@@ -1068,6 +1068,12 @@ impl<'a> Walker<'a> {
 /// How much text counts as one step.
 const BYTES_PER_STEP: usize = 64;
 
+/// Leaves out a tag at the start that shows nothing itself.
+fn without_span(text: &str) -> &str {
+    let mut tags = ["</span>", "<span class=\"nocase\">"].into_iter();
+    tags.find_map(|tag| text.strip_prefix(tag)).unwrap_or(text)
+}
+
 /// CSL-M: narrows the spaces that French puts in front of some marks and inside
 /// of its quotation marks, so that no line ends there. Of two spaces in a row,
 /// the first one becomes a no-break space, or HTML would only show one.
@@ -1077,10 +1083,13 @@ fn with_set_spaces(text: &str) -> Cow<'_, str> {
     for (at, _) in text.match_indices(' ') {
         let (front, behind) = text.split_at_checked(at).unwrap_or_default();
         let mark = behind.chars().nth(1);
-        if mark == Some(' ') && at >= copied {
+        let next = behind.get(1..).unwrap_or_default();
+        if without_span(next).starts_with(' ') && at >= copied {
+            let end = text.len() - without_span(next).len() + 1;
             out.push_str(text.get(copied..at).unwrap_or_default());
-            out.push_str("\u{a0} ");
-            copied = at + 2;
+            out.push('\u{a0}');
+            out.push_str(text.get(at + 1..end).unwrap_or_default());
+            copied = end;
         } else if at < copied {
             // The second one of a pair.
         } else if front.ends_with('«') || matches!(mark, Some(';' | ':' | '?' | '!' | '»')) {
