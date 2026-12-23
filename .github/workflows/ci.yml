@@ -26,3 +26,21 @@ jobs:
           persist-credentials: false
       - run: cargo install cargo-deny --locked
       - run: cargo deny check
+      - run: cargo deny --manifest-path fuzz/Cargo.toml --config deny.toml check
+  fuzz:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [style, locale, references]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install nightly --profile minimal
+      - run: cargo install cargo-fuzz --locked
+      - run: mkdir -p fuzz/corpus/${{ matrix.target }}
+      - run: >-
+          cargo +nightly fuzz run ${{ matrix.target }} -s none
+          fuzz/corpus/${{ matrix.target }} fuzz/seeds/${{ matrix.target }} --
+          -max_total_time=60 -rss_limit_mb=1024 -timeout=5 -max_len=65536
