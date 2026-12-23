@@ -4,7 +4,8 @@
 //! file, network or environment access. Broken input leads to an [`Error`],
 //! never to a panic, and input beyond the [`Limits`] is refused, never cut off.
 
-#[allow(dead_code)] // The parsers that use it follow.
 mod error;
+#[allow(dead_code)] // The style compiler that uses it follows.
+mod xml;
 
 pub use error::{Error, ErrorKind, Limits};
