@@ -3,6 +3,7 @@
 A processor for the [Citation Style Language](https://citationstyles.org/) (CSL). It turns bibliographic data in CSL-JSON and a citation style into formatted citations and bibliographies, for whole documents and while somebody is writing.
 
 - CSL 1.0.2 and the CSL-M extensions for legal and multilingual citations
+- HTML, plain text, LaTeX, Typst, RTF, Markdown and reStructuredText, or runs of text for programs that draw it themselves
 - Edits render only what they change
 - Styles, locales and data can be untrusted: broken input is an error and never a panic, and [`Limits`](https://docs.rs/citeprocx/latest/citeprocx/struct.Limits.html) bound the size of the input and the work
 - No `unsafe` code of its own, and no access to files, the network or the environment
@@ -83,6 +84,8 @@ A compiled style can be shared by any number of threads and documents, so compil
 
 ## More
 
+- [Output formats](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md) and what they need from a document
+- [Library for C and C++](https://github.com/eseifert/citeprocx/blob/main/crates/ffi/README.md)
 - [Differences from citeproc-js](https://github.com/eseifert/citeprocx/blob/main/docs/behaviour.md)
 - [Comparison with other processors](https://github.com/eseifert/citeprocx/blob/main/docs/engine-comparison.md)
 - [Changelog](https://github.com/eseifert/citeprocx/blob/main/CHANGELOG.md)

@@ -8,7 +8,7 @@
 
 A processor for the [Citation Style Language](https://citationstyles.org/) in Rust. It turns bibliographic data and a citation style into formatted citations and bibliographies.
 
-**Status:** version 0.1, whose interface can still change. It can be used from Rust; bindings for other languages are planned. It supports CSL 1.0.2 and the CSL-M extensions, renders whole documents as HTML or plain text, and after an edit only what has changed.
+**Status:** version 0.1, whose interface can still change. It can be used from Rust, C and C++; packages for other languages are planned. It supports CSL 1.0.2 and the CSL-M extensions, renders whole documents, and after an edit only what has changed. The [output](docs/output-formats.md) is HTML, plain text, LaTeX, Typst, RTF, Markdown or reStructuredText.
 
 ## How it compares
 
@@ -26,20 +26,22 @@ Over all 2,867 published styles that both can render, 94% of the citations and e
 
 ## Quick start
 
-The [README of the crate](crates/core/README.md#quick-start) shows how to render a document from a style, a locale and references, and how to edit it. The example there is part of the tests.
+The [README of the crate](crates/core/README.md#quick-start) shows how to render a document from a style, a locale and references, and how to edit it. The example there is part of the tests. For C and C++, there is a [library](crates/ffi/README.md) with [examples](examples).
 
 ## Goals
 
 - Complete support of CSL 1.0.2 and of the CSL-M extensions for legal and multilingual citations
 - Live editing of documents as well as rendering them in one go
 - High speed, low memory use, and safe handling of untrusted styles and data
-- A C interface with idiomatic bindings for C++, Python, Ruby, PHP and Java, and WebAssembly for JavaScript, TypeScript and Go
+- Idiomatic packages for Python, Ruby, PHP and Java on top of the C interface, and WebAssembly for JavaScript, TypeScript and Go
 
 ## Layout
 
 - [`crates/core`](crates/core): the processor. It does no file, network or environment access and contains no `unsafe` code.
+- [`crates/ffi`](crates/ffi/README.md): the library for C and C++, the only part with `unsafe` code
+- [`examples`](examples): programs in C and C++
 - [`conformance`](conformance/README.md): tools that compare CSL engines, for development only
-- [`fuzz`](fuzz/README.md): fuzzers for the parsers and for rendering, for development only
+- [`fuzz`](fuzz/README.md): fuzzers for the parsers, for rendering and for the C interface, for development only
 
 All changes are listed in the [changelog](CHANGELOG.md). [docs/releasing.md](docs/releasing.md) describes how a release is made.
 
