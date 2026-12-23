@@ -70,6 +70,8 @@ pub struct Item<'a> {
     pub first_note: &'a str,
     /// Name options can differ between citations and the bibliography.
     pub in_bibliography: bool,
+    /// Leaves out the first names, which stand in an earlier cite.
+    pub without_names: bool,
     /// Starts with a capital if the first text is a term, as in "Ibid.".
     pub capitalize: bool,
     /// The result is not shown but compared, see [`sort`].
@@ -86,6 +88,7 @@ impl<'a> Item<'a> {
             standing: None,
             first_note: "",
             in_bibliography: false,
+            without_names: false,
             capitalize: false,
             sort: None,
         }
@@ -161,15 +164,43 @@ struct Piece {
     content: Place,
 }
 
+/// Where the output of the first `cs:names` stands. It tells whether two cites
+/// have the same authors.
+#[derive(Clone, Copy, Debug, Default)]
+enum FirstNames {
+    #[default]
+    None,
+    /// Being rendered, with this number of frames around it.
+    Open {
+        depth: usize,
+        start: Place,
+    },
+    Done {
+        start: Place,
+        end: Place,
+    },
+}
+
 /// Memory that is used again for every cite.
 #[derive(Debug, Default)]
 pub struct Memory {
+    first_names: FirstNames,
     frames: Vec<Frame>,
     /// Variables that stand in for empty names and are left out from then on.
     used: Vec<Variable>,
     /// Text that is put together before it is added to the output.
     text: String,
     given: String,
+}
+
+impl Memory {
+    /// The place of the first names of the cite that was rendered last.
+    pub fn names(&self) -> Range<Place> {
+        match self.first_names {
+            FirstNames::Done { start, end } => start..end,
+            _ => Place::default()..Place::default(),
+        }
+    }
 }
 
 /// Renders the elements `nodes` for a cite and adds the result to `out`.
@@ -204,6 +235,7 @@ impl<'a> Walker<'a> {
     ) -> Self {
         memory.frames.clear();
         memory.used.clear();
+        memory.first_names = FirstNames::None;
         Walker {
             setup,
             item,
@@ -390,7 +422,10 @@ impl<'a> Walker<'a> {
                 valued = node.is_some_and(|node| self.end(node, frame.piece));
                 called |= valued;
             }
-            FrameKind::Substitute => self.substitutes -= 1,
+            FrameKind::Substitute => {
+                self.substitutes -= 1;
+                self.end_names();
+            }
             _ => {}
         }
         if let Some(outer) = self.memory.frames.last_mut() {

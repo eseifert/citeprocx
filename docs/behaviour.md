@@ -71,6 +71,16 @@ With `second-field-align`, the first element of the layout goes into the left ma
 
 Spaces at the end are left out in citations and in entries with `second-field-align`, but kept in other entries.
 
+## Groups of cites
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| Cites with the same names that do not stand next to each other, in an in-text style with `cite-group-delimiter` or with `collapse` by year | stay where they are and do not form a group | are moved behind the first of them, as the specification says. In note styles they stay where they are |
+| `after-collapse-delimiter` behind a single cite with `collapse="year"` | used | the delimiter of the layout, because the specification only uses the other one behind a collapsed group |
+| `after-collapse-delimiter` without `cite-group-delimiter` | the delimiter of the layout stands within a group | `, ` stands within a group, which is the default of the specification |
+
+A range of citation numbers has at least three numbers, and its cites may only differ in the number. A locator, a suffix, or a prefix on any but the first cite ends it. In note styles, the delimiter of the layout also stands within a group if there is no `cite-group-delimiter`. If a cite follows one with a locator in the same group, `after-collapse-delimiter` stands between them. A cite of which a collapsed group leaves nothing to show is left out. All of this follows the test suite and citeproc-js.
+
 ## Positions of cites
 
 | Input | citeproc-js | citeprocx |

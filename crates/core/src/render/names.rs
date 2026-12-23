@@ -1,6 +1,6 @@
 //! `cs:names`.
 
-use super::{FrameKind, Piece, Walker};
+use super::{FirstNames, FrameKind, Piece, Walker};
 use crate::condition::Position;
 use crate::error::Result;
 use crate::names::SortOrder;
@@ -77,6 +77,12 @@ impl<'a> Walker<'a> {
             .collect();
         let nodes = || around.iter().rev().copied().chain([node]);
 
+        if matches!(self.memory.first_names, FirstNames::None) {
+            self.memory.first_names = FirstNames::Open {
+                depth: self.memory.frames.len(),
+                start: self.out.place(),
+            };
+        }
         let mut piece = Piece::default();
         for (i, node) in nodes().enumerate() {
             if i == 0 {
@@ -92,14 +98,31 @@ impl<'a> Walker<'a> {
                 self.change(&node.format, piece.content);
                 self.out.close(&node.format, style.strings.get(node.suffix));
             }
+            self.end_names();
             return Ok(());
         }
         self.out.cut(piece.start);
         if index + 1 < node.end {
             // The only child is `cs:substitute`.
             self.transparent(FrameKind::Substitute, index, index + 2..node.end);
+        } else {
+            self.end_names();
         }
         Ok(())
+    }
+
+    /// Notes where the first `cs:names` ends, if that is the element that was
+    /// just rendered and not one of its substitutes.
+    pub(super) fn end_names(&mut self) {
+        if let FirstNames::Open { depth, start } = self.memory.first_names
+            && depth == self.memory.frames.len()
+        {
+            if self.item.without_names {
+                self.out.cut(start);
+            }
+            let end = self.out.place();
+            self.memory.first_names = FirstNames::Done { start, end };
+        }
     }
 
     /// The options for this item, out of those for citations and those for the

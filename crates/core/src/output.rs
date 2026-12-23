@@ -11,6 +11,8 @@ pub mod write;
 
 pub use join::join;
 
+use std::ops::Range;
+
 use crate::format::{
     Display, FontStyle, FontVariant, FontWeight, Format, TextDecoration, VerticalAlign,
 };
@@ -102,6 +104,20 @@ impl Buffer {
     pub fn cut(&mut self, to: Place) {
         self.text.truncate(to.text);
         self.marks.truncate(to.marks);
+    }
+
+    /// Adds a part of another buffer.
+    pub fn append(&mut self, other: &Buffer, part: Range<Place>) {
+        let (start, end) = (part.start, part.end);
+        let at = self.text.len() as u32;
+        let marks = other.marks.get(start.marks..end.marks);
+        self.marks
+            .extend(marks.unwrap_or_default().iter().map(|mark| Mark {
+                at: at + mark.at.saturating_sub(start.text as u32),
+                kind: mark.kind,
+            }));
+        let text = other.text.get(start.text..end.text);
+        self.text.push_str(text.unwrap_or_default());
     }
 
     pub fn has_text_since(&self, place: Place) -> bool {

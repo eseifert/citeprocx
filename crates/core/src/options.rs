@@ -36,6 +36,13 @@ Collapse {
 }
 }
 
+impl Collapse {
+    /// Cites with the same names show them only once.
+    pub fn is_by_year(self) -> bool {
+        self != Collapse::CitationNumber
+    }
+}
+
 words! {
 GivennameRule {
     AllNames = "all-names",

@@ -1,4 +1,6 @@
-//! Puts single cites together to citations and finishes their text.
+//! Renders citations and bibliography entries and finishes their text.
+
+mod citation;
 
 use crate::document::Standing;
 use crate::error::{Error, Limits, Result};
@@ -48,6 +50,8 @@ pub struct Renderer<'a> {
     pub setup: Setup<'a>,
     format: OutputFormat,
     memory: Memory,
+    /// The cites of a citation, each one for itself.
+    cites: Buffer,
     buffer: Buffer,
     joined: Buffer,
 }
@@ -65,55 +69,10 @@ impl<'a> Renderer<'a> {
             setup: Setup::new(style, locale, limits),
             format,
             memory: Memory::default(),
+            cites: Buffer::default(),
             buffer: Buffer::default(),
             joined: Buffer::default(),
         }
-    }
-
-    /// Renders one citation. The result is empty if the style has nothing to
-    /// show for any of the references.
-    pub fn citation(&mut self, cites: &[Cite]) -> Result<String> {
-        let style = self.setup.style;
-        let Some(layout) = style.citation.layouts.last() else {
-            return Ok(String::new());
-        };
-        self.start(layout);
-        let first = self.buffer.place();
-        let mut before: Option<&Cite> = None;
-        for cite in cites {
-            let start = self.buffer.place();
-            if let Some(before) = before {
-                let delimiter = style.strings.get(layout.delimiter);
-                self.buffer
-                    .affix(delimiter_between(before, cite, delimiter));
-            }
-            let content = self.buffer.place();
-            self.affix(cite.prefix)?;
-            if needs_space_behind(cite.prefix) {
-                self.buffer.affix(" ");
-            }
-            let prefix = cite.prefix.trim_end();
-            let starts_sentence = if prefix.is_empty() {
-                before.is_none()
-            } else {
-                // A single word is more likely an abbreviation such as "cf.".
-                prefix.ends_with(['.', '!', '?']) && prefix.contains(' ')
-            };
-            self.item(cite, layout, false, starts_sentence && style.uses_notes())?;
-            if needs_space_before(cite.suffix) {
-                self.buffer.affix(" ");
-            }
-            self.affix(cite.suffix)?;
-            if self.buffer.has_text_since(content) {
-                before = Some(cite);
-            } else {
-                self.buffer.cut(start);
-            }
-        }
-        if !self.buffer.has_text_since(first) {
-            return Ok(String::new());
-        }
-        Ok(self.finish(layout, true))
     }
 
     /// Renders one entry of the bibliography. The result is empty if the style
@@ -129,7 +88,7 @@ impl<'a> Renderer<'a> {
             number,
             ..Cite::new(reference)
         };
-        let first_field_end = self.item(&cite, layout, true, false)?;
+        let first_field_end = self.item(&cite, layout, true, false, false)?;
         if !self.buffer.has_text_since(first) {
             return Ok(String::new());
         }
@@ -189,6 +148,7 @@ impl<'a> Renderer<'a> {
         layout: &Layout,
         in_bibliography: bool,
         capitalize: bool,
+        without_names: bool,
     ) -> Result<Place> {
         let number = cite.number.to_string();
         let first_note = match cite.standing.first_note {
@@ -203,6 +163,7 @@ impl<'a> Renderer<'a> {
             first_note: &first_note,
             in_bibliography,
             capitalize,
+            without_names,
             ..Item::new(cite.reference)
         };
         let nodes = layout.nodes.clone();
@@ -226,28 +187,6 @@ impl<'a> Renderer<'a> {
         self.buffer.rich(text, &self.setup.quotes);
         Ok(())
     }
-}
-
-/// Users continue a sentence with affixes such as ", and ". Then the delimiter
-/// of the style would be one too many.
-fn delimiter_between<'a>(before: &Cite, cite: &Cite, delimiter: &'a str) -> &'a str {
-    if cite.prefix.starts_with([',', ';', ':', '.', '!', '?']) {
-        ""
-    } else if before.suffix.ends_with([',', ';']) {
-        " "
-    } else {
-        delimiter
-    }
-}
-
-fn needs_space_behind(prefix: &str) -> bool {
-    let last = prefix.chars().next_back();
-    last.is_some_and(|c| c.is_alphanumeric() || ".,:;!?)]>”’\"'".contains(c))
-}
-
-fn needs_space_before(suffix: &str) -> bool {
-    let first = suffix.chars().next();
-    first.is_some_and(|c| c.is_alphanumeric() || "([<“‘\"".contains(c))
 }
 
 #[cfg(test)]
