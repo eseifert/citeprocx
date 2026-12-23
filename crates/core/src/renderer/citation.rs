@@ -358,12 +358,16 @@ fn text(buffer: &Buffer, (start, end): (Place, Place)) -> &str {
     buffer.text.get(range).unwrap_or_default()
 }
 
-/// Users continue a sentence with affixes such as ", and ". Then the delimiter
-/// of the style would be one too many.
+/// Users continue a sentence with affixes such as ", and ", or they end it and
+/// begin the next one. Then the delimiter of the style would be one too many.
 fn delimiter_between<'a>(before: &Cite, cite: &Cite, delimiter: &'a str) -> &'a str {
     if cite.prefix.starts_with([',', ';', ':', '.', '!', '?']) {
         ""
-    } else if before.suffix.ends_with([',', ';']) {
+    } else if before.suffix.ends_with([',', ';'])
+        || (before.suffix.ends_with('.')
+            && cite.prefix.starts_with(char::is_uppercase)
+            && matches!(delimiter.trim_end(), "," | ";"))
+    {
         " "
     } else {
         delimiter

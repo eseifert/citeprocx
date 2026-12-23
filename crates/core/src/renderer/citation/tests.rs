@@ -131,6 +131,21 @@ fn collapses_ranges_of_numbers() {
 }
 
 #[test]
+fn a_new_sentence_needs_no_delimiter() {
+    let show = |suffix: &str, prefix: &str| {
+        let change = |cites: &mut [Cite]| {
+            cites[0].suffix = suffix.to_owned();
+            cites[1].prefix = prefix.to_owned();
+        };
+        citation_with("note", "", NUMBER, "A B", change)
+    };
+    assert_eq!(show(" end.", "See "), "([1] end. See [2])");
+    assert_eq!(show(" end.", "see "), "([1] end.; see [2])");
+    assert_eq!(show(" ff.", ""), "([1] ff.; [2])");
+    assert_eq!(show(" end", "See "), "([1] end; See [2])");
+}
+
+#[test]
 fn collapses_year_suffixes() {
     let show = |collapse, cites, change: &dyn Fn(&mut [Cite])| {
         let options = format!(

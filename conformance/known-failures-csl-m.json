@@ -34,7 +34,6 @@
     "jasoc_example07"
   ],
   "not examined yet": [
-    "affix_SuppressDelimiterCharsWhenFullStopInSuffix",
     "bugreports_TitleCaseFail3",
     "disambiguate_BasedOnSubsequentFormWithBackref3",
     "initials_CorrectSpacingWithNameAsSortOrder",
