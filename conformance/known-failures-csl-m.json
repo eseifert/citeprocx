@@ -24,14 +24,18 @@
     "institutions_ItalicInstitutionHarvard",
     "language_Condition",
     "magic_cslReverseLookupOnSys",
-    "name_EditorTranslatorRequireMatch",
-    "name_TranslatorInMultiLayout"
+    "name_EditorTranslatorRequireMatch"
   ],
   "accepted: expects a macro of the style although the module for Japan replaces it; citeproc-js forgets the module behind a macro with a localized date": [
     "multilingual_DisableItalic"
   ],
-  "not examined yet": [
-    "label_TestSmartLocator",
+  "accepted: expects a delimiter of three periods to lose one of them; the specification says that a delimiter is rendered as it is": [
+    "label_TestSmartLocator"
+  ],
+  "accepted: expects the terms that the style defines for zh-CN in a reference in zh-CH; the specification only allows those for zh-CH and zh": [
     "language_BaseLocale"
+  ],
+  "accepted: expects an abbreviation that the official locale has changed since; citeproc-js fails as well": [
+    "name_TranslatorInMultiLayout"
   ]
 }
