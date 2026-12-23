@@ -5,6 +5,8 @@
 //! never to a panic, and input beyond the [`Limits`] is refused, never cut off.
 
 mod error;
+#[allow(dead_code)] // The locale reader that uses it follows.
+mod vocab;
 #[allow(dead_code)] // The style compiler that uses it follows.
 mod xml;
 
