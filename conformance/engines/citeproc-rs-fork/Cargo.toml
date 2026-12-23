@@ -1,0 +1,18 @@
+# Test-only adapter. Not part of the main workspace, never published:
+# its dependencies must not enter citeprocx's own dependency graph.
+[package]
+name = "engine-citeproc-rs-fork"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[workspace]
+
+[dependencies]
+conformance-adapter = { path = "../../adapter" }
+serde_json = "1"
+citeproc = { git = "https://github.com/ABorakati/citeproc-rs", rev = "be06f9754230e02cb459458e917017e5a7912130", default-features = false, features = ["bundled-locales"] }
+
+[profile.release]
+debug = 1
