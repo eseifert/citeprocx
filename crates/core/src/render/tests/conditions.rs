@@ -82,3 +82,20 @@ fn combines_nested_conditions() {
         assert_eq!(holds(no, no), neither, "{rule}");
     }
 }
+
+#[test]
+fn a_jurisdiction_is_only_shown_behind_its_country() {
+    let layout = "<group delimiter=' '><text value='x'/><text variable='country' form='short'/>\
+        <text variable='jurisdiction' form='short'/></group>";
+    let show = |version: &str, jurisdiction: &str, layout: &str| {
+        let item = format!(r#"{{"id": "1", "jurisdiction": "{jurisdiction}"}}"#);
+        let (locator, limits) = (("", Term::Page), Limits::default());
+        render_cite(version, LOCALE, &item, locator, "", layout, &limits).unwrap()
+    };
+    assert_eq!(show("1.1mlz1", "us", layout), "x us");
+    assert_eq!(show("1.1mlz1", "us:ny", layout), "x us us:ny");
+    let long = "<text variable='jurisdiction'/>";
+    assert_eq!(show("1.1mlz1", "us", long), "us");
+    let short = "<text variable='jurisdiction' form='short'/>";
+    assert_eq!(show("1.0", "us", short), "us");
+}

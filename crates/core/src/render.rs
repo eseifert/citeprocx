@@ -1055,6 +1055,9 @@ impl<'a> Walker<'a> {
     /// The text of a variable for `cs:text`.
     fn variable(&mut self, variable: Variable, short: bool) -> &'a str {
         let text = if short {
+            if variable == Variable::Jurisdiction && self.is_only_country() {
+                return "";
+            }
             self.short(variable)
         } else {
             self.value(variable)
@@ -1064,6 +1067,13 @@ impl<'a> Walker<'a> {
         }
         let is_shown = self.call(variable, !text.is_empty());
         if is_shown { text } else { "" }
+    }
+
+    /// CSL-M: whether `country` already shows all of the jurisdiction. Styles
+    /// put the short forms of both side by side.
+    fn is_only_country(&self) -> bool {
+        let jurisdiction = self.item.text(Variable::Jurisdiction);
+        self.setup.style.csl_m && !jurisdiction.contains(':')
     }
 
     /// Follows the commands in a short form.

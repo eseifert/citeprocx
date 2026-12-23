@@ -228,6 +228,7 @@ The specification of CSL-M only describes the last of these rules. The others fo
 |---|---|---|
 | Title case for a text in capitals, such as `THE CAT IN A HAT` | unchanged | `The Cat in a Hat`, as the specification says. A single word such as `UK` is unchanged, as the test suite expects |
 | Title case for a capitalized stop word, as in `Cats And Dogs` | unchanged | `Cats and Dogs`, as the specification says. A stop word in capitals, such as the last one in `Vitamin A test`, is unchanged |
+| Title case for `v` and `vs` without a period | lower case | `V` and `Vs`, as the list of stop words in the CSL schema only has `v.` and `vs.` |
 | Title case for stop words of several parts, such as `due to` | only parts that are stop words themselves | the whole phrase is in lower case, as the specification says |
 | Title case for the single letter in `rock 'n' roll` | `Rock “n” Roll` | `Rock “N” Roll` |
 | Capitalizing a text that starts with a quotation mark | unchanged | changes the first letter |
@@ -337,7 +338,7 @@ The specification of CSL-M lists these elements as withdrawn, but published styl
 
 ### Conditions of CSL-M
 
-`match="nand"` is true if at least one test fails. The specification of CSL-M does not mention it, but its tests use it. `country` is the part of `jurisdiction` in front of the first `:`, and `jurisdiction` must be equal as a whole. If several `cs:court-class` match, the first one counts.
+`match="nand"` is true if at least one test fails. The specification of CSL-M does not mention it, but its tests use it. `country` is the part of `jurisdiction` in front of the first `:`. Styles show the short forms of both next to each other, so `jurisdiction` with `form="short"` shows nothing if it is only a country. In conditions `jurisdiction` must be equal as a whole. If several `cs:court-class` match, the first one counts.
 
 `disambiguate="check-ambiguity-and-backreference"` is true in a cite if `disambiguate="true"` is needed to tell its reference from others and the document has other cites of it. A style can use it to introduce a name for later cites, as in `[hereinafter “His Book”]`. The specification of CSL-M describes it as a test for cites that are still ambiguous with the number of their note, and its test suite also expects that the reference is cited again.
 
