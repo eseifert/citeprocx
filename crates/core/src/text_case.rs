@@ -1,0 +1,443 @@
+//! Changes the case of text in the output buffer.
+
+use std::ops::Range;
+
+use crate::format::{FontVariant, TextCase};
+use crate::output::{Buffer, Look, MarkKind, Place};
+
+/// What the language of a reference means for the case of letters.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CaseRules {
+    /// Title case only exists in English.
+    pub english: bool,
+    /// Turkish and Azerbaijani have an i with and one without a dot.
+    pub turkic: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Change {
+    Upper,
+    Lower,
+}
+
+/// Parts of the text and what happens to them, sorted and without overlap.
+type Changes = Vec<(Range<usize>, Change)>;
+
+/// The words that stay in lower case in titles, from `stop-words.json` of the
+/// CSL schema (MIT licence). Sorted.
+#[rustfmt::skip]
+const STOP_WORDS: [&str; 97] = [
+    "a", "across", "afore", "after", "against", "along", "alongside", "amid", "amidst", "among",
+    "amongst", "an", "and", "anenst", "apropos", "apud", "around", "as", "aside", "astride", "at",
+    "athwart", "atop", "barring", "before", "behind", "below", "beneath", "beside", "besides",
+    "between", "beyond", "but", "by", "c", "ca", "circa", "de", "despite", "down", "during", "et",
+    "except", "for", "forenenst", "from", "given", "in", "inside", "into", "lest", "like",
+    "modulo", "near", "next", "nor", "notwithstanding", "of", "off", "on", "onto", "or", "out",
+    "over", "per", "plus", "pro", "qua", "sans", "since", "so", "than", "the", "through",
+    "throughout", "thru", "thruout", "till", "to", "toward", "towards", "under", "underneath",
+    "until", "unto", "up", "upon", "v.", "van", "versus", "via", "von", "vs.", "with", "within",
+    "without", "yet",
+];
+
+/// First words of the phrases in the same file, with the word that follows.
+/// Sorted.
+const STOP_PHRASES: [(&str, &str); 18] = [
+    ("according", "to"),
+    ("ahead", "of"),
+    ("apart", "from"),
+    ("back", "to"),
+    ("because", "of"),
+    ("close", "to"),
+    ("due", "to"),
+    ("far", "from"),
+    ("instead", "of"),
+    ("outside", "of"),
+    ("prior", "to"),
+    ("pursuant", "to"),
+    ("rather", "than"),
+    ("regardless", "of"),
+    ("such", "as"),
+    ("that", "of"),
+    ("vis", "à"),
+    ("where", "as"),
+];
+
+fn is_separator(c: char) -> bool {
+    c.is_whitespace() || matches!(c, '-' | '–' | '—' | '/' | ':')
+}
+
+/// The words of a text without the punctuation around them.
+fn words(text: &str) -> impl Iterator<Item = Range<usize>> + '_ {
+    text.split(is_separator).filter_map(move |part| {
+        let word = part.trim_matches(|c: char| !c.is_alphanumeric());
+        let start = word.as_ptr() as usize - text.as_ptr() as usize;
+        (!word.is_empty()).then(|| start..start + word.len())
+    })
+}
+
+fn is_lower(word: &str) -> bool {
+    !word.chars().any(char::is_uppercase)
+}
+
+/// The range of the first letter of a word in lower case. Words that contain
+/// a capital, such as "iPhone", have the case that they need.
+fn first_letter(text: &str, word: &Range<usize>) -> Option<Range<usize>> {
+    let content = text.get(word.clone())?;
+    let first = content.chars().next()?;
+    let lower = first.is_lowercase() && is_lower(content);
+    lower.then(|| word.start..word.start + first.len_utf8())
+}
+
+fn capitalize(text: &str, words: impl Iterator<Item = Range<usize>>) -> Changes {
+    words
+        .filter_map(|word| first_letter(text, &word))
+        .map(|letter| (letter, Change::Upper))
+        .collect()
+}
+
+/// The text has more than one word, and all of them are in capitals. A single
+/// one is more likely an abbreviation.
+fn is_all_capitals(text: &str) -> bool {
+    let with_letters = |word: &Range<usize>| {
+        let word = text.get(word.clone()).unwrap_or_default();
+        word.chars().filter(|c| c.is_alphabetic()).count() > 1
+    };
+    !text.chars().any(char::is_lowercase) && words(text).filter(with_letters).nth(1).is_some()
+}
+
+fn is_stop_word(word: &str, behind: &str, next: Option<&str>) -> bool {
+    let is_listed = |word: &str| STOP_WORDS.binary_search(&word).is_ok();
+    if is_listed(word) {
+        return true;
+    }
+    match word {
+        "v" | "vs" => behind.starts_with('.'),
+        _ => match STOP_PHRASES.binary_search_by_key(&word, |(first, _)| first) {
+            Ok(i) => STOP_PHRASES.get(i).map(|(_, second)| *second) == next,
+            Err(_) => false,
+        },
+    }
+}
+
+fn title(text: &str) -> Changes {
+    let mut changes = Changes::new();
+    let all_capitals = is_all_capitals(text);
+    let mut words = words(text).peekable();
+    let mut end_of_last = None;
+    while let Some(word) = words.next() {
+        let content = text.get(word.clone()).unwrap_or_default();
+        let behind = text.get(word.end..).unwrap_or_default();
+        let gap = text.get(end_of_last.unwrap_or(0)..word.start);
+        let gap = gap.unwrap_or_default();
+        let begins = end_of_last.is_none() || gap.contains([':', '?', '!']);
+        let first = content.chars().next().map_or(0, char::len_utf8);
+        end_of_last = Some(word.end);
+
+        // Only copied for words that are not in lower case yet.
+        let lower = content.to_lowercase();
+        let next = words.peek().and_then(|next| text.get(next.clone()));
+        let starts_compound = behind.starts_with('-') && !gap.ends_with('-');
+        let is_stop_word =
+            !begins && next.is_some() && !starts_compound && is_stop_word(&lower, behind, next);
+        let is_capitalized = text
+            .get(word.start + first..word.end)
+            .is_some_and(|rest| !rest.is_empty() && is_lower(rest));
+        if is_stop_word {
+            // A capital behind a period starts a sentence, and a single one, as
+            // in "Vitamin A", is more than an article.
+            if all_capitals || (is_capitalized && !gap.contains('.')) {
+                changes.push((word, Change::Lower));
+            }
+        } else if all_capitals {
+            changes.push((word.start + first..word.end, Change::Lower));
+        } else if content.starts_with(['d', 'l']) && !begins && is_elision(content) {
+            // "d'Avignon" keeps its small letter.
+        } else if first < word.len() || content.is_ascii() {
+            // A single letter such as "β" is a symbol.
+            changes.extend(first_letter(text, &word).map(|letter| (letter, Change::Upper)));
+        }
+    }
+    changes
+}
+
+/// "d'" is a stop word that is not separated from the next one.
+fn is_elision(word: &str) -> bool {
+    word.starts_with("d’") || word.starts_with("d'")
+}
+
+fn sentence(text: &str) -> Changes {
+    let Some(first) = words(text).next() else {
+        return Changes::new();
+    };
+    let content = text.get(first.clone()).unwrap_or_default();
+    let letter = content.chars().next().map_or(0, char::len_utf8);
+    let mut changes = Changes::new();
+    if is_lower(content) {
+        changes.push((first.start..first.start + letter, Change::Upper));
+    }
+    changes.push((first.start + letter..text.len(), Change::Lower));
+    changes
+}
+
+impl Buffer {
+    /// Changes the case of everything behind `from`.
+    pub fn change_case(&mut self, from: Place, case: TextCase, rules: CaseRules) {
+        let text = self.text.get(from.text..).unwrap_or_default();
+        let changes = match case {
+            TextCase::Normal => return,
+            TextCase::Lowercase => vec![(0..text.len(), Change::Lower)],
+            TextCase::Uppercase => vec![(0..text.len(), Change::Upper)],
+            TextCase::CapitalizeFirst => capitalize(text, words(text).take(1)),
+            TextCase::CapitalizeAll => capitalize(text, words(text)),
+            TextCase::Title if rules.english => title(text),
+            TextCase::Title => return,
+            TextCase::Sentence => sentence(text),
+        };
+        let changes = self.leave_out_kept(from, changes);
+        self.apply(from, &changes, rules);
+    }
+
+    /// Removes the parts whose case must stay as it is and makes all positions
+    /// count from the start of the text.
+    fn leave_out_kept(&self, from: Place, changes: Changes) -> Changes {
+        let marks = self.marks.get(from.marks..).unwrap_or_default();
+        let mut kept: Vec<Range<usize>> = Vec::new();
+        // For every open mark whether it keeps the case.
+        let mut open = Vec::new();
+        let mut depth = 0;
+        for mark in marks {
+            let at = mark.at as usize;
+            match mark.kind {
+                MarkKind::Seam { .. } => {}
+                MarkKind::Close | MarkKind::CloseQuote => {
+                    if open.pop() == Some(true) {
+                        depth -= 1;
+                        if let (0, Some(last)) = (depth, kept.last_mut()) {
+                            last.end = at;
+                        }
+                    }
+                }
+                kind => {
+                    let keeps = matches!(
+                        kind,
+                        MarkKind::KeepCase
+                            | MarkKind::Toggle(
+                                Look::Align(_) | Look::Variant(FontVariant::SmallCaps)
+                            )
+                    );
+                    open.push(keeps);
+                    if keeps {
+                        if depth == 0 {
+                            kept.push(at..self.text.len());
+                        }
+                        depth += 1;
+                    }
+                }
+            }
+        }
+        let mut left = Changes::with_capacity(changes.len() + kept.len());
+        let mut kept = kept.into_iter().peekable();
+        for (range, change) in changes {
+            let (mut start, end) = (from.text + range.start, from.text + range.end);
+            while let Some(k) = kept.peek().filter(|k| k.start < end).cloned() {
+                if start < k.start {
+                    left.push((start..k.start, change));
+                }
+                start = start.max(k.end);
+                if k.end > end {
+                    break;
+                }
+                kept.next();
+            }
+            if start < end {
+                left.push((start..end, change));
+            }
+        }
+        left
+    }
+
+    fn apply(&mut self, from: Place, changes: &Changes, rules: CaseRules) {
+        let is_ascii = |(range, _): &(Range<usize>, Change)| {
+            let part = self.text.get(range.clone()).unwrap_or_default();
+            part.is_ascii() && !(rules.turkic && part.contains(['i', 'I']))
+        };
+        if changes.iter().all(is_ascii) {
+            for (range, change) in changes {
+                match (self.text.get_mut(range.clone()), change) {
+                    (Some(part), Change::Upper) => part.make_ascii_uppercase(),
+                    (Some(part), Change::Lower) => part.make_ascii_lowercase(),
+                    (None, _) => {}
+                }
+            }
+            return;
+        }
+        let old = self.text.split_off(from.text);
+        let mut start = 0;
+        let mut marks = self.marks.iter_mut().skip(from.marks).peekable();
+        // Copies text and moves the marks in it. The case of a part between
+        // two marks is changed as a whole, because it can depend on what
+        // stands around a letter.
+        let mut copy = |end: usize, change: Option<Change>| loop {
+            let mark = marks.next_if(|m| m.at as usize - from.text <= end);
+            let to = mark.as_ref().map_or(end, |m| m.at as usize - from.text);
+            let part = old.get(start..to).unwrap_or_default();
+            start = to;
+            match change {
+                None => self.text.push_str(part),
+                Some(change) => push_changed(&mut self.text, part, change, rules.turkic),
+            }
+            match mark {
+                Some(mark) => mark.at = self.text.len() as u32,
+                None => break,
+            }
+        };
+        for (range, change) in changes {
+            copy(range.start - from.text, None);
+            copy(range.end - from.text, Some(*change));
+        }
+        copy(old.len(), None);
+    }
+}
+
+fn push_changed(out: &mut String, part: &str, change: Change, turkic: bool) {
+    let special = |c: char| match (c, change) {
+        ('i', Change::Upper) => Some('İ'),
+        ('I', Change::Lower) => Some('ı'),
+        ('İ', Change::Lower) => Some('i'),
+        _ => None,
+    };
+    let convert = |part: &str| match change {
+        Change::Upper => part.to_uppercase(),
+        Change::Lower => part.to_lowercase(),
+    };
+    if !turkic {
+        out.push_str(&convert(part));
+        return;
+    }
+    let mut rest = part;
+    while let Some((at, c)) = rest
+        .char_indices()
+        .find_map(|(at, c)| special(c).map(|s| (at, s)))
+    {
+        out.push_str(&convert(rest.get(..at).unwrap_or_default()));
+        out.push(c);
+        let mut behind = rest.get(at..).unwrap_or_default().chars();
+        behind.next();
+        rest = behind.as_str();
+    }
+    out.push_str(&convert(rest));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::output::rich::Quotes;
+
+    const ENGLISH: CaseRules = CaseRules {
+        english: true,
+        turkic: false,
+    };
+
+    /// Changes the case and shows marks as `|`.
+    fn change(text: &str, case: TextCase, rules: CaseRules) -> String {
+        let quotes = Quotes {
+            outer: ["“", "”"].map(str::to_owned),
+            inner: ["‘", "’"].map(str::to_owned),
+        };
+        let mut buffer = Buffer::default();
+        buffer.content("é ");
+        let from = buffer.place();
+        buffer.rich(text, &quotes);
+        buffer.change_case(from, case, rules);
+        let mut shown = String::new();
+        let mut start = from.text;
+        for mark in buffer.marks.iter().skip(from.marks + 1) {
+            shown.push_str(&buffer.text[start..mark.at as usize]);
+            shown.push('|');
+            start = mark.at as usize;
+        }
+        shown + &buffer.text[start..]
+    }
+
+    #[test]
+    fn word_lists_are_sorted() {
+        assert!(STOP_WORDS.is_sorted());
+        assert!(STOP_PHRASES.is_sorted());
+    }
+
+    #[test]
+    fn writes_titles() {
+        for (text, title) in [
+            ("the cat: a tale of an ox", "The Cat: A Tale of an Ox"),
+            (
+                "all for one. For all. what for",
+                "All for One. For All. What For",
+            ),
+            (
+                "employee pro-environmental up-to-date",
+                "Employee Pro-Environmental Up-to-Date",
+            ),
+            (
+                "a cat/mouse game—with 3d iPads",
+                "A Cat/Mouse Game—with 3d iPads",
+            ),
+            ("saline of β-carotine", "Saline of β-Carotine"),
+            ("cats And the Vitamin A", "Cats and the Vitamin A"),
+            ("deaths due to élan? the end", "Deaths due to Élan? The End"),
+            ("roe v. wade vs. them", "Roe v. Wade vs. Them"),
+            ("UK", "UK"),
+            ("THE CAT IN A HAT", "The Cat in a Hat"),
+            ("john d'Doe", "John d’Doe"),
+            ("a \"new career\"", "A |New Career|"),
+            ("the <span class=\"nocase\">x of</span> y", "The |x of| Y"),
+            (
+                "my <sup>super script</sup> title",
+                "My |super script| Title",
+            ),
+        ] {
+            assert_eq!(change(text, TextCase::Title, ENGLISH), title);
+        }
+        let other = change("the cat", TextCase::Title, CaseRules::default());
+        assert_eq!(other, "the cat");
+    }
+
+    #[test]
+    fn capitalizes() {
+        for (text, first, all) in [
+            ("the cat's paw", "The cat’s paw", "The Cat’s Paw"),
+            ("iPhone x-ray", "iPhone x-ray", "iPhone X-Ray"),
+            ("(<i>é</i>a b)", "(|É|a b)", "(|É|a B)"),
+            ("<span class=\"nocase\">a</span> b", "|a| b", "|a| B"),
+        ] {
+            assert_eq!(change(text, TextCase::CapitalizeFirst, ENGLISH), first);
+            assert_eq!(change(text, TextCase::CapitalizeAll, ENGLISH), all);
+        }
+    }
+
+    #[test]
+    fn changes_all_letters() {
+        let text = "Straße <span class=\"nocase\">Xy</span> <b>ΟΔΟΣ</b> it";
+        assert_eq!(
+            change(text, TextCase::Uppercase, ENGLISH),
+            "STRASSE |Xy| |ΟΔΟΣ| IT"
+        );
+        assert_eq!(
+            change(text, TextCase::Lowercase, ENGLISH),
+            "straße |Xy| |οδος| it"
+        );
+        assert_eq!(
+            change("THE <b>Cat</b> in Rome", TextCase::Sentence, ENGLISH),
+            "The |cat| in rome"
+        );
+    }
+
+    #[test]
+    fn knows_the_turkish_i() {
+        let turkish = CaseRules {
+            english: false,
+            turkic: true,
+        };
+        assert_eq!(change("ic ıd", TextCase::Uppercase, turkish), "İC ID");
+        assert_eq!(change("IC İD", TextCase::Lowercase, turkish), "ıc id");
+    }
+}

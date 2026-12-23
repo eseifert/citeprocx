@@ -23,6 +23,7 @@ mod output;
 mod reference;
 mod strings;
 mod style;
+mod text_case;
 mod vocab;
 mod xml;
 

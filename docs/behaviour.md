@@ -36,3 +36,15 @@ Names that are unknown today may come from a later version of CSL, so they do no
 Numeric dates, ranges such as `2004/2006`, the marks `~` and `?`, open ranges and seasons as months 13 to 24 are read as in citeproc-js.
 
 Fields whose value makes no sense for their variable, such as a list where a text belongs, are left out. Malformed JSON and references without an `id` are errors.
+
+## Text case
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| Title case for a text in capitals, such as `THE CAT IN A HAT` | unchanged | `The Cat in a Hat`, as the specification says. A single word such as `UK` is unchanged, as the test suite expects |
+| Title case for a capitalized stop word, as in `Cats And Dogs` | unchanged | `Cats and Dogs`, as the specification says. A stop word in capitals, such as the last one in `Vitamin A test`, is unchanged |
+| Title case for stop words of several parts, such as `due to` | only parts that are stop words themselves | the whole phrase is in lower case, as the specification says |
+| Capitalizing a text that starts with a quotation mark | unchanged | changes the first letter |
+| Sentence case for a text that starts with a word in capitals | keeps the capitals of the first word | only the first letter stays a capital |
+
+Sentence case changes all other words to lower case. The specification only does this for texts in capitals, but the test suite and citeproc-js do it for every text.
