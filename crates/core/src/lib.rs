@@ -12,6 +12,7 @@ mod error;
 mod format;
 mod lang;
 mod locale;
+mod names;
 mod strings;
 mod vocab;
 mod xml;
