@@ -13,6 +13,8 @@ pub struct Facts {
     pub citation_number: bool,
     pub year_suffix: bool,
     pub first_note: bool,
+    /// Something depends on whether a cite is the first one of its reference.
+    pub position: bool,
     /// Tests for `disambiguate`.
     pub conditions: bool,
 }
@@ -75,6 +77,15 @@ fn facts(style: &Style, parts: &mut dyn Iterator<Item = Range<u32>>) -> Facts {
                 Kind::Variable { variable, .. }
                 | Kind::Number { variable, .. }
                 | Kind::Label { variable, .. } => facts.add(variable),
+                Kind::Names(index) => {
+                    let names = style.names.get(index as usize);
+                    // The first options are those for citations.
+                    facts.position |= names.is_some_and(|names| {
+                        let [options, _] = &names.options;
+                        options.et_al_subsequent_min.is_some()
+                            || options.et_al_subsequent_use_first.is_some()
+                    });
+                }
                 Kind::Branch(Some(condition)) => {
                     add_tests(style, condition, true, &mut facts);
                 }
@@ -91,6 +102,7 @@ fn add_tests(style: &Style, condition: Condition, is_outer: bool, facts: &mut Fa
     for test in tests.unwrap_or_default() {
         match *test {
             Test::Disambiguate => facts.conditions = true,
+            Test::Position(_) => facts.position = true,
             Test::Variable(variable) | Test::IsNumeric(variable) | Test::IsMultiple(variable) => {
                 facts.add(variable);
             }

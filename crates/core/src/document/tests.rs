@@ -127,6 +127,23 @@ fn reports_what_an_edit_changes() {
 }
 
 #[test]
+fn renders_moved_citations_again_only_if_the_position_matters() {
+    let condition = "<choose><if position='first'><text value='first'/></if></choose>";
+    for (layout, expected) in [
+        (TITLE.to_owned(), &[][..]),
+        (format!("{TITLE}{condition}"), &[0, 1][..]),
+    ] {
+        let style = style(&format!("<layout>{layout}</layout>"), "<layout/>");
+        let mut document = document(&style);
+        document.push_citation(cite("b")).unwrap();
+        document.push_citation(cite("b")).unwrap();
+        document.update().unwrap();
+        document.move_citation(0, 1).unwrap();
+        assert_eq!(document.update().unwrap().citations, expected);
+    }
+}
+
+#[test]
 fn refuses_what_does_not_exist() {
     let layout = format!("<layout>{TITLE}</layout>");
     let style = style(&layout, &layout);

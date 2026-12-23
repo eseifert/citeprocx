@@ -5,7 +5,6 @@ mod arrange;
 mod position;
 
 use std::collections::BTreeMap;
-use std::mem;
 
 pub use position::Standing;
 use position::{Tracker, split_locator};
@@ -401,14 +400,16 @@ impl<'a> Document<'a> {
         let facts = self.renderer.setup.needs.citation;
         let near = self.style.citation_options.near_note_distance;
         let mut tracker = Tracker::new(self.sources.len(), near);
+        let has_standing = facts.position || facts.first_note;
         let mut new = Vec::new();
         let section = &self.style.citation;
-        let (mut cites, mut input) = (Vec::new(), Vec::new());
+        let mut cites = Vec::new();
         for (index, placed) in self.citations.iter().enumerate() {
             arrange::cites(section, &self.sources, &self.sorter, placed, &mut cites);
-            tracker.assign(placed.citation.note, &mut cites);
-            input.clear();
-            input.extend(cites.iter().map(|cite| CiteInput {
+            if has_standing {
+                tracker.assign(placed.citation.note, &mut cites);
+            }
+            let input = cites.iter().map(|cite| CiteInput {
                 source: cite.source,
                 revision: source_at(&self.sources, cite.source).map_or(0, |s| s.revision),
                 standing: Standing {
@@ -416,13 +417,15 @@ impl<'a> Document<'a> {
                     ..cite.standing
                 },
                 number: used(facts.citation_number, cite.number),
-            }));
-            if placed.made_from.as_ref() == Some(&input) {
+            });
+            let made_from = placed.made_from.iter().flatten().copied();
+            if placed.made_from.is_some() && input.clone().eq(made_from) {
                 continue;
             }
+            let input = input.collect();
             let text = self.renderer.citation(&cites);
             let text = text.map_err(|e| e.within("citation", &index.to_string()))?;
-            new.push((index, text, mem::take(&mut input)));
+            new.push((index, text, input));
         }
         Ok(new)
     }
