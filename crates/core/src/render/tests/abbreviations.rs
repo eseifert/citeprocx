@@ -92,3 +92,54 @@ fn a_short_form_can_make_variables_superfluous() {
     let layout = format!("{genre}{journal}{genre}<text variable='publisher'/>");
     assert_eq!(shorten("1.0", item, &layout), "GRep.");
 }
+
+#[test]
+fn shortens_institutions() {
+    let court = r#""author": [{"literal": "Court|Division"}]"#;
+    let corporation = r#""author": [{"literal": "Corp.|Unit"}]"#;
+    let part = "<institution-part name='long' if-short='true' prefix=' (' suffix=')'/>";
+    for (item, institution, expected) in [
+        (court, "<institution/>", "Court, Division"),
+        (court, "<institution form='short'/>", "C. Div."),
+        (
+            court,
+            "<institution institution-parts='short'/>",
+            "Ct., x, Division",
+        ),
+        (
+            court,
+            "<institution institution-parts='short' use-first='1'/>",
+            "Ct.",
+        ),
+        (
+            corporation,
+            "<institution institution-parts='short' use-first='1'/>",
+            "CU",
+        ),
+        (corporation, "<institution form='short'/>", "CU"),
+        (
+            corporation,
+            &format!(
+                "<institution institution-parts='short-long' use-last='1'>{part}</institution>"
+            ),
+            "CU  (Unit)",
+        ),
+        (
+            corporation,
+            "<institution institution-parts='long-short'/>",
+            "Corp., Unit CU",
+        ),
+    ] {
+        let layout = format!("<names variable='author'><name/>{institution}</names>");
+        assert_eq!(shorten("1.1mlz1", item, &layout), expected, "{institution}");
+    }
+}
+
+#[test]
+fn a_classic_has_one_name_for_authors_and_title() {
+    let item = r#""type": "classic", "title": "Long Title", "volume": "3",
+        "author": [{"family": "Doe", "given": "Ann"}, {"literal": "Court"}]"#;
+    let layout = "<names variable='author'/><text variable='title' prefix='-'/>\
+                  <text variable='volume' prefix=' '/>";
+    assert_eq!(shorten("1.1mlz1", item, layout), "Classic 3");
+}

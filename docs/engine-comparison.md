@@ -42,7 +42,7 @@ This table compares citeprocx with the engines that exist for C, C++, Python, Ru
 
 | Rank | Engine | Language | Version | Test suite | CSL-M tests | APA | Chicago notes | IEEE | Peak memory |
 |---:|---|---|---|---:|---:|---:|---:|---:|---:|
-| 1 | **citeprocx** | Rust | 0.0.0 | 833 (98.5%) | 203 (65.6%) | **9.3 ms** | **17 ms** | **4.1 ms** | **4.5 MB** |
+| 1 | **citeprocx** | Rust | 0.0.0 | 833 (98.5%) | 216 (69.9%) | **9.3 ms** | **17 ms** | **4.1 ms** | **4.5 MB** |
 | 2 | citeproc-go | Go | cb70ebc | 828 (97.9%) | 69 (22.3%) | 30 ms | 51 ms | 19 ms | 18 MB |
 | 3 | citeproc-rs-fork | Rust | be06f97 | 813 (96.2%) | 140 (45.3%) | 114 ms | 483 ms | 27 ms | 45 MB |
 | 4 | weavon | Rust | 0.3.2 | 757 (89.5%) | 33 (10.6%) | 114 ms | 169 ms | 51 ms | 20 MB |
@@ -68,9 +68,9 @@ The result of the test suite needs some care:
 The result of the CSL-M tests needs even more care:
 
 - They were written for citeproc-js, and part of them test its own options instead of CSL-M. citeproc-js fails 19 of them itself.
-- citeprocx does not support all of CSL-M yet. Still missing are above all parallel citations, consolidated containers, fields in several languages, abbreviation lists and the style modules for jurisdictions.
+- citeprocx does not support all of CSL-M yet. Still missing are above all parallel citations, consolidated containers, fields in several languages and the style modules for jurisdictions.
 - A pass does not show that an engine supports CSL-M, because some of the styles hardly use it. Several engines stop at its elements: hayagriva, weavon, citeproc-java, citeproc-ruby, citeproc-php and citeproc-py end with an error in 37 to 97 of the tests.
-- 52 tests come with abbreviation lists, options, preferred languages or affixes. Only the adapters of citeproc-js and citeproc-ts pass these on.
+- 52 tests come with abbreviation lists, options, preferred languages or affixes. The adapters of citeproc-js and citeproc-ts pass all of these on, that of citeprocx only the abbreviation lists, and the others none.
 - citeproc-rs-wasm refuses the version number of CSL-M and therefore every style.
 
 Not all engines do the same work:

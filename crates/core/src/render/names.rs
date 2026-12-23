@@ -269,6 +269,13 @@ impl<'a> Walker<'a> {
                 self.out.affix(delimiter);
             }
             let content = self.out.place();
+            if variable == Variable::Author
+                && let Some(short) = self.classic(list.names)?
+            {
+                self.text(short)?;
+                self.leave_out("title,title-short");
+                continue;
+            }
             self.list(names, options, &list)?;
             if !self.out.has_text_since(content) {
                 self.out.cut(before);

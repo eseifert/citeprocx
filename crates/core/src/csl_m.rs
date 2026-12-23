@@ -146,6 +146,8 @@ impl Options {
 #[derive(Clone, Copy, Debug)]
 pub struct Institution {
     pub parts: InstitutionParts,
+    /// `form="short"`: use the short form of the whole name if there is one.
+    pub is_short: bool,
     pub delimiter: Option<Sym>,
     pub part_separator: Option<Sym>,
     pub and: Option<And>,
@@ -168,6 +170,7 @@ impl Institution {
     pub fn read<'a>(reader: &mut Reader<'a>, strings: &mut Interner<'a>) -> Result<Self> {
         let mut institution = Institution {
             parts: InstitutionParts::Long,
+            is_short: false,
             delimiter: None,
             part_separator: None,
             and: None,
@@ -209,6 +212,7 @@ impl Institution {
         strings: &mut Interner<'a>,
     ) -> Result<()> {
         match a.name {
+            "form" => self.is_short = &*a.value == "short",
             "institution-parts" => self.parts = word(a, InstitutionParts::parse)?,
             "delimiter" => self.delimiter = Some(add(a, strings)),
             "part-separator" => self.part_separator = Some(add(a, strings)),

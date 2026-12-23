@@ -305,9 +305,11 @@ If the names of `editor` and `translator` are the same but the term `editortrans
 | `container-title`, `collection-title` | these variables with `form="short"`, and `archive` with the first of them |
 | `title` | `title`, `title-short`, `event`, `genre` and `medium` with `form="short"` |
 | `place` | `publisher-place`, `event-place`, `archive-place`, `jurisdiction` and `country` with `form="short"`. For the last two, the long form can be in upper case |
-| `institution-part` | `publisher` with `form="short"` |
+| `institution-part` | `publisher` with `form="short"`, and institutions with `institution-parts` |
+| `institution-entire` | institutions with `form="short"`, and if there is no entry, `institution-part` |
 | `number` | `volume`, `issue`, `number`, `page`, `edition` and other numbers in every form |
 | `hereinafter` | the variable `hereinafter`, by the `id` of the reference |
+| `classic` | the authors and the title of a reference with the type `classic`, written as `Ann Doe, Ben Roe, Title` |
 
 An entry comes before `title-short` and `container-title-short` of the reference, and stands in for them if they are missing. `!publisher,genre>>>Text` as the short form leaves out these variables in the rest of the cite. The number in `#1>>>Text`, which the condition `cite-form` reads in citeproc-js, has no effect. No published style uses it.
 
@@ -318,6 +320,8 @@ This follows the output of citeproc-js, because no specification describes the l
 | `title-short` with `form="short"`, if there are entries for `title` and for `title-short` | the entry for `title`, but for legal cases that for `title-short` | the entry for `title-short` |
 | The long forms `us` and `us:ny` in lower case | not found | found |
 | `!publisher>>>Text` for a number | shown as it is | read as for other variables |
+| An institution whose short form is empty | ends the search in `cs:substitute` | the next element is tried |
+| `form="short"` together with `institution-parts="short-long"` | mixes both kinds of short forms | `form` has no effect |
 
 ### Institutions in CSL-M
 

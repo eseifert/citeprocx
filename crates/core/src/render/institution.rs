@@ -1,11 +1,13 @@
 //! The names of institutions in CSL-M, which can consist of several parts such
 //! as a ministry and one of its departments.
 
-use super::Walker;
+use super::{BYTES_PER_STEP, Walker};
+use crate::abbreviations::{Category, split};
 use crate::csl_m::{Institution, InstitutionParts};
 use crate::error::Result;
-use crate::names::{NameOptions, Names};
+use crate::names::{Affixed, NameOptions, Names};
 use crate::reference::{Name, Reference};
+use crate::vocab::{ItemType, Variable};
 
 /// The name of an institution. Other names give `None`.
 fn literal<'a>(reference: &'a Reference, name: &Name) -> Option<&'a str> {
@@ -16,6 +18,12 @@ fn literal<'a>(reference: &'a Reference, name: &Name) -> Option<&'a str> {
     name.is_institution
         .then(|| reference.get(name.family))
         .filter(|family| !family.is_empty())
+}
+
+fn split_parts(text: &str) -> impl Iterator<Item = &str> {
+    text.split('|')
+        .map(str::trim)
+        .filter(|part| !part.is_empty())
 }
 
 impl<'a> Walker<'a> {
@@ -58,37 +66,105 @@ impl<'a> Walker<'a> {
         text: &str,
         institution: Option<&Institution>,
     ) -> Result<()> {
-        let parts = text.split('|').map(str::trim);
-        let mut parts: Vec<&str> = parts.filter(|part| !part.is_empty()).collect();
-        self.charge(parts.len())?;
-        let is_person = |name| literal(self.item.reference, name).is_none();
-        if let Some(institution) = institution {
-            if let Some((first, last)) = institution.shown(list.iter().any(is_person)) {
-                let end = parts.len().saturating_sub(last);
-                if first < end {
-                    parts.drain(first..end);
-                }
-            }
-            if institution.reverse_order {
-                parts.reverse();
-            }
-        }
         let separator = institution.and_then(|i| i.part_separator.or(i.delimiter));
         let separator = separator.or(options.delimiter);
         let separator = separator.map_or(", ", |sym| self.setup.style.strings.get(sym));
-        // Without a short form the long one takes its place.
-        let look = match institution {
-            None => names.family,
-            Some(own) if own.parts == InstitutionParts::Short => own.short,
-            Some(own) if own.long_if_short => Default::default(),
-            Some(own) => own.long,
+        let Some(own) = institution else {
+            return self.institution_parts(split_parts(text), &names.family, separator);
         };
-        for (i, part) in parts.into_iter().enumerate() {
-            if i > 0 {
+        let whole = |category| self.abbreviation(category, text);
+        let short = match own.parts {
+            InstitutionParts::Long if !own.is_short => None,
+            InstitutionParts::Long => {
+                let entire = whole(Category::InstitutionEntire);
+                entire.or_else(|| whole(Category::InstitutionPart))
+            }
+            _ => whole(Category::InstitutionPart),
+        };
+        let mut parts: Vec<&str> = split_parts(text).collect();
+        self.charge(parts.len())?;
+        // Without a short form the long one takes its place.
+        let look = match own.parts {
+            InstitutionParts::Short => {
+                if short.is_none() {
+                    let part = |part| self.abbreviation(Category::InstitutionPart, part);
+                    let part = |long| split_parts(part(long).unwrap_or(long));
+                    parts = parts.into_iter().flat_map(part).collect();
+                }
+                &own.short
+            }
+            _ if own.long_if_short && short.is_none() => &Affixed::default(),
+            _ => &own.long,
+        };
+        let is_person = |name| literal(self.item.reference, name).is_none();
+        if let Some((first, last)) = own.shown(list.iter().any(is_person)) {
+            let end = parts.len().saturating_sub(last);
+            if first < end {
+                parts.drain(first..end);
+            }
+        }
+        if own.reverse_order {
+            parts.reverse();
+        }
+        let long = parts.into_iter();
+        let Some(short) = short.map(split_parts) else {
+            return self.institution_parts(long, look, separator);
+        };
+        match own.parts {
+            InstitutionParts::Short => self.institution_parts(short, &own.short, separator),
+            InstitutionParts::Long => self.institution_parts(short, &own.long, separator),
+            InstitutionParts::ShortLong => {
+                self.institution_parts(short, &own.short, separator)?;
+                self.out.affix(" ");
+                self.institution_parts(long, look, separator)
+            }
+            InstitutionParts::LongShort => {
+                self.institution_parts(long, look, separator)?;
+                self.out.affix(" ");
+                self.institution_parts(short, &own.short, separator)
+            }
+        }
+    }
+
+    fn institution_parts<'p>(
+        &mut self,
+        parts: impl Iterator<Item = &'p str>,
+        look: &Affixed,
+        separator: &str,
+    ) -> Result<()> {
+        let mut is_first = true;
+        for part in parts {
+            let (superfluous, part) = match self.setup.abbreviations {
+                Some(_) => split(part),
+                None => ("", part),
+            };
+            self.leave_out(superfluous);
+            if !part.is_empty() && !std::mem::take(&mut is_first) {
                 self.out.affix(separator);
             }
-            self.styled(&look, part)?;
+            self.styled(look, part)?;
         }
         Ok(())
+    }
+
+    /// The short form that stands for the authors and the title of a classic.
+    pub(super) fn classic(&mut self, authors: &[Name]) -> Result<Option<&'a str>> {
+        let reference = self.item.reference;
+        if self.setup.abbreviations.is_none() || reference.item_type != Some(ItemType::Classic) {
+            return Ok(None);
+        }
+        let mut key = String::new();
+        for name in authors {
+            let family = literal(reference, name).unwrap_or(reference.get(name.family));
+            let given = reference.get(name.given);
+            for text in [given, " ", family, ", "] {
+                if text != " " || !given.is_empty() {
+                    key.push_str(text);
+                }
+            }
+        }
+        key.push_str(self.item.text(Variable::Title));
+        self.charge(key.len() / BYTES_PER_STEP)?;
+        Ok(self.abbreviation(Category::Classic, &key))
     }
 }
