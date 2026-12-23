@@ -1,10 +1,11 @@
 //! Numbers and sorts the references of a document.
 
-use std::mem;
+use std::cmp::Ordering;
 
 use super::position::split_locator;
 use super::{Document, Placed, Source, source_at};
 use crate::error::Result;
+use crate::options::SortKey;
 use crate::render::sort::{Keys, Sorter};
 use crate::renderer::{self, Renderer};
 use crate::style::{Section, Style};
@@ -53,44 +54,21 @@ impl Document<'_> {
         if let Some(section) = &self.style.bibliography
             && !section.sort.is_empty()
         {
+            let has_number = self.renderer.setup.needs.bibliography_keys.citation_number;
+            for source in self.sources.iter_mut().flatten() {
+                if source.number == 0 {
+                    source.rank = None;
+                } else if has_number {
+                    source.keys[1] = None;
+                    source.rank = None;
+                }
+            }
             for &place in &order {
                 if let Some(Some(source)) = self.sources.get_mut(place as usize) {
-                    if self.renderer.setup.needs.bibliography_keys.citation_number {
-                        source.keys[1] = None;
-                    }
                     source.add_keys(&mut self.renderer, section, 1)?;
                 }
             }
-            // Most edits leave the order as it was, and it takes few
-            // comparisons to sort a list that is almost sorted already.
-            let mut is_new = vec![false; self.sources.len()];
-            let set = |is_new: &mut Vec<bool>, place: u32, value| {
-                is_new
-                    .get_mut(place as usize)
-                    .map(|known| mem::replace(known, value))
-            };
-            for &place in &order {
-                set(&mut is_new, place, true);
-            }
-            let mut sorted: Vec<u32> = self.order.clone();
-            sorted.retain(|&place| set(&mut is_new, place, false) == Some(true));
-            order.retain(|&place| set(&mut is_new, place, false) == Some(true));
-            sorted.append(&mut order);
-            order = sorted;
-
-            let (sources, sorter) = (&self.sources, &self.sorter);
-            let key = |place: u32| {
-                let source = source_at(sources, place)?;
-                Some((source.keys[1].as_ref()?, source.number))
-            };
-            order.sort_by(|&a, &b| match (key(a), key(b)) {
-                // The number is the position of the first citation.
-                (Some(a), Some(b)) => {
-                    let by_keys = sorter.compare(&section.sort, a, b);
-                    by_keys.then(a.1.cmp(&b.1))
-                }
-                _ => std::cmp::Ordering::Equal,
-            });
+            self.sort(&mut order, &section.sort);
         }
         for (number, &place) in (1..).zip(&order) {
             if let Some(Some(source)) = self.sources.get_mut(place as usize) {
@@ -109,6 +87,57 @@ impl Document<'_> {
             )?;
         }
         Ok(order)
+    }
+}
+
+impl Document<'_> {
+    /// Sorts the bibliography. Comparing texts by the rules of a language is
+    /// slow, so it is only done for references that have no rank yet.
+    fn sort(&mut self, order: &mut Vec<u32>, by: &[SortKey]) {
+        let (sources, sorter) = (&self.sources, &self.sorter);
+        let source = |place: u32| source_at(sources, place);
+        let rank = |place: u32| source(place).and_then(|source| source.rank);
+        let number = |place: u32| source(place).map_or(0, |source| source.number);
+        let by_keys = |a: u32, b: u32| match (rank(a), rank(b)) {
+            (Some(a), Some(b)) => a.cmp(&b),
+            _ => {
+                let keys = |place| Some((source(place)?.keys[1].as_ref()?, number(place)));
+                let both = keys(a).zip(keys(b));
+                both.map_or(Ordering::Equal, |(a, b)| sorter.compare(by, a, b))
+            }
+        };
+        // The number is the position of the first citation.
+        let compare = |a: u32, b: u32| by_keys(a, b).then(number(a).cmp(&number(b)));
+
+        let all = order.drain(..);
+        let (mut known, mut new): (Vec<u32>, Vec<u32>) = all.partition(|&p| rank(p).is_some());
+        known.sort_unstable_by(|&a, &b| compare(a, b));
+        new.sort_by(|&a, &b| compare(a, b));
+        let mut rest = known.as_slice();
+        for place in new {
+            let count = rest.partition_point(|&other| compare(other, place).is_lt());
+            let (before, behind) = rest.split_at_checked(count).unwrap_or_default();
+            order.extend_from_slice(before);
+            order.push(place);
+            rest = behind;
+        }
+        order.extend_from_slice(rest);
+
+        let mut ranks = Vec::with_capacity(order.len());
+        let mut rank = 0;
+        let mut before = None;
+        for &place in &*order {
+            if before.is_some_and(|before| by_keys(before, place).is_ne()) {
+                rank += 1;
+            }
+            ranks.push(rank);
+            before = Some(place);
+        }
+        for (&place, rank) in order.iter().zip(ranks) {
+            if let Some(Some(source)) = self.sources.get_mut(place as usize) {
+                source.rank = Some(rank);
+            }
+        }
     }
 }
 
@@ -158,7 +187,7 @@ pub(super) fn cites<'s>(
         (Some(a_keys), Some(b_keys)) => {
             sorter.compare(sort, (a_keys, a.0.number), (b_keys, b.0.number))
         }
-        _ => std::cmp::Ordering::Equal,
+        _ => Ordering::Equal,
     });
     cites.into_iter().map(|(cite, _)| cite).collect()
 }

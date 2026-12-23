@@ -109,6 +109,9 @@ struct Source {
     number: u32,
     /// The sort keys for citations and for the bibliography.
     keys: [Option<Keys>; 2],
+    /// Where the keys for the bibliography stood among all others when it was
+    /// sorted last. Equal keys have equal ranks. Unset for new keys.
+    rank: Option<u32>,
     /// The short form without any detail, if it is known.
     short_form: Option<ambiguity::ShortForm>,
     detail: Detail,
@@ -191,6 +194,7 @@ impl<'a> Document<'a> {
                 revision: self.revision,
                 number: 0,
                 keys: [None, None],
+                rank: None,
                 short_form: None,
                 detail: Detail::default(),
                 text: None,
