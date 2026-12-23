@@ -130,6 +130,9 @@ struct Source {
     /// CSL-M: the place of the first reference from the same container, if
     /// the style can ask for it.
     container: Option<u32>,
+    /// CSL-M: the place of the first section of the same law. Unset if the
+    /// reference is no law.
+    law: Option<u32>,
     in_container: InContainer,
 }
 
@@ -330,6 +333,7 @@ impl<'a> Document<'a> {
             source.keys = [None, None];
             source.rank = None;
             source.short_form = None;
+            source.law = None;
             source.detail = None;
             source.made_from = None;
         }
@@ -359,6 +363,7 @@ impl<'a> Document<'a> {
                 made_from: None,
                 names: EntryNames::default(),
                 container: None,
+                law: None,
                 in_container: InContainer::default(),
             };
             if let Some(&place) = self.ids.get(&id) {

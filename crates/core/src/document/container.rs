@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use super::{Document, source_at};
+use super::{Document, Source, source_at};
 use crate::csl_m::Options;
 use crate::date::Date;
 use crate::reference::Reference;
@@ -19,6 +19,14 @@ pub struct InContainer {
     /// The note with the first cite from the container. Zero if the cite is the
     /// first one itself.
     pub first_note: u32,
+}
+
+impl Source {
+    /// The section of a law, if the document has a CSL-M style.
+    pub(super) fn section(&self) -> &str {
+        self.law
+            .map_or("", |_| self.reference.plain(Variable::Section).trim())
+    }
 }
 
 /// What must be the same for two references from one container.
@@ -47,31 +55,25 @@ impl<'r> Key<'r> {
             Some((field.date, reference.get(field.literal)))
         };
         let container = text(Variable::ContainerTitle);
-        let (name, texts, dates) = if is_law(item_type) {
-            let title = text(Variable::Title);
+        if is_law(item_type) {
             let texts = [
                 container,
-                title,
+                text(Variable::Title),
                 text(Variable::Jurisdiction),
                 text(Variable::Volume),
                 text(Variable::Genre),
             ];
-            let dates = [Variable::Issued, Variable::OriginalDate].map(date);
-            (title, texts, dates)
-        } else if tracked.contains(item_type) {
-            let (publisher, edition) = (text(Variable::Publisher), text(Variable::Edition));
-            (
-                container,
-                [container, publisher, edition, "", ""],
-                [None; 2],
-            )
-        } else {
-            return None;
-        };
-        (!name.is_empty()).then_some(Key {
+            return Some(Key {
+                item_type,
+                texts,
+                dates: [Variable::Issued, Variable::OriginalDate].map(date),
+            });
+        }
+        let (publisher, edition) = (text(Variable::Publisher), text(Variable::Edition));
+        (tracked.contains(item_type) && !container.is_empty()).then_some(Key {
             item_type,
-            texts,
-            dates,
+            texts: [container, publisher, edition, "", ""],
+            dates: [None; 2],
         })
     }
 }
@@ -109,7 +111,12 @@ impl Document<'_> {
             };
             let item_type = source.reference.item_type;
             let is = |types: ItemTypes| item_type.is_some_and(|t| types.contains(t));
-            let shares = item_type.is_some_and(is_law) || is(options.consolidate_containers);
+            let is_law = item_type.is_some_and(is_law);
+            source.law = first.filter(|_| is_law);
+            // Laws without a title have entries of their own.
+            let first =
+                first.filter(|_| !is_law || !source.reference.plain(Variable::Title).is_empty());
+            let shares = is_law || is(options.consolidate_containers);
             shared.push(first.filter(|&first| first != place && shares));
             source.container = first.filter(|_| is(tracked));
             let in_container = source.container.map(|first| InContainer {

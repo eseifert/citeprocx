@@ -15,8 +15,10 @@ fn positions(citations: &[(u32, &str)]) -> String {
         let cites = cites.split_whitespace().map(|cite| {
             let (source, locator) = cite.split_at(1);
             let (locator, locator_extra) = locator.split_once('|').unwrap_or((locator, ""));
+            let source = u32::from(source.as_bytes()[0] - b'A');
             Cite {
-                source: u32::from(source.as_bytes()[0] - b'A'),
+                source,
+                work: source,
                 locator,
                 locator_extra,
                 ..Cite::new(&reference)

@@ -7,6 +7,7 @@ use crate::error::{Error, Limits, Result};
 use crate::lang::Lang;
 use crate::locale::Locale;
 use crate::multilingual::{Multilingual, Wanted};
+use crate::number::labels;
 use crate::output::write::{OutputFormat, write};
 use crate::output::{Buffer, Place, join};
 use crate::reference::Reference;
@@ -25,6 +26,10 @@ pub struct Cite<'a> {
     pub reference: &'a Reference,
     /// Tells references apart.
     pub source: u32,
+    /// The same for all sections of one law in CSL-M, otherwise the source.
+    pub work: u32,
+    /// CSL-M: the section of a law, which belongs to the locator.
+    pub section: &'a str,
     pub standing: Standing,
     pub locator: &'a str,
     pub label: Term,
@@ -46,6 +51,8 @@ impl<'a> Cite<'a> {
         Cite {
             reference,
             source: 0,
+            work: 0,
+            section: "",
             standing: Standing::FIRST,
             locator: "",
             label: Term::Page,
@@ -60,7 +67,9 @@ impl<'a> Cite<'a> {
     }
 
     fn has_locator(&self) -> bool {
-        !self.locator.is_empty() || !self.locator_extra.is_empty()
+        [self.locator, self.locator_extra, self.section]
+            .iter()
+            .any(|text| !text.is_empty())
     }
 }
 
@@ -266,9 +275,16 @@ impl<'a> Renderer<'a> {
         };
         let first_note = note(cite.standing.first_note);
         let first_container_note = note(cite.standing.in_container.first_note);
+        let is_entry = matches!(part, Part::Entry { .. });
+        let joined = (!cite.section.is_empty() && !is_entry)
+            .then(|| labels::join(cite.section, cite.label, cite.locator));
+        let (label, locator) = match &joined {
+            Some((label, text)) => (*label, text.as_str()),
+            None => (cite.label, cite.locator),
+        };
         let item = Item {
-            locator: cite.locator,
-            label: cite.label,
+            locator,
+            label,
             locator_extra: cite.locator_extra,
             citation_number: &number,
             first_note: &first_note,

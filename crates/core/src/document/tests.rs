@@ -435,3 +435,48 @@ fn sections_of_a_law_share_an_entry() {
     // They have the same number.
     assert_eq!(csl_m("", "", NUMBER, items), "1 2 1 3 4 5 | 1 2 3 4 5");
 }
+
+#[test]
+fn the_section_of_a_law_starts_the_locator() {
+    let layout = "<choose><if position='ibid-with-locator'><text value='ibid+'/></if>\
+        <else-if position='ibid'><text value='ibid'/></else-if>\
+        <else-if position='subsequent'><text value='later'/></else-if></choose>\
+        <text variable='locator' prefix='='/>";
+    let items = r#"[{"id": "a", "type": "bill", "title": "L", "section": "1"},
+        {"id": "b", "type": "bill", "title": "L", "section": "art. 2"},
+        {"id": "c", "type": "bill", "title": "L"},
+        {"id": "d", "type": "bill", "title": "M", "section": "1"},
+        {"id": "e", "type": "book", "title": "L", "section": "1"}]"#;
+    let cites = ["a", "a", "b", "b (4)", "c", "d", "e", "e 5", "e"];
+    for (version, expected) in [
+        (
+            "1.1mlz1",
+            "=1|ibid=1|ibid+=2|ibid+=2(4)|later|=1||ibid+=5|later",
+        ),
+        ("1.0", "|ibid||ibid+=(4)||||ibid+=5|later"),
+    ] {
+        let xml = format!(
+            "<style xmlns='http://purl.org/net/xbiblio/csl' class='note' version='{version}'>\
+             <info><title>T</title><id>i</id></info>\
+             <citation><layout>{layout}</layout></citation></style>"
+        );
+        let style = StyleFile::parse(xml.as_bytes(), &Limits::default());
+        let Ok(StyleFile::Independent(style)) = style else {
+            panic!("not a style: {xml}");
+        };
+        let format = OutputFormat::Plain;
+        let mut document = Document::new(&style, None, &[], format, Limits::default());
+        document.add_references(references(items));
+        for (note, cite) in (1..).zip(cites) {
+            let (id, locator) = cite.split_once(' ').unwrap_or((cite, ""));
+            let cites = vec![Cite {
+                locator: locator.to_owned(),
+                ..Cite::new(id)
+            }];
+            document.push_citation(Citation { cites, note }).unwrap();
+        }
+        document.update().unwrap();
+        let citations = (0..cites.len()).map(|i| document.citation(i).unwrap());
+        assert_eq!(citations.collect::<Vec<_>>().join("|"), expected);
+    }
+}

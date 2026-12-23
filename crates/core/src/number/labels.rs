@@ -3,39 +3,74 @@
 use super::{is_dash, is_numeric, is_separate, parts};
 use crate::vocab::Term;
 
-/// The label that an abbreviation without its period stands for. Some of them
-/// belong to CSL-M.
+/// The abbreviations of labels without their periods.
+const ABBREVIATIONS: [(&str, Term); 23] = [
+    ("app", Term::Appendix),
+    ("art", Term::ArticleLocator),
+    ("bk", Term::Book),
+    ("ch", Term::Chapter),
+    ("col", Term::Column),
+    ("fig", Term::Figure),
+    ("fol", Term::Folio),
+    ("l", Term::Line),
+    ("n", Term::Note),
+    ("no", Term::Issue),
+    ("op", Term::Opus),
+    ("p", Term::Page),
+    ("pp", Term::Page),
+    ("para", Term::Paragraph),
+    ("pt", Term::Part),
+    ("r", Term::Rule),
+    ("sec", Term::Section),
+    ("supp", Term::Supplement),
+    ("sv", Term::SubVerbo),
+    ("tbl", Term::Table),
+    ("tit", Term::TitleLocator),
+    ("vol", Term::Volume),
+    ("vrs", Term::Verse),
+];
+
+/// Those that only CSL-M has.
+const CSL_M_ABBREVIATIONS: [(&str, Term); 5] = [
+    ("rn", Term::Randnummer),
+    ("sch", Term::Schedule),
+    ("subch", Term::Subchapter),
+    ("subpara", Term::Subparagraph),
+    ("subsec", Term::Subsection),
+];
+
+fn abbreviations(csl_m: bool) -> impl Iterator<Item = (&'static str, Term)> {
+    let more = CSL_M_ABBREVIATIONS.iter().filter(move |_| csl_m);
+    ABBREVIATIONS.iter().chain(more).copied()
+}
+
+/// The label that an abbreviation without its period stands for.
 pub fn known(abbreviation: &str, csl_m: bool) -> Option<Term> {
-    Some(match abbreviation {
-        "app" => Term::Appendix,
-        "art" => Term::ArticleLocator,
-        "bk" => Term::Book,
-        "ch" => Term::Chapter,
-        "col" => Term::Column,
-        "fig" => Term::Figure,
-        "fol" => Term::Folio,
-        "l" => Term::Line,
-        "n" => Term::Note,
-        "no" => Term::Issue,
-        "op" => Term::Opus,
-        "p" | "pp" => Term::Page,
-        "para" => Term::Paragraph,
-        "pt" => Term::Part,
-        "r" => Term::Rule,
-        "sec" => Term::Section,
-        "supp" => Term::Supplement,
-        "sv" => Term::SubVerbo,
-        "tbl" => Term::Table,
-        "tit" => Term::TitleLocator,
-        "vol" => Term::Volume,
-        "vrs" => Term::Verse,
-        "rn" if csl_m => Term::Randnummer,
-        "sch" if csl_m => Term::Schedule,
-        "subch" if csl_m => Term::Subchapter,
-        "subpara" if csl_m => Term::Subparagraph,
-        "subsec" if csl_m => Term::Subsection,
-        _ => return None,
-    })
+    let mut all = abbreviations(csl_m);
+    all.find(|(a, _)| *a == abbreviation).map(|(_, term)| term)
+}
+
+/// CSL-M: puts the section of a law in front of the locator in a cite of this
+/// law. Returns the label of the section and the text behind it.
+pub fn join(section: &str, label: Term, locator: &str) -> (Term, String) {
+    let (main, section) = split_first(section, true);
+    let main = main.unwrap_or(Term::Section);
+    let mut text = section.to_owned();
+    let begins_word = locator.starts_with(|c: char| c.is_alphanumeric() || c == '&');
+    // Nobody asked for the label "page", so the locator continues the section.
+    let has_label = label != Term::Page || (main == Term::Page && begins_word);
+    if !locator.is_empty() && has_label {
+        let mut all = abbreviations(true);
+        let abbreviation = all.find(|(_, term)| *term == label);
+        text.push(' ');
+        text.push_str(abbreviation.map_or(label.as_str(), |(a, _)| a));
+        text.push('.');
+    }
+    if has_label || begins_word {
+        text.push(' ');
+    }
+    text.push_str(locator);
+    (main, text)
 }
 
 /// Takes a known label off the start of a text.
@@ -176,6 +211,23 @@ mod tests {
         }
         assert_eq!(split_first("rn. 5", false), (None, "rn. 5"));
         assert_eq!(split_first("rn. 5", true), (Some(Term::Randnummer), "5"));
+    }
+
+    #[test]
+    fn joins_a_section_with_a_locator() {
+        for (section, label, locator, expected) in [
+            ("12", Term::Page, "", (Term::Section, "12")),
+            ("sec. 12", Term::Page, "7", (Term::Section, "12 7")),
+            ("sec. 12", Term::Page, "(4)", (Term::Section, "12(4)")),
+            ("art. 2", Term::Page, ", 3", (Term::ArticleLocator, "2, 3")),
+            ("12", Term::Paragraph, "6", (Term::Section, "12 para. 6")),
+            ("12", Term::Canon, "6", (Term::Section, "12 canon. 6")),
+            ("p. 5", Term::Page, "7", (Term::Page, "5 p. 7")),
+            ("p. 5", Term::Page, ", sec. 7", (Term::Page, "5, sec. 7")),
+        ] {
+            let (main, text) = join(section, label, locator);
+            assert_eq!((main, text.as_str()), expected);
+        }
     }
 
     #[test]

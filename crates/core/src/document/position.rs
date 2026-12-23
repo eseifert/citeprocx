@@ -112,7 +112,7 @@ impl<'s> Tracker<'s> {
         let mut start = last;
         let only = (cites.len() == 1).then_some(*first);
         for cite in cites {
-            let Some(seen) = stream.seen.get_mut(cite.source as usize) else {
+            let Some(seen) = stream.seen.get_mut(cite.work as usize) else {
                 continue;
             };
             let in_container = cite.standing.in_container;
@@ -161,17 +161,19 @@ impl<'s> Tracker<'s> {
 /// The position of a cite whose reference was cited before.
 fn repeat(before: [Option<Cite>; 2], cite: &Cite) -> Position {
     let mut before = before.into_iter().flatten();
-    let Some(last) = before.find(|last| last.source == cite.source) else {
+    let Some(last) = before.find(|last| last.work == cite.work) else {
         return Position::Subsequent;
     };
     if last.locator_extra != cite.locator_extra {
         // "Ibid." would hide that the version is another one.
         Position::Subsequent
-    } else if last.locator == cite.locator && last.label == cite.label {
+    } else if [last.section, last.locator] == [cite.section, cite.locator]
+        && last.label == cite.label
+    {
         Position::Ibid
-    } else if cite.locator.is_empty() {
+    } else if cite.locator.is_empty() && cite.section.is_empty() {
         // A reader could not tell that the locator no longer applies.
-        if last.locator.is_empty() {
+        if last.locator.is_empty() && last.section.is_empty() {
             Position::Ibid
         } else {
             Position::Subsequent

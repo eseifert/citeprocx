@@ -20,6 +20,7 @@ impl Source {
                 ..Standing::FIRST
             },
             container: self.container,
+            section: self.section(),
             ..renderer::Cite::new(&self.reference)
         }
     }
@@ -251,14 +252,16 @@ pub(super) fn cites<'s>(
     out.clear();
     out.extend(placed.cites.iter().filter_map(|known| {
         let [locator, locator_extra, prefix, suffix] = known.texts();
+        let source = source_at(sources, known.source)?;
         Some(renderer::Cite {
             source: known.source,
+            work: source.law.unwrap_or(known.source),
             locator,
             label: known.label,
             locator_extra,
             prefix,
             suffix,
-            ..source_at(sources, known.source)?.cite()
+            ..source.cite()
         })
     }));
     if out.len() > 1 && !section.sort.is_empty() {

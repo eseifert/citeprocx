@@ -36,25 +36,20 @@
   ],
   "not examined yet": [
     "affix_SuppressDelimiterCharsWhenFullStopInSuffix",
-    "bugreports_BillLocator2",
     "bugreports_TitleCaseFail3",
     "date_MonthDay",
     "disambiguate_BasedOnSubsequentFormWithBackref3",
     "eclac_BookFromImf",
     "eclac_BookWithUnSalesNumberSpanishStyle",
     "initials_CorrectSpacingWithNameAsSortOrder",
-    "label_FromLocator",
-    "label_SectionFormPageOverride",
     "label_TestSmartEdition",
     "label_TestSmartLocator",
     "label_TestSmartTrimmer",
     "language_BaseLocale",
-    "magic_SectionVariable",
     "multilingual_LocalisedNameDelimiters",
     "name_CountAuthors",
     "number_AffixesWithMultiple",
     "position_SubsequentInTextWithNote1",
-    "statute_Backref",
     "style-hhkk_Style"
   ]
 }

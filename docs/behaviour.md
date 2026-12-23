@@ -87,6 +87,15 @@ The locator of a CSL-M style can contain a date and another text behind a `|`, a
 | The same page with another date, `123\|2010-12-01` and then `123\|2011-12-01` | `ibid`, which hides the new date | `subsequent` |
 | `locator-date` or `locator-extra` in the reference data | replaces the date of the cite | is ignored |
 
+In a CSL-M style, the `section` of a reference with the type `bill`, `gazette`, `legislation`, `regulation` or `treaty` is the start of its locator: with the section `12` and the locator `para. 6`, `cs:label` and `cs:number` for `locator` show `sec. 12 para. 6`. A section without a label is a `section`, and a locator without a label continues it, as in `sec. 12(4)`. The sections of one law count as one reference for positions and for `first-reference-note-number`, so a cite of another section can become `ibid. sec. 13`. All of this follows citeproc-js and its tests, because the specification of CSL-M does not mention it. The entries of the bibliography do not show such a locator.
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| Locator `, 7` for a law with the section `p. 825` | `p. 825 p., 7` | `pp. 825, 7` |
+| A label that has no abbreviation, such as `canon`, behind a section | `sec. 12 undefined 4` | `sec. 12 canon. 4` |
+| `sec. 12-14` or `sec. 12, 13` with a locator that continues it, such as `(4)` | plural label | singular label |
+| Cites that only differ in the section of the law | are ambiguous | are not |
+
 With `second-field-align`, the first element of the layout goes into the left margin (`csl-left-margin`) and the rest next to it (`csl-right-inline`). An element counts even if it is a `cs:group` or a macro that contains more than one field, but `cs:choose` does not. If an affix behind it starts with a punctuation mark, this mark stays in the margin, as in `[8],`. If an entry ends with a block, whether from this option or from `display`, the suffix of the layout belongs to this block. This follows citeproc-js.
 
 `display` only has an effect on the outermost elements of the layout, also within `cs:choose`. Within a group or a macro it is ignored. This follows citeproc-js.
@@ -153,7 +162,7 @@ A series is a run of cites in one citation whose references belong together, suc
 
 ## Ambiguous cites
 
-Cites are ambiguous if their short forms are equal. This is the text of a repeated cite without locator, affixes, format and access date. References that only stand in the bibliography count as well.
+Cites are ambiguous if their short forms are equal. This is the text of a repeated cite without locator, affixes, format and access date. The section of a law in a CSL-M style is part of it. References that only stand in the bibliography count as well.
 
 Ambiguous cites are told apart in the order of the specification: first the names that are shown anyway are expanded, then hidden names are added one by one and expanded if necessary. Whenever this splits a set of equal cites, the smaller sets go on from there. A set only keeps the names that split it from others, so names that did not help in the end are hidden again. The bibliography shows these names as well. What is left is tried with the conditions `disambiguate="true"`, of which one more is true in each round, and gets year suffixes in the end.
 
