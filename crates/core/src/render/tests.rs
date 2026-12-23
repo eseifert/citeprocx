@@ -1,0 +1,152 @@
+use super::*;
+use crate::error::ErrorKind;
+use crate::output::write::{OutputFormat, write};
+use crate::style::StyleFile;
+
+const LOCALE: &str = "<locale xmlns='http://purl.org/net/xbiblio/csl' xml:lang='en-US'><terms>\
+    <term name='open-quote'>“</term><term name='close-quote'>”</term>\
+    <term name='open-inner-quote'>‘</term><term name='close-inner-quote'>’</term>\
+    <term name='edition' form='short'>ed.</term></terms></locale>";
+
+const ITEM: &str = r#"{"id": "1", "type": "book", "title": "On <i>A.</i>",
+    "title-short": "A", "volume": "3", "page": "12-15", "publisher": "P",
+    "URL": "http://a.b/c'd\"<i>e</i>",
+    "author": [{"family": "Doe"}, {"family": "Roe"}],
+    "issued": {"raw": "2000?"}}"#;
+
+fn try_render(macros: &str, layout: &str, limits: &Limits) -> Result<String> {
+    let style = format!(
+        "<style xmlns='http://purl.org/net/xbiblio/csl' class='in-text' version='1.0'>\
+         <info><title>T</title><id>i</id></info>{macros}\
+         <citation><layout>{layout}</layout></citation></style>"
+    );
+    let StyleFile::Independent(style) = StyleFile::parse(style.as_bytes(), limits)? else {
+        panic!("dependent");
+    };
+    let locale = Locale::parse(LOCALE.as_bytes(), limits)?;
+    let setup = Setup::new(&style, &locale, limits);
+    let references = Reference::parse_all(ITEM.as_bytes(), limits)?;
+    let cite = Cite {
+        reference: &references[0],
+        locator: "",
+        label: Term::Page,
+        citation_number: "",
+    };
+    let mut out = Buffer::default();
+    let nodes = style.citation.layouts[0].nodes.clone();
+    render(&setup, &cite, nodes, &mut Memory::default(), &mut out)?;
+    let mut html = String::new();
+    write(&out, &setup.quotes, OutputFormat::Html, &mut html);
+    Ok(html)
+}
+
+fn show(macros: &str, layout: &str) -> String {
+    try_render(macros, layout, &Limits::default()).unwrap()
+}
+
+#[test]
+fn renders_text() {
+    assert_eq!(
+        show(
+            "",
+            "<text variable='title' prefix='(' suffix=')' quotes='true'/>\
+             <text variable='title' form='short' text-case='lowercase'/>\
+             <text variable='scale' prefix='-'/><text value=' x '/>\
+             <text term='edition' form='short' strip-periods='true'/>\
+             <text variable='page-first' prefix=' '/>"
+        ),
+        "(“On <i>A.</i>”)a x ed 12"
+    );
+}
+
+#[test]
+fn addresses_stay_as_they_are() {
+    assert_eq!(
+        show("", "<text variable='URL'/>"),
+        "http://a.b/c'd\"&#60;i&#62;e&#60;/i&#62;"
+    );
+}
+
+#[test]
+fn sets_delimiters_between_what_is_there() {
+    let choose = "<choose><if variable='scale'><text value='no'/></if>\
+                  <else><text value='b'/><text variable='scale'/><text value='c'/></else></choose>";
+    let group = format!(
+        "<group delimiter=', ' prefix='[' suffix=']'>{choose}<text variable='volume'/>\
+         <group><text variable='scale'/></group><text macro='m'/></group>"
+    );
+    let macros = "<macro name='m'><text value='d'/><text value='e'/></macro>";
+    assert_eq!(show(macros, &group), "[b, c, 3, de]");
+}
+
+#[test]
+fn leaves_out_groups_without_values() {
+    let empty = "<text value='a'/><text variable='scale'/>";
+    for (macros, layout, expected) in [
+        ("", format!("<group prefix='('>{empty}</group>"), ""),
+        ("", empty.to_owned(), "a"),
+        (empty, "<text macro='m'/>".to_owned(), ""),
+        (empty, "<group><text value='b'/><text macro='m'/></group>".to_owned(), ""),
+        (
+            "<text value='a'/>",
+            "<group><text macro='m'/><text variable='scale'/></group>".to_owned(),
+            "a",
+        ),
+        (
+            "",
+            "<group><text value='a'/><choose><if type='book'><text variable='scale'/></if></choose></group>"
+                .to_owned(),
+            "",
+        ),
+    ] {
+        let macros = format!("<macro name='m'>{macros}</macro>");
+        assert_eq!(show(&macros, &layout), expected, "{layout}");
+    }
+}
+
+#[test]
+fn decides_conditions() {
+    for (condition, expected) in [
+        ("type='book'", true),
+        ("type='book map'", false),
+        ("type='book map' match='any'", true),
+        ("type='map' match='none'", true),
+        ("variable='title scale' match='none'", false),
+        ("variable='author issued page-first'", true),
+        ("variable='locator'", false),
+        ("is-numeric='volume'", true),
+        ("is-numeric='publisher'", false),
+        ("is-uncertain-date='issued'", true),
+        ("position='first'", true),
+        ("position='ibid'", false),
+        ("disambiguate='true'", false),
+    ] {
+        let layout = format!(
+            "<choose><if {condition}><text value='y'/></if><else><text value='n'/></else></choose>"
+        );
+        let expected = if expected { "y" } else { "n" };
+        assert_eq!(show("", &layout), expected, "{condition}");
+    }
+}
+
+#[test]
+fn limits_work_and_size() {
+    // Every macro calls the next one twice, which gives 2^40 elements.
+    let mut macros = String::from("<macro name='m0'><text value='abc'/></macro>");
+    for i in 1..=40 {
+        let call = format!("<text macro='m{}'/>", i - 1);
+        macros += &format!("<macro name='m{i}'>{call}{call}</macro>");
+    }
+    let limited = |limits: &Limits| {
+        let error = try_render(&macros, "<text macro='m40'/>", limits).unwrap_err();
+        assert_eq!((error.kind(), error.offset()), (ErrorKind::Limit, None));
+        error.to_string()
+    };
+    let limits = Limits::default();
+    assert_eq!(limited(&limits), "one cite needs more than 250000 steps");
+    let limits = Limits {
+        output_bytes: 1000,
+        ..limits
+    };
+    assert_eq!(limited(&limits), "more than 1000 bytes of output");
+}

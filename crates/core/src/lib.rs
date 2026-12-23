@@ -22,6 +22,7 @@ mod number;
 mod options;
 mod output;
 mod reference;
+mod render;
 mod strings;
 mod style;
 mod text_case;

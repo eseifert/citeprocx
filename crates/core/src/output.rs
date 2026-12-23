@@ -106,6 +106,24 @@ impl Buffer {
         self.text.len() > place.text
     }
 
+    /// Removes all periods behind `from`.
+    pub fn strip_periods(&mut self, from: Place) {
+        let old = self.text.split_off(from.text);
+        let mut marks = self.marks.iter_mut().skip(from.marks).peekable();
+        let (mut at, mut removed) = (from.text, 0);
+        for part in old.split_inclusive('.') {
+            let kept = part.strip_suffix('.').unwrap_or(part);
+            self.text.push_str(kept);
+            // A mark behind the period belongs to the next part.
+            while let Some(mark) = marks.next_if(|m| m.at as usize <= at + kept.len()) {
+                mark.at -= removed;
+            }
+            at += part.len();
+            removed += (part.len() - kept.len()) as u32;
+        }
+        marks.for_each(|mark| mark.at -= removed);
+    }
+
     pub fn mark(&mut self, kind: MarkKind) {
         // The limit on the size of the output is far below 4 GiB.
         let at = self.text.len() as u32;
@@ -172,4 +190,23 @@ fn looks(format: &Format) -> [Option<Look>; 6] {
         format.font_variant.map(Look::Variant),
         format.font_style.map(Look::Style),
     ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn strips_periods() {
+        let mut buffer = Buffer::default();
+        buffer.content("a.");
+        let from = buffer.place();
+        for text in [".é.", "b", "..", ".c"] {
+            buffer.content(text);
+        }
+        buffer.strip_periods(from);
+        assert_eq!(buffer.text, "a.ébc");
+        let marks: Vec<u32> = buffer.marks.iter().map(|m| m.at).collect();
+        assert_eq!(marks, [0, 2, 4, 5, 5]);
+    }
 }

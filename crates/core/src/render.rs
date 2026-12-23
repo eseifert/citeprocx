@@ -1,0 +1,443 @@
+//! Renders single cites and bibliography entries into the output buffer.
+//!
+//! The elements of a style are walked with a stack of frames on the heap, so
+//! no input can overflow the call stack. Published styles expand to more than
+//! a million elements if all branches are counted, so the work is counted
+//! while it is done and not estimated from the size of the style.
+
+mod condition;
+
+use std::ops::Range;
+
+use crate::error::{Error, Limits, Result};
+use crate::format::Format;
+use crate::locale::Locale;
+use crate::output::rich::Quotes;
+use crate::output::{Buffer, Place};
+use crate::reference::{Field, Reference};
+use crate::strings::Sym;
+use crate::style::{Kind, Node, Style};
+use crate::text_case::CaseRules;
+use crate::vocab::{Term, TermForm, Variable};
+
+/// What stays the same for all cites of a document.
+#[derive(Debug)]
+pub struct Setup<'a> {
+    pub style: &'a Style,
+    pub locale: &'a Locale,
+    pub quotes: Quotes,
+    pub limits: &'a Limits,
+}
+
+impl<'a> Setup<'a> {
+    pub fn new(style: &'a Style, locale: &'a Locale, limits: &'a Limits) -> Self {
+        let term = |term| locale.term(term, TermForm::Long, false).to_owned();
+        Setup {
+            style,
+            locale,
+            quotes: Quotes {
+                outer: [Term::OpenQuote, Term::CloseQuote].map(term),
+                inner: [Term::OpenInnerQuote, Term::CloseInnerQuote].map(term),
+            },
+            limits,
+        }
+    }
+}
+
+/// A reference and what its place in the document adds to it.
+#[derive(Clone, Copy, Debug)]
+pub struct Cite<'a> {
+    pub reference: &'a Reference,
+    pub locator: &'a str,
+    pub label: Term,
+    /// Empty if the references are not numbered.
+    pub citation_number: &'a str,
+}
+
+impl<'a> Cite<'a> {
+    /// The text of a variable, or an empty one if it has none.
+    fn text(&self, variable: Variable) -> &'a str {
+        let field = |variable| match self.reference.field(variable) {
+            Some(Field::Text(span)) => self.reference.get(*span),
+            _ => "",
+        };
+        match variable {
+            Variable::Locator => self.locator.trim(),
+            Variable::CitationNumber => self.citation_number,
+            Variable::PageFirst if field(variable).is_empty() => {
+                let page = field(Variable::Page).trim_start();
+                let end = page.find(|c: char| !c.is_alphanumeric());
+                page.get(..end.unwrap_or(page.len())).unwrap_or_default()
+            }
+            _ => field(variable),
+        }
+    }
+
+    fn case_rules(&self, setup: &Setup) -> CaseRules {
+        let own = self.text(Variable::Language).trim();
+        let default = || setup.style.default_locale().unwrap_or("en");
+        let lang = if own.is_empty() { default() } else { own };
+        let lang = lang.split(['-', '_']).next().unwrap_or_default();
+        let is = |code| lang.eq_ignore_ascii_case(code);
+        CaseRules {
+            english: is("en"),
+            turkic: is("tr") || is("az"),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum FrameKind {
+    Root,
+    /// Groups and macros, which are left out if all their variables are empty.
+    Group,
+    Choose,
+    Branch,
+    Substitute {
+        /// Length of `Memory::rendered` when the current child began.
+        rendered: usize,
+    },
+}
+
+/// An element whose children are being rendered.
+#[derive(Clone, Copy, Debug)]
+struct Frame {
+    kind: FrameKind,
+    /// The element itself.
+    node: u32,
+    /// The next child, and the end of all children.
+    next: u32,
+    end: u32,
+    piece: Piece,
+    /// What stands between the children, and where the first of them begins.
+    /// `cs:choose` and `cs:substitute` take both from the element around them.
+    delimiter: Sym,
+    first: Place,
+    /// A variable was asked for, and one had a value.
+    called: bool,
+    valued: bool,
+}
+
+/// Where the output of an element begins.
+#[derive(Clone, Copy, Debug, Default)]
+struct Piece {
+    /// In front of the delimiter that separates it from the last element.
+    start: Place,
+    /// Behind its prefix.
+    content: Place,
+}
+
+/// Memory that is used again for every cite.
+#[derive(Debug, Default)]
+pub struct Memory {
+    frames: Vec<Frame>,
+    /// Variables that stand in for empty names and are left out from then on.
+    used: Vec<Variable>,
+    /// The variables rendered so far inside of `cs:substitute`.
+    rendered: Vec<Variable>,
+}
+
+/// Renders the elements `nodes` for a cite and adds the result to `out`.
+pub fn render(
+    setup: &Setup,
+    cite: &Cite,
+    nodes: Range<u32>,
+    memory: &mut Memory,
+    out: &mut Buffer,
+) -> Result<()> {
+    memory.frames.clear();
+    memory.used.clear();
+    memory.rendered.clear();
+    let mut walker = Walker {
+        setup,
+        cite,
+        case_rules: cite.case_rules(setup),
+        memory,
+        out,
+        work: 0,
+    };
+    walker.run(nodes)
+}
+
+struct Walker<'a> {
+    setup: &'a Setup<'a>,
+    cite: &'a Cite<'a>,
+    case_rules: CaseRules,
+    memory: &'a mut Memory,
+    out: &'a mut Buffer,
+    work: usize,
+}
+
+impl<'a> Walker<'a> {
+    fn run(&mut self, nodes: Range<u32>) -> Result<()> {
+        let place = self.out.place();
+        self.memory.frames.push(Frame {
+            kind: FrameKind::Root,
+            node: nodes.start,
+            next: nodes.start,
+            end: nodes.end,
+            piece: Piece {
+                start: place,
+                content: place,
+            },
+            delimiter: Sym::default(),
+            first: place,
+            called: false,
+            valued: false,
+        });
+        while let Some(frame) = self.memory.frames.last_mut() {
+            let index = frame.next;
+            let node = self.setup.style.nodes.get(index as usize);
+            let is_replaced = matches!(frame.kind, FrameKind::Substitute { .. })
+                && self.out.has_text_since(frame.piece.content);
+            match node.filter(|_| index < frame.end && !is_replaced) {
+                Some(node) => {
+                    frame.next = node.end.max(index + 1);
+                    if let FrameKind::Substitute { rendered } = &mut frame.kind {
+                        *rendered = self.memory.rendered.len();
+                    }
+                    self.charge(1)?;
+                    self.node(index, node)?;
+                }
+                None => self.finish(is_replaced),
+            }
+        }
+        Ok(())
+    }
+
+    /// Counts work and checks the limits.
+    fn charge(&mut self, work: usize) -> Result<()> {
+        let limits = self.setup.limits;
+        self.work = self.work.saturating_add(work);
+        if self.work > limits.render_steps {
+            let message = format!("one cite needs more than {} steps", limits.render_steps);
+            return Err(Error::rendering(message));
+        }
+        self.check_size(0)
+    }
+
+    /// Checks whether `more` bytes can be added to the output.
+    fn check_size(&self, more: usize) -> Result<()> {
+        let most = self.setup.limits.output_bytes;
+        if self.out.text.len().saturating_add(more) > most {
+            return Err(Error::rendering(format!(
+                "more than {most} bytes of output"
+            )));
+        }
+        Ok(())
+    }
+
+    fn node(&mut self, index: u32, node: &Node) -> Result<()> {
+        let style = self.setup.style;
+        let children = index + 1..node.end;
+        match node.kind {
+            Kind::Variable { variable, short } => {
+                let text = self.variable(variable, short);
+                if matches!(variable, Variable::Url | Variable::Doi) && !text.is_empty() {
+                    let piece = self.begin(node);
+                    self.check_size(text.len())?;
+                    self.charge(text.len() / BYTES_PER_STEP)?;
+                    self.out.content(text);
+                    self.end(node, piece);
+                    return Ok(());
+                }
+                self.leaf(node, text)
+            }
+            Kind::Term { term, form, plural } => {
+                self.leaf(node, self.setup.locale.term(term, form, plural))
+            }
+            Kind::Value(text) => self.leaf(node, style.strings.get(text)),
+            Kind::Group { delimiter } => {
+                self.group(index, node, children, delimiter);
+                Ok(())
+            }
+            Kind::Macro(called) => {
+                let called = style.macros.get(called as usize);
+                if let Some(nodes) = called.and_then(|m| m.nodes.clone()) {
+                    self.group(index, node, nodes, Sym::default());
+                }
+                Ok(())
+            }
+            Kind::Choose => {
+                self.transparent(FrameKind::Choose, index, children);
+                Ok(())
+            }
+            Kind::Branch(condition) => {
+                let holds = match condition {
+                    Some(condition) => self.holds(condition)?,
+                    None => true,
+                };
+                if holds {
+                    if let Some(choose) = self.memory.frames.last_mut() {
+                        choose.next = choose.end;
+                    }
+                    self.transparent(FrameKind::Branch, index, children);
+                }
+                Ok(())
+            }
+            // Numbers, dates and names follow.
+            _ => Ok(()),
+        }
+    }
+
+    fn group(&mut self, index: u32, node: &Node, children: Range<u32>, delimiter: Sym) {
+        let piece = self.begin(node);
+        self.memory.frames.push(Frame {
+            kind: FrameKind::Group,
+            node: index,
+            next: children.start,
+            end: children.end,
+            piece,
+            delimiter,
+            first: piece.content,
+            called: false,
+            valued: false,
+        });
+    }
+
+    /// Starts an element whose children count as those of the one around it.
+    fn transparent(&mut self, kind: FrameKind, index: u32, children: Range<u32>) {
+        let place = self.out.place();
+        if let Some(&outer) = self.memory.frames.last() {
+            self.memory.frames.push(Frame {
+                kind,
+                node: index,
+                next: children.start,
+                end: children.end,
+                piece: Piece {
+                    start: place,
+                    content: place,
+                },
+                called: false,
+                valued: false,
+                ..outer
+            });
+        }
+    }
+
+    /// Ends the last frame. `is_replaced` says that it is a `cs:substitute`
+    /// that found a replacement.
+    fn finish(&mut self, is_replaced: bool) {
+        let Some(frame) = self.memory.frames.pop() else {
+            return;
+        };
+        let (mut called, mut valued) = (frame.called, frame.valued);
+        match frame.kind {
+            FrameKind::Group if called && !valued => self.out.cut(frame.piece.start),
+            FrameKind::Group => {
+                let node = self.setup.style.nodes.get(frame.node as usize);
+                // For the element around it, a group is like a variable.
+                valued = node.is_some_and(|node| self.end(node, frame.piece));
+                called |= valued;
+            }
+            FrameKind::Substitute { rendered } if is_replaced => {
+                let new = self.memory.rendered.get(rendered..).unwrap_or_default();
+                self.memory.used.extend_from_slice(new);
+            }
+            _ => {}
+        }
+        if let Some(outer) = self.memory.frames.last_mut() {
+            outer.called |= called;
+            outer.valued |= valued;
+        }
+    }
+
+    /// Writes what stands in front of the content of an element.
+    fn begin(&mut self, node: &Node) -> Piece {
+        let strings = &self.setup.style.strings;
+        let start = self.out.place();
+        if let Some(frame) = self.memory.frames.last()
+            && self.out.has_text_since(frame.first)
+        {
+            self.out.affix(strings.get(frame.delimiter));
+        }
+        self.out.affix(strings.get(node.prefix));
+        self.out.open(&node.format);
+        let content = self.out.place();
+        Piece { start, content }
+    }
+
+    /// Writes what stands behind the content of an element. If there is none,
+    /// everything since `begin` is removed. Returns whether there was any.
+    fn end(&mut self, node: &Node, piece: Piece) -> bool {
+        self.change(&node.format, piece.content);
+        if !self.out.has_text_since(piece.content) {
+            self.out.cut(piece.start);
+            return false;
+        }
+        self.out.close(&node.format);
+        let suffix = self.setup.style.strings.get(node.suffix);
+        self.out.affix(suffix);
+        true
+    }
+
+    /// Applies the parts of a format that change the text itself.
+    fn change(&mut self, format: &Format, from: Place) {
+        if format.strip_periods {
+            self.out.strip_periods(from);
+        }
+        if let Some(case) = format.text_case {
+            // Nested macros may change the same text many times.
+            self.work += (self.out.text.len() - from.text) / BYTES_PER_STEP;
+            self.out.change_case(from, case, self.case_rules);
+        }
+    }
+
+    /// Renders an element without children.
+    fn leaf(&mut self, node: &Node, text: &str) -> Result<()> {
+        if text.is_empty() {
+            return Ok(());
+        }
+        let piece = self.begin(node);
+        self.text(text)?;
+        self.end(node, piece);
+        Ok(())
+    }
+
+    /// Adds text that can contain markup and quotation marks.
+    fn text(&mut self, text: &str) -> Result<()> {
+        self.charge(text.len() / BYTES_PER_STEP)?;
+        self.check_size(text.len())?;
+        self.out.rich(text, &self.setup.quotes);
+        Ok(())
+    }
+
+    /// Notes that an element asks for a variable. Returns whether it may be
+    /// rendered.
+    fn call(&mut self, variable: Variable, has_value: bool) -> bool {
+        let has_value = has_value && !self.memory.used.contains(&variable);
+        if let Some(frame) = self.memory.frames.last_mut() {
+            frame.called = true;
+            frame.valued |= has_value;
+        }
+        if has_value {
+            self.memory.rendered.push(variable);
+        }
+        has_value
+    }
+
+    /// The text of a variable for `cs:text`.
+    fn variable(&mut self, variable: Variable, short: bool) -> &'a str {
+        let short = match variable {
+            Variable::Title if short => self.cite.text(Variable::TitleShort),
+            Variable::ContainerTitle if short => self.cite.text(Variable::ContainerTitleShort),
+            _ => "",
+        };
+        let text = if short.is_empty() {
+            self.cite.text(variable)
+        } else {
+            short
+        };
+        if self.call(variable, !text.is_empty()) {
+            text
+        } else {
+            ""
+        }
+    }
+}
+
+/// How much text counts as one step.
+const BYTES_PER_STEP: usize = 64;
+
+#[cfg(test)]
+mod tests;

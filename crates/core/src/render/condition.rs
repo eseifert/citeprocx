@@ -1,0 +1,66 @@
+//! Decides which branch of `cs:choose` is rendered.
+
+use super::Walker;
+use crate::condition::{Condition, Match, Position, Test};
+use crate::error::Result;
+use crate::number;
+use crate::reference::Field;
+use crate::vocab::Variable;
+
+impl Walker<'_> {
+    pub(super) fn holds(&mut self, condition: Condition) -> Result<bool> {
+        self.combine(condition, |walker, test| match test {
+            Test::Nested(inner) => walker.combine(inner, |walker, test| Ok(walker.test(test))),
+            test => Ok(walker.test(test)),
+        })
+    }
+
+    fn combine(
+        &mut self,
+        condition: Condition,
+        test: impl Fn(&mut Self, Test) -> Result<bool>,
+    ) -> Result<bool> {
+        let first = condition.first as usize;
+        let tests = self.setup.style.tests.get(first..);
+        let tests = tests.and_then(|tests| tests.get(..condition.count as usize));
+        // One result ends the search. For `all` it is a test that fails.
+        let ends_search = condition.matches != Match::All;
+        for &one in tests.unwrap_or_default() {
+            self.charge(1)?;
+            if test(self, one)? == ends_search {
+                return Ok(condition.matches == Match::Any);
+            }
+        }
+        Ok(condition.matches != Match::Any)
+    }
+
+    fn test(&self, test: Test) -> bool {
+        let cite = self.cite;
+        match test {
+            Test::Type(types) => cite.reference.item_type.is_some_and(|t| types.contains(t)),
+            Test::Variable(variable) => self.has(variable),
+            Test::IsNumeric(variable) => number::is_numeric(cite.text(variable)),
+            Test::IsUncertainDate(variable) => matches!(
+                cite.reference.field(variable),
+                Some(Field::Date { date, .. }) if date.uncertain
+            ),
+            Test::Locator(label) => cite.label == label,
+            Test::Position(position) => position == Position::First,
+            Test::IsMultiple(variable) => number::is_plural(cite.text(variable)),
+            Test::IsPlural(variable) => matches!(
+                cite.reference.field(variable),
+                Some(Field::Names { count: 2.., .. })
+            ),
+            // Disambiguation and most of CSL-M follow in later phases.
+            _ => false,
+        }
+    }
+
+    fn has(&self, variable: Variable) -> bool {
+        match self.cite.reference.field(variable) {
+            Some(Field::Names { count, .. }) => *count > 0,
+            Some(Field::Date { date, literal }) => !date.start.is_empty() || !literal.is_empty(),
+            _ => !self.cite.text(variable).is_empty(),
+        }
+    }
+}

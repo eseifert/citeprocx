@@ -16,7 +16,7 @@ pub enum ErrorKind {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Error {
     kind: ErrorKind,
-    offset: usize,
+    offset: Option<usize>,
     message: String,
 }
 
@@ -24,7 +24,7 @@ impl Error {
     pub(crate) fn new(kind: ErrorKind, offset: usize, message: impl Into<String>) -> Self {
         Error {
             kind,
-            offset,
+            offset: Some(offset),
             message: message.into(),
         }
     }
@@ -41,12 +41,21 @@ impl Error {
         Self::new(ErrorKind::Limit, offset, message)
     }
 
+    /// Rendering exceeds a limit.
+    pub(crate) fn rendering(message: impl Into<String>) -> Self {
+        Error {
+            kind: ErrorKind::Limit,
+            offset: None,
+            message: message.into(),
+        }
+    }
+
     pub fn kind(&self) -> ErrorKind {
         self.kind
     }
 
-    /// Position in the input, in bytes.
-    pub fn offset(&self) -> usize {
+    /// Position in the input, in bytes. Errors of rendering have none.
+    pub fn offset(&self) -> Option<usize> {
         self.offset
     }
 
@@ -58,7 +67,10 @@ impl Error {
 
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} at byte {}", self.message, self.offset)
+        match self.offset {
+            Some(offset) => write!(f, "{} at byte {offset}", self.message),
+            None => f.write_str(&self.message),
+        }
     }
 }
 
@@ -77,7 +89,7 @@ pub(crate) fn quote(text: &str) -> String {
     format!("{short:?}")
 }
 
-/// Upper bounds for the input. They are counted in bytes and items, not in
+/// Upper bounds for the input and the work it causes. They are counted in bytes and items, not in
 /// time, so that the same input always gives the same result.
 #[derive(Clone, Debug)]
 pub struct Limits {
@@ -95,6 +107,11 @@ pub struct Limits {
     pub json_depth: usize,
     /// Number of references in one input.
     pub references: usize,
+    /// Number of elements and conditions that one cite or bibliography entry
+    /// may take, with an extra one for every 64 bytes of text.
+    pub render_steps: usize,
+    /// Size of one cite or bibliography entry in bytes, without markup.
+    pub output_bytes: usize,
 }
 
 impl Default for Limits {
@@ -109,6 +126,8 @@ impl Default for Limits {
             json_bytes: 64 << 20,
             json_depth: 32,
             references: 250_000,
+            render_steps: 250_000,
+            output_bytes: 1 << 20,
         }
     }
 }
@@ -121,7 +140,7 @@ mod tests {
     fn says_what_is_wrong_and_where() {
         let e = Error::invalid(12, format!("unknown element {}", quote("a\nb")));
         assert_eq!(e.to_string(), r#"unknown element "a\nb" at byte 12"#);
-        assert_eq!((e.kind(), e.offset()), (ErrorKind::Invalid, 12));
+        assert_eq!((e.kind(), e.offset()), (ErrorKind::Invalid, Some(12)));
     }
 
     #[test]

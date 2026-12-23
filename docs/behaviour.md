@@ -37,6 +37,20 @@ Numeric dates, ranges such as `2004/2006`, the marks `~` and `?`, open ranges an
 
 Fields whose value makes no sense for their variable, such as a list where a text belongs, are left out. Malformed JSON and references without an `id` are errors.
 
+## Elements and formatting
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| `text-case` on `cs:text` with a macro | ignored | applied to the output of the macro, as the specification allows |
+| Quotation marks of nested elements that both have `quotes="true"` | the same marks twice | outer and inner marks alternate |
+| `font-weight="light"` | no markup | `font-weight:lighter` |
+| Markup and quotation marks in `URL` and `DOI` | read like those of a title, which breaks some addresses | kept as they are |
+| Two spaces in a row | become a no-break space and a space | are kept |
+
+A macro is treated like `cs:group`: it is left out if it asks for variables and all of them are empty.
+
+Rendering one cite or bibliography entry stops with an error if it exceeds the limits on work or on the size of the output. The limits count elements and bytes, not time, so the result does not depend on the machine.
+
 ## Text case
 
 | Input | citeproc-js | citeprocx |
