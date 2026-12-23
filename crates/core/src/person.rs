@@ -189,7 +189,10 @@ impl Initials<'_> {
             rest = behind;
         }
         self.write_text(rest, start, last, out);
-        out.truncate(start + out.get(start..).unwrap_or_default().trim_end().len());
+        // Some styles use this character to forbid a line break.
+        let is_space = |c: char| c.is_whitespace() || c == '\u{feff}';
+        let written = out.get(start..).unwrap_or_default();
+        out.truncate(start + written.trim_end_matches(is_space).len());
     }
 
     /// Writes text without markup.
@@ -365,5 +368,9 @@ mod tests {
         };
         initials.write("Jean-Luc", &mut out);
         assert_eq!(out, "J. L.");
+        out.clear();
+        let with = ".\u{feff}";
+        Initials { with, ..initials }.write("A B", &mut out);
+        assert_eq!(out, "A.\u{feff}B.");
     }
 }
