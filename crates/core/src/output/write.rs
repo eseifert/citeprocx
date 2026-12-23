@@ -5,6 +5,7 @@ use super::{Buffer, Look, MarkKind, Quote};
 use crate::format::{Display, FontStyle, FontVariant, FontWeight, TextDecoration, VerticalAlign};
 
 mod html;
+mod latex;
 
 /// A format for the rendered text.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -15,6 +16,13 @@ pub enum OutputFormat {
     Html,
     /// Text without any markup. Blocks in an entry start on a new line.
     Plain,
+    /// LaTeX for the text of a document. Text is escaped, so it cannot run any
+    /// commands.
+    ///
+    /// It needs LaTeX from 2020 or later. Entries of some styles have parts in
+    /// `\CSLLeftMargin`, `\CSLRightInline`, `\CSLBlock` or `\CSLIndent`, which
+    /// the document has to define. The templates of Pandoc do so.
+    Latex,
 }
 
 /// What a format must be able to write. Everything that is opened is closed
@@ -162,6 +170,7 @@ pub fn write<'q>(
     match format {
         OutputFormat::Html => run(html::Html, buffer, quotes, scratch, out),
         OutputFormat::Plain => run(Plain, buffer, quotes, scratch, out),
+        OutputFormat::Latex => run(latex::Latex, buffer, quotes, scratch, out),
     }
 }
 

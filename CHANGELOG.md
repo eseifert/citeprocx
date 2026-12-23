@@ -6,6 +6,10 @@ Changes of the rendered text have a section of their own, because applications m
 
 ## [Unreleased]
 
+### Added
+
+- Output as LaTeX.
+
 ### Rendered text
 
 - Plain text has a space behind the label of an entry and a new line for each block. Before, they stood right next to each other, as in `[1]Doe`.
