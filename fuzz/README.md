@@ -11,9 +11,16 @@ The targets are `style`, `locale` and `references` for the parsers, and `render`
 
 The target `csl_m` does the same for the parts of CSL-M that come from the caller. Its input is a style, a module, a line with lists of short forms in JSON, and the references; the bytes behind the last `]` choose the versions for texts in several languages. An open document that gets all of these later must look like a fresh one.
 
+The target `ffi` calls the functions of the C interface in the order and with the arguments that the bytes of its input choose. Its seeds are such inputs, and the styles that it uses. Run it with the address sanitizer, so without `-s none`, because memory errors are what it looks for:
+
+```sh
+mkdir -p fuzz/corpus/ffi
+cargo +nightly fuzz run ffi fuzz/corpus/ffi fuzz/seeds/ffi -- -max_total_time=60 -rss_limit_mb=1024 -timeout=5 -max_len=2048
+```
+
 New inputs go to `fuzz/corpus`, inputs that fail to `fuzz/artifacts`. Neither is committed. An input that fails should become a test.
 
-`-s none` turns the address sanitizer off. The core has no `unsafe` code, so the sanitizer would only cost time.
+`-s none` turns the address sanitizer off. The core has no `unsafe` code, so for the other targets the sanitizer would only cost time.
 
 `seeds` holds a few files written for this purpose. For longer runs, append more directories with examples, such as `target/upstream/styles` or `target/upstream/locales` after `conformance fetch`. Do not copy those files into the repository.
 

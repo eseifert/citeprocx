@@ -1,0 +1,1 @@
+<style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.1mlz1"><info><id>c</id><title>C</title></info><macro name="juris-main"><text variable="title"/><text variable="jurisdiction"/></macro><citation><layout><text macro="juris-main"/></layout></citation><bibliography><layout><text macro="juris-main"/></layout></bibliography></style>

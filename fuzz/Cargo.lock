@@ -35,10 +35,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "citeprocx-ffi"
+version = "0.1.0"
+dependencies = [
+ "citeprocx",
+]
+
+[[package]]
 name = "citeprocx-fuzz"
 version = "0.0.0"
 dependencies = [
  "citeprocx",
+ "citeprocx-ffi",
  "libfuzzer-sys",
 ]
 

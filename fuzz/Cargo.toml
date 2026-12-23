@@ -10,6 +10,7 @@ cargo-fuzz = true
 
 [dependencies]
 citeprocx = { path = "../crates/core" }
+citeprocx-ffi = { path = "../crates/ffi" }
 libfuzzer-sys = "0.4"
 
 [[bin]]
@@ -43,6 +44,13 @@ bench = false
 [[bin]]
 name = "csl_m"
 path = "fuzz_targets/csl_m.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ffi"
+path = "fuzz_targets/ffi.rs"
 test = false
 doc = false
 bench = false
