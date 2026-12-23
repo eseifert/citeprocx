@@ -7,6 +7,7 @@ use super::detail::{Given, NameList, NamesDetail};
 use super::versions::{NameVersion, main_institution};
 use super::{FirstNames, FrameKind, Walker, language};
 use crate::condition::Position;
+use crate::csl_m::Extra;
 use crate::error::Result;
 use crate::lang::Lang;
 use crate::locale::Locale;
@@ -127,7 +128,13 @@ impl<'a> Walker<'a> {
             self.out.open(&node.format, style.strings.get(node.prefix));
             piece.content = self.out.place();
         }
-        self.lists(names, options)?;
+        let matched = self.matched_names(index, names);
+        if matched != Some(false) {
+            self.lists(names, options)?;
+        }
+        if matched == Some(true) {
+            self.leave_out("editor,translator");
+        }
         if self.out.has_text_since(piece.content) {
             for node in [Some(node), outer].into_iter().flatten() {
                 self.change(&node.format, piece.content);
@@ -218,6 +225,59 @@ impl<'a> Walker<'a> {
         Shown::new(list.names.len(), options, detail)
     }
 
+    /// The two variables, if these are all of them and every label has a term
+    /// for both together.
+    fn editor_and_translator(
+        &self,
+        names: &Names,
+        variables: &[Variable],
+    ) -> Option<[Variable; 2]> {
+        let (
+            &[
+                a @ (Variable::Editor | Variable::Translator),
+                b @ (Variable::Editor | Variable::Translator),
+            ],
+            true,
+        ) = (variables, variables.first() != variables.last())
+        else {
+            return None;
+        };
+        let mut labels = [&names.label_before, &names.label_after]
+            .into_iter()
+            .flatten();
+        let form = self.current_labels().form;
+        let has_terms = labels.all(|label| {
+            let form = form.unwrap_or(label.form);
+            let term = self.locale.term(Term::Editortranslator, form, false);
+            !term.is_empty()
+        });
+        has_terms.then_some([a, b])
+    }
+
+    /// CSL-M: whether the editors are also the translators, if the element
+    /// with this index requires that.
+    fn matched_names(&mut self, index: u32, names: &Names) -> Option<bool> {
+        let extras = self.setup.style.extras(index);
+        if !extras
+            .iter()
+            .any(|(_, extra)| *extra == Extra::RequireMatch)
+        {
+            return None;
+        }
+        let pair = self.editor_and_translator(names, self.variables(names))?;
+        let reference = self.item.reference;
+        let [a, b] = pair.map(|variable| match reference.field(variable) {
+            Some(&Field::Names { first, count }) => reference.names(first, count),
+            _ => &[],
+        });
+        let is_match = !a.is_empty() && same_names(reference, a, b);
+        if !is_match {
+            // The names stay available, but the element asked for them.
+            self.call(Variable::Editor, false);
+        }
+        Some(is_match)
+    }
+
     fn variables(&self, names: &Names) -> &'a [Variable] {
         let first = names.first_variable as usize;
         let variables = self.setup.style.name_variables.get(first..);
@@ -276,27 +336,11 @@ impl<'a> Walker<'a> {
         let delimiter = style
             .strings
             .get(options.names_delimiter.unwrap_or_default());
-        if let [
-            a @ (Variable::Editor | Variable::Translator),
-            b @ (Variable::Editor | Variable::Translator),
-        ] = variables
-            && a != b
-        {
-            // Without a term for both, a label could only name one of them.
+        // Without a term for both, a label could only name one of them.
+        if let Some([a, b]) = self.editor_and_translator(names, variables) {
             let term = Term::Editortranslator;
-            let mut labels = [&names.label_before, &names.label_after]
-                .into_iter()
-                .flatten();
-            let locale = self.locale;
-            let form = self.current_labels().form;
-            let has_terms = labels.all(|label| {
-                let form = form.unwrap_or(label.form);
-                !locale.term(term, form, false).is_empty()
-            });
-            let (a, b) = (list(*a), list(*b));
-            if has_terms
-                && same_names(reference, a.names, b.names)
-                && self.call(a.variable, !a.names.is_empty())
+            let (a, b) = (list(a), list(b));
+            if same_names(reference, a.names, b.names) && self.call(a.variable, !a.names.is_empty())
             {
                 self.call(b.variable, true);
                 let both = List {

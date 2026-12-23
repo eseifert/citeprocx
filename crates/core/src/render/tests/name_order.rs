@@ -61,3 +61,39 @@ fn a_single_given_name_looks_like_one() {
     let text = render_item(item, "", layout, &Limits::default());
     assert_eq!(text.unwrap(), "Prince, DOE");
 }
+
+#[test]
+fn an_element_can_require_that_editors_are_translators() {
+    let locale = "<locale xmlns='http://purl.org/net/xbiblio/csl' xml:lang='en-US'><terms>\
+        <term name='editor'>ed</term><term name='translator'>tr</term>\
+        <term name='editortranslator'>ed+tr</term></terms></locale>";
+    let names = |variables: &str, inner: &str| {
+        format!("<names variable='{variables}'{inner}<label prefix=' '/></names>")
+    };
+    let editor = "<names variable='editor'/><names variable='translator'/>";
+    let first = names("translator editor", " require-match='true'>");
+    let first = first.replace(
+        "</names>",
+        &format!("<substitute>{editor}</substitute></names>"),
+    );
+    let second = names("editor translator", ">");
+    let layout = format!("<group delimiter='. '>{first}{second}</group>");
+    let render = |locale: &str, item: &str| {
+        let item = format!(r#"{{"id": "1", {item}}}"#);
+        let (locator, limits) = (("", Term::Page), Limits::default());
+        render_cite("1.1mlz1", locale, &item, locator, "", &layout, &limits).unwrap()
+    };
+    let (a, b) = (r#"[{"family": "A"}]"#, r#"[{"family": "B"}]"#);
+    for (item, expected) in [
+        (format!(r#""editor": {a}, "translator": {a}"#), "A ed+tr"),
+        (format!(r#""editor": {a}, "translator": {b}"#), "A ed. B tr"),
+        (format!(r#""translator": {b}"#), "B tr"),
+        (r#""title": "T""#.to_owned(), ""),
+    ] {
+        assert_eq!(render(locale, &item), expected, "{item}");
+    }
+    // Without the term the attribute has no effect.
+    let without = locale.replace("editortranslator", "author");
+    let item = format!(r#""editor": {a}, "translator": {b}"#);
+    assert_eq!(render(&without, &item), "B trA ed. A edB tr");
+}

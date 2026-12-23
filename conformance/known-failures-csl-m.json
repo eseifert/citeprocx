@@ -23,8 +23,7 @@
     "condition_Locale2",
     "institutions_ItalicInstitutionHarvard",
     "language_Condition",
-    "magic_cslReverseLookupOnSys",
-    "name_EditorTranslatorRequireMatch"
+    "magic_cslReverseLookupOnSys"
   ],
   "accepted: expects a macro of the style although the module for Japan replaces it; citeproc-js forgets the module behind a macro with a localized date": [
     "multilingual_DisableItalic"
@@ -36,6 +35,7 @@
     "language_BaseLocale"
   ],
   "accepted: expects an abbreviation that the official locale has changed since; citeproc-js fails as well": [
+    "name_EditorTranslatorRequireMatch",
     "name_TranslatorInMultiLayout"
   ]
 }
