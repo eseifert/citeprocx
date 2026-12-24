@@ -45,6 +45,7 @@ pub use document::{Changes, Citation, Cite, Document, Entry};
 pub use error::{Error, ErrorKind, Limits};
 pub use locale::Locale;
 pub use multilingual::{Multilingual, Version, Versions};
+pub use options::SecondFieldAlign;
 pub use output::write::OutputFormat;
 pub use output::write::runs::{Block, Run, Script, Slant, Weight, runs};
 pub use reference::Reference;

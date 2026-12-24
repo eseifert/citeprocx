@@ -53,11 +53,25 @@ GivennameRule {
 }
 }
 
-words! {
-SecondFieldAlign {
-    Flush = "flush",
-    Margin = "margin",
+/// Where the first field of a bibliography entry stands, such as its number, if
+/// the rest is aligned next to it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SecondFieldAlign {
+    /// The first field starts at the margin of the text.
+    Flush,
+    /// The first field stands in the margin, and the rest starts at the margin
+    /// of the text.
+    Margin,
 }
+
+impl SecondFieldAlign {
+    fn parse(text: &str) -> Option<Self> {
+        match text {
+            "flush" => Some(SecondFieldAlign::Flush),
+            "margin" => Some(SecondFieldAlign::Margin),
+            _ => None,
+        }
+    }
 }
 
 words! {

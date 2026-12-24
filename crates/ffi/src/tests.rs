@@ -196,6 +196,25 @@ fn describes_styles() {
     assert!(unsafe { cpx_style_uses_notes(a) && cpx_style_has_bibliography(a) });
     assert!(!unsafe { cpx_style_uses_notes(b) || cpx_style_has_bibliography(null()) });
 
+    let layout = |style| unsafe {
+        (
+            cpx_style_hanging_indent(style),
+            cpx_style_entry_spacing(style),
+            cpx_style_line_spacing(style),
+            cpx_style_second_field_align(style),
+        )
+    };
+    let xml = STYLE.replace(
+        "<bibliography>",
+        "<bibliography hanging-indent='true' entry-spacing='0' line-spacing='2' second-field-align='margin'>",
+    );
+    let c = style(&xml);
+    assert_eq!(layout(c), (true, 0, 2, CPX_SECOND_FIELD_ALIGN_MARGIN));
+    unsafe { cpx_style_free(c) };
+    for style in [a, b, null_mut()] {
+        assert_eq!(layout(style), (false, 1, 1, CPX_SECOND_FIELD_ALIGN_NONE));
+    }
+
     let mut texts = null_mut();
     ok(|e| unsafe { cpx_style_locales(a, null(), 0, &raw mut texts, e) });
     assert_eq!(owned(texts).first().map(String::as_str), Some("de-DE"));

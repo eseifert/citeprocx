@@ -1,7 +1,7 @@
 use std::ffi::c_char;
 use std::sync::Arc;
 
-use citeprocx::{DependentStyle, Style, StyleFile};
+use citeprocx::{DependentStyle, SecondFieldAlign, Style, StyleFile};
 
 use crate::boundary::{
     Out, bytes, free, give, guard, guard_value, handle, handle_mut, optional, text,
@@ -10,6 +10,15 @@ use crate::error::{Failure, cpx_error, cpx_status};
 use crate::limits::{cpx_limits, limits_of};
 use crate::reference::cpx_references;
 use crate::texts::cpx_texts;
+
+/// The first field of a bibliography entry does not stand apart.
+pub const CPX_SECOND_FIELD_ALIGN_NONE: i32 = 0;
+/// The first field of an entry, such as its number, starts at the margin of the
+/// text, and the rest is aligned next to it.
+pub const CPX_SECOND_FIELD_ALIGN_FLUSH: i32 = 1;
+/// The first field of an entry stands in the margin, and the rest starts at the
+/// margin of the text.
+pub const CPX_SECOND_FIELD_ALIGN_MARGIN: i32 = 2;
 
 /// A compiled style. Any number of documents and threads can use one at the
 /// same time.
@@ -174,6 +183,63 @@ pub unsafe extern "C" fn cpx_style_has_bibliography(style: *const cpx_style) -> 
     // SAFETY: the caller guarantees it.
     let style = unsafe { style.as_ref() }.and_then(|style| style.style().ok());
     style.is_some_and(|style| style.has_bibliography())
+}
+
+/// Whether all lines of a bibliography entry but the first are indented. The
+/// program that lays out the entries has to do this, and also what the next
+/// three functions tell.
+///
+/// # Safety
+///
+/// `style` must be null or a style that was not freed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cpx_style_hanging_indent(style: *const cpx_style) -> bool {
+    // SAFETY: the caller guarantees it.
+    let style = unsafe { style.as_ref() }.and_then(|style| style.style().ok());
+    style.is_some_and(|style| style.hanging_indent())
+}
+
+/// The space between two bibliography entries, as a multiple of the height of a
+/// line. One if the style does not say it.
+///
+/// # Safety
+///
+/// `style` must be null or a style that was not freed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cpx_style_entry_spacing(style: *const cpx_style) -> u32 {
+    // SAFETY: the caller guarantees it.
+    let style = unsafe { style.as_ref() }.and_then(|style| style.style().ok());
+    style.map_or(1, |style| style.entry_spacing().into())
+}
+
+/// The distance of the lines in the bibliography, as a multiple of the height of
+/// a line. One if the style does not say it.
+///
+/// # Safety
+///
+/// `style` must be null or a style that was not freed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cpx_style_line_spacing(style: *const cpx_style) -> u32 {
+    // SAFETY: the caller guarantees it.
+    let style = unsafe { style.as_ref() }.and_then(|style| style.style().ok());
+    style.map_or(1, |style| style.line_spacing().into())
+}
+
+/// Whether the first field of a bibliography entry stands apart, and how, as one
+/// of the constants with `CPX_SECOND_FIELD_ALIGN`.
+///
+/// # Safety
+///
+/// `style` must be null or a style that was not freed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cpx_style_second_field_align(style: *const cpx_style) -> i32 {
+    // SAFETY: the caller guarantees it.
+    let style = unsafe { style.as_ref() }.and_then(|style| style.style().ok());
+    match style.and_then(|style| style.second_field_align()) {
+        None => CPX_SECOND_FIELD_ALIGN_NONE,
+        Some(SecondFieldAlign::Flush) => CPX_SECOND_FIELD_ALIGN_FLUSH,
+        Some(SecondFieldAlign::Margin) => CPX_SECOND_FIELD_ALIGN_MARGIN,
+    }
 }
 
 /// Lists the languages of the locale files that a document needs, the most

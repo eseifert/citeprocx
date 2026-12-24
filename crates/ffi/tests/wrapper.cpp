@@ -29,7 +29,7 @@ static const std::string_view STYLE = R"(
 <style xmlns="http://purl.org/net/xbiblio/csl" class="note" version="1.0" default-locale="en-GB">
 <info><id>http://example.org/a</id><title>A</title></info>
 <citation><layout delimiter="; "><names variable="author" suffix=": "/><text variable="title" font-style="italic"/><text variable="locator" prefix=", "/></layout></citation>
-<bibliography><layout><names variable="author" suffix=": "/><text variable="title"/><date variable="issued" prefix=", "><date-part name="year"/></date></layout></bibliography>
+<bibliography hanging-indent="true" entry-spacing="0"><layout><names variable="author" suffix=": "/><text variable="title"/><date variable="issued" prefix=", "><date-part name="year"/></date></layout></bibliography>
 </style>)";
 static const std::string_view DEPENDENT = R"(
 <style xmlns="http://purl.org/net/xbiblio/csl" version="1.0"><info><id>b</id><title>B</title>
@@ -42,6 +42,9 @@ static void styles() {
     CHECK(style.id() == "http://example.org/a" && style.title() == "A");
     CHECK(!style.parent() && style.default_locale() == "en-GB");
     CHECK(style.uses_notes() && style.has_bibliography());
+    CHECK(style.hanging_indent() && style.entry_spacing() == 0);
+    CHECK(style.line_spacing() == 1);
+    CHECK(style.second_field_align() == cpx::SecondFieldAlign::none);
     CHECK(style.locales().front() == "en-GB");
     CHECK(style.locales("fr").front() == "fr-FR");
     CHECK(style.warnings().empty());

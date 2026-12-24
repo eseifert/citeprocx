@@ -157,6 +157,10 @@ unsafe fn step(input: &mut Input, state: &mut State) {
                 read(cpx_style_default_locale(*style, &raw mut l), l);
                 cpx_style_uses_notes(*style);
                 cpx_style_has_bibliography(*style);
+                cpx_style_hanging_indent(*style);
+                cpx_style_entry_spacing(*style);
+                cpx_style_line_spacing(*style);
+                cpx_style_second_field_align(*style);
                 call(|e| cpx_style_warnings(*style, &raw mut texts, e));
                 take(texts);
             }

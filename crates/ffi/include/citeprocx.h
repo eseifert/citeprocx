@@ -197,6 +197,17 @@
 // The run belongs to an indented paragraph.
 #define CPX_LOOK_INDENT (1 << 12)
 
+// The first field of a bibliography entry does not stand apart.
+#define CPX_SECOND_FIELD_ALIGN_NONE 0
+
+// The first field of an entry, such as its number, starts at the margin of the
+// text, and the rest is aligned next to it.
+#define CPX_SECOND_FIELD_ALIGN_FLUSH 1
+
+// The first field of an entry stands in the margin, and the rest starts at the
+// margin of the text.
+#define CPX_SECOND_FIELD_ALIGN_MARGIN 2
+
 // What an update has changed. The positions come with the new texts, in the
 // same order.
 typedef struct cpx_changes cpx_changes;
@@ -1015,6 +1026,39 @@ bool cpx_style_uses_notes(const cpx_style *style);
 //
 // `style` must be null or a style that was not freed.
 bool cpx_style_has_bibliography(const cpx_style *style);
+
+// Whether all lines of a bibliography entry but the first are indented. The
+// program that lays out the entries has to do this, and also what the next
+// three functions tell.
+//
+// # Safety
+//
+// `style` must be null or a style that was not freed.
+bool cpx_style_hanging_indent(const cpx_style *style);
+
+// The space between two bibliography entries, as a multiple of the height of a
+// line. One if the style does not say it.
+//
+// # Safety
+//
+// `style` must be null or a style that was not freed.
+uint32_t cpx_style_entry_spacing(const cpx_style *style);
+
+// The distance of the lines in the bibliography, as a multiple of the height of
+// a line. One if the style does not say it.
+//
+// # Safety
+//
+// `style` must be null or a style that was not freed.
+uint32_t cpx_style_line_spacing(const cpx_style *style);
+
+// Whether the first field of a bibliography entry stands apart, and how, as one
+// of the constants with `CPX_SECOND_FIELD_ALIGN`.
+//
+// # Safety
+//
+// `style` must be null or a style that was not freed.
+int32_t cpx_style_second_field_align(const cpx_style *style);
 
 // Lists the languages of the locale files that a document needs, the most
 // important one first. A file that is missing only makes its terms fall back to

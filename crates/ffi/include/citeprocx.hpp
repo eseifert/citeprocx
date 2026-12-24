@@ -290,6 +290,15 @@ private:
     detail::Handle<cpx_references, cpx_references_free> handle_;
 };
 
+/// Where the first field of a bibliography entry stands, such as its number.
+enum class SecondFieldAlign : std::int32_t {
+    none = CPX_SECOND_FIELD_ALIGN_NONE,
+    /// At the margin of the text, with the rest aligned next to it.
+    flush = CPX_SECOND_FIELD_ALIGN_FLUSH,
+    /// In the margin. The rest starts at the margin of the text.
+    margin = CPX_SECOND_FIELD_ALIGN_MARGIN,
+};
+
 /// A compiled style. Copies share their content and cost nothing.
 class Style {
 public:
@@ -334,6 +343,24 @@ public:
     }
     bool has_bibliography() const noexcept {
         return cpx_style_has_bibliography(c_handle());
+    }
+    /// Whether all lines of a bibliography entry but the first are indented.
+    /// The program that lays out the entries has to do this, and also what the
+    /// next three functions tell.
+    bool hanging_indent() const noexcept {
+        return cpx_style_hanging_indent(c_handle());
+    }
+    /// The space between two entries, as a multiple of the height of a line.
+    std::uint32_t entry_spacing() const noexcept {
+        return cpx_style_entry_spacing(c_handle());
+    }
+    /// The distance of the lines, as a multiple of the height of a line.
+    std::uint32_t line_spacing() const noexcept {
+        return cpx_style_line_spacing(c_handle());
+    }
+    /// Whether the first field of an entry stands apart, and how.
+    SecondFieldAlign second_field_align() const noexcept {
+        return SecondFieldAlign(cpx_style_second_field_align(c_handle()));
     }
     /// The languages of the locale files that a document needs, the most
     /// important one first. They are safe to use in file names.

@@ -8,7 +8,7 @@ use crate::date_format::{DateForm, DateParts};
 use crate::format::Display;
 use crate::names::Affixed;
 use crate::names::{And, NameForm};
-use crate::options::{Collapse, PageRangeFormat};
+use crate::options::{Collapse, PageRangeFormat, SecondFieldAlign};
 use crate::strings::Sym;
 use crate::style::{Kind, NumberForm, Plural};
 use crate::vocab::{Term, TermForm, Variable};
@@ -380,7 +380,7 @@ fn reads_options_and_sort_keys() {
     let xml = file("1.0", "<macro name='m'><text value='x'/></macro>", "")
         .replace("class='note'", "class='note' page-range-format='chicago' initialize-with-hyphen='false' and='text'")
         .replace("<citation>", "<citation collapse='year' near-note-distance='3' et-al-min='4'><sort><key macro='m' names-min='2'/><key variable='issued' sort='descending'/></sort>")
-        .replace("</style>", "<bibliography hanging-indent='true' subsequent-author-substitute=''><sort><key variable='smell'/></sort><layout/></bibliography></style>");
+        .replace("</style>", "<bibliography hanging-indent='true' entry-spacing='0' second-field-align='flush' subsequent-author-substitute=''><sort><key variable='smell'/></sort><layout/></bibliography></style>");
     let style = compile_file(&xml).unwrap();
     assert_eq!(
         style.options.page_range_format,
@@ -399,7 +399,15 @@ fn reads_options_and_sort_keys() {
         (keys[0].names_min, keys[0].descending, keys[1].descending),
         (Some(2), false, true)
     );
-    assert!(style.bibliography_options.hanging_indent);
+    assert_eq!(
+        (
+            style.hanging_indent(),
+            style.entry_spacing(),
+            style.line_spacing()
+        ),
+        (true, 0, 1)
+    );
+    assert_eq!(style.second_field_align(), Some(SecondFieldAlign::Flush));
     assert_eq!(
         style.bibliography_options.subsequent_author_substitute,
         Some(Sym::default())

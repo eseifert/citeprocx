@@ -18,7 +18,9 @@ use crate::locale::Locale;
 use crate::modules::Module;
 use crate::multilingual::Tags;
 use crate::names::{NameOptions, Names};
-use crate::options::{BibliographyOptions, CitationOptions, SortKey, StyleOptions};
+use crate::options::{
+    BibliographyOptions, CitationOptions, SecondFieldAlign, SortKey, StyleOptions,
+};
 use crate::strings::{Strings, Sym};
 use crate::vocab::{Term, TermForm, Variable, words};
 
@@ -194,6 +196,31 @@ impl Style {
     /// Whether the style has a bibliography at all.
     pub fn has_bibliography(&self) -> bool {
         self.bibliography.is_some()
+    }
+
+    /// Whether all lines of a bibliography entry but the first are indented.
+    /// Like the other options below, this is for the application, which lays out
+    /// the entries.
+    pub fn hanging_indent(&self) -> bool {
+        self.bibliography_options.hanging_indent
+    }
+
+    /// The space between two bibliography entries, as a multiple of the height
+    /// of a line. One if the style does not say it.
+    pub fn entry_spacing(&self) -> u16 {
+        self.bibliography_options.entry_spacing
+    }
+
+    /// The distance of the lines in the bibliography, as a multiple of the
+    /// height of a line. One if the style does not say it.
+    pub fn line_spacing(&self) -> u16 {
+        self.bibliography_options.line_spacing
+    }
+
+    /// Whether the first field of an entry stands apart, and how. Its text is
+    /// then marked as a block of its own, such as `csl-left-margin` in HTML.
+    pub fn second_field_align(&self) -> Option<SecondFieldAlign> {
+        self.bibliography_options.second_field_align
     }
 
     /// Problems that do not keep the style from working, such as variables
