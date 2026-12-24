@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What Maven Central shows and other builds read. build.sh makes the archives. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>io.github.eseifert</groupId>
+  <artifactId>citeprocx</artifactId>
+  <version>0.2.0</version>
+  <name>citeprocx</name>
+  <description>Processor for the Citation Style Language (CSL)</description>
+  <url>https://github.com/eseifert/citeprocx</url>
+  <licenses>
+    <license>
+      <name>MIT OR Apache-2.0</name>
+      <url>https://github.com/eseifert/citeprocx#licence</url>
+    </license>
+  </licenses>
+  <developers>
+    <developer>
+      <name>Erich Seifert</name>
+      <url>https://github.com/eseifert</url>
+    </developer>
+  </developers>
+  <scm>
+    <connection>scm:git:https://github.com/eseifert/citeprocx.git</connection>
+    <url>https://github.com/eseifert/citeprocx</url>
+  </scm>
+</project>
