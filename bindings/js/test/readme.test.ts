@@ -3,7 +3,14 @@
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -22,10 +29,8 @@ test("the quick start of the README", () => {
   try {
     for (const name of [here, join(here, "../locales/js")]) run("npm", "pack", "--silent", name);
     writeFileSync(join(directory, "package.json"), '{ "type": "module" }');
-    const packed = run("node", "-p", "fs.readdirSync('.').filter(f=>f.endsWith('.tgz')).join(' ')");
-    const files = packed
-      .trim()
-      .split(" ")
+    const files = readdirSync(directory)
+      .filter((name) => name.endsWith(".tgz"))
       .map((name) => `./${name}`);
     assert.equal(files.length, 2);
     run("npm", "install", "--offline", "--ignore-scripts", "--no-audit", ...files);
