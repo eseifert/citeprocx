@@ -1,0 +1,147 @@
+module Citeprocx
+  VERSION: String
+  FORMATS: Array[format]
+  LIMITS: Array[Symbol]
+  LOOKS: Array[Symbol]
+
+  type format = :html | :plain | :latex | :typst | :rtf | :markdown | :restructuredtext | :runs
+  type limits = Hash[Symbol, Integer]
+  # The names of CSL-JSON, as strings or symbols.
+  type reference = Hash[String | Symbol, untyped]
+  type references = reference | Array[reference] | String
+  type cite = Cite | String | Symbol
+  type citable = Citation | cite | Array[cite]
+  type version = :original | :transliteration | :translation
+
+  def self.render_bibliography: (Style style, references references, locales: _ToA[Locale], ?lang: String?, ?format: format, ?limits: limits?) -> Array[Entry]
+  def self.parse_runs: (String text) -> Array[Run]
+
+  class Error < StandardError
+    attr_reader offset: Integer?
+    def initialize: (?String? message, ?offset: Integer?) -> void
+  end
+
+  class SyntaxError < Error
+  end
+
+  class InvalidError < Error
+  end
+
+  class LimitError < Error
+  end
+
+  class Locale
+    attr_reader lang: String?
+    def self.load: (String | _ToPath path, ?limits: limits?) -> Locale
+    def self.parse: (String xml, ?limits: limits?) -> Locale
+  end
+
+  class Style
+    def self.load: (String | _ToPath path, ?limits: limits?) -> Style
+    def self.parse: (String xml, ?limits: limits?) -> Style
+    def id: () -> String
+    def title: () -> String
+    def parent: () -> String?
+    def default_locale: () -> String?
+    def uses_notes?: () -> bool
+    def bibliography?: () -> bool
+    def warnings: () -> Array[String]
+    def locales: (?String? lang) -> Array[String]
+    def modules: (references references, ?lang: String?) -> Array[String]
+    def with_modules: (Hash[String | Symbol, String] modules, ?limits: limits?) -> Style
+  end
+
+  class Cite < Data
+    attr_reader id: String
+    attr_reader locator: String?
+    attr_reader label: String?
+    attr_reader prefix: String?
+    attr_reader suffix: String?
+    def self.new: (String id, ?locator: String?, ?label: String?, ?prefix: String?, ?suffix: String?) -> Cite
+    def with: (?id: String, ?locator: String?, ?label: String?, ?prefix: String?, ?suffix: String?) -> Cite
+  end
+
+  class Citation < Data
+    attr_reader cites: Array[cite]
+    attr_reader note: Integer
+    def self.new: (*cite | Array[cite] cites, ?note: Integer) -> Citation
+    def self.from: (citable value, ?note: Integer?) -> Citation
+    def with: (?cites: Array[cite], ?note: Integer) -> Citation
+  end
+
+  class Entry < Data
+    attr_reader id: String
+    attr_reader text: String
+    def self.new: (String id, String text) -> Entry
+  end
+
+  class Changes < Data
+    attr_reader citations: Hash[Integer, String]
+    attr_reader entries: Hash[Integer, String]
+    attr_reader order: bool
+    def self.new: (citations: Hash[Integer, String], entries: Hash[Integer, String], order: bool) -> Changes
+    def order?: () -> bool
+  end
+
+  class Run < Data
+    attr_reader text: String
+    attr_reader looks: Array[Symbol]
+    def self.new: (String text, Array[Symbol] looks) -> Run
+  end
+
+  class Versions < Data
+    type around = [String, String]
+    attr_reader main: version
+    attr_reader original: around?
+    attr_reader transliteration: around?
+    attr_reader translation: around?
+    def self.new: (?main: version, ?original: around?, ?transliteration: around?, ?translation: around?) -> Versions
+  end
+
+  class Languages < Data
+    attr_reader transliterations: Array[String]
+    attr_reader translations: Array[String]
+    attr_reader sorting: Array[String]
+    attr_reader persons: Versions?
+    attr_reader institutions: Versions?
+    attr_reader titles: Versions?
+    attr_reader journals: Versions?
+    attr_reader publishers: Versions?
+    attr_reader places: Versions?
+    def self.new: (?transliterations: Array[String], ?translations: Array[String], ?sorting: Array[String], ?persons: Versions?, ?institutions: Versions?, ?titles: Versions?, ?journals: Versions?, ?publishers: Versions?, ?places: Versions?) -> Languages
+  end
+
+  class Document
+    include Enumerable[String]
+
+    def self.open: (Style style, locales: _ToA[Locale], ?lang: String?, ?format: format, ?limits: limits?) -> Document
+      | [T] (Style style, locales: _ToA[Locale], ?lang: String?, ?format: format, ?limits: limits?) { (Document) -> T } -> T
+    def initialize: (Style style, locales: _ToA[Locale], ?lang: String?, ?format: format, ?limits: limits?) -> void
+    def close: () -> nil
+    def closed?: () -> bool
+    def set_style: (Style style, locales: _ToA[Locale], ?lang: String?) -> nil
+    def add_references: (references references) -> nil
+    def remove_reference: (String id) -> nil
+    def uncited=: (Array[String] ids) -> nil
+    def abbreviations=: (Hash[untyped, untyped] | String lists) -> nil
+    def languages=: (Languages languages) -> nil
+    def size: () -> Integer
+    alias length size
+    def empty?: () -> bool
+    def push: (citable citation, ?note: Integer?) -> self
+    alias << push
+    def insert: (Integer index, citable citation, ?note: Integer?) -> self
+    def []=: (Integer index, citable citation) -> nil
+    def delete_at: (Integer index) -> nil
+    def move: (Integer from, Integer to) -> nil
+    def set_note: (Integer index, Integer note) -> nil
+    def update: () -> Changes
+    def []: (Integer index) -> String?
+    def to_a: () -> Array[String]
+    alias citations to_a
+    def each: () { (String) -> void } -> self
+      | () -> Enumerator[String, self]
+    def bibliography: () -> Array[Entry]
+    def render: (citable citation, ?note: Integer?) -> String
+  end
+end
