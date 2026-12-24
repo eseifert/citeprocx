@@ -1,8 +1,8 @@
 #!/bin/bash
 # Builds the library for the packages of all languages, on the platform on which it
 # runs: build-library.sh DIRECTORY
-# It writes DIRECTORY/PLATFORM with the shared library, the static one and the
-# licences, where PLATFORM is a name such as linux-x86_64-musl or macos-aarch64.
+# It writes DIRECTORY/PLATFORM with the shared library, the static one, the header
+# and the licences, where PLATFORM is a name such as linux-x86_64-musl.
 #
 # For Linux, run it in the images of the Python Packaging Authority, whose C library
 # is the oldest one that is supported. They have no Rust, so this installs it.
@@ -56,6 +56,7 @@ RUSTFLAGS="${flags[*]}" cargo rustc --package citeprocx-ffi --locked --profile r
   --crate-type cdylib,staticlib
 
 mkdir -p "$dist/$name"
+cp crates/ffi/include/citeprocx.h "$dist/$name/"
 built=${CARGO_TARGET_DIR:-target}/release-package
 cp "$built/$shared" "$dist/$name/$to"
 case $target in

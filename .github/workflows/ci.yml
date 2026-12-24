@@ -122,6 +122,11 @@ jobs:
           path: dist/*
           if-no-files-found: error
           retention-days: 7
+  packages:
+    name: Packages
+    permissions:
+      contents: read # to check out the repository
+    uses: $/.github/workflows/packages.yml
   licences:
     name: Licences and advisories
     runs-on: ubuntu-latest
