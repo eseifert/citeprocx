@@ -298,6 +298,11 @@ impl Walker<'_> {
         let differs = |part: &DatePart| rank(part.name) >= rank(largest);
         let first = pattern.parts.iter().position(differs).unwrap_or(0);
         let last = pattern.parts.iter().rposition(differs).unwrap_or(0);
+        let varying = pattern.parts.get(first..=last).unwrap_or_default();
+        if !varying.iter().any(|part| pattern.has(part, end)) {
+            // As in "May 2019 to 2020" where only the month is shown.
+            return self.date_parts(pattern, start, 0..count, Side::Both);
+        }
         self.date_parts(pattern, start, 0..first, Side::Both)?;
         let before = self.out.place();
         self.delimit(pattern, first > 0)?;
@@ -314,7 +319,6 @@ impl Walker<'_> {
         } else {
             self.out.cut(before);
         }
-        let varying = pattern.parts.get(first..=last).unwrap_or_default();
         let is_other = |part: &&DatePart| part.name != DatePartName::Year && pattern.has(part, end);
         let format = self.setup.style.csl_m_options.year_range_format;
         // Years with an era do not become shorter.

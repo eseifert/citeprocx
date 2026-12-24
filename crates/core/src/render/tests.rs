@@ -230,6 +230,9 @@ fn renders_localized_dates() {
     assert_eq!(date(range, changed), "(<i>Mar</i> 2000");
     let without_year = "<date variable='issued' form='text' date-parts='month-day'/>";
     assert_eq!(date(range, without_year), "March 5–8");
+    let to_year = r#"{"date-parts": [[2000, 3], [2001]]}"#;
+    assert_eq!(date(to_year, without_year), "March ");
+    assert_eq!(date(to_year, text), "March 2000–2001");
 }
 
 #[test]
