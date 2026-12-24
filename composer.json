@@ -1,0 +1,33 @@
+{
+    "name": "eseifert/citeprocx",
+    "description": "A processor for the Citation Style Language (CSL): citations and bibliographies as an extension of PHP",
+    "type": "php-ext",
+    "license": ["MIT", "Apache-2.0"],
+    "keywords": ["csl", "citation", "bibliography", "citeproc"],
+    "homepage": "https://github.com/eseifert/citeprocx/tree/main/bindings/php",
+    "support": {
+        "docs": "https://github.com/eseifert/citeprocx/blob/main/bindings/php/README.md",
+        "security": "https://github.com/eseifert/citeprocx/security/policy"
+    },
+    "require": {
+        "php": ">=8.3"
+    },
+    "suggest": {
+        "citation-style-language/locales": "The terms, dates and punctuation of all languages",
+        "citation-style-language/styles": "All published styles"
+    },
+    "php-ext": {
+        "extension-name": "citeprocx",
+        "build-path": "bindings/php",
+        "download-url-method": ["pre-packaged-binary", "composer-default"],
+        "support-nts": true,
+        "support-zts": true,
+        "configure-options": [
+            {
+                "name": "with-citeprocx-library",
+                "description": "Link this libciteprocx.a instead of building it with Cargo",
+                "needs-value": true
+            }
+        ]
+    }
+}
