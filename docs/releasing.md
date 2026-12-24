@@ -1,31 +1,61 @@
 # Releasing
 
-A signed tag on `main` is all that it takes. The [workflow](../.github/workflows/release.yml) checks the tag, runs everything that CI runs, publishes the crate on crates.io, and creates a GitHub release with the package and the archives of the C library, their checksums and their provenance. The archives are those that CI has built and tested. Nobody confirms anything later, and any failed check stops the release before something is published.
+A signed tag on `main` is all that it takes. The [workflow](../.github/workflows/release.yml) checks the tag, runs everything that CI runs, and then publishes the packages of all languages under the same version. They are the files that CI has built and tested. Nobody confirms anything later, and any failed check stops the release before something is published.
+
+| Where | What |
+|---|---|
+| [crates.io](https://crates.io) | `citeprocx`, `citeprocx-ffi` |
+| [PyPI](https://pypi.org) | `citeprocx`, `citeprocx-locales` |
+| [npm](https://www.npmjs.com) | `citeprocx`, `citeprocx-locales` |
+| [RubyGems](https://rubygems.org) | `citeprocx`, `citeprocx-locales` |
+| [Maven Central](https://central.sonatype.com) | `io.github.eseifert:citeprocx`, `io.github.eseifert:citeprocx-locales` |
+| GitHub release | The crates, the archives of the C library, and the PHP extension for [PIE](https://github.com/php/pie), with checksums and provenance |
+| [Packagist](https://packagist.org) | `eseifert/citeprocx`, which only points to the tag |
+| Tag `bindings/go/vX.Y.Z` | The Go module. Its commit adds the WebAssembly module, which `main` does not contain. This comes last, because the proxy of Go never forgets it |
 
 ## Before the tag
 
 1. Run the checks and all `conformance` commands. No fewer tests may pass than in the last release.
 2. Refresh the benchmarks in [engine-comparison.md](engine-comparison.md) on an idle machine.
 3. Run all fuzzers for an hour, see [fuzz](../fuzz/README.md).
-4. Set the version in `Cargo.toml`, `crates/ffi/Cargo.toml` and `conformance/engines.json`, the minor version in the READMEs of both crates and in `examples/CMakeLists.txt`, and update both `Cargo.lock` files with `cargo update --workspace`, the second one in `fuzz`.
+4. Set the version of all packages with `python3 .github/version.py 0.3.0`.
 5. Give the section in [CHANGELOG.md](../CHANGELOG.md) the version and the date. It becomes the text of the release.
 6. Commit, push, and wait for CI.
 
 ## The tag
 
 ```sh
-git tag --sign v0.2.0 --message "citeprocx 0.2.0"
-git push origin v0.2.0
+git tag --sign v0.3.0 --message "citeprocx 0.3.0"
+git push origin v0.3.0
 ```
 
-The tag has to be signed with a key in [allowed_signers](../.github/allowed_signers), and its name has to be the version in `Cargo.toml`.
+The tag has to be signed with a key in [allowed_signers](../.github/allowed_signers), and its name has to be the version of the packages.
 
-## Access to crates.io
+## Access to the registries
 
-No token is stored anywhere. The crate has this repository, the workflow `release.yml` and the environment `crates-io` as its [trusted publisher](https://crates.io/docs/trusted-publishing), so crates.io gives the workflow a new token for every release, which is valid for a few minutes. Only tags that start with `v` can use the environment. If one of these names changes, change it in the settings of the crate as well.
+Except for Maven Central, no secret is stored anywhere. The registries trust the workflow `release.yml` of this repository together with an environment, and give it a token that is valid for a few minutes. Every environment in the settings of the repository only allows tags that start with `v`. If one of these names changes, change it in the registry as well.
 
-crates.io cannot create a crate in this way. The first release of another crate needs a token of its owner. For `citeprocx-ffi`, this is still to be done: after the release has published `citeprocx`, run `cargo publish --package citeprocx-ffi` from the tag, set the trusted publisher of the new crate, and add it to the workflow.
+Each registry has to be prepared once, before the first release that publishes there:
+
+| Registry | Environment | What to do |
+|---|---|---|
+| crates.io | `crates-io` | Set the [trusted publisher](https://crates.io/docs/trusted-publishing) in the settings of both crates |
+| PyPI | `pypi`, `pypi-locales` | Add a [pending publisher](https://pypi.org/manage/account/publishing/) for each project, `citeprocx` with the first environment and `citeprocx-locales` with the second one |
+| npm | `npm` | npm only trusts a workflow for packages that exist. So publish a version `0.0.0` of both by hand, and set the [trusted publisher](https://docs.npmjs.com/trusted-publishers) right afterwards |
+| RubyGems | `rubygems` | Add a [pending trusted publisher](https://rubygems.org/profile/oidc/pending_trusted_publishers) for each gem. It expires after 12 hours |
+| Maven Central | `maven-central` | Register the namespace `io.github.eseifert` by signing in with GitHub. Store a user token as the secrets `MAVEN_USERNAME` and `MAVEN_PASSWORD` of the environment, and a GPG key as `MAVEN_GPG_KEY` (`gpg --armor --export-secret-keys`) and `MAVEN_GPG_PASSPHRASE`. Send its public key to `keys.openpgp.org` |
+| Packagist | none | [Submit](https://packagist.org/packages/submit) the address of the repository. With the GitHub hook, it finds new tags by itself |
+
+An empty npm package can be made and published like this:
+
+```sh
+cd "$(mktemp -d)"
+npm init --yes --init-version 0.0.0 && npm pkg set name=citeprocx && npm publish --access public
+npm pkg set name=citeprocx-locales && npm publish --access public
+```
 
 ## If something is wrong
 
-A version cannot be replaced on crates.io. Yank it with `cargo yank` if it does harm, and release the next patch version.
+If a registry cannot be reached or refuses a package, correct the cause and run the failed jobs again. They leave out what is there already.
+
+A version cannot be replaced in any registry. If it does harm, withdraw it with `cargo yank`, `gem yank`, `npm deprecate`, or on the website of PyPI, and release the next patch version. For Go, add a `retract` line to `bindings/go/go.mod`. Maven Central has nothing like it.
