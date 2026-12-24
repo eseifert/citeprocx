@@ -15,5 +15,11 @@ export {
   type Version,
   type Versions,
 } from "./data.js";
+export {
+  Document,
+  type DocumentOptions,
+  renderBibliography,
+  type StyleOptions,
+} from "./document.js";
 export { CiteprocError, type Data, type ErrorCode } from "./library.js";
 export { Locale, type References, Style } from "./style.js";
