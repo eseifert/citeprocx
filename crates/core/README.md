@@ -80,6 +80,13 @@ assert_eq!(entries, [
 
 The crate contains neither. The CSL project publishes [styles](https://github.com/citation-style-language/styles) and [locales](https://github.com/citation-style-language/locales) under CC BY-SA 3.0. `Style::locales` returns codes such as `en-US`, which belong to the files `locales-en-US.xml`. A missing locale is no error, but its terms are left out.
 
+The crate [`citeprocx-locales`](https://crates.io/crates/citeprocx-locales) contains all locales and picks those that a style needs:
+
+```rust,ignore
+let locales = citeprocx_locales::for_style(&style, None);
+let mut document = Document::new(&style, None, &locales, OutputFormat::Html, limits);
+```
+
 A compiled style can be shared by any number of threads and documents, so compile it once.
 
 ## More

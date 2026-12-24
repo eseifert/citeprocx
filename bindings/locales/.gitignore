@@ -6,6 +6,9 @@ __pycache__
 /js/data
 /js/*.tgz
 /java/resources
+/rust/NOTICE
+/rust/data
+/rust/target
 /ruby/NOTICE
 /ruby/lib/citeprocx/locales
 /ruby/*.gem

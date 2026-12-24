@@ -1,0 +1,23 @@
+[package]
+name = "citeprocx-locales"
+description = "The locales of the Citation Style Language (CSL) for citeprocx"
+version = "0.3.0"
+edition = "2024"
+rust-version = "1.94"
+license = "CC-BY-SA-3.0 AND (MIT OR Apache-2.0)"
+repository = "https://github.com/eseifert/citeprocx"
+documentation = "https://docs.rs/citeprocx-locales"
+readme = "README.md"
+keywords = ["csl", "citation", "bibliography", "locale"]
+categories = ["text-processing", "science", "localization"]
+# Git ignores the data, which `../fetch.sh` downloads.
+include = ["/data", "/src", "/tests", "/NOTICE", "/README.md"]
+
+[dependencies]
+citeprocx = { path = "../../../crates/core", version = "0.3.0" }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+# The workspace cannot contain a package that only builds after a download.
+[workspace]

@@ -18,7 +18,7 @@ Packages for Python, JavaScript, Go, Java, Ruby and PHP. All of them return the 
 - Java: the library `de.erichseifert:citeprocx` for Java 22 and later, without JNI.
 - Ruby: the gem `citeprocx` for Ruby 3.3 and later, with signatures in RBS.
 - PHP: an extension for PHP 8.3 to 8.6, installed with PIE. It keeps compiled styles between requests.
-- `citeprocx-locales` for Python, JavaScript, Java and Ruby: the locales of the CSL project, under CC BY-SA 3.0.
+- `citeprocx-locales` for Rust, Python, JavaScript, Java and Ruby: the locales of the CSL project, under CC BY-SA 3.0.
 - WebAssembly: the C interface builds for `wasm32-unknown-unknown`, with `cpx_memory_new` and `cpx_memory_free` for arguments.
 
 ### Fixed

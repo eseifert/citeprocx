@@ -48,6 +48,14 @@ def main(source: Path, packages: Path) -> None:
     (data / "index.js").write_text(index, encoding="utf-8")
     shutil.copyfile(packages / "NOTICE", packages / "js/NOTICE")
 
+    data = directory("rust/data")
+    entries = []
+    for lang, path in files.items():
+        shutil.copyfile(path, data / path.name)
+        entries.append(f'    ("{lang}", include_bytes!("{path.name}")),\n')
+    (data / "files.rs").write_text(f"&[\n{''.join(entries)}]\n", encoding="utf-8")
+    shutil.copyfile(packages / "NOTICE", packages / "rust/NOTICE")
+
     # Java cannot list resources, so there is an index.
     data = directory("java/resources")
     (data / "META-INF").mkdir()

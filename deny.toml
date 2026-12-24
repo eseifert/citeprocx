@@ -1,7 +1,11 @@
 [licenses]
 allow = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
-# Only the fuzzers in `fuzz` use it. It is never part of a release.
-exceptions = [{ crate = "libfuzzer-sys", allow = ["NCSA"] }]
+exceptions = [
+  # Only the fuzzers in `fuzz` use it. It is never part of a release.
+  { crate = "libfuzzer-sys", allow = ["NCSA"] },
+  # The locale files, which stand apart for this reason.
+  { crate = "citeprocx-locales", allow = ["CC-BY-SA-3.0"] },
+]
 
 [bans]
 multiple-versions = "warn"

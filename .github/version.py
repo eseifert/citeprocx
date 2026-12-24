@@ -24,6 +24,15 @@ PLACES = {
     "crates/ffi/README.md": ["find_package(citeprocx MINOR REQUIRED)", "`libciteprocx.so.MINOR`"],
     "examples/CMakeLists.txt": ["find_package(citeprocx MINOR REQUIRED)"],
     "conformance/engines.json": ['  "citeprocx": {\n    "language": "Rust",\n    "version": "VERSION"'],
+    "bindings/locales/rust/Cargo.toml": [
+        '\nversion = "VERSION"\n',
+        '\nciteprocx = { path = "../../../crates/core", version = "VERSION" }',
+    ],
+    "bindings/locales/rust/Cargo.lock": [
+        '\nname = "citeprocx"\nversion = "VERSION"',
+        '\nname = "citeprocx-locales"\nversion = "VERSION"',
+    ],
+    "bindings/locales/rust/README.md": ['\nciteprocx = "MINOR"\n', '\nciteprocx-locales = "MINOR"\n'],
     "bindings/python/src/citeprocx/__init__.py": ['\n__version__ = "VERSION"\n'],
     "bindings/locales/python/src/citeprocx_locales/__init__.py": ['\n__version__ = "VERSION"\n'],
     "bindings/js/package.json": ['\n  "version": "VERSION",\n'],

@@ -51,7 +51,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: rustup toolchain install stable --profile minimal
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
       - run: cargo package --package citeprocx --package citeprocx-ffi --locked
       # The oldest version that `rust-version` promises.
       - run: rustup toolchain install 1.94 --profile minimal
@@ -67,6 +67,16 @@ jobs:
           path: target/package/*.crate
           if-no-files-found: error
           retention-days: 7
+      # Not in the workspace, because the locale files are not in the repository.
+      - name: Test and package the locales
+        run: |
+          bindings/locales/fetch.sh
+          cd bindings/locales/rust
+          cargo fmt --check
+          cargo clippy --all-targets --locked -- -D warnings
+          cargo +1.94 test --locked
+          # The new version of citeprocx is not on crates.io yet.
+          cargo package --locked --no-verify --allow-dirty --config "patch.crates-io.citeprocx.path='$GITHUB_WORKSPACE/crates/core'"
   miri:
     name: Miri
     runs-on: ubuntu-latest
@@ -140,6 +150,7 @@ jobs:
       - run: cargo install cargo-deny --version 0.22.3 --locked
       - run: cargo deny check
       - run: cargo deny --manifest-path fuzz/Cargo.toml --config deny.toml check
+      - run: cargo deny --manifest-path bindings/locales/rust/Cargo.toml --config deny.toml check
   workflows:
     name: Workflows
     runs-on: ubuntu-latest

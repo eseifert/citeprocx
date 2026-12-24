@@ -28,7 +28,7 @@ Over all 2,867 published styles that both can render, 94% of the citations and e
 
 | Language | Package |
 |---|---|
-| [Rust](crates/core/README.md#quick-start) | `cargo add citeprocx` |
+| [Rust](crates/core/README.md#quick-start) | `cargo add citeprocx citeprocx-locales` |
 | [C and C++](crates/ffi/README.md) | [Archives](https://github.com/eseifert/citeprocx/releases) and [examples](examples) |
 | [Python](bindings/python/README.md#quick-start) | `pip install citeprocx[locales]` |
 | [JavaScript and TypeScript](bindings/js/README.md#quick-start) | `npm install citeprocx citeprocx-locales` |
