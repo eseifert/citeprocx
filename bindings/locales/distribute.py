@@ -25,7 +25,7 @@ def main(source: Path, packages: Path) -> None:
     def directory(name: str) -> Path:
         data = packages / name
         shutil.rmtree(data, ignore_errors=True)
-        data.mkdir()
+        data.mkdir(parents=True)
         return data
 
     data = directory("python/src/citeprocx_locales/data")
@@ -43,6 +43,15 @@ def main(source: Path, packages: Path) -> None:
     index = f"export default {{\n{''.join(imports)}}};\n"
     (data / "index.js").write_text(index, encoding="utf-8")
     shutil.copyfile(packages / "NOTICE", packages / "js/NOTICE")
+
+    # Java cannot list resources, so there is an index.
+    data = directory("java/resources")
+    (data / "META-INF").mkdir()
+    shutil.copyfile(packages / "NOTICE", data / "META-INF/NOTICE")
+    data = directory("java/resources/io/github/eseifert/citeprocx/locales")
+    for path in files.values():
+        shutil.copyfile(path, data / path.name)
+    (data / "index.txt").write_text("".join(f"{lang}\n" for lang in files), encoding="utf-8")
     print(f"{len(files)} locale files")
 
 

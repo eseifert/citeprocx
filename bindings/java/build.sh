@@ -51,3 +51,8 @@ build() {
 mkdir -p "$out"
 rm -f "${out:?}"/*.jar "${out:?}"/*.pom
 build citeprocx . "$out"
+if [ -d ../locales/java/resources ]; then
+  build citeprocx-locales ../locales/java "$out/citeprocx/classes"
+else
+  echo "there are no locales, see ../locales/README.md" >&2
+fi

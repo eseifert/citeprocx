@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What Maven Central shows and other builds read. build.sh makes the archives. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>io.github.eseifert</groupId>
+  <artifactId>citeprocx-locales</artifactId>
+  <version>0.2.0</version>
+  <name>citeprocx-locales</name>
+  <description>The locales of the Citation Style Language (CSL) for citeprocx</description>
+  <url>https://github.com/eseifert/citeprocx</url>
+  <licenses>
+    <license>
+      <name>CC-BY-SA-3.0</name>
+      <url>https://creativecommons.org/licenses/by-sa/3.0/</url>
+      <comments>The locale files</comments>
+    </license>
+    <license>
+      <name>MIT OR Apache-2.0</name>
+      <url>https://github.com/eseifert/citeprocx#licence</url>
+      <comments>The code</comments>
+    </license>
+  </licenses>
+  <developers>
+    <developer>
+      <name>Erich Seifert</name>
+      <url>https://github.com/eseifert</url>
+    </developer>
+  </developers>
+  <scm>
+    <connection>scm:git:https://github.com/eseifert/citeprocx.git</connection>
+    <url>https://github.com/eseifert/citeprocx</url>
+  </scm>
+  <dependencies>
+    <dependency>
+      <groupId>io.github.eseifert</groupId>
+      <artifactId>citeprocx</artifactId>
+      <version>0.2.0</version>
+    </dependency>
+  </dependencies>
+</project>
