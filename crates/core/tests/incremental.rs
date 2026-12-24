@@ -281,13 +281,14 @@ fn edit(document: &mut Document, content: &mut Content, random: &mut Random) {
 
 #[test]
 fn edited_documents_look_like_new_ones() {
+    let run = |name, style| (1..=8).for_each(|seed| check(name, style, seed));
+    if cfg!(target_family = "wasm") {
+        // There are no threads.
+        return STYLES.iter().for_each(|(name, style)| run(name, style));
+    }
     std::thread::scope(|scope| {
         for (name, style) in STYLES {
-            scope.spawn(move || {
-                for seed in 1..=8 {
-                    check(name, style, seed);
-                }
-            });
+            scope.spawn(move || run(name, style));
         }
     });
 }

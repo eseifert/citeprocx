@@ -1,7 +1,8 @@
 //! Input that is made to exhaust memory, time or the stack.
 //!
 //! Each test runs on a small stack, so that recursion over the input would
-//! crash. A compiler step that is not close to linear would take minutes.
+//! crash. WebAssembly has no threads, so there it is the stack that the linker
+//! sets up, which has 1 MB. A compiler step that is not close to linear would take minutes.
 
 use std::time::{Duration, Instant};
 
@@ -10,6 +11,9 @@ use citeprocx::{
 };
 
 fn on_small_stack<T: Send + 'static>(run: impl FnOnce() -> T + Send + 'static) -> T {
+    if cfg!(target_family = "wasm") {
+        return run();
+    }
     let thread = std::thread::Builder::new().stack_size(256 * 1024);
     thread.spawn(run).unwrap().join().unwrap()
 }
