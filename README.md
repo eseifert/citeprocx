@@ -2,6 +2,12 @@
 
 [![CI](https://github.com/eseifert/citeprocx/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/eseifert/citeprocx/actions/workflows/ci.yml?query=branch%3Amain)
 [![crates.io](https://img.shields.io/crates/v/citeprocx)](https://crates.io/crates/citeprocx)
+[![PyPI](https://img.shields.io/pypi/v/citeprocx)](https://pypi.org/project/citeprocx/)
+[![npm](https://img.shields.io/npm/v/citeprocx)](https://www.npmjs.com/package/citeprocx)
+[![Go](https://pkg.go.dev/badge/github.com/eseifert/citeprocx/bindings/go.svg)](https://pkg.go.dev/github.com/eseifert/citeprocx/bindings/go)
+[![Maven Central](https://img.shields.io/maven-central/v/de.erichseifert/citeprocx)](https://central.sonatype.com/artifact/de.erichseifert/citeprocx)
+[![RubyGems](https://img.shields.io/gem/v/citeprocx)](https://rubygems.org/gems/citeprocx)
+[![Packagist](https://img.shields.io/packagist/v/eseifert/citeprocx)](https://packagist.org/packages/eseifert/citeprocx)
 [![Documentation](https://img.shields.io/docsrs/citeprocx)](https://docs.rs/citeprocx)
 [![Minimum Rust version](https://img.shields.io/crates/msrv/citeprocx)](https://github.com/eseifert/citeprocx/blob/main/Cargo.toml)
 [![Licence: MIT or Apache-2.0](https://img.shields.io/badge/licence-MIT%20or%20Apache--2.0-blue)](#licence)
