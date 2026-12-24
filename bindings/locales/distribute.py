@@ -28,10 +28,14 @@ def main(source: Path, packages: Path) -> None:
         data.mkdir(parents=True)
         return data
 
-    data = directory("python/src/citeprocx_locales/data")
-    for path in files.values():
-        shutil.copyfile(path, data / path.name)
-    shutil.copyfile(packages / "NOTICE", packages / "python/NOTICE")
+    for package, name in {
+        "python": "python/src/citeprocx_locales/data",
+        "ruby": "ruby/lib/citeprocx/locales",
+    }.items():
+        data = directory(name)
+        for path in files.values():
+            shutil.copyfile(path, data / path.name)
+        shutil.copyfile(packages / "NOTICE", packages / package / "NOTICE")
 
     # Modules work everywhere, and bundlers can split them.
     data = directory("js/data")
