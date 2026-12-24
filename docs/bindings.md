@@ -16,12 +16,14 @@ This is a proposal for the packages that will follow the [C and C++ library](../
 These rules hold for all languages:
 
 - References are what the language uses for JSON: dictionaries, hashes, maps or arrays with the names of CSL-JSON. Languages with static types also have a typed reference.
-- Edits of a document are cheap and only collected. `update` renders them and returns the changes. Texts that are read are always those of the last update.
+- Edits of a document are cheap and only collected. `update` renders them and returns the changes, so its cost is visible, its errors have a place, and an editor learns which texts to replace. Reading a text while there are edits that no update has rendered is an error that names `update`, because old or missing texts would easily go unnoticed. This also holds after an update that failed, so an application that wants to go on showing the old texts keeps them itself.
 - Errors have a kind (`syntax`, `invalid`, `limit`), a message and, if known, the byte offset. Mistakes in the calling program are reported in the way the language has for them.
 - A document is freed at the end of its block. Garbage collection only catches what was forgotten.
 - A document belongs to one thread at a time. The packages protect it with a lock where threads are common, because two threads at once would corrupt memory.
 - No handle, status or pointer is visible.
-- If `locales` is missing something that a style needs, its terms come from the next locale in the list. `Style.locales` returns the list, so the application can load exactly these files.
+- `Style.locales` lists the locales that a style asks for, so the application can load exactly these files. If one is missing, its terms come from the next one in the list. If there is none of them at all, making the document is an error that points to the package with the locales, because words such as "and" would silently be left out.
+- The packages do not contain the locales, because these are under CC BY-SA 3.0. A separate package offers them and is only installed on request, in Python as `citeprocx[locales]`.
+- The format is what the language uses for a choice from a short list: a text in Python and JavaScript, whose type lists the valid ones, a symbol in Ruby, and an enumeration or a constant elsewhere. An unknown one is an error that lists the valid ones.
 - One call renders a list of references without a document of its own, because that is all that many web pages need.
 
 The same document in every language: it cites one book, prints the citation and the bibliography.
@@ -51,7 +53,7 @@ entries = citeprocx.render_bibliography(style, references, locales=locales)
 - `Style.parse` and `Locale.parse` take `bytes` or `str`, `from_path` any `os.PathLike`.
 - A document is a mutable sequence of citations: `len(document)`, `document[3]`, `document[3] = …`, `del document[3]`, `document.insert(3, …)`.
 - `CiteprocError` is a `ValueError` with `kind` and `offset`. A wrong index is an `IndexError`.
-- Type hints for everything, including `TypedDict` classes for CSL-JSON.
+- Type hints for everything, including `TypedDict` classes for CSL-JSON and a `Literal` with the formats.
 
 ## JavaScript and TypeScript
 
@@ -78,6 +80,7 @@ const entries = renderBibliography(style, references, { locales });
 - Loading the module is the only asynchronous step. In browsers it is `await init()`, and elsewhere it happens during the import.
 - `using` frees a document. Without it, `document.dispose()` does.
 - `CiteprocError` has a `code`, such as `"limit"`, and an `offset`.
+- The type of `format` is a union of texts, so editors complete it and the compiler finds mistakes.
 - Styles, locales and documents live in the memory of one module, so a worker loads its own.
 
 ## Go
@@ -210,9 +213,3 @@ Each sketch was compared with the functions in [`citeprocx.h`](../crates/ffi/inc
 | Lists with the changed positions | `cpx_changes_citations`, `cpx_changes_entries` |
 
 Two additions are planned with the packages that need them. The WebAssembly module has to export functions that allocate and free memory for the arguments, and a cache of styles in PHP needs to know how much memory a compiled style takes. Neither changes an existing function.
-
-## Open questions
-
-- Should a document update itself when a text is read? The sketches ask for an explicit `update`, because its cost is then visible and its errors have a place. Reading before the first update gives no text.
-- Should `format` be a text or an enumeration in Python and JavaScript? The sketches use texts with type hints, as is common there.
-- Should the packages contain locales? The files are under CC BY-SA 3.0, so the sketches leave them to the application, and a separate package can offer them.
