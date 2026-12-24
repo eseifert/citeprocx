@@ -45,7 +45,8 @@ case $target in
     # Small images such as Alpine have no libgcc_s, which the Rust standard library
     # asks for. The linker takes this file for it and uses the static one instead.
     static=$(mktemp -d)
-    echo 'INPUT(-lgcc_eh)' > "$static/libgcc_s.so"
+    # On ARM, that one needs functions for atomics from libgcc.
+    echo 'GROUP(-lgcc_eh -lgcc)' > "$static/libgcc_s.so"
     flags+=(-L "native=$static")
     ;;
 esac
