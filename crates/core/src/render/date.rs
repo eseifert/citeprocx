@@ -67,6 +67,8 @@ struct Pattern<'a> {
     literal: &'a str,
     /// The name of the season in the start of the date.
     season: &'a str,
+    /// Off for the start of a range whose end has the same era.
+    has_era: bool,
     /// Off if the affixes come from a locale, as in "2005年", and the date is
     /// a text.
     has_affixes: bool,
@@ -100,6 +102,7 @@ impl<'a> Pattern<'a> {
             ends_years: None,
             literal: "",
             season: "",
+            has_era: true,
             has_affixes: true,
         };
         let Some(form) = date.form else {
@@ -299,7 +302,13 @@ impl Walker<'_> {
         let before = self.out.place();
         self.delimit(pattern, first > 0)?;
         let content = self.out.place();
-        self.date_parts(pattern, start, first..last + 1, Side::Start)?;
+        // As in "1000–900 BC".
+        let shares_era = largest == DatePartName::Year && start.year.signum() == end.year.signum();
+        let of_start = Pattern {
+            has_era: !shares_era,
+            ..*pattern
+        };
+        self.date_parts(&of_start, start, first..last + 1, Side::Start)?;
         if self.out.has_text_since(content) {
             self.out.affix(pattern.range_delimiter(largest));
         } else {
@@ -385,7 +394,7 @@ impl Walker<'_> {
                     write_end(&first.to_string(), &last, format, &mut text);
                     self.out.content(&text);
                 }
-                _ => self.date_part(part.name, form, date),
+                _ => self.date_part(part.name, form, date, pattern.has_era),
             }
             self.change(&format, content);
             self.out.close(&format, suffix);
@@ -393,12 +402,23 @@ impl Walker<'_> {
         Ok(())
     }
 
-    fn date_part(&mut self, name: DatePartName, form: Option<DatePartForm>, date: &DatePoint) {
+    fn date_part(
+        &mut self,
+        name: DatePartName,
+        form: Option<DatePartForm>,
+        date: &DatePoint,
+        has_era: bool,
+    ) {
         let mut text = std::mem::take(&mut self.memory.text);
         text.clear();
         let locale = self.locale;
         match name {
-            DatePartName::Year => write_year(&mut text, date, form, locale),
+            DatePartName::Year => {
+                write_year(&mut text, date, form);
+                if let Some(era) = era(date).filter(|_| has_era) {
+                    text.push_str(locale.term(era, TermForm::Long, false));
+                }
+            }
             DatePartName::Month => write_month(&mut text, date, form, locale),
             DatePartName::Day => write_day(&mut text, date, form, locale),
         }
@@ -423,7 +443,16 @@ fn month(date: &DatePoint) -> Option<Term> {
 
 // Writing to a string cannot fail, so the results below are ignored.
 
-fn write_year(out: &mut String, date: &DatePoint, form: Option<DatePartForm>, locale: &Locale) {
+/// The term behind a year before 1000. The eras of Japan start later.
+fn era(date: &DatePoint) -> Option<Term> {
+    match date.year {
+        ..0 => Some(Term::Bc),
+        0..1000 => Some(Term::Ad),
+        _ => None,
+    }
+}
+
+fn write_year(out: &mut String, date: &DatePoint, form: Option<DatePartForm>) {
     let year = date.year;
     if form == Some(DatePartForm::Imperial) {
         let date = (year, date.month, date.day);
@@ -441,12 +470,6 @@ fn write_year(out: &mut String, date: &DatePoint, form: Option<DatePartForm>, lo
         return;
     }
     _ = write!(out, "{}", year.unsigned_abs());
-    let era = match year {
-        ..0 => Term::Bc,
-        0..1000 => Term::Ad,
-        _ => return,
-    };
-    out.push_str(locale.term(era, TermForm::Long, false));
 }
 
 fn write_month(out: &mut String, date: &DatePoint, form: Option<DatePartForm>, locale: &Locale) {

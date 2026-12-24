@@ -266,6 +266,8 @@ Sentence case changes all other words to lower case. The specification only does
 
 A season given as a text, such as `Spring`, stands in the place of the month if the date has none. As in citeproc-js, it is no value of its own: a `cs:group` or macro that would show only this text shows nothing. APA therefore prints `(2019)`, but MLA `Spring 2019`.
 
+If both ends of a range are in the same era, only the last year has it, as in `1000–900 BC`. The specification puts the era behind every such year, but does not mention ranges, so this follows citeproc-js.
+
 A date that is only a text, such as `forthcoming`, stands in the place of the year and has its look, but not the affixes of a localized format. A `cs:date` without a year shows nothing for it, so that styles with separate elements for the year and the day do not repeat the text. This is as in citeproc-js.
 
 `form="imperial"`, which CSL-M knows, counts the years of the Japanese eras from 明治 to 令和, as in `昭和58年10月7日`. Days before 8 September 1868 keep the usual year. A date without a day belongs to the era in which its month or year begins. citeproc-js does not know 令和, and it fails if the locale has no date format with this form. citeprocx then uses the one for `text`, because the official locales have none.

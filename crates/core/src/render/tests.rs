@@ -211,6 +211,11 @@ fn renders_localized_dates() {
         ("[2000, 14]", "Summer 2000"),
         ("[-44, 3]", "March 44 BC"),
         ("[79]", "79 AD"),
+        ("[50], [79]", "50–79 AD"),
+        ("[990], [1010]", "990–1010"),
+        ("[-100, 3], [-90, 4]", "March 100–April 90 BC"),
+        ("[-50], [79]", "50 BC–79 AD"),
+        ("[-50], [0]", "50 BC–"),
     ] {
         let issued = format!(r#"{{"date-parts": [{issued}]}}"#);
         assert_eq!(date(&issued, text), expected, "{issued}");
