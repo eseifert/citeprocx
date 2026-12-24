@@ -1,0 +1,53 @@
+{
+  "name": "citeprocx",
+  "version": "0.2.0",
+  "description": "Processor for the Citation Style Language (CSL)",
+  "keywords": [
+    "csl",
+    "citation",
+    "bibliography",
+    "citeproc",
+    "csl-json",
+    "wasm"
+  ],
+  "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eseifert/citeprocx.git",
+    "directory": "bindings/js"
+  },
+  "type": "module",
+  "sideEffects": [
+    "./dist/node.js"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "workerd": "./dist/index.js",
+      "browser": "./dist/index.js",
+      "node": "./dist/node.js",
+      "deno": "./dist/node.js",
+      "bun": "./dist/node.js",
+      "default": "./dist/index.js"
+    },
+    "./citeprocx.wasm": "./dist/citeprocx.wasm"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "LICENSE-*",
+    "LICENSES-*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.build.json",
+    "check": "tsc --noEmit && npx --yes @biomejs/biome@2.6.12 check .",
+    "test": "node --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "7.1.2"
+  }
+}

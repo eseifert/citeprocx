@@ -1,0 +1,7 @@
+{
+  "formatter": { "indentStyle": "space", "lineWidth": 100 },
+  "files": { "includes": ["src/**", "test/**", "examples/**", "*.json", "!package-lock.json"] },
+  "linter": {
+    "rules": { "style": { "noNonNullAssertion": "off" }, "suspicious": { "noExplicitAny": "off" } }
+  }
+}
