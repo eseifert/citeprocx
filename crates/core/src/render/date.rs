@@ -63,6 +63,11 @@ struct Pattern<'a> {
     /// CSL-M: the date is the end of a range of years, of which the first year
     /// and the format are these.
     ends_years: Option<(i32, PageRangeFormat)>,
+    /// A text such as "forthcoming", which stands in the place of the year.
+    literal: &'a str,
+    /// Off if the affixes come from a locale, as in "2005年", and the date is
+    /// a text.
+    has_affixes: bool,
 }
 
 /// One end of a range, of which an outer affix is left out.
@@ -91,6 +96,8 @@ impl<'a> Pattern<'a> {
             style_strings: &style.strings,
             year_form: None,
             ends_years: None,
+            literal: "",
+            has_affixes: true,
         };
         let Some(form) = date.form else {
             return Some((pattern, Format::default()));
@@ -121,7 +128,7 @@ impl<'a> Pattern<'a> {
     fn has(&self, part: &DatePart, date: &DatePoint) -> bool {
         self.shows(part.name)
             && match part.name {
-                DatePartName::Year => date.year != 0,
+                DatePartName::Year => date.year != 0 || !self.literal.is_empty(),
                 DatePartName::Month => date.month != 0 || date.season != 0,
                 DatePartName::Day => date.day != 0,
             }
@@ -204,7 +211,8 @@ impl Walker<'_> {
             self.call(variable, false);
             return Ok(());
         };
-        if value.start.is_empty() {
+        let is_literal = value.start.is_empty();
+        if is_literal && (literal.is_empty() || self.item.sort.is_some()) {
             return if self.call(variable, !literal.is_empty()) {
                 self.leaf(node, literal)
             } else {
@@ -214,11 +222,15 @@ impl Walker<'_> {
         let setup = self.setup;
         let date = setup.style.dates.get(date as usize);
         let pattern = date.and_then(|date| Pattern::new(setup.style, self.locale, date));
-        let Some((pattern, format)) = pattern.filter(|_| !self.memory.used.contains(&variable))
+        let Some((mut pattern, format)) = pattern.filter(|_| !self.memory.used.contains(&variable))
         else {
             self.call(variable, false);
             return Ok(());
         };
+        if is_literal {
+            pattern.literal = literal;
+            pattern.has_affixes = date.is_some_and(|date| date.form.is_none());
+        }
         if variable == Variable::Issued
             && self.year_of_volume == Some(value.start.year)
             && matches!(value.end, RangeEnd::None)
@@ -239,6 +251,8 @@ impl Walker<'_> {
         if self.item.sort.is_some() {
             let has = |name| pattern.parts.iter().any(|p| p.name == name) && pattern.shows(name);
             self.date_key(&value, has);
+        } else if is_literal {
+            self.date_parts(&pattern, &value.start, 0..pattern.parts.len(), Side::Both)?;
         } else {
             self.date_or_range(&pattern, &value)?;
         }
@@ -327,7 +341,11 @@ impl Walker<'_> {
             }
             self.delimit(pattern, !is_first)?;
             let affix = |sym, wanted: bool| {
-                if wanted { pattern.strings.get(sym) } else { "" }
+                if wanted && pattern.has_affixes {
+                    pattern.strings.get(sym)
+                } else {
+                    ""
+                }
             };
             let prefix = affix(part.prefix, side != Side::End || !is_first);
             let wants_suffix = side != Side::Start || Some(i) != last;
@@ -346,6 +364,7 @@ impl Walker<'_> {
             let content = self.out.place();
             let is_long = !matches!(form, Some(DatePartForm::Short | DatePartForm::Imperial));
             match pattern.ends_years {
+                _ if !pattern.literal.is_empty() => self.text(pattern.literal)?,
                 Some((first, format)) if part.name == DatePartName::Year && is_long => {
                     let mut text = String::new();
                     let last = date.year.to_string();

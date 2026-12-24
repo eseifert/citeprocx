@@ -33,6 +33,15 @@ fn counts_the_years_of_an_era() {
 }
 
 #[test]
+fn texts_get_no_affixes_from_the_locale() {
+    let item = r#"{"id": "1", "issued": {"literal": "近刊"}}"#;
+    let date = "<date variable='issued' form='text'/>";
+    let (locator, limits) = (("", Term::Page), Limits::default());
+    let text = render_cite("1.0", LOCALE, item, locator, "", date, &limits);
+    assert_eq!(text.unwrap(), "近刊");
+}
+
+#[test]
 fn the_form_can_belong_to_the_year() {
     let year = "<date variable='issued'><date-part name='year' form='imperial'/></date>";
     assert_eq!(show("[1983, 10, 7]", year), "昭和58");

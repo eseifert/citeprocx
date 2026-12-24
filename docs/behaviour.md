@@ -264,6 +264,8 @@ Sentence case changes all other words to lower case. The specification only does
 | A season given as month 13 to 16 in a numeric format | left out | the name of the season, as for `season` |
 | Affixes of `cs:date-part` in a localized format | replace those of the locale | are ignored, because the specification forbids them |
 
+A date that is only a text, such as `forthcoming`, stands in the place of the year and has its look, but not the affixes of a localized format. A `cs:date` without a year shows nothing for it, so that styles with separate elements for the year and the day do not repeat the text. This is as in citeproc-js.
+
 `form="imperial"`, which CSL-M knows, counts the years of the Japanese eras from 明治 to 令和, as in `昭和58年10月7日`. Days before 8 September 1868 keep the usual year. A date without a day belongs to the era in which its month or year begins. citeproc-js does not know 令和, and it fails if the locale has no date format with this form. citeprocx then uses the one for `text`, because the official locales have none.
 
 `year-range-format` in a CSL-M style shortens ranges of years like `page-range-format` those of pages, as in `1978–83`. It has no effect if months or days stand between the years, on `form="short"`, and on years before 1000, whose era is shown.

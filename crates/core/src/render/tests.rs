@@ -247,6 +247,22 @@ fn renders_dates_of_the_style() {
     assert_eq!(date(r#"{"date-parts": [[2009, 3]]}"#, only_day), "");
 }
 
+#[test]
+fn renders_a_text_in_the_place_of_the_year() {
+    let soon = r#"{"literal": "<i>soon</i>"}"#;
+    let year = "<date variable='issued'>\
+        <date-part name='year' prefix='(' suffix=')' font-weight='bold'/></date>";
+    assert_eq!(date(soon, year), "(<b><i>soon</i></b>)");
+    // Styles such as APA write the year and the day separately.
+    let day = "<date variable='issued' form='text' date-parts='month-day' prefix=', '/>";
+    let own = "<date variable='issued'><date-part name='month'/></date>";
+    assert_eq!(
+        date(soon, &format!("<group>{year}{day}{own}</group>")),
+        "(<b><i>soon</i></b>)"
+    );
+    assert_eq!(date(soon, day), "");
+}
+
 /// Renders names. Each is given as family name, given name and suffix.
 fn names(fields: &[(&str, &[[&str; 3]])], layout: &str) -> String {
     let mut item = String::from(r#"{"id": "1", "title": "T""#);

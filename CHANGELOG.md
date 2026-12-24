@@ -23,6 +23,10 @@ Packages for Python, JavaScript, Go, Java, Ruby and PHP. All of them return the 
 
 - `cpx_style_warnings` returns an empty list for a style that only names its parent, instead of an error.
 
+### Rendered text
+
+- Dates that are only a text, such as `forthcoming`, stand in the place of the year and are no longer repeated by APA and other styles.
+
 ## [0.2.0] - 2026-12-24
 
 A library for C and C++, and more output formats.
