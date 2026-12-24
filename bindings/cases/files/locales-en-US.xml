@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<locale xmlns="http://purl.org/net/xbiblio/csl" version="1.0" xml:lang="en-US">
+  <style-options punctuation-in-quote="true"/>
+  <date form="text"><date-part name="month" suffix=" "/><date-part name="day" suffix=", "/><date-part name="year"/></date>
+  <terms>
+    <term name="and">and</term>
+    <term name="and" form="symbol">&amp;</term>
+    <term name="et-al">et al.</term>
+    <term name="ibid">ibid.</term>
+    <term name="open-quote">“</term>
+    <term name="close-quote">”</term>
+    <term name="open-inner-quote">‘</term>
+    <term name="close-inner-quote">’</term>
+    <term name="page-range-delimiter">–</term>
+    <term name="page" form="short"><single>p.</single><multiple>pp.</multiple></term>
+    <term name="chapter" form="short">chap.</term>
+    <term name="month-05">May</term>
+  </terms>
+</locale>

@@ -12,6 +12,7 @@ Linux, Rust, git, [Deno](https://deno.com/) for citeproc-js, and [bubblewrap](ht
 cargo run --release -p conformance -- fetch                    # download the pinned test data
 cargo run --release -p conformance -- build                    # build the Rust engine adapters, also that of citeprocx
 cargo run --release -p conformance -- check --warnings         # read all styles, locales and test data with citeprocx
+cargo run --release -p conformance -- cases                    # run the cases for the packages of all languages
 cargo run --release -p conformance -- suite citeprocx          # run the official test suite
 cargo run --release -p conformance -- suite weavon sort_       # show the differences of some tests
 cargo run --release -p conformance -- csl-m citeprocx          # run the tests of CSL-M

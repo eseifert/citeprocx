@@ -1,0 +1,97 @@
+{
+  "description": "Everything that has to be escaped, as typst",
+  "style": "numeric.csl",
+  "locales": [
+    "locales-en-US.xml"
+  ],
+  "references": "references.json",
+  "format": "typst",
+  "steps": [
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "doe-b"
+          },
+          {
+            "id": "tanaka",
+            "locator": "1"
+          },
+          {
+            "id": "none"
+          }
+        ],
+        "note": 0
+      }
+    },
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "mueller",
+            "prefix": "<b>see</b> "
+          }
+        ],
+        "note": 0
+      }
+    },
+    {
+      "do": "update",
+      "expect": {
+        "citations": [
+          [
+            0,
+            "\\[1, 2, p. 1, 3\\]"
+          ],
+          [
+            1,
+            "\\[#strong[see]; 4\\]"
+          ]
+        ],
+        "entries": [
+          [
+            0,
+            "#[\\[1\\]]; #[J. Doe, #emph[#text(style: \"normal\")[Homo sapiens]; & “quotes”]; #super[12];.];"
+          ],
+          [
+            1,
+            "#[\\[2\\]]; #[田中太郎, #emph[引用について 𝒳 \\#let \\$x\\_1\\$ \\\\input{a} \\*b\\* \\`c\\` {d}];.];"
+          ],
+          [
+            2,
+            "#[\\[3\\]]; #[#emph[A \\<script\\>alert(1)\\<\\/script\\> page];.];"
+          ],
+          [
+            3,
+            "#[\\[4\\]]; #[Ä. Müller, L. van Beethoven, and ACME & Söhne, #emph[Zitieren: eine Einführung];.];"
+          ]
+        ],
+        "order": true
+      }
+    }
+  ],
+  "citations": [
+    "\\[1, 2, p. 1, 3\\]",
+    "\\[#strong[see]; 4\\]"
+  ],
+  "bibliography": [
+    [
+      "doe-b",
+      "#[\\[1\\]]; #[J. Doe, #emph[#text(style: \"normal\")[Homo sapiens]; & “quotes”]; #super[12];.];"
+    ],
+    [
+      "tanaka",
+      "#[\\[2\\]]; #[田中太郎, #emph[引用について 𝒳 \\#let \\$x\\_1\\$ \\\\input{a} \\*b\\* \\`c\\` {d}];.];"
+    ],
+    [
+      "none",
+      "#[\\[3\\]]; #[#emph[A \\<script\\>alert(1)\\<\\/script\\> page];.];"
+    ],
+    [
+      "mueller",
+      "#[\\[4\\]]; #[Ä. Müller, L. van Beethoven, and ACME & Söhne, #emph[Zitieren: eine Einführung];.];"
+    ]
+  ]
+}

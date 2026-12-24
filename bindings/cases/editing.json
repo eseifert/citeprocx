@@ -1,0 +1,253 @@
+{
+  "description": "Edits of a document, of which every update only reports what they change",
+  "style": "author-date.csl",
+  "locales": [
+    "locales-en-US.xml"
+  ],
+  "references": "references.json",
+  "steps": [
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "doe",
+            "locator": "12",
+            "label": "page",
+            "prefix": "see ",
+            "suffix": " & passim"
+          }
+        ],
+        "note": 0
+      }
+    },
+    {
+      "do": "update",
+      "expect": {
+        "citations": [
+          [
+            0,
+            "(see Doe 2020, p. 12 &#38; passim)"
+          ]
+        ],
+        "entries": [
+          [
+            0,
+            "Doe, Jane. 2020. <i>On Citations</i>."
+          ]
+        ],
+        "order": true
+      }
+    },
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "doe-b"
+          },
+          {
+            "id": "mueller",
+            "locator": "3-5"
+          }
+        ],
+        "note": 0
+      }
+    },
+    {
+      "do": "update",
+      "expect": {
+        "citations": [
+          [
+            0,
+            "(see Doe 2020a, p. 12 &#38; passim)"
+          ],
+          [
+            1,
+            "(Müller et al. 2019, pp. 3–5; Doe 2020b)"
+          ]
+        ],
+        "entries": [
+          [
+            0,
+            "Doe, Jane. 2020a. <i>On Citations</i>."
+          ],
+          [
+            1,
+            "———. 2020b. “<i>Homo sapiens</i> &#38; ‘quotes.’” <span style=\"font-variant:small-caps;\">Journal of Examples</span> <b>12</b> : 100–109."
+          ],
+          [
+            2,
+            "Müller, Änne, Ludwig van Beethoven, and ACME &#38; Söhne. 2019. <i>Zitieren: eine Einführung</i>."
+          ]
+        ],
+        "order": true
+      }
+    },
+    {
+      "do": "insert",
+      "index": 0,
+      "citation": {
+        "cites": [
+          {
+            "id": "tanaka"
+          }
+        ],
+        "note": 0
+      }
+    },
+    {
+      "do": "set_uncited",
+      "ids": [
+        "none"
+      ]
+    },
+    {
+      "do": "update",
+      "expect": {
+        "citations": [
+          [
+            0,
+            "(田中 n.d.)"
+          ]
+        ],
+        "entries": [
+          [
+            3,
+            "田中太郎. n.d. <i>引用について 𝒳 #let $x_1$ \\input{a} *b* `c` {d}</i>."
+          ],
+          [
+            4,
+            "“A &#60;script&#62;alert(1)&#60;/script&#62; page.” https://example.org/?a=1&#38;b=\"2\"."
+          ]
+        ],
+        "order": true
+      }
+    },
+    {
+      "do": "render",
+      "citation": {
+        "cites": [
+          {
+            "id": "none"
+          },
+          {
+            "id": "doe"
+          }
+        ],
+        "note": 0
+      },
+      "expect": {
+        "text": "(Doe 2020a; “A &#60;script&#62;alert(1)&#60;/script&#62; page”)"
+      }
+    },
+    {
+      "do": "update",
+      "expect": {
+        "citations": [],
+        "entries": [],
+        "order": false
+      }
+    },
+    {
+      "do": "replace",
+      "index": 1,
+      "citation": {
+        "cites": [
+          {
+            "id": "none",
+            "label": "chapter",
+            "locator": "2"
+          }
+        ],
+        "note": 0
+      }
+    },
+    {
+      "do": "move",
+      "from": 2,
+      "to": 0
+    },
+    {
+      "do": "update",
+      "expect": {
+        "citations": [
+          [
+            0,
+            "(Müller et al. 2019, pp. 3–5; Doe 2020)"
+          ],
+          [
+            2,
+            "(“A &#60;script&#62;alert(1)&#60;/script&#62; page,” chap. 2)"
+          ]
+        ],
+        "entries": [
+          [
+            0,
+            "Doe, Jane. 2020. “<i>Homo sapiens</i> &#38; ‘quotes.’” <span style=\"font-variant:small-caps;\">Journal of Examples</span> <b>12</b> : 100–109."
+          ]
+        ],
+        "order": true
+      }
+    },
+    {
+      "do": "add_references",
+      "references": [
+        {
+          "id": "tanaka",
+          "type": "book",
+          "title": "New",
+          "author": [
+            {
+              "family": "Tanaka",
+              "given": "T."
+            }
+          ],
+          "issued": {
+            "raw": "2021"
+          }
+        }
+      ]
+    },
+    {
+      "do": "remove",
+      "index": 0
+    },
+    {
+      "do": "remove_reference",
+      "id": "doe"
+    },
+    {
+      "do": "update",
+      "expect": {
+        "citations": [
+          [
+            0,
+            "(Tanaka 2021)"
+          ]
+        ],
+        "entries": [
+          [
+            0,
+            "Tanaka, T. 2021. <i>New</i>."
+          ]
+        ],
+        "order": true
+      }
+    }
+  ],
+  "citations": [
+    "(Tanaka 2021)",
+    "(“A &#60;script&#62;alert(1)&#60;/script&#62; page,” chap. 2)"
+  ],
+  "bibliography": [
+    [
+      "tanaka",
+      "Tanaka, T. 2021. <i>New</i>."
+    ],
+    [
+      "none",
+      "“A &#60;script&#62;alert(1)&#60;/script&#62; page.” https://example.org/?a=1&#38;b=\"2\"."
+    ]
+  ]
+}

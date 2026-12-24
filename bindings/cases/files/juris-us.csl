@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<style xmlns="http://purl.org/net/xbiblio/csl" class="note" version="1.1mlz1">
+  <info>
+    <title>United States</title>
+    <id>http://example.org/styles/juris-us</id>
+  </info>
+  <macro name="juris-main"><text variable="title" font-style="italic" suffix=" (U.S.)"/></macro>
+  <citation><layout><text macro="juris-main"/></layout></citation>
+</style>

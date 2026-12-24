@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<style xmlns="http://purl.org/net/xbiblio/csl" version="1.0" default-locale="de-DE">
+  <info>
+    <title>Journal of Examples</title>
+    <id>http://example.org/styles/journal-of-examples</id>
+    <link href="http://example.org/styles/author-date" rel="independent-parent"/>
+  </info>
+</style>

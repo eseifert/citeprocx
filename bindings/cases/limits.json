@@ -1,0 +1,103 @@
+{
+  "description": "A document that exceeds a limit and works again after the cause is gone",
+  "style": "author-date.csl",
+  "locales": [
+    "locales-en-US.xml"
+  ],
+  "references": "references.json",
+  "limits": {
+    "output_bytes": 60
+  },
+  "steps": [
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "doe"
+          }
+        ],
+        "note": 0
+      }
+    },
+    {
+      "do": "update",
+      "expect": {
+        "citations": [
+          [
+            0,
+            "(Doe 2020)"
+          ]
+        ],
+        "entries": [
+          [
+            0,
+            "Doe, Jane. 2020. <i>On Citations</i>."
+          ]
+        ],
+        "order": true
+      }
+    },
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "doe",
+            "suffix": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        ],
+        "note": 0
+      }
+    },
+    {
+      "do": "update",
+      "expect": {
+        "error": "limit"
+      }
+    },
+    {
+      "do": "remove",
+      "index": 1
+    },
+    {
+      "do": "update",
+      "expect": {
+        "citations": [],
+        "entries": [],
+        "order": false
+      }
+    },
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "unknown"
+          }
+        ],
+        "note": 0
+      },
+      "expect": {
+        "error": "invalid"
+      }
+    },
+    {
+      "do": "update",
+      "expect": {
+        "citations": [],
+        "entries": [],
+        "order": false
+      }
+    }
+  ],
+  "citations": [
+    "(Doe 2020)"
+  ],
+  "bibliography": [
+    [
+      "doe",
+      "Doe, Jane. 2020. <i>On Citations</i>."
+    ]
+  ]
+}

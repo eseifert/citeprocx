@@ -1,0 +1,97 @@
+{
+  "description": "Everything that has to be escaped, as latex",
+  "style": "numeric.csl",
+  "locales": [
+    "locales-en-US.xml"
+  ],
+  "references": "references.json",
+  "format": "latex",
+  "steps": [
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "doe-b"
+          },
+          {
+            "id": "tanaka",
+            "locator": "1"
+          },
+          {
+            "id": "none"
+          }
+        ],
+        "note": 0
+      }
+    },
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "mueller",
+            "prefix": "<b>see</b> "
+          }
+        ],
+        "note": 0
+      }
+    },
+    {
+      "do": "update",
+      "expect": {
+        "citations": [
+          [
+            0,
+            "{[}1, 2, p. 1, 3{]}"
+          ],
+          [
+            1,
+            "{[}\\textbf{see} 4{]}"
+          ]
+        ],
+        "entries": [
+          [
+            0,
+            "\\CSLLeftMargin{{[}1{]}}\\CSLRightInline{J. Doe, \\textit{\\textup{Homo sapiens} \\& “quotes”} \\textsuperscript{12}.}"
+          ],
+          [
+            1,
+            "\\CSLLeftMargin{{[}2{]}}\\CSLRightInline{田中太郎, \\textit{引用について 𝒳 \\#let \\$x\\_1\\$ \\textbackslash{}input\\{a\\} {*}b{*} \\textasciigrave{}c\\textasciigrave{} \\{d\\}}.}"
+          ],
+          [
+            2,
+            "\\CSLLeftMargin{{[}3{]}}\\CSLRightInline{\\textit{A \\textless{}script\\textgreater{}alert(1)\\textless{}/script\\textgreater{} page}.}"
+          ],
+          [
+            3,
+            "\\CSLLeftMargin{{[}4{]}}\\CSLRightInline{Ä. Müller, L. van Beethoven, and ACME \\& Söhne, \\textit{Zitieren: eine Einführung}.}"
+          ]
+        ],
+        "order": true
+      }
+    }
+  ],
+  "citations": [
+    "{[}1, 2, p. 1, 3{]}",
+    "{[}\\textbf{see} 4{]}"
+  ],
+  "bibliography": [
+    [
+      "doe-b",
+      "\\CSLLeftMargin{{[}1{]}}\\CSLRightInline{J. Doe, \\textit{\\textup{Homo sapiens} \\& “quotes”} \\textsuperscript{12}.}"
+    ],
+    [
+      "tanaka",
+      "\\CSLLeftMargin{{[}2{]}}\\CSLRightInline{田中太郎, \\textit{引用について 𝒳 \\#let \\$x\\_1\\$ \\textbackslash{}input\\{a\\} {*}b{*} \\textasciigrave{}c\\textasciigrave{} \\{d\\}}.}"
+    ],
+    [
+      "none",
+      "\\CSLLeftMargin{{[}3{]}}\\CSLRightInline{\\textit{A \\textless{}script\\textgreater{}alert(1)\\textless{}/script\\textgreater{} page}.}"
+    ],
+    [
+      "mueller",
+      "\\CSLLeftMargin{{[}4{]}}\\CSLRightInline{Ä. Müller, L. van Beethoven, and ACME \\& Söhne, \\textit{Zitieren: eine Einführung}.}"
+    ]
+  ]
+}

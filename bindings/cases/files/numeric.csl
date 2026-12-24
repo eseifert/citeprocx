@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<style xmlns="http://purl.org/net/xbiblio/csl" class="in-text" version="1.0">
+  <info>
+    <title>Numbers</title>
+    <id>http://example.org/styles/numeric</id>
+  </info>
+  <citation collapse="citation-number">
+    <sort><key variable="citation-number"/></sort>
+    <layout prefix="[" suffix="]" delimiter=", ">
+      <text variable="citation-number"/>
+      <group delimiter=" " prefix=", "><label variable="locator" form="short"/><text variable="locator"/></group>
+    </layout>
+  </citation>
+  <bibliography second-field-align="flush">
+    <layout suffix=".">
+      <text variable="citation-number" prefix="[" suffix="]"/>
+      <names variable="author" suffix=", "><name initialize-with=". " and="text"/></names>
+      <text variable="title" font-style="italic"/>
+      <text variable="volume" prefix=" " vertical-align="sup"/>
+      <text variable="DOI" display="block" text-decoration="underline"/>
+    </layout>
+  </bibliography>
+</style>

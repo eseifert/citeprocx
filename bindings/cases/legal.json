@@ -1,0 +1,103 @@
+{
+  "description": "CSL-M: a module for a jurisdiction, several languages and short forms",
+  "style": "legal.csl",
+  "modules": {
+    "us": "juris-us.csl"
+  },
+  "locales": [
+    "locales-en-US.xml"
+  ],
+  "references": "legal.json",
+  "languages": {
+    "transliterations": [
+      "ja-alalc97"
+    ],
+    "translations": [
+      "en"
+    ],
+    "sorting": [
+      "ja-alalc97"
+    ],
+    "persons": {
+      "main": "transliteration"
+    },
+    "titles": {
+      "main": "transliteration",
+      "translation": [
+        " [",
+        "]"
+      ]
+    }
+  },
+  "abbreviations": {
+    "default": {
+      "container-title": {
+        "United States Reports": "U.S."
+      }
+    }
+  },
+  "steps": [
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "roe"
+          }
+        ],
+        "note": 1
+      }
+    },
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "civil"
+          }
+        ],
+        "note": 2
+      }
+    },
+    {
+      "do": "update",
+      "expect": {
+        "citations": [
+          [
+            0,
+            "<i>Doe v. Roe</i> (U.S.), U.S., 1999."
+          ],
+          [
+            1,
+            "Taro Yamada, Minpo [Civil Law], Reports, 2001."
+          ]
+        ],
+        "entries": [
+          [
+            0,
+            "Doe v. Roe, United States Reports."
+          ],
+          [
+            1,
+            "Taro Yamada, Minpo [Civil Law], Reports."
+          ]
+        ],
+        "order": true
+      }
+    }
+  ],
+  "citations": [
+    "<i>Doe v. Roe</i> (U.S.), U.S., 1999.",
+    "Taro Yamada, Minpo [Civil Law], Reports, 2001."
+  ],
+  "bibliography": [
+    [
+      "roe",
+      "Doe v. Roe, United States Reports."
+    ],
+    [
+      "civil",
+      "Taro Yamada, Minpo [Civil Law], Reports."
+    ]
+  ]
+}

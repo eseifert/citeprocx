@@ -1,0 +1,4 @@
+[
+  {"id": "roe", "type": "legal_case", "title": "Doe v. Roe", "jurisdiction": "us", "container-title": "United States Reports", "issued": {"date-parts": [[1999]]}},
+  {"id": "civil", "type": "book", "title": "民法", "container-title": "Reports", "author": [{"family": "山田", "given": "太郎", "multi": {"_key": {"ja-alalc97": {"family": "Yamada", "given": "Taro"}}}}], "multi": {"_keys": {"title": {"en": "Civil Law", "ja-alalc97": "Minpo"}}}, "issued": {"date-parts": [[2001]]}}
+]

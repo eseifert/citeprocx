@@ -1,0 +1,97 @@
+{
+  "description": "Everything that has to be escaped, as rtf",
+  "style": "numeric.csl",
+  "locales": [
+    "locales-en-US.xml"
+  ],
+  "references": "references.json",
+  "format": "rtf",
+  "steps": [
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "doe-b"
+          },
+          {
+            "id": "tanaka",
+            "locator": "1"
+          },
+          {
+            "id": "none"
+          }
+        ],
+        "note": 0
+      }
+    },
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "mueller",
+            "prefix": "<b>see</b> "
+          }
+        ],
+        "note": 0
+      }
+    },
+    {
+      "do": "update",
+      "expect": {
+        "citations": [
+          [
+            0,
+            "[1, 2, p. 1, 3]"
+          ],
+          [
+            1,
+            "[{\\b see} 4]"
+          ]
+        ],
+        "entries": [
+          [
+            0,
+            "{[1]}\\tab {J. Doe, {\\i {\\i0 Homo sapiens} & \\u8220?quotes\\u8221?} {\\super 12}.}"
+          ],
+          [
+            1,
+            "{[2]}\\tab {\\u30000?\\u20013?\\u22826?\\u-28466?, {\\i \\u24341?\\u29992?\\u12395?\\u12388?\\u12356?\\u12390? \\u-10187?\\u-9037? #let $x_1$ \\\\input\\{a\\} *b* `c` \\{d\\}}.}"
+          ],
+          [
+            2,
+            "{[3]}\\tab {{\\i A <script>alert(1)</script> page}.}"
+          ],
+          [
+            3,
+            "{[4]}\\tab {\\u196?. M\\u252?ller, L. van Beethoven, and ACME & S\\u246?hne, {\\i Zitieren: eine Einf\\u252?hrung}.}"
+          ]
+        ],
+        "order": true
+      }
+    }
+  ],
+  "citations": [
+    "[1, 2, p. 1, 3]",
+    "[{\\b see} 4]"
+  ],
+  "bibliography": [
+    [
+      "doe-b",
+      "{[1]}\\tab {J. Doe, {\\i {\\i0 Homo sapiens} & \\u8220?quotes\\u8221?} {\\super 12}.}"
+    ],
+    [
+      "tanaka",
+      "{[2]}\\tab {\\u30000?\\u20013?\\u22826?\\u-28466?, {\\i \\u24341?\\u29992?\\u12395?\\u12388?\\u12356?\\u12390? \\u-10187?\\u-9037? #let $x_1$ \\\\input\\{a\\} *b* `c` \\{d\\}}.}"
+    ],
+    [
+      "none",
+      "{[3]}\\tab {{\\i A <script>alert(1)</script> page}.}"
+    ],
+    [
+      "mueller",
+      "{[4]}\\tab {\\u196?. M\\u252?ller, L. van Beethoven, and ACME & S\\u246?hne, {\\i Zitieren: eine Einf\\u252?hrung}.}"
+    ]
+  ]
+}

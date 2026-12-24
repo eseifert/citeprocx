@@ -1,0 +1,250 @@
+{
+  "description": "Everything that has to be escaped, as runs",
+  "style": "numeric.csl",
+  "locales": [
+    "locales-en-US.xml"
+  ],
+  "references": "references.json",
+  "format": "runs",
+  "steps": [
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "doe-b"
+          },
+          {
+            "id": "tanaka",
+            "locator": "1"
+          },
+          {
+            "id": "none"
+          }
+        ],
+        "note": 0
+      }
+    },
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "mueller",
+            "prefix": "<b>see</b> "
+          }
+        ],
+        "note": 0
+      }
+    },
+    {
+      "do": "update",
+      "expect": {
+        "citations": [
+          [
+            0,
+            "[1, 2, p. 1, 3]"
+          ],
+          [
+            1,
+            "[\u001bbsee\u001b/ 4]"
+          ]
+        ],
+        "entries": [
+          [
+            0,
+            "\u001bM[1]\u001b/\u001bRJ. Doe, \u001bi\u001brHomo sapiens\u001b/ & “quotes”\u001b/ \u001b+12\u001b/.\u001b/"
+          ],
+          [
+            1,
+            "\u001bM[2]\u001b/\u001bR田中太郎, \u001bi引用について 𝒳 #let $x_1$ \\input{a} *b* `c` {d}\u001b/.\u001b/"
+          ],
+          [
+            2,
+            "\u001bM[3]\u001b/\u001bR\u001biA <script>alert(1)</script> page\u001b/.\u001b/"
+          ],
+          [
+            3,
+            "\u001bM[4]\u001b/\u001bRÄ. Müller, L. van Beethoven, and ACME & Söhne, \u001biZitieren: eine Einführung\u001b/.\u001b/"
+          ]
+        ],
+        "order": true
+      }
+    }
+  ],
+  "citations": [
+    "[1, 2, p. 1, 3]",
+    "[\u001bbsee\u001b/ 4]"
+  ],
+  "bibliography": [
+    [
+      "doe-b",
+      "\u001bM[1]\u001b/\u001bRJ. Doe, \u001bi\u001brHomo sapiens\u001b/ & “quotes”\u001b/ \u001b+12\u001b/.\u001b/"
+    ],
+    [
+      "tanaka",
+      "\u001bM[2]\u001b/\u001bR田中太郎, \u001bi引用について 𝒳 #let $x_1$ \\input{a} *b* `c` {d}\u001b/.\u001b/"
+    ],
+    [
+      "none",
+      "\u001bM[3]\u001b/\u001bR\u001biA <script>alert(1)</script> page\u001b/.\u001b/"
+    ],
+    [
+      "mueller",
+      "\u001bM[4]\u001b/\u001bRÄ. Müller, L. van Beethoven, and ACME & Söhne, \u001biZitieren: eine Einführung\u001b/.\u001b/"
+    ]
+  ],
+  "runs": [
+    [
+      [
+        "[1, 2, p. 1, 3]",
+        []
+      ]
+    ],
+    [
+      [
+        "[",
+        []
+      ],
+      [
+        "see",
+        [
+          "bold"
+        ]
+      ],
+      [
+        " 4]",
+        []
+      ]
+    ],
+    [
+      [
+        "[1]",
+        [
+          "starts_part",
+          "left_margin"
+        ]
+      ],
+      [
+        "J. Doe, ",
+        [
+          "starts_part",
+          "right_inline"
+        ]
+      ],
+      [
+        "Homo sapiens",
+        [
+          "right_inline"
+        ]
+      ],
+      [
+        " & “quotes”",
+        [
+          "italic",
+          "right_inline"
+        ]
+      ],
+      [
+        " ",
+        [
+          "right_inline"
+        ]
+      ],
+      [
+        "12",
+        [
+          "superscript",
+          "right_inline"
+        ]
+      ],
+      [
+        ".",
+        [
+          "right_inline"
+        ]
+      ]
+    ],
+    [
+      [
+        "[2]",
+        [
+          "starts_part",
+          "left_margin"
+        ]
+      ],
+      [
+        "田中太郎, ",
+        [
+          "starts_part",
+          "right_inline"
+        ]
+      ],
+      [
+        "引用について 𝒳 #let $x_1$ \\input{a} *b* `c` {d}",
+        [
+          "italic",
+          "right_inline"
+        ]
+      ],
+      [
+        ".",
+        [
+          "right_inline"
+        ]
+      ]
+    ],
+    [
+      [
+        "[3]",
+        [
+          "starts_part",
+          "left_margin"
+        ]
+      ],
+      [
+        "A <script>alert(1)</script> page",
+        [
+          "italic",
+          "starts_part",
+          "right_inline"
+        ]
+      ],
+      [
+        ".",
+        [
+          "right_inline"
+        ]
+      ]
+    ],
+    [
+      [
+        "[4]",
+        [
+          "starts_part",
+          "left_margin"
+        ]
+      ],
+      [
+        "Ä. Müller, L. van Beethoven, and ACME & Söhne, ",
+        [
+          "starts_part",
+          "right_inline"
+        ]
+      ],
+      [
+        "Zitieren: eine Einführung",
+        [
+          "italic",
+          "right_inline"
+        ]
+      ],
+      [
+        ".",
+        [
+          "right_inline"
+        ]
+      ]
+    ]
+  ]
+}

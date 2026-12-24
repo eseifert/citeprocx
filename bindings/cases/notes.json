@@ -1,0 +1,203 @@
+{
+  "description": "Positions in footnotes, in German and then in English",
+  "style": "notes.csl",
+  "locales": [
+    "locales-de-DE.xml",
+    "locales-en-US.xml"
+  ],
+  "references": "references.json",
+  "steps": [
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "mueller",
+            "locator": "7"
+          }
+        ],
+        "note": 1
+      }
+    },
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "mueller",
+            "locator": "8"
+          }
+        ],
+        "note": 2
+      }
+    },
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "doe"
+          }
+        ],
+        "note": 3
+      }
+    },
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "mueller"
+          }
+        ],
+        "note": 4
+      }
+    },
+    {
+      "do": "update",
+      "expect": {
+        "citations": [
+          [
+            0,
+            "Änne Müller, Ludwig van Beethoven, und ACME &#38; Söhne, „Zitieren: eine Einführung“, Mai 2019, S. 7."
+          ],
+          [
+            1,
+            "Ebd., S. 8."
+          ],
+          [
+            2,
+            "Jane Doe, „On Citations“, 17. Mai 2020."
+          ],
+          [
+            3,
+            "Müller, Beethoven, ACME &#38; Söhne, „Zitieren“, Anm. 1."
+          ]
+        ],
+        "entries": [
+          [
+            0,
+            "Doe, Jane, „On Citations“, 17. Mai 2020."
+          ],
+          [
+            1,
+            "Müller, Änne, Beethoven, Ludwig van, und ACME &#38; Söhne, „Zitieren: eine Einführung“, Mai 2019."
+          ]
+        ],
+        "order": true
+      }
+    },
+    {
+      "do": "set_note",
+      "index": 3,
+      "note": 5
+    },
+    {
+      "do": "update",
+      "expect": {
+        "citations": [],
+        "entries": [],
+        "order": false
+      }
+    },
+    {
+      "do": "set_style",
+      "style": "notes.csl",
+      "locales": [
+        "locales-en-US.xml"
+      ],
+      "lang": "en-US"
+    },
+    {
+      "do": "update",
+      "expect": {
+        "citations": [
+          [
+            0,
+            "Änne Müller, Ludwig van Beethoven, and ACME &#38; Söhne, “Zitieren: eine Einführung,” May 2019, p. 7."
+          ],
+          [
+            1,
+            "Ibid., p. 8."
+          ],
+          [
+            2,
+            "Jane Doe, “On Citations,” May 17, 2020."
+          ],
+          [
+            3,
+            "Müller, Beethoven, ACME &#38; Söhne, “Zitieren,” Anm. 1."
+          ]
+        ],
+        "entries": [
+          [
+            0,
+            "Doe, Jane, “On Citations,” May 17, 2020."
+          ],
+          [
+            1,
+            "Müller, Änne, Beethoven, Ludwig van, and ACME &#38; Söhne, “Zitieren: eine Einführung,” May 2019."
+          ]
+        ],
+        "order": false
+      }
+    },
+    {
+      "do": "set_style",
+      "style": "numeric.csl",
+      "locales": [
+        "locales-en-US.xml"
+      ]
+    },
+    {
+      "do": "update",
+      "expect": {
+        "citations": [
+          [
+            0,
+            "[1, p. 7]"
+          ],
+          [
+            1,
+            "[1, p. 8]"
+          ],
+          [
+            2,
+            "[2]"
+          ],
+          [
+            3,
+            "[1]"
+          ]
+        ],
+        "entries": [
+          [
+            0,
+            "<div class=\"csl-left-margin\">[1]</div><div class=\"csl-right-inline\">Ä. Müller, L. van Beethoven, and ACME &#38; Söhne, <i>Zitieren: eine Einführung</i>.</div>"
+          ],
+          [
+            1,
+            "[2]J. Doe, <i>On Citations</i><div class=\"csl-block\"><span style=\"text-decoration:underline;\">10.1000/doe</span>.</div>"
+          ]
+        ],
+        "order": true
+      }
+    }
+  ],
+  "citations": [
+    "[1, p. 7]",
+    "[1, p. 8]",
+    "[2]",
+    "[1]"
+  ],
+  "bibliography": [
+    [
+      "mueller",
+      "<div class=\"csl-left-margin\">[1]</div><div class=\"csl-right-inline\">Ä. Müller, L. van Beethoven, and ACME &#38; Söhne, <i>Zitieren: eine Einführung</i>.</div>"
+    ],
+    [
+      "doe",
+      "[2]J. Doe, <i>On Citations</i><div class=\"csl-block\"><span style=\"text-decoration:underline;\">10.1000/doe</span>.</div>"
+    ]
+  ]
+}

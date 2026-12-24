@@ -1,0 +1,7 @@
+[
+  {"id": "doe", "type": "book", "title": "On Citations", "issued": {"date-parts": [[2020, 5, 17]]}, "author": [{"family": "Doe", "given": "Jane"}], "DOI": "10.1000/doe"},
+  {"id": "doe-b", "type": "article-journal", "title": "<i>Homo sapiens</i> & “quotes”", "container-title": "Journal of Examples", "volume": "12", "page": "100-109", "issued": {"date-parts": [[2020]]}, "author": [{"family": "Doe", "given": "Jane"}]},
+  {"id": "mueller", "type": "book", "title": "Zitieren: eine Einführung", "title-short": "Zitieren", "issued": {"date-parts": [[2019, 5]]}, "author": [{"family": "Müller", "given": "Änne"}, {"family": "Beethoven", "given": "Ludwig", "dropping-particle": "van"}, {"literal": "ACME & Söhne"}]},
+  {"id": "tanaka", "type": "book", "title": "引用について 𝒳 #let $x_1$ \\input{a} *b* `c` {d}", "issued": {"literal": "n.d."}, "author": [{"family": "田中", "given": "太郎"}]},
+  {"id": "none", "type": "webpage", "title": "A <script>alert(1)</script> page", "URL": "https://example.org/?a=1&b=\"2\""}
+]

@@ -1,6 +1,7 @@
 //! Scores CSL engines against the test suite, compares them with citeproc-js
 //! and measures their speed. See `conformance/README.md`.
 
+mod cases;
 mod check;
 mod compare;
 mod engine;
@@ -24,6 +25,8 @@ const USAGE: &str = "usage: conformance COMMAND
   fetch                        download the pinned test data
   build                        build the Rust engine adapters
   check [--warnings]           compile all styles and locales with citeprocx
+  cases [--update]             run the cases for the packages of all languages,
+                               or write down the answers
   suite ENGINE [FILTER]        run the test suite; with FILTER, show differences
   csl-m ENGINE [FILTER]        run the tests of CSL-M in the same way
   styles ENGINE...             compare with citeproc-js over the styles repository
@@ -43,6 +46,8 @@ fn main() -> ExitCode {
         ["build"] => build(&paths),
         ["check"] => check::run(&paths, false),
         ["check", "--warnings"] => check::run(&paths, true),
+        ["cases"] => cases::run(&paths.root, false),
+        ["cases", "--update"] => cases::run(&paths.root, true),
         ["suite", engine] => suite(&paths, Suite::Official, engine, None),
         ["suite", engine, filter] => suite(&paths, Suite::Official, engine, Some(filter)),
         ["csl-m", engine] => suite(&paths, Suite::CslM, engine, None),

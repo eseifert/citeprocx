@@ -1,0 +1,73 @@
+{
+  "description": "Names, years and quotes in plain text",
+  "style": "author-date.csl",
+  "locales": [
+    "locales-en-US.xml"
+  ],
+  "references": "references.json",
+  "format": "plain",
+  "steps": [
+    {
+      "do": "set_uncited",
+      "ids": [
+        "doe",
+        "doe-b",
+        "mueller",
+        "tanaka",
+        "none"
+      ]
+    },
+    {
+      "do": "update",
+      "expect": {
+        "citations": [],
+        "entries": [
+          [
+            0,
+            "Doe, Jane. 2020a. On Citations."
+          ],
+          [
+            1,
+            "———. 2020b. “Homo sapiens & ‘quotes.’” Journal of Examples 12 : 100–109."
+          ],
+          [
+            2,
+            "Müller, Änne, Ludwig van Beethoven, and ACME & Söhne. 2019. Zitieren: eine Einführung."
+          ],
+          [
+            3,
+            "田中太郎. n.d. 引用について 𝒳 #let $x_1$ \\input{a} *b* `c` {d}."
+          ],
+          [
+            4,
+            "“A <script>alert(1)</script> page.” https://example.org/?a=1&b=\"2\"."
+          ]
+        ],
+        "order": true
+      }
+    }
+  ],
+  "citations": [],
+  "bibliography": [
+    [
+      "doe",
+      "Doe, Jane. 2020a. On Citations."
+    ],
+    [
+      "doe-b",
+      "———. 2020b. “Homo sapiens & ‘quotes.’” Journal of Examples 12 : 100–109."
+    ],
+    [
+      "mueller",
+      "Müller, Änne, Ludwig van Beethoven, and ACME & Söhne. 2019. Zitieren: eine Einführung."
+    ],
+    [
+      "tanaka",
+      "田中太郎. n.d. 引用について 𝒳 #let $x_1$ \\input{a} *b* `c` {d}."
+    ],
+    [
+      "none",
+      "“A <script>alert(1)</script> page.” https://example.org/?a=1&b=\"2\"."
+    ]
+  ]
+}
