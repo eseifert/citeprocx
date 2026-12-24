@@ -10,10 +10,13 @@ RUSTFLAGS="--remap-path-prefix=$(rustc --print sysroot)=/rust \
   cargo rustc --package citeprocx-ffi --locked --profile release-wasm \
   --target wasm32-unknown-unknown --crate-type cdylib
 module=$target/wasm32-unknown-unknown/release-wasm/citeprocx_ffi.wasm
-for package in js/dist go; do
-  if [ -d "bindings/${package%/*}" ]; then
-    mkdir -p "bindings/$package"
-    cp "$module" "bindings/$package/citeprocx.wasm"
-  fi
-done
+licences=$target/LICENSES-THIRD-PARTY.txt
+cargo metadata --locked --format-version 1 --filter-platform wasm32-unknown-unknown |
+  python3 -I .github/licences.py citeprocx-ffi \
+    "$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html" > "$licences"
+mkdir -p bindings/js/dist
+cp "$module" bindings/js/dist/citeprocx.wasm
+cp "$module" bindings/go/citeprocx.wasm
+cp "$licences" bindings/js/
+cp "$licences" bindings/go/
 sha256sum "$module"

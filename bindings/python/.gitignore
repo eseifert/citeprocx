@@ -3,3 +3,4 @@
 /src/citeprocx/*.dylib
 /src/citeprocx/*.dll
 __pycache__
+/LICENSES-*

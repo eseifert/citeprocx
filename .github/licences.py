@@ -1,10 +1,13 @@
 """Prints the licence texts of all crates that a crate needs to run.
 
-The output of `cargo metadata` is the input: licences.py PACKAGE < metadata.json
+The output of `cargo metadata` is the input: licences.py PACKAGE [STD] < metadata.json
+STD is the file COPYRIGHT-library.html of a Rust toolchain, whose texts are added.
 """
 
+import html
 import json
 import pathlib
+import re
 import sys
 
 sys.stdout.reconfigure(encoding="utf-8", newline="\n")
@@ -38,9 +41,19 @@ for package in sorted((packages[i] for i in found), key=lambda p: p["name"]):
         name = f"{package['name']} {package['version']} ({package['license']})"
         texts.setdefault(text, []).append(name)
 
-print("This library contains code from the crates below.")
+if len(sys.argv) > 2:
+    page = pathlib.Path(sys.argv[2]).read_text(encoding="utf-8")
+    # A part for each crate, with a heading and all of its files.
+    parts = re.split(r"<h3>\W*([\w.+-]+)</h3>", page)
+    if len(parts) < 20:
+        sys.exit(f"{sys.argv[2]} is not what this script expects")
+    for name, part in zip(parts[1::2], parts[2::2]):
+        for text in re.findall(r"<pre>(.*?)</pre>", part, re.DOTALL):
+            texts.setdefault(html.unescape(text).strip(), []).append(f"{name} (standard library)")
+
+print("This library contains code from the Rust standard library and the crates below.")
 for text, names in texts.items():
     print("\n" + "=" * 72)
-    print("\n".join(names))
+    print("\n".join(dict.fromkeys(names)))
     print("=" * 72 + "\n")
     print(text)
