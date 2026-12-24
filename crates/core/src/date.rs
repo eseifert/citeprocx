@@ -4,7 +4,7 @@ use crate::error::Result;
 use crate::json::{Reader, Value};
 
 /// A date as exactly as it is known. Zero stands for unknown parts.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct DatePoint {
     /// Negative years are BC.
     pub year: i32,
@@ -16,7 +16,7 @@ pub struct DatePoint {
     pub day: u8,
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub enum RangeEnd {
     #[default]
     None,
@@ -25,7 +25,7 @@ pub enum RangeEnd {
     Date(DatePoint),
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Date {
     /// All parts are unknown if the date is only a text.
     pub start: DatePoint,

@@ -1,7 +1,7 @@
 //! CSL-M: references that have their container in common, such as chapters of
 //! one book or sections of one statute.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use super::{Document, Source, source_at};
 use crate::csl_m::Options;
@@ -30,7 +30,7 @@ impl Source {
 }
 
 /// What must be the same for two references from one container.
-#[derive(PartialEq, Eq, Hash)]
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
 struct Key<'r> {
     item_type: ItemType,
     texts: [&'r str; 5],
@@ -91,7 +91,9 @@ impl Document<'_> {
     pub(super) fn find_containers(&mut self, order: &[u32]) -> Vec<Option<u32>> {
         let options = &self.style.csl_m_options;
         let tracked = options.tracked();
-        let mut containers: HashMap<Key, (u32, u32)> = HashMap::new();
+        // The data chooses the keys, and WebAssembly has no random numbers with
+        // which a hash map could protect itself against chosen collisions.
+        let mut containers: BTreeMap<Key, (u32, u32)> = BTreeMap::new();
         let mut found = Vec::with_capacity(order.len());
         for &place in order {
             let reference = source_at(&self.sources, place).map(|source| &source.reference);
