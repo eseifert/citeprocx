@@ -19,6 +19,8 @@ $files = [
 array_map(file_put_contents(...), array_keys($files), $files);
 chdir($directory);
 (function (string $code): void { eval($code); })($code[1]);
+// Windows does not remove the current directory.
+chdir(__DIR__);
 array_map(unlink(...), array_keys($files));
 array_map(rmdir(...), ["$csl/styles", "$csl/locales", $csl, "$directory/vendor", $directory]);
 ?>
