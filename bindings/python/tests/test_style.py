@@ -34,6 +34,18 @@ def test_style(style: Style) -> None:
         dependent.locales()
 
 
+def test_layout_of_the_bibliography(style: Style) -> None:
+    def layout(style: Style) -> tuple[bool, int, int, str | None]:
+        spacing = (style.entry_spacing, style.line_spacing)
+        return (style.hanging_indent, *spacing, style.second_field_align)
+
+    assert layout(style) == (True, 1, 1, None)
+    xml = (FILES / "numeric.csl").read_text(encoding="utf-8")
+    assert layout(Style.parse(xml)) == (False, 1, 1, "flush")
+    xml = xml.replace('"flush"', '"margin" entry-spacing="0" line-spacing="2"')
+    assert layout(Style.parse(xml)) == (False, 0, 2, "margin")
+
+
 def test_input_types() -> None:
     xml = (FILES / "notes.csl").read_bytes()
     for data in (xml, xml.decode(), bytearray(xml), memoryview(xml)):

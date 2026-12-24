@@ -25,6 +25,12 @@ test("styles", () => {
   assert.equal(style.parent, undefined);
   assert.equal(style.defaultLocale, "en-US");
   assert.deepEqual([style.hasBibliography, style.usesNotes], [true, false]);
+  const layout = (s: Style) => [s.hangingIndent, s.entrySpacing, s.lineSpacing, s.secondFieldAlign];
+  assert.deepEqual(layout(style), [true, 1, 1, undefined]);
+  const numeric = file("numeric.csl").toString();
+  assert.deepEqual(layout(Style.parse(numeric)), [false, 1, 1, "flush"]);
+  const margin = numeric.replace('"flush"', '"margin" entry-spacing="0" line-spacing="2"');
+  assert.deepEqual(layout(Style.parse(margin)), [false, 0, 2, "margin"]);
   assert.deepEqual(style.warnings, []);
   assert.deepEqual(style.locales(), ["en-US"]);
   assert.deepEqual(style.locales("de-AT"), ["de-AT", "de-DE", "en-US"]);

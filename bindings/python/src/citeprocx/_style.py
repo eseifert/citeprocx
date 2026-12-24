@@ -7,7 +7,7 @@ from collections.abc import Iterable, Mapping
 from ctypes import byref, c_void_p
 from os import PathLike
 from pathlib import Path
-from typing import Any, TypeAlias
+from typing import Any, Literal, TypeAlias
 
 from . import _library as lib
 from ._types import Limits, limits_handle
@@ -138,6 +138,35 @@ class Style:
     @property
     def has_bibliography(self) -> bool:
         return bool(lib.style_has_bibliography(self._handle))
+
+    @property
+    def hanging_indent(self) -> bool:
+        """Whether all lines of a bibliography entry but the first are indented.
+
+        The application lays out the entries, so it has to do this, and also what
+        the next three properties tell.
+        """
+        return bool(lib.style_hanging_indent(self._handle))
+
+    @property
+    def entry_spacing(self) -> int:
+        """The space between two entries, as a multiple of the height of a line."""
+        return int(lib.style_entry_spacing(self._handle))
+
+    @property
+    def line_spacing(self) -> int:
+        """The distance of the lines, as a multiple of the height of a line."""
+        return int(lib.style_line_spacing(self._handle))
+
+    @property
+    def second_field_align(self) -> Literal["flush", "margin"] | None:
+        """Where the first field of an entry stands, such as its number.
+
+        With ``"flush"``, it starts at the margin of the text, and the rest is
+        aligned next to it. With ``"margin"``, it stands in the margin.
+        """
+        choices: tuple[Literal["flush", "margin"] | None, ...] = (None, "flush", "margin")
+        return choices[lib.style_second_field_align(self._handle)]
 
     @property
     def warnings(self) -> list[str]:

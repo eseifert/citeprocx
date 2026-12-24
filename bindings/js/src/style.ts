@@ -103,6 +103,36 @@ export class Style {
     return this.handle.library.call("cpx_style_has_bibliography", this.handle.address) !== 0;
   }
 
+  /**
+   * Whether all lines of a bibliography entry but the first are indented. The
+   * application lays out the entries, so it has to do this, and also what the
+   * next three properties tell.
+   */
+  get hangingIndent(): boolean {
+    return this.handle.library.call("cpx_style_hanging_indent", this.handle.address) !== 0;
+  }
+
+  /** The space between two entries, as a multiple of the height of a line. */
+  get entrySpacing(): number {
+    return this.handle.library.call("cpx_style_entry_spacing", this.handle.address);
+  }
+
+  /** The distance of the lines, as a multiple of the height of a line. */
+  get lineSpacing(): number {
+    return this.handle.library.call("cpx_style_line_spacing", this.handle.address);
+  }
+
+  /**
+   * Where the first field of an entry stands, such as its number. With `"flush"`,
+   * it starts at the margin of the text, and the rest is aligned next to it. With
+   * `"margin"`, it stands in the margin.
+   */
+  get secondFieldAlign(): "flush" | "margin" | undefined {
+    const { library: lib, address } = this.handle;
+    const choices = [undefined, "flush", "margin"] as const;
+    return choices[lib.call("cpx_style_second_field_align", address)];
+  }
+
   /** Problems that do not keep the style from working. */
   get warnings(): string[] {
     const { library: lib, address } = this.handle;

@@ -1,6 +1,7 @@
 package citeprocx
 
 import (
+	"bytes"
 	"errors"
 	"os"
 	"path/filepath"
@@ -41,6 +42,23 @@ func expect(t *testing.T, err, kind error, text string) {
 	if !errors.Is(err, kind) || !errors.As(err, &known) || !strings.Contains(err.Error(), text) {
 		t.Errorf("got %v, want %v with %q", err, kind, text)
 	}
+}
+
+func TestLayoutOfTheBibliography(t *testing.T) {
+	check := func(xml []byte, indent bool, entry, line int, align SecondFieldAlign) {
+		t.Helper()
+		s := must[*Style](t)(ParseStyle(xml))
+		if s.HangingIndent() != indent || s.EntrySpacing() != entry ||
+			s.LineSpacing() != line || s.SecondFieldAlign() != align {
+			t.Errorf("got %v %v %v %v", s.HangingIndent(), s.EntrySpacing(), s.LineSpacing(),
+				s.SecondFieldAlign())
+		}
+	}
+	check(file(t, "author-date.csl"), true, 1, 1, NotAligned)
+	numeric := file(t, "numeric.csl")
+	check(numeric, false, 1, 1, Flush)
+	check(bytes.Replace(numeric, []byte(`"flush"`),
+		[]byte(`"margin" entry-spacing="0" line-spacing="2"`), 1), false, 0, 2, Margin)
 }
 
 func TestStyle(t *testing.T) {

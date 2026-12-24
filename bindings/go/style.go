@@ -18,8 +18,24 @@ type Style struct {
 
 	id, title, parent, defaultLocale string
 	usesNotes, hasBibliography       bool
+	hangingIndent                    bool
+	entrySpacing, lineSpacing        int
+	secondFieldAlign                 SecondFieldAlign
 	warnings                         []string
 }
+
+// A SecondFieldAlign tells where the first field of a bibliography entry stands,
+// such as its number.
+type SecondFieldAlign int
+
+const (
+	// NotAligned means that the first field does not stand apart.
+	NotAligned SecondFieldAlign = iota
+	// Flush puts it at the margin of the text and aligns the rest next to it.
+	Flush
+	// Margin puts it into the margin. The rest starts at the margin of the text.
+	Margin
+)
 
 type styleModule struct {
 	name string
@@ -51,6 +67,10 @@ func (s *Style) check() (*Style, error) {
 		s.defaultLocale = i.text("cpx_style_default_locale", handle)
 		s.usesNotes = i.call("cpx_style_uses_notes", handle) != 0
 		s.hasBibliography = i.call("cpx_style_has_bibliography", handle) != 0
+		s.hangingIndent = i.call("cpx_style_hanging_indent", handle) != 0
+		s.entrySpacing = int(i.call("cpx_style_entry_spacing", handle))
+		s.lineSpacing = int(i.call("cpx_style_line_spacing", handle))
+		s.secondFieldAlign = SecondFieldAlign(i.call("cpx_style_second_field_align", handle))
 		warnings, err := i.make("cpx_style_warnings", handle)
 		if err != nil {
 			return nil, err
@@ -110,6 +130,22 @@ func (s *Style) UsesNotes() bool { return s.usesNotes }
 
 // HasBibliography tells whether the style has a bibliography.
 func (s *Style) HasBibliography() bool { return s.hasBibliography }
+
+// HangingIndent tells whether all lines of a bibliography entry but the first are
+// indented. The application lays out the entries, so it has to do this, and also
+// what the next three methods tell.
+func (s *Style) HangingIndent() bool { return s.hangingIndent }
+
+// EntrySpacing returns the space between two entries, as a multiple of the height
+// of a line.
+func (s *Style) EntrySpacing() int { return s.entrySpacing }
+
+// LineSpacing returns the distance of the lines, as a multiple of the height of a
+// line.
+func (s *Style) LineSpacing() int { return s.lineSpacing }
+
+// SecondFieldAlign tells whether the first field of an entry stands apart, and how.
+func (s *Style) SecondFieldAlign() SecondFieldAlign { return s.secondFieldAlign }
 
 // Warnings returns problems that do not keep the style from working.
 func (s *Style) Warnings() []string { return slices.Clone(s.warnings) }

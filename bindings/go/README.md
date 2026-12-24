@@ -104,6 +104,8 @@ The CSL project publishes [styles](https://github.com/citation-style-language/st
 
 Many styles for single journals only name another one in `Parent`, which you load instead. Pass their `DefaultLocale` to `WithLang`.
 
+How the bibliography is laid out is up to the application. The style tells what it wants with `HangingIndent`, `EntrySpacing`, `LineSpacing` and `SecondFieldAlign`, which [the documentation](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md#layout-of-the-bibliography) explains.
+
 ## Speed and memory
 
 - The module is compiled to machine code when the package is used for the first time. This took 0.15 s on a processor with 16 threads and 0.6 s on one of them. `Prepare` does it at a time that suits you and can keep the result in a directory, from which the next start took 0.02 s. There is machine code for amd64 and arm64. Other platforms use an interpreter, which is many times slower.
