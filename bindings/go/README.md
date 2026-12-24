@@ -121,3 +121,5 @@ Many styles for single journals only name another one in `Parent`, which you loa
 - [How to report a vulnerability](https://github.com/eseifert/citeprocx/blob/main/SECURITY.md)
 
 Licensed under either of Apache License, Version 2.0 or MIT License at your option.
+
+The module contains the WebAssembly module of citeprocx. `LICENSES-THIRD-PARTY.txt` has the licences of the Rust code in it.

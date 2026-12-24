@@ -9,6 +9,13 @@ if git ls-remote --exit-code origin "refs/tags/$tag" > /dev/null; then
   echo "$tag exists already"
   exit
 fi
+# The proxy of Go keeps a version forever, so nothing may be missing.
+for file in citeprocx.wasm LICENSE-APACHE LICENSE-MIT LICENSES-THIRD-PARTY.txt; do
+  if [ -L "bindings/go/$file" ] || [ ! -s "bindings/go/$file" ]; then
+    echo "bindings/go/$file is missing or empty, or a link, which Go leaves out" >&2
+    exit 1
+  fi
+done
 git add --force bindings/go/citeprocx.wasm bindings/go/LICENSES-THIRD-PARTY.txt
 git -c user.name="github-actions[bot]" \
   -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
