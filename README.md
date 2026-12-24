@@ -8,7 +8,7 @@
 
 A processor for the [Citation Style Language](https://citationstyles.org/) in Rust. It turns bibliographic data and a citation style into formatted citations and bibliographies.
 
-**Status:** version 0.2, whose interface can still change. It can be used from Rust, C and C++; [packages for other languages](docs/bindings.md) are planned. It supports CSL 1.0.2 and the CSL-M extensions, renders whole documents, and after an edit only what has changed. The [output](docs/output-formats.md) is HTML, plain text, LaTeX, Typst, RTF, Markdown or reStructuredText.
+**Status:** version 0.2, whose interface can still change. It can be used from Rust, C, C++, Python, JavaScript, TypeScript, Go, Java, Ruby and PHP. It supports CSL 1.0.2 and the CSL-M extensions, renders whole documents, and after an edit only what has changed. The [output](docs/output-formats.md) is HTML, plain text, LaTeX, Typst, RTF, Markdown or reStructuredText.
 
 ## How it compares
 
@@ -26,19 +26,31 @@ Over all 2,867 published styles that both can render, 94% of the citations and e
 
 ## Quick start
 
-The [README of the crate](crates/core/README.md#quick-start) shows how to render a document from a style, a locale and references, and how to edit it. The example there is part of the tests. For C and C++, there is a [library](crates/ffi/README.md) with [examples](examples).
+| Language | Package |
+|---|---|
+| [Rust](crates/core/README.md#quick-start) | `cargo add citeprocx` |
+| [C and C++](crates/ffi/README.md) | [Archives](https://github.com/eseifert/citeprocx/releases) and [examples](examples) |
+| [Python](bindings/python/README.md#quick-start) | `pip install citeprocx[locales]` |
+| [JavaScript and TypeScript](bindings/js/README.md#quick-start) | `npm install citeprocx citeprocx-locales` |
+| [Go](bindings/go/README.md#quick-start) | `go get github.com/eseifert/citeprocx/bindings/go` |
+| [Java](bindings/java/README.md#quick-start) | `io.github.eseifert:citeprocx-locales` on Maven Central |
+| [Ruby](bindings/ruby/README.md#quick-start) | `gem install citeprocx-locales` |
+| [PHP](bindings/php/README.md#quick-start) | `pie install eseifert/citeprocx` |
+
+Each README shows how to render a list of references and a document from a style, a locale and references. These examples are part of the tests. [docs/bindings.md](docs/bindings.md) compares the packages.
 
 ## Goals
 
 - Complete support of CSL 1.0.2 and of the CSL-M extensions for legal and multilingual citations
 - Live editing of documents as well as rendering them in one go
 - High speed, low memory use, and safe handling of untrusted styles and data
-- Idiomatic packages for Python, Ruby, PHP and Java on top of the C interface, and WebAssembly for JavaScript, TypeScript and Go
+- Packages that feel native to each language
 
 ## Layout
 
 - [`crates/core`](crates/core): the processor. It does no file, network or environment access and contains no `unsafe` code.
 - [`crates/ffi`](crates/ffi/README.md): the library for C and C++, the only part with `unsafe` code
+- [`bindings`](docs/bindings.md): the packages for all other languages, with [cases](bindings/cases/README.md) that all of them have to pass
 - [`examples`](examples): programs in C and C++
 - [`conformance`](conformance/README.md): tools that compare CSL engines, for development only
 - [`fuzz`](fuzz/README.md): fuzzers for the parsers, for rendering and for the C interface, for development only
