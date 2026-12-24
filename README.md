@@ -33,8 +33,8 @@ Over all 2,867 published styles that both can render, 94% of the citations and e
 | [Python](bindings/python/README.md#quick-start) | `pip install citeprocx[locales]` |
 | [JavaScript and TypeScript](bindings/js/README.md#quick-start) | `npm install citeprocx citeprocx-locales` |
 | [Go](bindings/go/README.md#quick-start) | `go get github.com/eseifert/citeprocx/bindings/go` |
-| [Java](bindings/java/README.md#quick-start) | `de.erichseifert:citeprocx-locales` on Maven Central |
-| [Ruby](bindings/ruby/README.md#quick-start) | `gem install citeprocx-locales` |
+| [Java](bindings/java/README.md#quick-start) | `de.erichseifert:citeprocx` and `de.erichseifert:citeprocx-locales` on Maven Central |
+| [Ruby](bindings/ruby/README.md#quick-start) | `gem install citeprocx citeprocx-locales` |
 | [PHP](bindings/php/README.md#quick-start) | `pie install eseifert/citeprocx` |
 
 Each README shows how to render a list of references and a document from a style, a locale and references. These examples are part of the tests. [docs/bindings.md](docs/bindings.md) compares the packages.

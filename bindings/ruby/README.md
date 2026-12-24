@@ -11,10 +11,10 @@ A processor for the [Citation Style Language](https://citationstyles.org/) (CSL)
 This is an early version. The interface can still change with every new minor version.
 
 ```sh
-gem install citeprocx-locales
+gem install citeprocx citeprocx-locales
 ```
 
-This also installs `citeprocx` itself.
+`citeprocx-locales` contains the locale files of the CSL project. Leave it out if you have your own.
 
 ## Quick start
 

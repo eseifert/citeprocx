@@ -35,7 +35,10 @@ PLACES = {
         '\n  "version": "VERSION",\n',
         '"peerDependencies": { "citeprocx": "VERSION" }',
     ],
-    "bindings/java/README.md": ["<artifactId>citeprocx-locales</artifactId>\n  <version>VERSION</version>"],
+    "bindings/java/README.md": [
+        "<artifactId>citeprocx</artifactId>\n  <version>VERSION</version>",
+        "<artifactId>citeprocx-locales</artifactId>\n  <version>VERSION</version>",
+    ],
     "bindings/java/pom.xml": ["\n  <version>VERSION</version>\n"],
     "bindings/locales/java/pom.xml": ["\n  <version>VERSION</version>\n", "\n      <version>VERSION</version>\n"],
     "bindings/ruby/lib/citeprocx/version.rb": ['VERSION = "VERSION"'],

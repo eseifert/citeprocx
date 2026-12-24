@@ -13,12 +13,17 @@ This is an early version. The interface can still change with every new minor ve
 ```xml
 <dependency>
   <groupId>de.erichseifert</groupId>
+  <artifactId>citeprocx</artifactId>
+  <version>0.3.0</version>
+</dependency>
+<dependency>
+  <groupId>de.erichseifert</groupId>
   <artifactId>citeprocx-locales</artifactId>
   <version>0.3.0</version>
 </dependency>
 ```
 
-This also adds `citeprocx` itself.
+`citeprocx-locales` contains the locale files of the CSL project. Leave it out if you have your own.
 
 ## Quick start
 
