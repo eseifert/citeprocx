@@ -14,6 +14,8 @@ mod error;
 mod languages;
 mod limits;
 mod locale;
+#[cfg(any(target_family = "wasm", test))]
+mod memory;
 mod reference;
 mod runs;
 mod style;
@@ -26,6 +28,8 @@ pub use error::*;
 pub use languages::*;
 pub use limits::*;
 pub use locale::*;
+#[cfg(target_family = "wasm")]
+pub use memory::*;
 pub use reference::*;
 pub use runs::*;
 pub use style::*;

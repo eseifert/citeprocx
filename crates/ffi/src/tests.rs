@@ -582,3 +582,18 @@ fn shares_a_style_between_threads() {
     });
     unsafe { cpx_style_free(style) };
 }
+
+#[test]
+fn memory_for_arguments() {
+    use crate::memory::{cpx_memory_free, cpx_memory_new};
+
+    let memory = cpx_memory_new(10);
+    assert!(!memory.is_null() && memory.addr().is_multiple_of(8));
+    unsafe {
+        memory.write_bytes(1, 10);
+        cpx_memory_free(memory, 10);
+        cpx_memory_free(null_mut(), 10);
+    }
+    assert!(cpx_memory_new(0).is_null());
+    assert!(cpx_memory_new(usize::MAX).is_null());
+}

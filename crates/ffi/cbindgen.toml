@@ -37,3 +37,7 @@ sys_includes = ["stdbool.h", "stddef.h", "stdint.h"]
 no_includes = true
 style = "type"
 line_length = 80
+
+# Only WebAssembly modules have them, which nobody uses from C.
+[export]
+exclude = ["cpx_memory_new", "cpx_memory_free"]
