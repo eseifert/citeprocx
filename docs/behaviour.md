@@ -35,7 +35,7 @@ Names that are unknown today may come from a later version of CSL, so they do no
 | Date given as a string instead of an object | counts as missing | reads it like `raw` |
 | Zeros in `date-parts`, such as `[2005, 0, 0]` | renders the zeros | unknown month and day |
 | `circa` with the text `"0"` | uncertain | not uncertain |
-| `season` with a text such as `"spring"` | shows the text | ignored |
+| `season` with a number other than 1 to 4 | shows the number | ignored |
 
 Numeric dates, ranges such as `2004/2006`, the marks `~` and `?`, open ranges and seasons as months 13 to 24 are read as in citeproc-js.
 
@@ -263,6 +263,8 @@ Sentence case changes all other words to lower case. The specification only does
 | An open range, or one whose ends are not equally exact, given in `date-parts` | an error | is rendered, an open one as in `2000–` |
 | A season given as month 13 to 16 in a numeric format | left out | the name of the season, as for `season` |
 | Affixes of `cs:date-part` in a localized format | replace those of the locale | are ignored, because the specification forbids them |
+
+A season given as a text, such as `Spring`, stands in the place of the month if the date has none. As in citeproc-js, it is no value of its own: a `cs:group` or macro that would show only this text shows nothing. APA therefore prints `(2019)`, but MLA `Spring 2019`.
 
 A date that is only a text, such as `forthcoming`, stands in the place of the year and has its look, but not the affixes of a localized format. A `cs:date` without a year shows nothing for it, so that styles with separate elements for the year and the day do not repeat the text. This is as in citeproc-js.
 

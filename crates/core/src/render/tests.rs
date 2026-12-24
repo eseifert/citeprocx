@@ -248,6 +248,25 @@ fn renders_dates_of_the_style() {
 }
 
 #[test]
+fn renders_the_name_of_a_season_in_the_place_of_the_month() {
+    let text = "<date variable='issued' form='text'/>";
+    let year = "<date variable='issued' form='text' date-parts='year'/>";
+    let own = "<date variable='issued'>\
+        <date-part name='month' form='numeric' text-case='uppercase' suffix='/'/>\
+        <date-part name='year'/></date>";
+    let spring = r#"{"date-parts": [[2019]], "season": "spring <i>a</i>"}"#;
+    assert_eq!(date(spring, text), "spring <i>a</i> 2019");
+    assert_eq!(date(spring, year), "2019");
+    assert_eq!(date(spring, own), "SPRING <i>A</i>/2019");
+    let range = r#"{"date-parts": [[2019], [2020]], "season": "Spring"}"#;
+    assert_eq!(date(range, text), "Spring 2019–2020");
+    let month = "<date variable='issued'><date-part name='month'/></date>";
+    assert_eq!(date(spring, &format!("<group>{month}</group>")), "");
+    let both = format!("<group>{year}{month}</group>");
+    assert_eq!(date(spring, &both), "2019spring <i>a</i>");
+}
+
+#[test]
 fn renders_a_text_in_the_place_of_the_year() {
     let soon = r#"{"literal": "<i>soon</i>"}"#;
     let year = "<date variable='issued'>\

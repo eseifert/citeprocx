@@ -26,6 +26,7 @@ Packages for Python, JavaScript, Go, Java, Ruby and PHP. All of them return the 
 ### Rendered text
 
 - Dates that are only a text, such as `forthcoming`, stand in the place of the year and are no longer repeated by APA and other styles.
+- Seasons given as a text, such as `"season": "Spring"`, are shown in the place of the month instead of being ignored.
 
 ## [0.2.0] - 2026-12-24
 

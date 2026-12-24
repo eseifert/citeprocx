@@ -10,7 +10,8 @@ pub struct DatePoint {
     pub year: i32,
     /// 1 to 12.
     pub month: u8,
-    /// 1 for spring to 4 for winter. Never set together with a month.
+    /// 1 for spring to 4 for winter, or [`DatePoint::NAMED_SEASON`]. Never set
+    /// together with a month.
     pub season: u8,
     /// 1 to 31.
     pub day: u8,
@@ -34,6 +35,9 @@ pub struct Date {
 }
 
 impl DatePoint {
+    /// A season that the data names with a text of its own.
+    pub const NAMED_SEASON: u8 = 5;
+
     /// Combines numbers from the input. Months above 12 are seasons, as in
     /// citeproc-js and in the Extended Date/Time Format. Impossible numbers
     /// count as unknown.

@@ -119,6 +119,26 @@ fn reads_dates() {
             .season,
         0
     );
+    let season = |value: &str| date(value).map(|(date, name)| (date.start.season, name));
+    for (value, expected) in [
+        (
+            r#"{"date-parts":[[2000]],"season":" Hilary "}"#,
+            (5, "Hilary"),
+        ),
+        (r#"{"date-parts":[[2000,5]],"season":"Spring"}"#, (0, "")),
+        (r#"{"date-parts":[[2000,14]],"season":"Spring"}"#, (2, "")),
+        (r#"{"date-parts":[[2000]],"season":"7"}"#, (0, "")),
+        (r#"{"date-parts":[[2000]],"season":" "}"#, (0, "")),
+        (r#"{"season":"Spring","raw":"2000"}"#, (0, "")),
+        (r#"{"season":"Spring","literal":"soon"}"#, (0, "soon")),
+    ] {
+        assert_eq!(
+            season(value),
+            Some((expected.0, expected.1.into())),
+            "{value}"
+        );
+    }
+    assert_eq!(season(r#"{"season":"Spring"}"#), None);
     assert_eq!(date(r#"{"raw":"2005-12-15"}"#).unwrap().0.start.day, 15);
     assert_eq!(date(r#""2005-12-15""#).unwrap().0.start.day, 15);
     assert_eq!(

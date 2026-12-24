@@ -1,6 +1,6 @@
 //! References as they come in CSL-JSON.
 
-use crate::date::{Date, integer};
+use crate::date::{Date, DatePoint, integer};
 use crate::error::{Error, Limits, Result};
 use crate::json::{Reader, Value};
 use crate::lang::{Lang, split_language};
@@ -132,6 +132,7 @@ pub enum Field {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DateField {
     pub date: Date,
+    /// The text of a date without a year, or the name of a season.
     pub literal: Span,
 }
 
@@ -710,13 +711,18 @@ impl Builder {
         let mut date = Date::default();
         let mut literal = Span::default();
         let mut season = None;
+        let mut season_name = Span::default();
         let mut raw = None;
         while let Some(key) = reader.key()? {
             let value = reader.value()?;
             match (&*key, value) {
                 ("date-parts", Value::Array) => date.read_parts(reader)?,
                 ("season", value @ (Value::Number(_) | Value::String(_))) => {
-                    season = integer(&value)
+                    season = integer(&value);
+                    season_name = match value {
+                        Value::String(text) if season.is_none() => self.add(text.trim()),
+                        _ => Span::default(),
+                    };
                 }
                 ("circa", value) => date.uncertain = truth(reader, &value)?,
                 ("literal", Value::String(text)) => literal = self.add(&text),
@@ -726,6 +732,16 @@ impl Builder {
         }
         if let (0, Some(season @ 1..=4)) = (date.start.month, season) {
             date.start.season = season as u8;
+        }
+        let DatePoint {
+            year,
+            month,
+            season,
+            ..
+        } = date.start;
+        if year != 0 && month == 0 && season == 0 && !season_name.is_empty() {
+            date.start.season = DatePoint::NAMED_SEASON;
+            literal = season_name;
         }
         if date.start.is_empty() && literal.is_empty() {
             return Ok(raw.and_then(|raw| self.date_from_text(&raw)));

@@ -65,6 +65,8 @@ struct Pattern<'a> {
     ends_years: Option<(i32, PageRangeFormat)>,
     /// A text such as "forthcoming", which stands in the place of the year.
     literal: &'a str,
+    /// The name of the season in the start of the date.
+    season: &'a str,
     /// Off if the affixes come from a locale, as in "2005年", and the date is
     /// a text.
     has_affixes: bool,
@@ -97,6 +99,7 @@ impl<'a> Pattern<'a> {
             year_form: None,
             ends_years: None,
             literal: "",
+            season: "",
             has_affixes: true,
         };
         let Some(form) = date.form else {
@@ -230,6 +233,8 @@ impl Walker<'_> {
         if is_literal {
             pattern.literal = literal;
             pattern.has_affixes = date.is_some_and(|date| date.form.is_none());
+        } else {
+            pattern.season = literal;
         }
         if variable == Variable::Issued
             && self.year_of_volume == Some(value.start.year)
@@ -259,7 +264,13 @@ impl Walker<'_> {
         self.wants_suffix |= is_visit && wants_suffix;
         // A date without any of the parts that the style shows is empty.
         let has_value = self.end(&node, piece);
-        self.call(variable, has_value);
+        // The name of a season is no value of its own, as in citeproc-js. It can
+        // be anything that Zotero has not understood, such as "-June 2004".
+        let counts = value.start.season != DatePoint::NAMED_SEASON || {
+            let mut parts = pattern.parts.iter();
+            parts.any(|part| part.name != DatePartName::Month && pattern.has(part, &value.start))
+        };
+        self.call(variable, has_value && counts);
         Ok(())
     }
 
@@ -365,6 +376,9 @@ impl Walker<'_> {
             let is_long = !matches!(form, Some(DatePartForm::Short | DatePartForm::Imperial));
             match pattern.ends_years {
                 _ if !pattern.literal.is_empty() => self.text(pattern.literal)?,
+                _ if part.name == DatePartName::Month && date.season == DatePoint::NAMED_SEASON => {
+                    self.text(pattern.season)?;
+                }
                 Some((first, format)) if part.name == DatePartName::Year && is_long => {
                     let mut text = String::new();
                     let last = date.year.to_string();
