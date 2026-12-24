@@ -1,30 +1,26 @@
 #!/bin/sh
-# Builds the package in target/java. It only needs a JDK (22 or later), and Rust if
-# native/ does not contain the libraries yet. Their directories are named like
-# linux-x86_64, linux-aarch64-musl, macos-aarch64 and windows-x86_64.
+# Builds the package in target/java: build.sh [LIBRARIES]
+# LIBRARIES has what .github/build-library.sh made on each platform. Without it, the
+# package only works on this one. It needs nothing but Rust and a JDK (22 or later).
 set -eu
+libraries=${1:+$(cd "$1" && pwd)}
 cd "$(dirname "$0")"
 root=$(cd ../.. && pwd)
 out=$root/target/java
 inside=io/github/eseifert/citeprocx
 
-if [ ! -d native ]; then
-  (cd "$root" && cargo rustc --package citeprocx-ffi --locked --profile release-package \
-    --crate-type cdylib)
-  built=$(cd "$root" && cd "${CARGO_TARGET_DIR:-target}/release-package" && pwd)
-  machine=$(uname -m | sed 's/^arm64$/aarch64/')
-  case $(uname -s) in
-    Darwin) directory=macos-$machine from=libciteprocx_ffi.dylib to=libciteprocx.dylib ;;
-    Linux)
-      directory=linux-$machine from=libciteprocx_ffi.so to=libciteprocx.so
-      for loader in /lib/ld-musl-*; do
-        if [ -e "$loader" ]; then directory=linux-$machine-musl; fi
-      done ;;
-    *) directory=windows-$machine from=citeprocx_ffi.dll to=citeprocx.dll ;;
-  esac
-  mkdir -p "native/$directory"
-  cp "$built/$from" "native/$directory/$to"
+rm -rf native
+if [ -z "$libraries" ]; then
+  libraries=$root/target/libraries
+  "$root/.github/build-library.sh" "$libraries"
 fi
+for directory in "$libraries"/*/; do
+  mkdir -p "native/$(basename "$directory")"
+  for library in libciteprocx.so libciteprocx.dylib citeprocx.dll; do
+    if [ -e "$directory$library" ]; then cp "$directory$library" "native/$(basename "$directory")/"; fi
+  done
+  cp "$directory"LICENSES-* .
+done
 
 # name=$1, the directory with its sources=$2, module path=$3
 build() {
@@ -32,11 +28,14 @@ build() {
   classes=$out/$1/classes
   rm -rf "${out:?}/${1:?}"
   mkdir -p "$classes/META-INF" "$out/$1/sources" "$out/$1/doc"
-  cp LICENSE* "$classes/META-INF/"
+  cp LICENSE-* "$classes/META-INF/"
   find "$2/src" -name '*.java' > "$out/$1/files"
   javac --release 22 -Xlint:all -Werror --module-path "$3" -d "$classes" "@$out/$1/files"
   if [ -d "$2/resources" ]; then cp -R "$2/resources/." "$classes"; fi
-  if [ "$1" = citeprocx ]; then cp -R native "$classes/$inside/"; fi
+  if [ "$1" = citeprocx ]; then
+    cp LICENSES-* "$classes/META-INF/"
+    cp -R native "$classes/$inside/"
+  fi
   cp -R "$2/src/." "$out/$1/sources"
   javadoc -quiet -Xdoclint:all -Werror --release 22 --module-path "$3" -notimestamp --no-fonts \
     -d "$out/$1/doc" "@$out/$1/files"
