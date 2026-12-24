@@ -34,5 +34,6 @@ Doe, Jane. 2020. <i>On Citations</i>.
 0 (Doe 2020, p. 12)
 Doe, Jane. 2020. <i>On Citations</i>.
 END
-diff "$out/tests/expected" "$out/tests/output"
+# Java writes the line endings of the system.
+tr -d '\r' < "$out/tests/output" | diff "$out/tests/expected" -
 echo "ok readme"
