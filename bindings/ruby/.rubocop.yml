@@ -1,0 +1,33 @@
+AllCops:
+  NewCops: enable
+  SuggestExtensions: false
+  TargetRubyVersion: 3.3
+
+Layout/LineLength:
+  Max: 100
+
+Metrics:
+  Enabled: false
+
+# The names are those of the C interface or of CSL.
+Naming/AccessorMethodName:
+  Enabled: false
+# Bundler loads the file with the name of the gem.
+Naming/FileName:
+  Exclude: ["../locales/ruby/lib/citeprocx-locales.rb"]
+Naming/PredicateMethod:
+  Enabled: false
+
+# `new` takes the most important value without a name, which needs a class.
+Style/DataInheritance:
+  Enabled: false
+
+# It asks for the module in every file and for the tests.
+Style/Documentation:
+  Enabled: false
+Style/FormatStringToken:
+  Enabled: false
+Style/StringLiterals:
+  EnforcedStyle: double_quotes
+Style/StringLiteralsInInterpolation:
+  EnforcedStyle: double_quotes

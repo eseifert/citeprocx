@@ -1,0 +1,5 @@
+/lib/citeprocx/*.so
+/lib/citeprocx/*.dylib
+/lib/citeprocx/*.dll
+/LICENSES-*
+*.gem
