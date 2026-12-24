@@ -41,7 +41,7 @@ Each registry has to be prepared once, before the first release that publishes t
 |---|---|---|
 | crates.io | `crates-io` | Set the [trusted publisher](https://crates.io/docs/trusted-publishing) in the settings of both crates |
 | PyPI | `pypi`, `pypi-locales` | Add a [pending publisher](https://pypi.org/manage/account/publishing/) for each project, `citeprocx` with the first environment and `citeprocx-locales` with the second one |
-| npm | `npm` | npm only trusts a workflow for packages that exist. So publish a version `0.0.0` of both by hand, and set the [trusted publisher](https://docs.npmjs.com/trusted-publishers) right afterwards |
+| npm | `npm` | npm only trusts a workflow for packages that exist. So publish a version `0.0.0` of both by hand, and set the [trusted publisher](https://docs.npmjs.com/trusted-publishers) right afterwards. Allow `npm publish` there, because npm only allows `npm stage publish` otherwise. It expires if nothing is published within 2 days |
 | RubyGems | `rubygems` | Add a [pending trusted publisher](https://rubygems.org/profile/oidc/pending_trusted_publishers) for each gem. It expires after 12 hours |
 | Maven Central | `maven-central` | Register the namespace `io.github.eseifert` by signing in with GitHub. Store a user token as the secrets `MAVEN_USERNAME` and `MAVEN_PASSWORD` of the environment, and a GPG key as `MAVEN_GPG_KEY` (`gpg --armor --export-secret-keys`) and `MAVEN_GPG_PASSPHRASE`. Send its public key to `keys.openpgp.org` |
 | Packagist | none | [Submit](https://packagist.org/packages/submit) the address of the repository. With the GitHub hook, it finds new tags by itself |
