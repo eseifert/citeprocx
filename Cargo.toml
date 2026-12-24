@@ -26,3 +26,11 @@ strip = "debuginfo"
 [profile.release-package]
 inherits = "release-capi"
 strip = "symbols"
+
+# The WebAssembly module, which browsers download. A panic ends the instance.
+# With level 2 it would be 14% faster and 10% larger, with "z" 60% slower and 4%
+# smaller, compressed with Brotli.
+[profile.release-wasm]
+inherits = "release-package"
+opt-level = "s"
+panic = "abort"
