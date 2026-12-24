@@ -11,7 +11,7 @@ if (PHP_CITEPROCX != "no") {
 				+ configure_module_dirname + "\\..\\..\\crates\\ffi\\include")) {
 		EXTENSION("citeprocx", "citeprocx.c cache.c style.c values.c document.c", true,
 			"/DZEND_ENABLE_STATIC_TSRMLS_CACHE=1");
-		ADD_FLAG("LIBS_CITEPROCX", "ntdll.lib userenv.lib ws2_32.lib dbghelp.lib bcrypt.lib");
+		ADD_FLAG("LIBS_CITEPROCX", "ntdll.lib userenv.lib ws2_32.lib dbghelp.lib bcrypt.lib synchronization.lib");
 		ADD_EXTENSION_DEP("citeprocx", "hash");
 		ADD_EXTENSION_DEP("citeprocx", "json");
 		ADD_EXTENSION_DEP("citeprocx", "spl");
