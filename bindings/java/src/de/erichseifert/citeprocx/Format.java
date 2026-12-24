@@ -1,4 +1,4 @@
-package io.github.eseifert.citeprocx;
+package de.erichseifert.citeprocx;
 
 /** The form of all texts of a document. */
 public enum Format {

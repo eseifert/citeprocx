@@ -1,4 +1,4 @@
-package io.github.eseifert.citeprocx;
+package de.erichseifert.citeprocx;
 
 /**
  * An entry of the bibliography.

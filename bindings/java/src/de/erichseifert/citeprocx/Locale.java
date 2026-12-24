@@ -1,4 +1,4 @@
-package io.github.eseifert.citeprocx;
+package de.erichseifert.citeprocx;
 
 import java.io.IOException;
 import java.lang.foreign.MemorySegment;

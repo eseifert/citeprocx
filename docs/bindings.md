@@ -6,7 +6,7 @@
 | Python | [bindings/python](../bindings/python/README.md) | `pip install citeprocx[locales]` | `ctypes` over the library |
 | JavaScript and TypeScript | [bindings/js](../bindings/js/README.md) | `npm install citeprocx citeprocx-locales` | A WebAssembly module |
 | Go | [bindings/go](../bindings/go/README.md) | `go get github.com/eseifert/citeprocx/bindings/go` | The same module, run by [wazero](https://wazero.io/) |
-| Java | [bindings/java](../bindings/java/README.md) | `io.github.eseifert:citeprocx-locales` | The Foreign Function and Memory API over the library |
+| Java | [bindings/java](../bindings/java/README.md) | `de.erichseifert:citeprocx-locales` | The Foreign Function and Memory API over the library |
 | Ruby | [bindings/ruby](../bindings/ruby/README.md) | `gem install citeprocx-locales` | The `ffi` gem over the library |
 | PHP | [bindings/php](../bindings/php/README.md) | `pie install eseifert/citeprocx` | An extension with the library inside |
 

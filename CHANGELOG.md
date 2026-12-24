@@ -15,7 +15,7 @@ Packages for Python, JavaScript, Go, Java, Ruby and PHP. All of them return the 
 - Python: the package `citeprocx` for Python 3.11 and later, with type hints, for Linux, macOS and Windows.
 - JavaScript and TypeScript: the package `citeprocx` for Node, Deno, Bun, browsers and workers, without dependencies.
 - Go: the module `github.com/eseifert/citeprocx/bindings/go`, which needs no cgo.
-- Java: the library `io.github.eseifert:citeprocx` for Java 22 and later, without JNI.
+- Java: the library `de.erichseifert:citeprocx` for Java 22 and later, without JNI.
 - Ruby: the gem `citeprocx` for Ruby 3.3 and later, with signatures in RBS.
 - PHP: an extension for PHP 8.3 to 8.6, installed with PIE. It keeps compiled styles between requests.
 - `citeprocx-locales` for Python, JavaScript, Java and Ruby: the locales of the CSL project, under CC BY-SA 3.0.

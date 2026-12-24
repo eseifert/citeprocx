@@ -33,7 +33,7 @@ Over all 2,867 published styles that both can render, 94% of the citations and e
 | [Python](bindings/python/README.md#quick-start) | `pip install citeprocx[locales]` |
 | [JavaScript and TypeScript](bindings/js/README.md#quick-start) | `npm install citeprocx citeprocx-locales` |
 | [Go](bindings/go/README.md#quick-start) | `go get github.com/eseifert/citeprocx/bindings/go` |
-| [Java](bindings/java/README.md#quick-start) | `io.github.eseifert:citeprocx-locales` on Maven Central |
+| [Java](bindings/java/README.md#quick-start) | `de.erichseifert:citeprocx-locales` on Maven Central |
 | [Ruby](bindings/ruby/README.md#quick-start) | `gem install citeprocx-locales` |
 | [PHP](bindings/php/README.md#quick-start) | `pie install eseifert/citeprocx` |
 

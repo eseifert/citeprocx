@@ -161,7 +161,7 @@ jobs:
           MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
       - run: |
           version=${GITHUB_REF_NAME#v}
-          if curl -sfI "https://repo1.maven.org/maven2/io/github/eseifert/citeprocx/$version/citeprocx-$version.pom"; then
+          if curl -sfI "https://repo1.maven.org/maven2/de/erichseifert/citeprocx/$version/citeprocx-$version.pom"; then
             echo "It is there already"
           else
             .github/publish-maven.sh bundle.zip "citeprocx $version"

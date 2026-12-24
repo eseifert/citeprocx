@@ -1,6 +1,6 @@
 # Locales for citeprocx
 
-The [locale files of the CSL project](https://github.com/citation-style-language/locales) for the library [`io.github.eseifert:citeprocx`](https://central.sonatype.com/artifact/io.github.eseifert/citeprocx).
+The [locale files of the CSL project](https://github.com/citation-style-language/locales) for the library [`de.erichseifert:citeprocx`](https://central.sonatype.com/artifact/de.erichseifert/citeprocx).
 
 ```java
 Style style = Style.load(Path.of("apa.csl"));

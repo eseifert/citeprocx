@@ -1,15 +1,15 @@
-import io.github.eseifert.citeprocx.Changes;
-import io.github.eseifert.citeprocx.Citation;
-import io.github.eseifert.citeprocx.Cite;
-import io.github.eseifert.citeprocx.CiteprocException;
-import io.github.eseifert.citeprocx.Document;
-import io.github.eseifert.citeprocx.Format;
-import io.github.eseifert.citeprocx.Languages;
-import io.github.eseifert.citeprocx.Limit;
-import io.github.eseifert.citeprocx.Locale;
-import io.github.eseifert.citeprocx.References;
-import io.github.eseifert.citeprocx.Run;
-import io.github.eseifert.citeprocx.Style;
+import de.erichseifert.citeprocx.Changes;
+import de.erichseifert.citeprocx.Citation;
+import de.erichseifert.citeprocx.Cite;
+import de.erichseifert.citeprocx.CiteprocException;
+import de.erichseifert.citeprocx.Document;
+import de.erichseifert.citeprocx.Format;
+import de.erichseifert.citeprocx.Languages;
+import de.erichseifert.citeprocx.Limit;
+import de.erichseifert.citeprocx.Locale;
+import de.erichseifert.citeprocx.References;
+import de.erichseifert.citeprocx.Run;
+import de.erichseifert.citeprocx.Style;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;

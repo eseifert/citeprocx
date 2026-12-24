@@ -26,8 +26,8 @@ sed -n '/^```java$/,/^```$/p' README.md | sed '/^```/d' > "$start/Example.java"
 (
   cd "$start"
   java --module-path "../../citeprocx-$version.jar$separator../../citeprocx-locales-$version.jar" \
-    --add-modules io.github.eseifert.citeprocx.locales \
-    --enable-native-access=io.github.eseifert.citeprocx Example.java
+    --add-modules de.erichseifert.citeprocx.locales \
+    --enable-native-access=de.erichseifert.citeprocx Example.java
 ) > "$out/tests/output" || { cat "$out/tests/output" && exit 1; }
 cat > "$out/tests/expected" <<'END'
 Doe, Jane. 2020. <i>On Citations</i>.

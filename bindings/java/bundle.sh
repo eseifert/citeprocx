@@ -13,7 +13,7 @@ printf '%s\n' "$MAVEN_GPG_KEY" | gpg --import
 for pom in *.pom; do
   base=${pom%.pom}
   version=$(sed -n 's:^  <version>\(.*\)</version>:\1:p' "$pom")
-  directory=$work/bundle/io/github/eseifert/${base%-"$version"}/$version
+  directory=$work/bundle/de/erichseifert/${base%-"$version"}/$version
   mkdir -p "$directory"
   cp "$pom" "$base.jar" "$base-sources.jar" "$base-javadoc.jar" "$directory/"
   for file in "$directory"/*; do

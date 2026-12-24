@@ -1,4 +1,4 @@
-package io.github.eseifert.citeprocx;
+package de.erichseifert.citeprocx;
 
 import java.lang.foreign.MemorySegment;
 import java.util.Arrays;

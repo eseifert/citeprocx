@@ -1,6 +1,6 @@
 /** The locales of the Citation Style Language (CSL) for citeprocx. */
-module io.github.eseifert.citeprocx.locales {
-    requires transitive io.github.eseifert.citeprocx;
+module de.erichseifert.citeprocx.locales {
+    requires transitive de.erichseifert.citeprocx;
 
-    exports io.github.eseifert.citeprocx.locales;
+    exports de.erichseifert.citeprocx.locales;
 }

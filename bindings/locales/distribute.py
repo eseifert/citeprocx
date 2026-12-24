@@ -52,7 +52,7 @@ def main(source: Path, packages: Path) -> None:
     data = directory("java/resources")
     (data / "META-INF").mkdir()
     shutil.copyfile(packages / "NOTICE", data / "META-INF/NOTICE")
-    data = directory("java/resources/io/github/eseifert/citeprocx/locales")
+    data = directory("java/resources/de/erichseifert/citeprocx/locales")
     for path in files.values():
         shutil.copyfile(path, data / path.name)
     (data / "index.txt").write_text("".join(f"{lang}\n" for lang in files), encoding="utf-8")

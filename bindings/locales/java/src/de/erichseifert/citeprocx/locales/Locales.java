@@ -1,7 +1,7 @@
-package io.github.eseifert.citeprocx.locales;
+package de.erichseifert.citeprocx.locales;
 
-import io.github.eseifert.citeprocx.Locale;
-import io.github.eseifert.citeprocx.Style;
+import de.erichseifert.citeprocx.Locale;
+import de.erichseifert.citeprocx.Style;
 
 import java.io.IOException;
 import java.io.InputStream;

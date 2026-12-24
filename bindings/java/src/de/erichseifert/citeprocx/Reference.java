@@ -1,4 +1,4 @@
-package io.github.eseifert.citeprocx;
+package de.erichseifert.citeprocx;
 
 import java.time.temporal.ChronoField;
 import java.time.temporal.TemporalAccessor;

@@ -7,7 +7,7 @@ libraries=${1:+$(cd "$1" && pwd)}
 cd "$(dirname "$0")"
 root=$(cd ../.. && pwd)
 out=$root/target/java
-inside=io/github/eseifert/citeprocx
+inside=de/erichseifert/citeprocx
 
 rm -rf native
 if [ -z "$libraries" ]; then

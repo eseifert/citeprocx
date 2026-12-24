@@ -12,7 +12,7 @@ This is an early version. The interface can still change with every new minor ve
 
 ```xml
 <dependency>
-  <groupId>io.github.eseifert</groupId>
+  <groupId>de.erichseifert</groupId>
   <artifactId>citeprocx-locales</artifactId>
   <version>0.3.0</version>
 </dependency>
@@ -25,14 +25,14 @@ This also adds `citeprocx` itself.
 Download a style, for example [`apa.csl`](https://raw.githubusercontent.com/citation-style-language/styles/master/apa.csl).
 
 ```java
-import io.github.eseifert.citeprocx.Citation;
-import io.github.eseifert.citeprocx.Cite;
-import io.github.eseifert.citeprocx.Document;
-import io.github.eseifert.citeprocx.Name;
-import io.github.eseifert.citeprocx.Reference;
-import io.github.eseifert.citeprocx.References;
-import io.github.eseifert.citeprocx.Style;
-import io.github.eseifert.citeprocx.locales.Locales;
+import de.erichseifert.citeprocx.Citation;
+import de.erichseifert.citeprocx.Cite;
+import de.erichseifert.citeprocx.Document;
+import de.erichseifert.citeprocx.Name;
+import de.erichseifert.citeprocx.Reference;
+import de.erichseifert.citeprocx.References;
+import de.erichseifert.citeprocx.Style;
+import de.erichseifert.citeprocx.locales.Locales;
 import java.nio.file.Path;
 import java.time.Year;
 
@@ -66,7 +66,7 @@ class Example {
 }
 ```
 
-Java wants to know which code may call native libraries. Start your program with `--enable-native-access=ALL-UNNAMED`, or `--enable-native-access=io.github.eseifert.citeprocx` if it uses modules. The manifest of an executable archive can contain `Enable-Native-Access: ALL-UNNAMED` instead. Without it, current versions print a warning, and a later one will refuse the call.
+Java wants to know which code may call native libraries. Start your program with `--enable-native-access=ALL-UNNAMED`, or `--enable-native-access=de.erichseifert.citeprocx` if it uses modules. The manifest of an executable archive can contain `Enable-Native-Access: ALL-UNNAMED` instead. Without it, current versions print a warning, and a later one will refuse the call.
 
 ## Documents
 

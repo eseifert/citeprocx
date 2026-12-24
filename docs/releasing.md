@@ -8,7 +8,7 @@ A signed tag on `main` is all that it takes. The [workflow](../.github/workflows
 | [PyPI](https://pypi.org) | `citeprocx`, `citeprocx-locales` |
 | [npm](https://www.npmjs.com) | `citeprocx`, `citeprocx-locales` |
 | [RubyGems](https://rubygems.org) | `citeprocx`, `citeprocx-locales` |
-| [Maven Central](https://central.sonatype.com) | `io.github.eseifert:citeprocx`, `io.github.eseifert:citeprocx-locales` |
+| [Maven Central](https://central.sonatype.com) | `de.erichseifert:citeprocx`, `de.erichseifert:citeprocx-locales` |
 | GitHub release | The crates, the archives of the C library, and the PHP extension for [PIE](https://github.com/php/pie), with checksums and provenance |
 | [Packagist](https://packagist.org) | `eseifert/citeprocx`, which only points to the tag |
 | Tag `bindings/go/vX.Y.Z` | The Go module. Its commit adds the WebAssembly module, which `main` does not contain. This comes last, because the proxy of Go never forgets it |
@@ -43,7 +43,7 @@ Each registry has to be prepared once, before the first release that publishes t
 | PyPI | `pypi`, `pypi-locales` | Add a [pending publisher](https://pypi.org/manage/account/publishing/) for each project, `citeprocx` with the first environment and `citeprocx-locales` with the second one |
 | npm | `npm` | npm only trusts a workflow for packages that exist. So publish a version `0.0.0` of both by hand, and set the [trusted publisher](https://docs.npmjs.com/trusted-publishers) right afterwards. Allow `npm publish` there, because npm only allows `npm stage publish` otherwise. It expires if nothing is published within 2 days |
 | RubyGems | `rubygems` | Add a [pending trusted publisher](https://rubygems.org/profile/oidc/pending_trusted_publishers) for each gem. It expires after 12 hours |
-| Maven Central | `maven-central` | Register the namespace `io.github.eseifert` by signing in with GitHub. Store a user token as the secrets `MAVEN_USERNAME` and `MAVEN_PASSWORD` of the environment, and a GPG key as `MAVEN_GPG_KEY` (`gpg --armor --export-secret-keys`) and `MAVEN_GPG_PASSPHRASE`. Send its public key to `keys.openpgp.org` |
+| Maven Central | `maven-central` | The account needs the namespace `de.erichseifert`, which belongs to the domain erichseifert.de. Store a user token as the secrets `MAVEN_USERNAME` and `MAVEN_PASSWORD` of the environment, and a GPG key as `MAVEN_GPG_KEY` (`gpg --armor --export-secret-keys`) and `MAVEN_GPG_PASSPHRASE`. Send its public key to `keys.openpgp.org` |
 | Packagist | none | [Submit](https://packagist.org/packages/submit) the address of the repository. With the GitHub hook, it finds new tags by itself |
 
 An empty npm package can be made and published like this:
