@@ -18,7 +18,7 @@ A processor for the [Citation Style Language](https://citationstyles.org/) in Ru
 
 ## How it compares
 
-citeproc-js is the implementation that the results are measured against. The [comparison](docs/engine-comparison.md) has the conditions and ten more engines.
+[citeproc-js](https://github.com/zotero/citeproc-js) is the implementation that the results are measured against. The [comparison](docs/engine-comparison.md) has the conditions and ten more engines: [citeproc-go](https://github.com/signalridge/citeproc-go), [citeproc-java](https://github.com/michel-kraemer/citeproc-java), [citeproc-php](https://github.com/pkp/citeproc-php), [citeproc-py](https://github.com/citeproc-py/citeproc-py), [citeproc-rs](https://github.com/zotero/citeproc-rs) and [a fork of it](https://github.com/ABorakati/citeproc-rs), [citeproc-ruby](https://github.com/inukshuk/citeproc-ruby), [citeproc-ts](https://codeberg.org/fiduswriter/citeproc-ts), [hayagriva](https://github.com/typst/hayagriva) and [weavon-citeproc](https://github.com/weavon/weavon).
 
 | | citeprocx 0.3.0 | citeproc-js 2.5.0 |
 |---|---:|---:|

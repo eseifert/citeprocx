@@ -20,6 +20,7 @@ const SUITES: [(Suite, &str); 2] = [
 
 struct Row {
     name: String,
+    url: String,
     language: String,
     version: String,
     /// The number of passed tests and of all tests in each suite.
@@ -80,6 +81,7 @@ pub fn print(paths: &Paths, count: usize) -> Result<(), String> {
         eprintln!("{name}: {passed:?}");
         let mut row = Row {
             name: name.clone(),
+            url: text("url"),
             language: text("language"),
             version: text("version"),
             passed,
@@ -130,8 +132,8 @@ fn table(rows: &[Row]) -> String {
             "–".to_owned()
         };
         let name = match row.name.as_str() {
-            "citeprocx" => "**citeprocx**",
-            name => name,
+            "citeprocx" => "**citeprocx**".to_owned(),
+            name => format!("[{name}]({})", row.url),
         };
         table += &format!("\n| {rank} | {name} | {} | {} |", row.language, row.version);
         for (column, (passed, all)) in row.passed.into_iter().enumerate() {
@@ -169,6 +171,7 @@ mod tests {
     fn row(name: &str, passed: [usize; 2], times: [Result<f64, String>; 3], memory: f64) -> Row {
         Row {
             name: name.to_owned(),
+            url: format!("https://{name}.example"),
             language: "L".to_owned(),
             version: "1".to_owned(),
             passed: [(passed[0], 800), (passed[1], 300)],
@@ -195,8 +198,8 @@ mod tests {
             lines,
             [
                 "| 1 | **citeprocx** | L | 1 | 700 (87.5%) | **270 (90.0%)** | **10.0 ms** | 20 ms | **5.0 ms** | 18 MB |",
-                "| 2 | other | L | 1 | **799 (99.8%)** | 30 (10.0%) | 100 ms | **15 ms** | 50 ms | **12 MB** |",
-                "| – | third | L | 1 | 0 (0.0%) | 0 (0.0%) | fails | 300 ms | 50 ms | 30 MB |",
+                "| 2 | [other](https://other.example) | L | 1 | **799 (99.8%)** | 30 (10.0%) | 100 ms | **15 ms** | 50 ms | **12 MB** |",
+                "| – | [third](https://third.example) | L | 1 | 0 (0.0%) | 0 (0.0%) | fails | 300 ms | 50 ms | 30 MB |",
             ]
         );
     }

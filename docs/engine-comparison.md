@@ -8,10 +8,10 @@ Measured on 2026-12-23, and the times and memory again on 2026-12-24, with the t
 
 | Engine | Licence | Test suite (845) | Whole styles equal to citeproc-js (2,867) | Single citations equal | Single entries equal |
 |---|---|---:|---:|---:|---:|
-| citeproc-js 2.5.0 | CPAL or AGPL | 841 | reference | reference | reference |
-| citeproc-rs fork `be06f97` | MPL-2.0 | 813 | 2,652 (92.5%) | 99.2% | 99.5% |
-| weavon-citeproc 0.3.2 | MIT or Apache-2.0 | 757 | 674 (23.5%) | 87.0% | 84.8% |
-| hayagriva `5e8b918` | MIT or Apache-2.0 | 625 | 0 | 61.4% | 57.5% |
+| [citeproc-js](https://github.com/zotero/citeproc-js) 2.5.0 | CPAL or AGPL | 841 | reference | reference | reference |
+| [citeproc-rs fork](https://github.com/ABorakati/citeproc-rs) `be06f97` | MPL-2.0 | 813 | 2,652 (92.5%) | 99.2% | 99.5% |
+| [weavon-citeproc](https://github.com/weavon/weavon) 0.3.2 | MIT or Apache-2.0 | 757 | 674 (23.5%) | 87.0% | 84.8% |
+| [hayagriva](https://github.com/typst/hayagriva) `5e8b918` | MIT or Apache-2.0 | 625 | 0 | 61.4% | 57.5% |
 | citeprocx 0.2.0 | MIT or Apache-2.0 | 833 | 1,724 (60.1%) | 94.3% | 94.1% |
 
 The style comparison renders one document with 14 references and 11 citations in every independent style. citeproc-js itself fails on two styles, which are left out. One citation has a prefix and a suffix, which hayagriva cannot express, so none of its whole documents can match; the counts of single citations and entries are the fairer figures for it.
@@ -45,17 +45,17 @@ This table compares citeprocx with the engines that exist for C, C++, Python, Ru
 | Rank | Engine | Language | Version | Test suite | CSL-M tests | APA | Chicago notes | IEEE | Peak memory |
 |---:|---|---|---|---:|---:|---:|---:|---:|---:|
 | 1 | **citeprocx** | Rust | 0.2.0 | 833 (98.5%) | 284 (91.9%) | **9.2 ms** | **15 ms** | **4.2 ms** | **4.9 MB** |
-| 2 | citeproc-go | Go | cb70ebc | 828 (97.9%) | 69 (22.3%) | 31 ms | 51 ms | 19 ms | 18 MB |
-| 3 | citeproc-rs-fork | Rust | be06f97 | 813 (96.2%) | 140 (45.3%) | 115 ms | 491 ms | 27 ms | 45 MB |
-| 4 | weavon | Rust | 0.3.2 | 757 (89.5%) | 33 (10.6%) | 116 ms | 171 ms | 52 ms | 20 MB |
-| 5 | hayagriva | Rust | 5e8b918 | 625 (73.9%) | 53 (17.1%) | 251 ms | 700 ms | 39 ms | 12 MB |
-| 6 | citeproc-php | PHP | 2.7.1 | 432 (51.1%) | 18 (5.8%) | 426 ms | fails | 115 ms | 30 MB |
-| 7 | citeproc-js | JavaScript | 2.5.0 | **841 (99.5%)** | **294 (95.1%)** | 890 ms | 1634 ms | 347 ms | 167 MB |
-| 8 | citeproc-ts | JavaScript | 0.2.5 | **841 (99.5%)** | 276 (89.3%) | 1034 ms | 1978 ms | 392 ms | 182 MB |
-| 9 | citeproc-java | Java | 3.3.0 | 467 (55.2%) | 32 (10.3%) | 1061 ms | 1561 ms | 509 ms | 443 MB |
-| 10 | citeproc-ruby | Ruby | 2.3.0 | 606 (71.7%) | 29 (9.3%) | 2382 ms | 4449 ms | fails | 41 MB |
-| 11 | citeproc-py | Python | 0.13.2 | 575 (68.0%) | 53 (17.1%) | 10886 ms | 32294 ms | 1075 ms | 31 MB |
-| – | citeproc-rs-wasm | JavaScript (WASM) | 0.2.0 | 731 (86.5%) | 0 (0.0%) | fails | fails | fails | – |
+| 2 | [citeproc-go](https://github.com/signalridge/citeproc-go) | Go | cb70ebc | 828 (97.9%) | 69 (22.3%) | 31 ms | 51 ms | 19 ms | 18 MB |
+| 3 | [citeproc-rs-fork](https://github.com/ABorakati/citeproc-rs) | Rust | be06f97 | 813 (96.2%) | 140 (45.3%) | 115 ms | 491 ms | 27 ms | 45 MB |
+| 4 | [weavon](https://github.com/weavon/weavon) | Rust | 0.3.2 | 757 (89.5%) | 33 (10.6%) | 116 ms | 171 ms | 52 ms | 20 MB |
+| 5 | [hayagriva](https://github.com/typst/hayagriva) | Rust | 5e8b918 | 625 (73.9%) | 53 (17.1%) | 251 ms | 700 ms | 39 ms | 12 MB |
+| 6 | [citeproc-php](https://github.com/pkp/citeproc-php) | PHP | 2.7.1 | 432 (51.1%) | 18 (5.8%) | 426 ms | fails | 115 ms | 30 MB |
+| 7 | [citeproc-js](https://github.com/zotero/citeproc-js) | JavaScript | 2.5.0 | **841 (99.5%)** | **294 (95.1%)** | 890 ms | 1634 ms | 347 ms | 167 MB |
+| 8 | [citeproc-ts](https://codeberg.org/fiduswriter/citeproc-ts) | JavaScript | 0.2.5 | **841 (99.5%)** | 276 (89.3%) | 1034 ms | 1978 ms | 392 ms | 182 MB |
+| 9 | [citeproc-java](https://github.com/michel-kraemer/citeproc-java) | Java | 3.3.0 | 467 (55.2%) | 32 (10.3%) | 1061 ms | 1561 ms | 509 ms | 443 MB |
+| 10 | [citeproc-ruby](https://github.com/inukshuk/citeproc-ruby) | Ruby | 2.3.0 | 606 (71.7%) | 29 (9.3%) | 2382 ms | 4449 ms | fails | 41 MB |
+| 11 | [citeproc-py](https://github.com/citeproc-py/citeproc-py) | Python | 0.13.2 | 575 (68.0%) | 53 (17.1%) | 10886 ms | 32294 ms | 1075 ms | 31 MB |
+| – | [citeproc-rs-wasm](https://github.com/zotero/citeproc-rs) | JavaScript (WASM) | 0.2.0 | 731 (86.5%) | 0 (0.0%) | fails | fails | fails | – |
 
 Time is that of the fastest of up to five rounds and includes parsing the style, but not the start of the process. Every round is a new process, so engines with a JIT compiler do not reach their full speed. Peak memory is the largest of the three styles and includes the runtime of the language. citeprocx passes eight tests fewer than citeproc-js: it fails nine that citeproc-js passes, and passes one that citeproc-js fails. All nine differ on purpose. In six of them the expected result contradicts the text of the specification. In the other three the specification is silent, and citeprocx keeps spaces as the user typed them, returns an empty text instead of an error message, or leaves out a space at the start of an entry. [behaviour.md](behaviour.md) lists the differences. Both engines fail another three tests.
 
@@ -79,7 +79,7 @@ Not all engines do the same work:
 
 - citeproc-php, citeproc-java and citeproc-ruby do not tell ambiguous cites apart in APA, which saves them time.
 - citeproc-php refuses the Chicago style because of `page-range-format="chicago-16"`. citeproc-ruby returns empty citations for IEEE. The released WebAssembly package of citeproc-rs dates from 2021 and refuses all three styles, because it does not know newer variables and types. Its fork in the table does.
-- No engine for C or C++ was found. `front-matter/citeproc` for Go states that it does not work yet. Packages that only wrap citeproc-js or hayagriva are left out.
+- No engine for C or C++ was found. [front-matter/citeproc](https://github.com/front-matter/citeproc) for Go states that it does not work yet. Packages that only wrap citeproc-js or hayagriva are left out.
 
 **Accuracy:** the machine has 16 cores and was idle apart from a desktop. The load was 1.4 at the start and 8.5 at the end, which comes from the engines themselves and from the test suite that runs before each of them. Engines that are as close as citeproc-rs-fork and weavon cannot be ranked by this. citeproc-py had a single round for APA and for Chicago, citeproc-ruby two for each.
 
