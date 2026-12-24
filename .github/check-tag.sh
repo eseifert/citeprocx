@@ -21,7 +21,7 @@ commit=$(git rev-parse "refs/tags/$tag^{commit}")
 [ "$commit" = "$(git rev-parse HEAD)" ] || fail "not the commit that is checked out"
 git merge-base --is-ancestor "$commit" refs/remotes/origin/main || fail "not on main"
 
-version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$root/Cargo.toml" | head -n 1)
-[ "v$version" = "$tag" ] || fail "the version in Cargo.toml is $version"
+version=$(python3 -I "$root/.github/version.py") || fail "the packages have different versions"
+[ "v$version" = "$tag" ] || fail "the version of the packages is $version"
 grep -qF "## [$version] - " "$root/CHANGELOG.md" || fail "not in the changelog"
 echo "$tag: release of $version"
