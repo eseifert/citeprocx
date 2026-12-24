@@ -2,3 +2,6 @@
 /python/src/citeprocx_locales/data
 /python/dist
 __pycache__
+/js/NOTICE
+/js/data
+/js/*.tgz

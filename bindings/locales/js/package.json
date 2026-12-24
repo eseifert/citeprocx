@@ -1,0 +1,19 @@
+{
+  "name": "citeprocx-locales",
+  "version": "0.2.0",
+  "description": "The locales of the Citation Style Language (CSL) for citeprocx",
+  "keywords": ["csl", "citation", "bibliography", "locale"],
+  "license": "CC-BY-SA-3.0 AND (MIT OR Apache-2.0)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eseifert/citeprocx.git",
+    "directory": "bindings/locales/js"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": { "types": "./index.d.ts", "default": "./index.js" }
+  },
+  "files": ["index.js", "index.d.ts", "data", "NOTICE"],
+  "peerDependencies": { "citeprocx": "0.2.0" }
+}

@@ -1,5 +1,6 @@
 """Copies the locale files into the packages: distribute.py SOURCE PACKAGES"""
 
+import json
 import re
 import shutil
 import sys
@@ -31,6 +32,17 @@ def main(source: Path, packages: Path) -> None:
     for path in files.values():
         shutil.copyfile(path, data / path.name)
     shutil.copyfile(packages / "NOTICE", packages / "python/NOTICE")
+
+    # Modules work everywhere, and bundlers can split them.
+    data = directory("js/data")
+    imports = []
+    for lang, path in files.items():
+        text = json.dumps(path.read_text(encoding="utf-8"), ensure_ascii=False)
+        (data / f"{lang}.js").write_text(f"export default {text};\n", encoding="utf-8")
+        imports.append(f'  "{lang}": () => import("./{lang}.js"),\n')
+    index = f"export default {{\n{''.join(imports)}}};\n"
+    (data / "index.js").write_text(index, encoding="utf-8")
+    shutil.copyfile(packages / "NOTICE", packages / "js/NOTICE")
     print(f"{len(files)} locale files")
 
 
