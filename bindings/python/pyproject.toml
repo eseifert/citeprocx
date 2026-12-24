@@ -1,0 +1,51 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "citeprocx"
+description = "Processor for the Citation Style Language (CSL)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-MIT", "LICENSE-APACHE", "LICENSES-*"]
+keywords = ["csl", "citation", "bibliography", "citeproc", "csl-json"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: Free Threading :: 3 - Stable",
+    "Programming Language :: Rust",
+    "Topic :: Text Processing :: Markup",
+    "Typing :: Typed",
+]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+locales = ["citeprocx-locales"]
+
+[project.urls]
+Repository = "https://github.com/eseifert/citeprocx"
+Changelog = "https://github.com/eseifert/citeprocx/blob/main/CHANGELOG.md"
+
+[tool.hatch.version]
+path = "src/citeprocx/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/citeprocx"]
+artifacts = ["*.so", "*.dylib", "*.dll"]
+
+# Builds the library, copies it into the package and names the platform.
+[tool.hatch.build.targets.wheel.hooks.custom]
+path = "build_library.py"
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "PT", "RUF", "SIM", "UP"]
+# An assertion may have several parts.
+ignore = ["PT018"]

@@ -21,3 +21,8 @@ inherits = "release"
 lto = true
 codegen-units = 1
 strip = "debuginfo"
+
+# The library in the packages for other languages. Nobody links to it.
+[profile.release-package]
+inherits = "release-capi"
+strip = "symbols"
