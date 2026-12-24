@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "citeprocx-locales"
+description = "The locales of the Citation Style Language (CSL) for citeprocx"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "CC-BY-SA-3.0 AND (MIT OR Apache-2.0)"
+license-files = ["NOTICE"]
+keywords = ["csl", "citation", "bibliography", "locale"]
+dynamic = ["version"]
+
+[project.urls]
+Repository = "https://github.com/eseifert/citeprocx"
+"Locale files" = "https://github.com/citation-style-language/locales"
+
+[tool.hatch.version]
+path = "src/citeprocx_locales/__init__.py"
+
+[tool.hatch.build]
+artifacts = ["src/citeprocx_locales/data", "NOTICE"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/citeprocx_locales"]
+
+[tool.ruff]
+extend = "../../python/pyproject.toml"

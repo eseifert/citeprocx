@@ -40,7 +40,7 @@ path = "build_library.py"
 
 [tool.mypy]
 strict = true
-files = ["src", "tests"]
+files = ["src", "tests", "examples", "../locales/python/src"]
 
 [tool.ruff]
 line-length = 100
@@ -49,3 +49,6 @@ line-length = 100
 select = ["B", "E", "F", "I", "PT", "RUF", "SIM", "UP"]
 # An assertion may have several parts.
 ignore = ["PT018"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["citeprocx", "citeprocx_locales"]
