@@ -4,12 +4,12 @@ A signed tag on `main` is all that it takes. The [workflow](../.github/workflows
 
 | Where | What |
 |---|---|
-| [crates.io](https://crates.io) | `citeprocx`, `citeprocx-ffi` |
+| [crates.io](https://crates.io) | `citeprocx`, `citeprocx-ffi`, `citeprocx-locales` |
 | [PyPI](https://pypi.org) | `citeprocx`, `citeprocx-locales` |
 | [npm](https://www.npmjs.com) | `citeprocx`, `citeprocx-locales` |
 | [RubyGems](https://rubygems.org) | `citeprocx`, `citeprocx-locales` |
 | [Maven Central](https://central.sonatype.com) | `de.erichseifert:citeprocx`, `de.erichseifert:citeprocx-locales` |
-| GitHub release | The crates, the archives of the C library, and the PHP extension for [PIE](https://github.com/php/pie), with checksums and provenance |
+| GitHub release | The crates except for the locales, the archives of the C library, and the PHP extension for [PIE](https://github.com/php/pie), with checksums and provenance |
 | [Packagist](https://packagist.org) | `eseifert/citeprocx`, which only points to the tag |
 | Tag `bindings/go/vX.Y.Z` | The Go module. Its commit adds the WebAssembly module, which `main` does not contain. This comes last, because the proxy of Go never forgets it |
 
@@ -39,7 +39,7 @@ Each registry has to be prepared once, before the first release that publishes t
 
 | Registry | Environment | What to do |
 |---|---|---|
-| crates.io | `crates-io` | Set the [trusted publisher](https://crates.io/docs/trusted-publishing) in the settings of both crates |
+| crates.io | `crates-io` | crates.io only trusts a workflow for crates that exist. So publish a version `0.0.0` of a new crate by hand, and set the [trusted publisher](https://crates.io/docs/trusted-publishing) in its settings |
 | PyPI | `pypi`, `pypi-locales` | Add a [pending publisher](https://pypi.org/manage/account/publishing/) for each project, `citeprocx` with the first environment and `citeprocx-locales` with the second one |
 | npm | `npm` | npm only trusts a workflow for packages that exist. So publish a version `0.0.0` of both by hand, and set the [trusted publisher](https://docs.npmjs.com/trusted-publishers) right afterwards. Allow `npm publish` there, because npm only allows `npm stage publish` otherwise. It expires if nothing is published within 2 days |
 | RubyGems | `rubygems` | Add a [pending trusted publisher](https://rubygems.org/profile/oidc/pending_trusted_publishers) for each gem. It expires after 12 hours |
