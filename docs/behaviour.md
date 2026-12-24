@@ -47,13 +47,13 @@ Fields whose value makes no sense for their variable, such as a list where a tex
 
 | Input | citeproc-js | citeprocx |
 |---|---|---|
-| `text-case` on `cs:text` with a macro | ignored | applied to the output of the macro, as the specification allows |
+| `text-case` on `cs:text` with a macro | ignored, so the style `bibtex` makes keys such as `Doe_2020` | applied to the output of the macro, as the specification allows: `doe_2020` |
 | Quotation marks of nested elements that both have `quotes="true"` | the same marks twice | outer and inner marks alternate |
 | `strip-periods` for a macro or group with an address | `URL` and `DOI` keep their periods | the same, although the specification speaks of any periods. The address would lead nowhere without them |
 | `strip-periods` for a period between two digits, as in the section `50.1` | kept in `cs:number` and in variables for numbers | always kept, because it belongs to the number |
 | `strip-periods` on a group, for affixes and months within it | removes none of their periods | removes them, as the specification says |
 | `strip-periods="false"` on a text in quotation marks | keeps a comma or period behind it out of the quotation marks | makes no difference, because it is the default |
-| A comma or period from another element behind a formatted text in quotation marks, if the locale puts it inside of the marks | stands outside of the marks or of the formatted text, as in `“<i>A</i>”, B` or `“<i>A</i>,” B` | stands inside of both: `“<i>A,</i>” B` |
+| A comma or period from another element behind a text that the style formats and puts in quotation marks, if the locale puts it inside of the marks | stands outside of the marks or of the formatted text, as in `“<i>A</i>”, B` or `“<i>A</i>,” B` | stands inside of both: `“<i>A,</i>” B`. As in citeproc-js, it stands behind markup in a title: `“CO<sub>2</sub>,” B` |
 | `vertical-align="baseline"` within a superscript | `<span style="baseline">` | `<span class="baseline">`, as the test suite expects |
 | `font-weight="light"` | no markup | `font-weight:lighter` |
 | `URL` with `form="short"` | only the host, as in `https://example.org` | the whole address, which leads to the source. The specification has no short form for it |

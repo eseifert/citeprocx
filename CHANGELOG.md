@@ -6,6 +6,10 @@ Changes of the rendered text have a section of their own, because applications m
 
 ## [Unreleased]
 
+### Rendered text
+
+- A comma or period that moves into quotation marks stands behind markup at the end of a title, as in `“CO<sub>2</sub>,”`, and no longer within it.
+
 ## [0.3.1] - 2026-12-25
 
 The same processor as in 0.3.0.

@@ -126,7 +126,7 @@ impl Token {
             pair,
             mark: open.unwrap_or(match pair {
                 Pair::Double | Pair::Single | Pair::Outer | Pair::Inner => MarkKind::CloseQuote,
-                _ => MarkKind::Close,
+                _ => MarkKind::CloseMarkup,
             }),
             is_open: open.is_some(),
             has_partner: false,

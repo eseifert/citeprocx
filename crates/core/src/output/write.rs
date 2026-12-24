@@ -248,7 +248,7 @@ fn run<'q, W: Writer>(
         start = mark.at as usize;
         match mark.kind {
             MarkKind::Seam { .. } => {}
-            MarkKind::Close | MarkKind::CloseQuote => run.close(),
+            MarkKind::Close | MarkKind::CloseMarkup | MarkKind::CloseQuote => run.close(),
             kind => run.open.push(Open {
                 kind,
                 before: run.state,

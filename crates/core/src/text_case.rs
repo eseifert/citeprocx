@@ -260,7 +260,7 @@ impl Buffer {
             let at = mark.at as usize;
             match mark.kind {
                 MarkKind::Seam { .. } => {}
-                MarkKind::Close | MarkKind::CloseQuote => {
+                MarkKind::Close | MarkKind::CloseMarkup | MarkKind::CloseQuote => {
                     if open.pop() == Some(true) {
                         depth -= 1;
                         if let (0, Some(last)) = (depth, kept.last_mut()) {

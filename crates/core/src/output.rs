@@ -67,6 +67,8 @@ pub enum MarkKind {
     Quote(Quote, u8),
     /// The end of the last mark that is still open, except a quote.
     Close,
+    /// The same for markup in a reference.
+    CloseMarkup,
     CloseQuote,
 }
 
@@ -250,7 +252,7 @@ impl Buffer {
         let mut depth = 0;
         let last = self.marks.iter().rev().find(|mark| {
             match mark.kind {
-                MarkKind::Close => depth += 1,
+                MarkKind::Close | MarkKind::CloseMarkup => depth += 1,
                 MarkKind::Seam { .. } | MarkKind::Quote(..) | MarkKind::CloseQuote => {}
                 _ => depth -= 1,
             }

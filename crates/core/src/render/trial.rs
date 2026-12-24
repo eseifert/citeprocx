@@ -214,8 +214,8 @@ fn ends_with_digit(out: &Buffer, end: Place) -> bool {
         match mark.kind {
             MarkKind::Seam { affix } if !is_behind => _ = is_own.get_or_insert(!affix),
             MarkKind::Seam { .. } | MarkKind::Quote(..) | MarkKind::CloseQuote => {}
-            MarkKind::Close if is_behind => around += 1,
-            MarkKind::Close => before += 1,
+            MarkKind::Close | MarkKind::CloseMarkup if is_behind => around += 1,
+            MarkKind::Close | MarkKind::CloseMarkup => before += 1,
             _ if before > 0 => before -= 1,
             MarkKind::Open(Look::Align(align)) | MarkKind::Toggle(Look::Align(align))
                 if around > 0 && align != VerticalAlign::Baseline =>

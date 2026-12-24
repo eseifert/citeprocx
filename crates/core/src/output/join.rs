@@ -86,17 +86,20 @@ impl Buffer {
         if !punctuation_in_quote || !matches!(second, '.' | ',' | '!' | '?') {
             return text;
         }
-        // Everything that ends or starts here moves behind the punctuation.
+        // Everything that ends or starts here moves behind the punctuation,
+        // except markup at the end of a title, as in "CO<sub>2</sub>".
         let end = self.text.len() as u32;
-        let here = self.marks.iter().rev().take_while(|m| m.at == end);
-        if !here.clone().any(|m| m.kind == MarkKind::CloseQuote) {
+        let here = self.marks.partition_point(|m| m.at < end);
+        let here = self.marks.get_mut(here..).unwrap_or_default();
+        let markup = here.iter().take_while(|m| m.kind == MarkKind::CloseMarkup);
+        let moving = here.get_mut(markup.count()..).unwrap_or_default();
+        if !moving.iter().any(|m| m.kind == MarkKind::CloseQuote) {
             return text;
         }
-        let count = here.count();
-        self.text.push(second);
-        for mark in self.marks.iter_mut().rev().take(count) {
+        for mark in moving {
             mark.at = end + 1;
         }
+        self.text.push(second);
         rest
     }
 }
@@ -105,6 +108,7 @@ impl Buffer {
 mod tests {
     use super::*;
     use crate::format::FontStyle;
+    use crate::output::rich::Quotes;
     use crate::output::{Look, Quote};
 
     /// Joins pieces and shows quotes as `[` and `]` and italics as `<` and `>`.
@@ -118,8 +122,8 @@ mod tests {
             shown.push_str(&to.text[start..mark.at as usize]);
             start = mark.at as usize;
             shown.push(match mark.kind {
-                MarkKind::Open(_) => '<',
-                MarkKind::Close => '>',
+                MarkKind::Open(_) | MarkKind::Toggle(_) => '<',
+                MarkKind::Close | MarkKind::CloseMarkup => '>',
                 MarkKind::Quote(..) => '[',
                 MarkKind::CloseQuote => ']',
                 _ => '#',
@@ -185,6 +189,32 @@ mod tests {
         assert_eq!(after(&[",", ". b"], true), "[<A,.>] b");
         assert_eq!(after(&[":", "! b"], true), "[<A!>] b");
         assert_eq!(after(&[")", ". b"], true), "[<A>]). b");
+    }
+
+    #[test]
+    fn keeps_punctuation_out_of_markup() {
+        let quotes = Quotes {
+            outer: ["“", "”"].map(str::to_owned),
+            inner: ["‘", "’"].map(str::to_owned),
+        };
+        for (title, shown) in [
+            ("CO<sub>2</sub>", "[<CO<2>,>] b"),
+            ("a <i>b <b>c</b></i>", "[<a <b <c>>,>] b"),
+            ("a “<i>b</i>”", "[<a [<b>,]>] b"),
+            ("a <i>“b”</i>", "[<a <[b,]>>] b"),
+            ("<i>a</i> b", "[<<a> b,>] b"),
+            ("a<i></i>", "[<a,<>>] b"),
+        ] {
+            let pieces = |b: &mut Buffer| {
+                b.mark(MarkKind::Quote(Quote::Element, 0));
+                b.mark(MarkKind::Open(Look::Style(FontStyle::Italic)));
+                b.rich(title, &quotes);
+                b.mark(MarkKind::Close);
+                b.mark(MarkKind::CloseQuote);
+                b.affix(", b");
+            };
+            assert_eq!(show(pieces, true), shown, "{title}");
+        }
     }
 
     #[test]
