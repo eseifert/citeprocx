@@ -1,5 +1,5 @@
-// The library comes from .github/build-library.sh. The builder of the PHP project moves
-// this directory, so the header has to be next to the library there.
+// The library comes from .github/build-library.sh. For the builder of the PHP project,
+// this directory is copied, so the header has to be next to the library there.
 ARG_ENABLE("citeprocx", "Citations in the Citation Style Language", "no");
 ARG_WITH("citeprocx-library", "The directory with citeprocx_static.lib and citeprocx.h", "no");
 

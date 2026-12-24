@@ -477,6 +477,14 @@ jobs:
           pattern: library-*
           path: dist
           merge-multiple: true
+      # The action below only builds an extension in the root of the repository, and
+      # packs no licences but those in files with these names.
+      - shell: bash
+        run: |
+          cp -R bindings/php/. .
+          rm -r bindings/php
+          cat LICENSE-MIT LICENSE-APACHE > LICENSE
+          cp dist/windows-x86_64/LICENSES-THIRD-PARTY.txt COPYRIGHT
       # PHP refuses extensions that were linked by a newer linker than itself. This
       # action has the right one for each version. It uploads what it has built.
       - uses: php/php-windows-builder/extension@227d3cb94e4fd9e9ab9459020df2394ee9a00eb4 # 1.10.0
