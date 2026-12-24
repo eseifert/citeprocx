@@ -265,3 +265,19 @@ fn reads_fields_of_notes() {
     let all_taken = with(r#""note":"genre: G""#);
     assert!(all_taken.field(Variable::Note).is_none());
 }
+
+#[test]
+fn dates_of_notes_replace_others() {
+    let year = |note: &str| {
+        let r = with(&format!(
+            r#""issued":{{"date-parts":[[2020,3,4]]}},"note":"{note}""#
+        ));
+        let date = *r.date(Variable::Issued).unwrap();
+        (date.date.start.year, r.get(date.literal).to_owned())
+    };
+    assert_eq!(year("issued: 1999"), (1999, String::new()));
+    assert_eq!(year("a {:issued: 1999} b"), (1999, String::new()));
+    assert_eq!(year(r"issued: 1999\nissued: 1998"), (1998, String::new()));
+    assert_eq!(year("issued:"), (2020, String::new()));
+    assert_eq!(year("issued: in press").1, "in press");
+}

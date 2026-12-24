@@ -9,6 +9,7 @@ Changes of the rendered text have a section of their own, because applications m
 ### Rendered text
 
 - A comma or period that moves into quotation marks stands behind markup at the end of a title, as in `“CO<sub>2</sub>,”`, and no longer within it.
+- A date in `note`, such as `issued: 1999`, replaces the date that the reference already has, as in citeproc-js. Before, it was only used if there was none.
 
 ## [0.3.1] - 2026-12-25
 

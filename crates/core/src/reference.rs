@@ -645,14 +645,18 @@ impl Builder {
     }
 
     /// Adds a field of a note. Returns false if the variable already has a
-    /// value. Fields from index `known` on come from the note.
+    /// value and is not a date. Fields from index `known` on come from the note.
     fn note_field(&mut self, variable: Variable, text: &str, known: usize) -> bool {
         let is_known = |(v, _): &(Variable, Field)| *v == variable;
-        if self.fields.iter().take(known).any(is_known) {
+        let is_date = variable.kind() == VariableKind::Date;
+        if !is_date && self.fields.iter().take(known).any(is_known) {
             return false;
         }
         if text.trim_matches(['|', ' ']).is_empty() {
             return true;
+        }
+        if is_date {
+            return self.note_date(variable, text);
         }
         if variable.kind() == VariableKind::Names {
             return self.note_name(variable, text, known);
@@ -660,11 +664,20 @@ impl Builder {
         if self.fields.iter().any(is_known) {
             return false;
         }
-        let field = match variable.kind() {
-            VariableKind::Date => self.date_from_text(text),
-            _ => Some(Field::Text(self.add(text))),
-        };
-        self.fields.extend(field.map(|field| (variable, field)));
+        let field = Field::Text(self.add(text));
+        self.fields.push((variable, field));
+        true
+    }
+
+    /// Adds a date of a note. It replaces the date that the variable has, so
+    /// that users can correct what their program stores.
+    fn note_date(&mut self, variable: Variable, text: &str) -> bool {
+        if let Some(date) = self.date_from_text(text) {
+            match self.fields.iter_mut().find(|(v, _)| *v == variable) {
+                Some((_, field)) => *field = date,
+                None => self.fields.push((variable, date)),
+            }
+        }
         true
     }
 
