@@ -10,6 +10,19 @@ class TestStyle < Minitest::Test
     @style = Style.parse(file("author-date.csl"))
   end
 
+  def test_layout_of_the_bibliography
+    layout = lambda do |style|
+      [style.hanging_indent?, style.entry_spacing, style.line_spacing, style.second_field_align]
+    end
+    assert_equal [true, 1, 1, nil], layout.call(@style)
+    xml = file("numeric.csl")
+
+    assert_equal [false, 1, 1, :flush], layout.call(Style.parse(xml))
+    xml = xml.sub('"flush"', '"margin" entry-spacing="0" line-spacing="2"')
+
+    assert_equal [false, 0, 2, :margin], layout.call(Style.parse(xml))
+  end
+
   def test_style
     assert_equal ["http://example.org/styles/author-date", "Author and date", nil, "en-US"],
                  [@style.id, @style.title, @style.parent, @style.default_locale]

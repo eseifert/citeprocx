@@ -65,6 +65,10 @@ module Citeprocx
     function :style_default_locale, %i[pointer pointer], :pointer
     function :style_uses_notes, [:pointer], :bool
     function :style_has_bibliography, [:pointer], :bool
+    function :style_hanging_indent, [:pointer], :bool
+    function :style_entry_spacing, [:pointer], :uint32
+    function :style_line_spacing, [:pointer], :uint32
+    function :style_second_field_align, [:pointer], :int32
     fallible :style_locales, [:pointer, *TEXT, :pointer]
     fallible :style_warnings, %i[pointer pointer]
     fallible :style_modules, [:pointer, *TEXT, :pointer, :pointer], slow: true

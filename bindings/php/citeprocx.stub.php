@@ -42,6 +42,15 @@ namespace Citeprocx {
         case Runs = "runs";
     }
 
+    /** Where the first field of a bibliography entry stands, such as its number. */
+    enum SecondFieldAlign: string
+    {
+        /** At the margin of the text, with the rest aligned next to it. */
+        case Flush = "flush";
+        /** In the margin. The rest starts at the margin of the text. */
+        case Margin = "margin";
+    }
+
     /** The language in which the data has a field. */
     enum Version: string
     {
@@ -147,6 +156,30 @@ namespace Citeprocx {
         }
 
         public function hasBibliography(): bool
+        {
+        }
+
+        /**
+         * Tells whether all lines of a bibliography entry but the first are indented.
+         * The application lays out the entries, so it has to do this, and also what the
+         * next three methods tell.
+         */
+        public function hangingIndent(): bool
+        {
+        }
+
+        /** Returns the space between two entries, as a multiple of the height of a line. */
+        public function entrySpacing(): int
+        {
+        }
+
+        /** Returns the distance of the lines, as a multiple of the height of a line. */
+        public function lineSpacing(): int
+        {
+        }
+
+        /** Returns where the first field of an entry stands if it stands apart. */
+        public function secondFieldAlign(): ?SecondFieldAlign
         {
         }
 

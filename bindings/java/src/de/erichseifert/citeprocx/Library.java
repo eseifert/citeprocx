@@ -99,6 +99,11 @@ final class Library {
     static final Function STYLE_DEFAULT_LOCALE = new Function("cpx_style_default_locale", "ppp");
     static final Function STYLE_USES_NOTES = new Function("cpx_style_uses_notes", "bp");
     static final Function STYLE_HAS_BIBLIOGRAPHY = new Function("cpx_style_has_bibliography", "bp");
+    static final Function STYLE_HANGING_INDENT = new Function("cpx_style_hanging_indent", "bp");
+    static final Function STYLE_ENTRY_SPACING = new Function("cpx_style_entry_spacing", "ip");
+    static final Function STYLE_LINE_SPACING = new Function("cpx_style_line_spacing", "ip");
+    static final Function STYLE_SECOND_FIELD_ALIGN =
+            new Function("cpx_style_second_field_align", "ip");
     static final Function STYLE_WARNINGS = new Function("cpx_style_warnings", "ippp");
     static final Function STYLE_LOCALES = new Function("cpx_style_locales", "ippspp");
     static final Function STYLE_MODULES = new Function("cpx_style_modules", "ippsppp");

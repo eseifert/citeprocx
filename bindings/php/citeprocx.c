@@ -246,6 +246,7 @@ static PHP_MINIT_FUNCTION(citeprocx)
 	citeprocx_ce_invalid = register_class_Citeprocx_InvalidException(ce_exception);
 	ce_limit = register_class_Citeprocx_LimitException(ce_exception);
 	citeprocx_ce_format = register_class_Citeprocx_Format();
+	citeprocx_ce_second_field_align = register_class_Citeprocx_SecondFieldAlign();
 	citeprocx_ce_version = register_class_Citeprocx_Version();
 	citeprocx_ce_look = register_class_Citeprocx_Look();
 	citeprocx_ce_cite = register_class_Citeprocx_Cite();

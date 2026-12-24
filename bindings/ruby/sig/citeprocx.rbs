@@ -45,6 +45,10 @@ module Citeprocx
     def default_locale: () -> String?
     def uses_notes?: () -> bool
     def bibliography?: () -> bool
+    def hanging_indent?: () -> bool
+    def entry_spacing: () -> Integer
+    def line_spacing: () -> Integer
+    def second_field_align: () -> (:flush | :margin | nil)
     def warnings: () -> Array[String]
     def locales: (?String? lang) -> Array[String]
     def modules: (references references, ?lang: String?) -> Array[String]

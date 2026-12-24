@@ -11,6 +11,11 @@ use Citeprocx\{Locale, Style};
 $style = Style::fromFile(CASES . "/files/author-date.csl");
 var_dump($style->id() !== "", $style->title(), $style->parent(), $style->usesNotes(), $style->hasBibliography());
 var_dump($style->warnings() === [], $style->locales("de-AT"));
+$numeric = content("numeric.csl");
+$other = str_replace('"flush"', '"margin" entry-spacing="0" line-spacing="2"', $numeric);
+foreach ([$style, Style::parse($numeric), Style::parse($other)] as $s) {
+    echo json_encode([$s->hangingIndent(), $s->entrySpacing(), $s->lineSpacing(), $s->secondFieldAlign()]), "\n";
+}
 $dependent = Style::parse(content("dependent.csl"));
 var_dump($dependent->parent() !== null, $dependent->warnings());
 var_dump(Locale::parse(content("locales-de-DE.xml"))->lang());
@@ -51,6 +56,9 @@ array(3) {
   [2]=>
   string(5) "en-US"
 }
+[true,1,1,null]
+[false,1,1,"flush"]
+[false,0,2,"margin"]
 bool(true)
 array(0) {
 }

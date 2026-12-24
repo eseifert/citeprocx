@@ -143,6 +143,47 @@ public final class Style {
     }
 
     /**
+     * Tells whether all lines of a bibliography entry but the first are indented. The application
+     * lays out the entries, so it has to do this, and also what the next three methods tell.
+     *
+     * @return whether they are
+     */
+    public boolean hangingIndent() {
+        return Library.test(Library.STYLE_HANGING_INDENT, handle);
+    }
+
+    /**
+     * Returns the space between two bibliography entries.
+     *
+     * @return a multiple of the height of a line
+     */
+    public int entrySpacing() {
+        return (int) Library.call(Library.STYLE_ENTRY_SPACING, handle);
+    }
+
+    /**
+     * Returns the distance of the lines in the bibliography.
+     *
+     * @return a multiple of the height of a line
+     */
+    public int lineSpacing() {
+        return (int) Library.call(Library.STYLE_LINE_SPACING, handle);
+    }
+
+    /**
+     * Returns where the first field of a bibliography entry stands, such as its number.
+     *
+     * @return the place, or nothing if this field does not stand apart
+     */
+    public Optional<SecondFieldAlign> secondFieldAlign() {
+        return switch ((int) Library.call(Library.STYLE_SECOND_FIELD_ALIGN, handle)) {
+            case 1 -> Optional.of(SecondFieldAlign.FLUSH);
+            case 2 -> Optional.of(SecondFieldAlign.MARGIN);
+            default -> Optional.empty();
+        };
+    }
+
+    /**
      * Returns problems that do not keep the style from working.
      *
      * @return a message for each problem

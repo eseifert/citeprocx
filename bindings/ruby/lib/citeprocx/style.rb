@@ -80,6 +80,22 @@ module Citeprocx
 
     def bibliography? = Library.style_has_bibliography(@handle)
 
+    # Whether all lines of a bibliography entry but the first are indented. The
+    # application lays out the entries, so it has to do this, and also what the next
+    # three methods tell.
+    def hanging_indent? = Library.style_hanging_indent(@handle)
+
+    # The space between two entries, as a multiple of the height of a line.
+    def entry_spacing = Library.style_entry_spacing(@handle)
+
+    # The distance of the lines, as a multiple of the height of a line.
+    def line_spacing = Library.style_line_spacing(@handle)
+
+    # Where the first field of an entry stands, such as its number, or nil. With
+    # :flush, it starts at the margin of the text, and the rest is aligned next to
+    # it. With :margin, it stands in the margin.
+    def second_field_align = [nil, :flush, :margin][Library.style_second_field_align(@handle)]
+
     # Problems that do not keep the style from working.
     def warnings = Library.take(Library.make(:style_warnings, @handle))
 

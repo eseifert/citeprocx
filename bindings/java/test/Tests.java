@@ -11,6 +11,7 @@ import de.erichseifert.citeprocx.Name;
 import de.erichseifert.citeprocx.Reference;
 import de.erichseifert.citeprocx.References;
 import de.erichseifert.citeprocx.Run;
+import de.erichseifert.citeprocx.SecondFieldAlign;
 import de.erichseifert.citeprocx.Style;
 
 import java.nio.charset.StandardCharsets;
@@ -24,6 +25,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 import java.util.concurrent.Callable;
@@ -46,6 +48,7 @@ final class Tests {
     public static void main(String[] arguments) throws Exception {
         run("cases", Cases::run);
         run("styles", Tests::styles);
+        run("layout", Tests::layout);
         run("errors", Tests::errors);
         run("pending edits", Tests::pendingEdits);
         run("typed references", Tests::typedReferences);
@@ -105,6 +108,25 @@ final class Tests {
         equal(List.of(), dependent.warnings());
         fails(IllegalArgumentException.class, "only names its parent", dependent::locales);
         equal("en-US", LOCALES.getFirst().lang().orElseThrow());
+    }
+
+    private static void layout() throws Exception {
+        equal(List.of(true, 1, 1, Optional.empty()), layout(STYLE));
+        String numeric = new String(Cases.file("numeric.csl"), StandardCharsets.UTF_8);
+        var flush = Style.parse(numeric.getBytes(StandardCharsets.UTF_8));
+        equal(List.of(false, 1, 1, Optional.of(SecondFieldAlign.FLUSH)), layout(flush));
+        String other =
+                numeric.replace("\"flush\"", "\"margin\" entry-spacing='0' line-spacing='2'");
+        var margin = Style.parse(other.getBytes(StandardCharsets.UTF_8));
+        equal(List.of(false, 0, 2, Optional.of(SecondFieldAlign.MARGIN)), layout(margin));
+    }
+
+    private static List<Object> layout(Style style) {
+        return List.of(
+                style.hangingIndent(),
+                style.entrySpacing(),
+                style.lineSpacing(),
+                style.secondFieldAlign());
     }
 
     private static void errors() {

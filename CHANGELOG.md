@@ -8,7 +8,7 @@ Changes of the rendered text have a section of their own, because applications m
 
 ### Added
 
-- `Style` tells how the bibliography is laid out: hanging indent, spacing of entries and lines, and `second-field-align`. In Rust, C and C++.
+- `Style` tells how the bibliography is laid out: hanging indent, spacing of entries and lines, and `second-field-align`. In all languages.
 
 ### Rendered text
 

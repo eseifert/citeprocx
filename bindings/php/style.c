@@ -5,9 +5,10 @@
 #include "ext/hash/php_hash.h"
 #include "ext/hash/php_hash_sha.h"
 #include "ext/spl/spl_exceptions.h"
+#include "zend_enum.h"
 #include "zend_exceptions.h"
 
-zend_class_entry *citeprocx_ce_style, *citeprocx_ce_locale;
+zend_class_entry *citeprocx_ce_style, *citeprocx_ce_locale, *citeprocx_ce_second_field_align;
 static zend_object_handlers handlers;
 
 static citeprocx_compiled_object *from_object(zend_object *object)
@@ -236,6 +237,37 @@ ZEND_METHOD(Citeprocx_Style, hasBibliography)
 {
 	ZEND_PARSE_PARAMETERS_NONE();
 	RETURN_BOOL(cpx_style_has_bibliography(citeprocx_style(ZEND_THIS)));
+}
+
+ZEND_METHOD(Citeprocx_Style, hangingIndent)
+{
+	ZEND_PARSE_PARAMETERS_NONE();
+	RETURN_BOOL(cpx_style_hanging_indent(citeprocx_style(ZEND_THIS)));
+}
+
+ZEND_METHOD(Citeprocx_Style, entrySpacing)
+{
+	ZEND_PARSE_PARAMETERS_NONE();
+	RETURN_LONG(cpx_style_entry_spacing(citeprocx_style(ZEND_THIS)));
+}
+
+ZEND_METHOD(Citeprocx_Style, lineSpacing)
+{
+	ZEND_PARSE_PARAMETERS_NONE();
+	RETURN_LONG(cpx_style_line_spacing(citeprocx_style(ZEND_THIS)));
+}
+
+ZEND_METHOD(Citeprocx_Style, secondFieldAlign)
+{
+	ZEND_PARSE_PARAMETERS_NONE();
+	switch (cpx_style_second_field_align(citeprocx_style(ZEND_THIS))) {
+		case CPX_SECOND_FIELD_ALIGN_FLUSH:
+			RETURN_OBJ_COPY(zend_enum_get_case_cstr(citeprocx_ce_second_field_align, "Flush"));
+		case CPX_SECOND_FIELD_ALIGN_MARGIN:
+			RETURN_OBJ_COPY(zend_enum_get_case_cstr(citeprocx_ce_second_field_align, "Margin"));
+		default:
+			RETURN_NULL();
+	}
 }
 
 /* Returns the texts of a new list or throws. */

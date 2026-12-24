@@ -64,6 +64,8 @@ The CSL project publishes [styles](https://github.com/citation-style-language/st
 
 Compile a style once and keep it. Many styles for single journals only name another one in `parent`, which you load instead. Pass their `default_locale` as `lang:` to the document.
 
+How the bibliography is laid out is up to the application. The style tells what it wants with `hanging_indent?`, `entry_spacing`, `line_spacing` and `second_field_align`, which [the documentation](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md#layout-of-the-bibliography) explains.
+
 ## Errors and threads
 
 `Citeprocx::SyntaxError`, `InvalidError` and `LimitError` are kinds of `Citeprocx::Error`. Its `offset` is the byte of the input at which the error is, if it is known. The option `limits` changes the upper bounds for the size of the input and the work, for example `limits: { references: 1000 }`. The defaults leave ample room above all published styles. Mistakes of the program raise an `ArgumentError`, `IndexError`, `RangeError` or `RuntimeError`.

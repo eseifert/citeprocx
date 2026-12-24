@@ -99,7 +99,8 @@ citeprocx_shared *citeprocx_cache_add(
 void citeprocx_shared_release(citeprocx_shared *shared);
 
 /* style.c */
-extern zend_class_entry *citeprocx_ce_style, *citeprocx_ce_locale;
+extern zend_class_entry *citeprocx_ce_style, *citeprocx_ce_locale,
+	*citeprocx_ce_second_field_align;
 void citeprocx_init_style(zend_class_entry *style, zend_class_entry *locale);
 const cpx_style *citeprocx_style(zval *object);
 const cpx_locale *citeprocx_locale(zval *object);

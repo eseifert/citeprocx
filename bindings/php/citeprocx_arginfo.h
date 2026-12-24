@@ -1,5 +1,5 @@
 /* This is a generated file, edit citeprocx.stub.php instead.
- * Stub hash: fcafc824f1890aede8c0ced823a79bc7fbfd7ea7 */
+ * Stub hash: 50bfc6dfb0f0cf241df1ca880d37cfa40cda64e4 */
 
 #include "zend_enum.h"
 
@@ -57,6 +57,16 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Style_usesNotes,
 ZEND_END_ARG_INFO()
 
 #define arginfo_class_Citeprocx_Style_hasBibliography arginfo_class_Citeprocx_Style_usesNotes
+
+#define arginfo_class_Citeprocx_Style_hangingIndent arginfo_class_Citeprocx_Style_usesNotes
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Style_entrySpacing, 0, 0, IS_LONG, 0)
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_Citeprocx_Style_lineSpacing arginfo_class_Citeprocx_Style_entrySpacing
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Citeprocx_Style_secondFieldAlign, 0, 0, Citeprocx\\SecondFieldAlign, 1)
+ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Style_warnings, 0, 0, IS_ARRAY, 0)
 ZEND_END_ARG_INFO()
@@ -200,8 +210,7 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Document_render,
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, note, IS_LONG, 1, "null")
 ZEND_END_ARG_INFO()
 
-ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Document_count, 0, 0, IS_LONG, 0)
-ZEND_END_ARG_INFO()
+#define arginfo_class_Citeprocx_Document_count arginfo_class_Citeprocx_Style_entrySpacing
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Citeprocx_Document_getIterator, 0, 0, Iterator, 0)
 ZEND_END_ARG_INFO()
@@ -238,6 +247,10 @@ ZEND_METHOD(Citeprocx_Style, parent);
 ZEND_METHOD(Citeprocx_Style, defaultLocale);
 ZEND_METHOD(Citeprocx_Style, usesNotes);
 ZEND_METHOD(Citeprocx_Style, hasBibliography);
+ZEND_METHOD(Citeprocx_Style, hangingIndent);
+ZEND_METHOD(Citeprocx_Style, entrySpacing);
+ZEND_METHOD(Citeprocx_Style, lineSpacing);
+ZEND_METHOD(Citeprocx_Style, secondFieldAlign);
 ZEND_METHOD(Citeprocx_Style, warnings);
 ZEND_METHOD(Citeprocx_Style, locales);
 ZEND_METHOD(Citeprocx_Style, modules);
@@ -306,6 +319,10 @@ static const zend_function_entry class_Citeprocx_Style_methods[] = {
 	ZEND_ME(Citeprocx_Style, defaultLocale, arginfo_class_Citeprocx_Style_defaultLocale, ZEND_ACC_PUBLIC)
 	ZEND_ME(Citeprocx_Style, usesNotes, arginfo_class_Citeprocx_Style_usesNotes, ZEND_ACC_PUBLIC)
 	ZEND_ME(Citeprocx_Style, hasBibliography, arginfo_class_Citeprocx_Style_hasBibliography, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Style, hangingIndent, arginfo_class_Citeprocx_Style_hangingIndent, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Style, entrySpacing, arginfo_class_Citeprocx_Style_entrySpacing, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Style, lineSpacing, arginfo_class_Citeprocx_Style_lineSpacing, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Style, secondFieldAlign, arginfo_class_Citeprocx_Style_secondFieldAlign, ZEND_ACC_PUBLIC)
 	ZEND_ME(Citeprocx_Style, warnings, arginfo_class_Citeprocx_Style_warnings, ZEND_ACC_PUBLIC)
 	ZEND_ME(Citeprocx_Style, locales, arginfo_class_Citeprocx_Style_locales, ZEND_ACC_PUBLIC)
 	ZEND_ME(Citeprocx_Style, modules, arginfo_class_Citeprocx_Style_modules, ZEND_ACC_PUBLIC)
@@ -484,6 +501,23 @@ static zend_class_entry *register_class_Citeprocx_Format(void)
 	zend_string *enum_case_Runs_value_str = zend_string_init("runs", strlen("runs"), 1);
 	ZVAL_STR(&enum_case_Runs_value, enum_case_Runs_value_str);
 	zend_enum_add_case_cstr(class_entry, "Runs", &enum_case_Runs_value);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_Citeprocx_SecondFieldAlign(void)
+{
+	zend_class_entry *class_entry = zend_register_internal_enum("Citeprocx\\SecondFieldAlign", IS_STRING, NULL);
+
+	zval enum_case_Flush_value;
+	zend_string *enum_case_Flush_value_str = zend_string_init("flush", strlen("flush"), 1);
+	ZVAL_STR(&enum_case_Flush_value, enum_case_Flush_value_str);
+	zend_enum_add_case_cstr(class_entry, "Flush", &enum_case_Flush_value);
+
+	zval enum_case_Margin_value;
+	zend_string *enum_case_Margin_value_str = zend_string_init("margin", strlen("margin"), 1);
+	ZVAL_STR(&enum_case_Margin_value, enum_case_Margin_value_str);
+	zend_enum_add_case_cstr(class_entry, "Margin", &enum_case_Margin_value);
 
 	return class_entry;
 }

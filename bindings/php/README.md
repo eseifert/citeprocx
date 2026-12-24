@@ -74,6 +74,8 @@ The CSL project publishes [styles](https://github.com/citation-style-language/st
 
 Load styles in every request. The extension keeps compiled ones in the memory of the process and finds them by the SHA-256 of their content. Many styles for single journals only name another one in `parent()`, which you load instead. Pass their `defaultLocale()` as `lang` to the document.
 
+How the bibliography is laid out is up to the application. The style tells what it wants with `hangingIndent()`, `entrySpacing()`, `lineSpacing()` and `secondFieldAlign()`, which [the documentation](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md#layout-of-the-bibliography) explains.
+
 ## Errors
 
 `Citeprocx\SyntaxException`, `InvalidException` and `LimitException` extend `Citeprocx\Exception`, which is a `RuntimeException`. Its `offset` is the byte of the input at which the error is, if it is known. Mistakes of the program throw a `ValueError`, `TypeError`, `LogicException` or `OutOfBoundsException`.
