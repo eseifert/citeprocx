@@ -6,6 +6,10 @@ Changes of the rendered text have a section of their own, because applications m
 
 ## [Unreleased]
 
+### Fixed
+
+- PHP: PIE can install the extension on Linux and macOS. It could not unpack the archives of 0.3.0.
+
 ## [0.3.0] - 2026-12-24
 
 Packages for Python, JavaScript, Go, Java, Ruby and PHP. All of them return the same texts, byte for byte.

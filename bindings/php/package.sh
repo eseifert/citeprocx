@@ -35,5 +35,9 @@ case $system in
 esac
 cp LICENSE-* citeprocx.stub.php "$libraries/$platform/LICENSES-THIRD-PARTY.txt" "$work/package/"
 name=php_citeprocx-v${version}_php$php-$machine-$system-$threads.tgz
-tar -C "$work/package" -czf "$output/$name" .
+# PIE unpacks it with PHP, which refuses an entry with the name `.`.
+(cd "$work/package" && tar -czf "$output/$name" -- *)
+# shellcheck disable=SC2016 # These are variables of PHP.
+php -r '(new PharData($argv[1]))->extractTo($argv[2]);' "$output/$name" "$work/unpacked"
+cmp "$work/package/citeprocx.so" "$work/unpacked/citeprocx.so"
 echo "$name"
