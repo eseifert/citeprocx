@@ -210,7 +210,7 @@ pub unsafe extern "C" fn cpx_style_locales(
 }
 
 /// Lists problems that do not keep the style from working, such as variables
-/// that this version does not know.
+/// that this version does not know. A style that only names its parent has none.
 ///
 /// # Safety
 ///
@@ -226,8 +226,12 @@ pub unsafe extern "C" fn cpx_style_warnings(
     unsafe {
         guard(error, || {
             let out = Out::new(warnings)?;
-            let style = handle(style)?.style()?;
-            let messages: Vec<String> = style.warnings().iter().map(|w| w.to_string()).collect();
+            let messages: Vec<String> = match &handle(style)?.content {
+                Content::Independent(style) => {
+                    style.warnings().iter().map(|w| w.to_string()).collect()
+                }
+                Content::Dependent(_) => Vec::new(),
+            };
             out.set(messages.iter().map(String::as_str).collect());
             Ok(())
         })

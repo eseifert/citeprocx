@@ -199,8 +199,10 @@ fn describes_styles() {
     let mut texts = null_mut();
     ok(|e| unsafe { cpx_style_locales(a, null(), 0, &raw mut texts, e) });
     assert_eq!(owned(texts).first().map(String::as_str), Some("de-DE"));
-    ok(|e| unsafe { cpx_style_warnings(a, &raw mut texts, e) });
-    assert!(owned(texts).is_empty());
+    for style in [a, b] {
+        ok(|e| unsafe { cpx_style_warnings(style, &raw mut texts, e) });
+        assert!(owned(texts).is_empty());
+    }
     let message = fails(CPX_ERROR_ARGUMENT, |e| unsafe {
         cpx_style_locales(b, null(), 0, &raw mut texts, e)
     });

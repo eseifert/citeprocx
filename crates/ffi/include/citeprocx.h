@@ -1035,7 +1035,7 @@ cpx_status cpx_style_locales(const cpx_style *style,
                              cpx_error **error);
 
 // Lists problems that do not keep the style from working, such as variables
-// that this version does not know.
+// that this version does not know. A style that only names its parent has none.
 //
 // # Safety
 //

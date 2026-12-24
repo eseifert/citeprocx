@@ -30,6 +30,7 @@ test("styles", () => {
   assert.deepEqual(style.locales("de-AT"), ["de-AT", "de-DE", "en-US"]);
   const dependent = Style.parse(file("dependent.csl"));
   assert.equal(dependent.parent, style.id);
+  assert.deepEqual(dependent.warnings, []);
   assert.throws(() => dependent.locales(), { name: "TypeError", message: /only names its parent/ });
 });
 

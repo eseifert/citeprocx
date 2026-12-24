@@ -6,6 +6,10 @@ Changes of the rendered text have a section of their own, because applications m
 
 ## [Unreleased]
 
+### Fixed
+
+- `cpx_style_warnings` returns an empty list for a style that only names its parent, instead of an error.
+
 ## [0.2.0] - 2026-12-24
 
 A library for C and C++, and more output formats.

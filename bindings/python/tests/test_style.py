@@ -29,6 +29,7 @@ def test_style(style: Style) -> None:
     assert "author-date" in repr(style)
     dependent = Style.from_path(FILES / "dependent.csl")
     assert dependent.parent == style.id and dependent.default_locale == "de-DE"
+    assert dependent.warnings == []
     with pytest.raises(ValueError, match="only names its parent"):
         dependent.locales()
 
