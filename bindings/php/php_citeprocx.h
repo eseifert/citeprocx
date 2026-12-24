@@ -10,7 +10,7 @@
 #include "php.h"
 #include "citeprocx.h"
 
-#define PHP_CITEPROCX_VERSION "0.2.0"
+#define PHP_CITEPROCX_VERSION "0.3.0"
 
 extern zend_module_entry citeprocx_module_entry;
 #define phpext_citeprocx_ptr &citeprocx_module_entry

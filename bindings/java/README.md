@@ -14,7 +14,7 @@ This is an early version. The interface can still change with every new minor ve
 <dependency>
   <groupId>io.github.eseifert</groupId>
   <artifactId>citeprocx-locales</artifactId>
-  <version>0.2.0</version>
+  <version>0.3.0</version>
 </dependency>
 ```
 

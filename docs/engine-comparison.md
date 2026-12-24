@@ -36,7 +36,7 @@ Adding one citation at the end of a 500-citation APA document takes 3.9 ms in ci
 
 With 5,000 references in APA, the fork needs 3.5 s and 580 MB, hayagriva needs 10.2 s and 88 MB, and weavon-citeproc stops with `WorkLimit`. citeprocx needs 0.2 s and 16 MB.
 
-The times are the fastest of up to five rounds, one engine after the other on a machine that was idle apart from a desktop, at a load of 2.1 to 3.0. citeprocx ran twice, and the runs differed by less than 2%. citeproc-js had two rounds for APA and one for Chicago notes, the fork two for Chicago notes. The fork ran without its optional multi-threading. The figures of the other engines for 5,000 references are from 2026-12-23. All times of citeprocx are for HTML; the other output formats take 4% less to 13% more.
+The times are the fastest of up to five rounds, one engine after the other on a machine that was idle apart from a desktop, at a load of 2.1 to 3.0. citeprocx ran twice, and the runs differed by less than 2%. citeproc-js had two rounds for APA and one for Chicago notes, the fork two for Chicago notes. The fork ran without its optional multi-threading. The figures of the other engines for 5,000 references are from 2026-12-23. All times of citeprocx are for HTML; the other output formats take 4% less to 13% more. Version 0.3.0 was measured alone and took the same time within this accuracy: 39 ms for APA, 58 ms for Chicago notes and 17 ms for IEEE.
 
 ## Engines in other languages
 
