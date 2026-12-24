@@ -7,6 +7,7 @@ work that it causes.
 """
 
 from . import csl_json
+from ._document import Document, render_bibliography
 from ._library import CiteprocError
 from ._style import Locale, Style
 from ._types import (
@@ -28,6 +29,7 @@ __all__ = [
     "Citation",
     "Cite",
     "CiteprocError",
+    "Document",
     "Entry",
     "Format",
     "Languages",
@@ -39,5 +41,6 @@ __all__ = [
     "Versions",
     "csl_json",
     "parse_runs",
+    "render_bibliography",
 ]
 __version__ = "0.2.0"
