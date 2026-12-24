@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "citeprocx"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "icu_collator",
  "icu_locale_core",
@@ -12,14 +12,14 @@ dependencies = [
 
 [[package]]
 name = "citeprocx-ffi"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "citeprocx",
 ]
 
 [[package]]
 name = "conformance"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "citeprocx",
  "serde_json",

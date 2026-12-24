@@ -6,7 +6,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>de.erichseifert</groupId>
   <artifactId>citeprocx-locales</artifactId>
-  <version>0.3.0</version>
+  <version>0.3.1</version>
   <name>citeprocx-locales</name>
   <description>The locales of the Citation Style Language (CSL) for citeprocx</description>
   <url>https://github.com/eseifert/citeprocx</url>
@@ -36,7 +36,7 @@
     <dependency>
       <groupId>de.erichseifert</groupId>
       <artifactId>citeprocx</artifactId>
-      <version>0.3.0</version>
+      <version>0.3.1</version>
     </dependency>
   </dependencies>
 </project>

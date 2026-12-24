@@ -6,7 +6,7 @@
   <modelVersion>4.0.0</modelVersion>
   <groupId>de.erichseifert</groupId>
   <artifactId>citeprocx</artifactId>
-  <version>0.3.0</version>
+  <version>0.3.1</version>
   <name>citeprocx</name>
   <description>Processor for the Citation Style Language (CSL)</description>
   <url>https://github.com/eseifert/citeprocx</url>

@@ -6,6 +6,10 @@ Changes of the rendered text have a section of their own, because applications m
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-25
+
+The same processor as in 0.3.0.
+
 ### Fixed
 
 - PHP: PIE can install the extension on Linux and macOS. It could not unpack the archives of 0.3.0.
@@ -127,7 +131,8 @@ The first release: the processor as a Rust crate.
 - The size of everything that a document keeps is limited, because a long title that is cited often could fill the memory.
 - Vulnerabilities can be reported in private, see the [security policy](https://github.com/eseifert/citeprocx/blob/main/SECURITY.md).
 
-[Unreleased]: https://github.com/eseifert/citeprocx/compare/v0.3.0...main
+[Unreleased]: https://github.com/eseifert/citeprocx/compare/v0.3.1...main
+[0.3.1]: https://github.com/eseifert/citeprocx/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/eseifert/citeprocx/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/eseifert/citeprocx/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/eseifert/citeprocx/releases/tag/v0.1.0
