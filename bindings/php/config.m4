@@ -37,7 +37,7 @@ if test "$PHP_CITEPROCX" != "no"; then
   PHP_SUBST([CITEPROCX_SHARED_DEPENDENCIES])
 
   PHP_NEW_EXTENSION([citeprocx],
-    [citeprocx.c cache.c style.c],
+    [citeprocx.c cache.c style.c values.c],
     [$ext_shared],,
     [-DZEND_ENABLE_STATIC_TSRMLS_CACHE=1 -std=gnu11 -fvisibility=hidden -Wall -Wextra -Wno-unused-parameter])
   PHP_ADD_INCLUDE([$ext_srcdir/../../crates/ffi/include])

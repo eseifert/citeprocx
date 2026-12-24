@@ -104,4 +104,14 @@ void citeprocx_init_style(zend_class_entry *style, zend_class_entry *locale);
 const cpx_style *citeprocx_style(zval *object);
 const cpx_locale *citeprocx_locale(zval *object);
 
+/* values.c */
+extern zend_class_entry *citeprocx_ce_format, *citeprocx_ce_version, *citeprocx_ce_look,
+	*citeprocx_ce_cite, *citeprocx_ce_citation, *citeprocx_ce_entry, *citeprocx_ce_changes,
+	*citeprocx_ce_run, *citeprocx_ce_versions, *citeprocx_ce_languages;
+void citeprocx_new_value(zval *object, zend_class_entry *class, uint32_t count, zval *values);
+bool citeprocx_check_note(zend_long note, uint32_t argument);
+cpx_citation *citeprocx_new_citation(zval *citable, const zend_long *note, uint32_t argument);
+cpx_languages *citeprocx_new_languages(zval *languages);
+int32_t citeprocx_format(zend_object *format);
+
 #endif

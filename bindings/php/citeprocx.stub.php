@@ -29,6 +29,48 @@ namespace Citeprocx {
     {
     }
 
+    /** The form of all texts of a document. Only HTML is escaped for web pages. */
+    enum Format: string
+    {
+        case Html = "html";
+        case Plain = "plain";
+        case Latex = "latex";
+        case Typst = "typst";
+        case Rtf = "rtf";
+        case Markdown = "markdown";
+        case RestructuredText = "restructuredtext";
+        case Runs = "runs";
+    }
+
+    /** The language in which the data has a field. */
+    enum Version: string
+    {
+        case Original = "original";
+        case Transliteration = "transliteration";
+        case Translation = "translation";
+    }
+
+    /**
+     * A property of a run. StartsPart means that the run is the first one in one of
+     * the parts whose names follow, or behind it.
+     */
+    enum Look: string
+    {
+        case Italic = "italic";
+        case Oblique = "oblique";
+        case Bold = "bold";
+        case Light = "light";
+        case SmallCaps = "small_caps";
+        case Underline = "underline";
+        case Superscript = "superscript";
+        case Subscript = "subscript";
+        case StartsPart = "starts_part";
+        case Paragraph = "paragraph";
+        case LeftMargin = "left_margin";
+        case RightInline = "right_inline";
+        case Indent = "indent";
+    }
+
     /**
      * The terms, dates and punctuation of a language. It never changes.
      *
@@ -140,5 +182,149 @@ namespace Citeprocx {
         public function withModules(array $modules, array $limits = []): Style
         {
         }
+    }
+
+    /** A reference within a citation. */
+    final readonly class Cite
+    {
+        public string $id;
+        /** The place in the source, for example a page. */
+        public ?string $locator;
+        /** The kind of locator, for example "chapter". Pages if it is null. */
+        public ?string $label;
+        /** The text in front of it. It may contain the same markup as a title. */
+        public ?string $prefix;
+        public ?string $suffix;
+
+        public function __construct(
+            string $id,
+            ?string $locator = null,
+            ?string $label = null,
+            ?string $prefix = null,
+            ?string $suffix = null
+        ) {
+        }
+    }
+
+    /** One or more references that are cited at the same place. */
+    final readonly class Citation
+    {
+        /** @var list<Cite|string> */
+        public array $cites;
+        /** The number of the footnote or endnote, or zero in the text. */
+        public int $note;
+
+        public function __construct(array $cites, int $note = 0)
+        {
+        }
+    }
+
+    /** An entry of the bibliography. */
+    final readonly class Entry
+    {
+        public string $id;
+        public string $text;
+
+        public function __construct(string $id, string $text)
+        {
+        }
+    }
+
+    /** What an update has changed. */
+    final readonly class Changes
+    {
+        /**
+         * The new texts of citations by their positions.
+         * @var array<int, string>
+         */
+        public array $citations;
+        /**
+         * The new texts of entries by their positions.
+         * @var array<int, string>
+         */
+        public array $entries;
+        /** Whether entries of the bibliography were added, removed or moved. */
+        public bool $order;
+
+        public function __construct(array $citations, array $entries, bool $order)
+        {
+        }
+    }
+
+    /** A piece of text that looks the same everywhere. */
+    final readonly class Run
+    {
+        public string $text;
+        /** @var list<Look> */
+        public array $looks;
+
+        public function __construct(string $text, array $looks)
+        {
+        }
+    }
+
+    /** What is shown of a field that the data has in several languages. */
+    final readonly class Versions
+    {
+        /** The original stands in for a version that the data does not have. */
+        public Version $main;
+        /**
+         * The texts around this further version.
+         * @var array|null
+         */
+        public ?array $original;
+        /** @var array|null */
+        public ?array $transliteration;
+        /** @var array|null */
+        public ?array $translation;
+
+        public function __construct(
+            Version $main = Version::Original,
+            ?array $original = null,
+            ?array $transliteration = null,
+            ?array $translation = null
+        ) {
+        }
+    }
+
+    /**
+     * What a document shows of fields that the data has in several languages. The
+     * lists contain tags such as "ja-alalc97", the preferred one first.
+     */
+    final readonly class Languages
+    {
+        /** @var list<string> */
+        public array $transliterations;
+        /** @var list<string> */
+        public array $translations;
+        /** @var list<string> */
+        public array $sorting;
+        public ?Versions $persons;
+        public ?Versions $institutions;
+        public ?Versions $titles;
+        public ?Versions $journals;
+        public ?Versions $publishers;
+        public ?Versions $places;
+
+        public function __construct(
+            array $transliterations = [],
+            array $translations = [],
+            array $sorting = [],
+            ?Versions $persons = null,
+            ?Versions $institutions = null,
+            ?Versions $titles = null,
+            ?Versions $journals = null,
+            ?Versions $publishers = null,
+            ?Versions $places = null
+        ) {
+        }
+    }
+
+    /**
+     * Takes a text of a document with the format Runs apart.
+     * @return list<Run>
+     */
+    function parse_runs(string $text): array
+    {
     }
 }

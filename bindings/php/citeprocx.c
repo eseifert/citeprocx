@@ -245,6 +245,16 @@ static PHP_MINIT_FUNCTION(citeprocx)
 	ce_syntax = register_class_Citeprocx_SyntaxException(ce_exception);
 	citeprocx_ce_invalid = register_class_Citeprocx_InvalidException(ce_exception);
 	ce_limit = register_class_Citeprocx_LimitException(ce_exception);
+	citeprocx_ce_format = register_class_Citeprocx_Format();
+	citeprocx_ce_version = register_class_Citeprocx_Version();
+	citeprocx_ce_look = register_class_Citeprocx_Look();
+	citeprocx_ce_cite = register_class_Citeprocx_Cite();
+	citeprocx_ce_citation = register_class_Citeprocx_Citation();
+	citeprocx_ce_entry = register_class_Citeprocx_Entry();
+	citeprocx_ce_changes = register_class_Citeprocx_Changes();
+	citeprocx_ce_run = register_class_Citeprocx_Run();
+	citeprocx_ce_versions = register_class_Citeprocx_Versions();
+	citeprocx_ce_languages = register_class_Citeprocx_Languages();
 	zend_class_entry *locale = register_class_Citeprocx_Locale();
 	citeprocx_init_style(register_class_Citeprocx_Style(), locale);
 	return SUCCESS;
@@ -292,7 +302,7 @@ zend_module_entry citeprocx_module_entry = {
 	NULL,
 	citeprocx_dependencies,
 	"citeprocx",
-	NULL,
+	ext_functions,
 	PHP_MINIT(citeprocx),
 	PHP_MSHUTDOWN(citeprocx),
 	PHP_RINIT(citeprocx),

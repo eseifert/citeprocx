@@ -1,5 +1,11 @@
 /* This is a generated file, edit citeprocx.stub.php instead.
- * Stub hash: b05ed3d123ec041967a4742b9867fd3f2d57c977 */
+ * Stub hash: 5d9fecc57e911ebebb6fde540e3c8535acad1362 */
+
+#include "zend_enum.h"
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_Citeprocx_parse_runs, 0, 1, IS_ARRAY, 0)
+	ZEND_ARG_TYPE_INFO(0, text, IS_STRING, 0)
+ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Citeprocx_Locale___construct, 0, 0, 0)
 ZEND_END_ARG_INFO()
@@ -60,6 +66,55 @@ ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Citeprocx_Style_withModules
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, limits, IS_ARRAY, 0, "[]")
 ZEND_END_ARG_INFO()
 
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Citeprocx_Cite___construct, 0, 0, 1)
+	ZEND_ARG_TYPE_INFO(0, id, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, locator, IS_STRING, 1, "null")
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, label, IS_STRING, 1, "null")
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, prefix, IS_STRING, 1, "null")
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, suffix, IS_STRING, 1, "null")
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Citeprocx_Citation___construct, 0, 0, 1)
+	ZEND_ARG_TYPE_INFO(0, cites, IS_ARRAY, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, note, IS_LONG, 0, "0")
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Citeprocx_Entry___construct, 0, 0, 2)
+	ZEND_ARG_TYPE_INFO(0, id, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO(0, text, IS_STRING, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Citeprocx_Changes___construct, 0, 0, 3)
+	ZEND_ARG_TYPE_INFO(0, citations, IS_ARRAY, 0)
+	ZEND_ARG_TYPE_INFO(0, entries, IS_ARRAY, 0)
+	ZEND_ARG_TYPE_INFO(0, order, _IS_BOOL, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Citeprocx_Run___construct, 0, 0, 2)
+	ZEND_ARG_TYPE_INFO(0, text, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO(0, looks, IS_ARRAY, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Citeprocx_Versions___construct, 0, 0, 0)
+	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, main, Citeprocx\\Version, 0, "Citeprocx\\Version::Original")
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, original, IS_ARRAY, 1, "null")
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, transliteration, IS_ARRAY, 1, "null")
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, translation, IS_ARRAY, 1, "null")
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Citeprocx_Languages___construct, 0, 0, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, transliterations, IS_ARRAY, 0, "[]")
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, translations, IS_ARRAY, 0, "[]")
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, sorting, IS_ARRAY, 0, "[]")
+	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, persons, Citeprocx\\Versions, 1, "null")
+	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, institutions, Citeprocx\\Versions, 1, "null")
+	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, titles, Citeprocx\\Versions, 1, "null")
+	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, journals, Citeprocx\\Versions, 1, "null")
+	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, publishers, Citeprocx\\Versions, 1, "null")
+	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, places, Citeprocx\\Versions, 1, "null")
+ZEND_END_ARG_INFO()
+
+ZEND_FUNCTION(Citeprocx_parse_runs);
 ZEND_METHOD(Citeprocx_Locale, __construct);
 ZEND_METHOD(Citeprocx_Locale, fromFile);
 ZEND_METHOD(Citeprocx_Locale, parse);
@@ -77,6 +132,22 @@ ZEND_METHOD(Citeprocx_Style, warnings);
 ZEND_METHOD(Citeprocx_Style, locales);
 ZEND_METHOD(Citeprocx_Style, modules);
 ZEND_METHOD(Citeprocx_Style, withModules);
+ZEND_METHOD(Citeprocx_Cite, __construct);
+ZEND_METHOD(Citeprocx_Citation, __construct);
+ZEND_METHOD(Citeprocx_Entry, __construct);
+ZEND_METHOD(Citeprocx_Changes, __construct);
+ZEND_METHOD(Citeprocx_Run, __construct);
+ZEND_METHOD(Citeprocx_Versions, __construct);
+ZEND_METHOD(Citeprocx_Languages, __construct);
+
+static const zend_function_entry ext_functions[] = {
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY(ZEND_NS_NAME("Citeprocx", "parse_runs"), zif_Citeprocx_parse_runs, arginfo_Citeprocx_parse_runs, 0, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY(ZEND_NS_NAME("Citeprocx", "parse_runs"), zif_Citeprocx_parse_runs, arginfo_Citeprocx_parse_runs, 0)
+#endif
+	ZEND_FE_END
+};
 
 static const zend_function_entry class_Citeprocx_Locale_methods[] = {
 	ZEND_ME(Citeprocx_Locale, __construct, arginfo_class_Citeprocx_Locale___construct, ZEND_ACC_PRIVATE)
@@ -100,6 +171,41 @@ static const zend_function_entry class_Citeprocx_Style_methods[] = {
 	ZEND_ME(Citeprocx_Style, locales, arginfo_class_Citeprocx_Style_locales, ZEND_ACC_PUBLIC)
 	ZEND_ME(Citeprocx_Style, modules, arginfo_class_Citeprocx_Style_modules, ZEND_ACC_PUBLIC)
 	ZEND_ME(Citeprocx_Style, withModules, arginfo_class_Citeprocx_Style_withModules, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_Citeprocx_Cite_methods[] = {
+	ZEND_ME(Citeprocx_Cite, __construct, arginfo_class_Citeprocx_Cite___construct, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_Citeprocx_Citation_methods[] = {
+	ZEND_ME(Citeprocx_Citation, __construct, arginfo_class_Citeprocx_Citation___construct, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_Citeprocx_Entry_methods[] = {
+	ZEND_ME(Citeprocx_Entry, __construct, arginfo_class_Citeprocx_Entry___construct, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_Citeprocx_Changes_methods[] = {
+	ZEND_ME(Citeprocx_Changes, __construct, arginfo_class_Citeprocx_Changes___construct, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_Citeprocx_Run_methods[] = {
+	ZEND_ME(Citeprocx_Run, __construct, arginfo_class_Citeprocx_Run___construct, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_Citeprocx_Versions_methods[] = {
+	ZEND_ME(Citeprocx_Versions, __construct, arginfo_class_Citeprocx_Versions___construct, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_Citeprocx_Languages_methods[] = {
+	ZEND_ME(Citeprocx_Languages, __construct, arginfo_class_Citeprocx_Languages___construct, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 
@@ -168,6 +274,147 @@ static zend_class_entry *register_class_Citeprocx_LimitException(zend_class_entr
 	return class_entry;
 }
 
+static zend_class_entry *register_class_Citeprocx_Format(void)
+{
+	zend_class_entry *class_entry = zend_register_internal_enum("Citeprocx\\Format", IS_STRING, NULL);
+
+	zval enum_case_Html_value;
+	zend_string *enum_case_Html_value_str = zend_string_init("html", strlen("html"), 1);
+	ZVAL_STR(&enum_case_Html_value, enum_case_Html_value_str);
+	zend_enum_add_case_cstr(class_entry, "Html", &enum_case_Html_value);
+
+	zval enum_case_Plain_value;
+	zend_string *enum_case_Plain_value_str = zend_string_init("plain", strlen("plain"), 1);
+	ZVAL_STR(&enum_case_Plain_value, enum_case_Plain_value_str);
+	zend_enum_add_case_cstr(class_entry, "Plain", &enum_case_Plain_value);
+
+	zval enum_case_Latex_value;
+	zend_string *enum_case_Latex_value_str = zend_string_init("latex", strlen("latex"), 1);
+	ZVAL_STR(&enum_case_Latex_value, enum_case_Latex_value_str);
+	zend_enum_add_case_cstr(class_entry, "Latex", &enum_case_Latex_value);
+
+	zval enum_case_Typst_value;
+	zend_string *enum_case_Typst_value_str = zend_string_init("typst", strlen("typst"), 1);
+	ZVAL_STR(&enum_case_Typst_value, enum_case_Typst_value_str);
+	zend_enum_add_case_cstr(class_entry, "Typst", &enum_case_Typst_value);
+
+	zval enum_case_Rtf_value;
+	zend_string *enum_case_Rtf_value_str = zend_string_init("rtf", strlen("rtf"), 1);
+	ZVAL_STR(&enum_case_Rtf_value, enum_case_Rtf_value_str);
+	zend_enum_add_case_cstr(class_entry, "Rtf", &enum_case_Rtf_value);
+
+	zval enum_case_Markdown_value;
+	zend_string *enum_case_Markdown_value_str = zend_string_init("markdown", strlen("markdown"), 1);
+	ZVAL_STR(&enum_case_Markdown_value, enum_case_Markdown_value_str);
+	zend_enum_add_case_cstr(class_entry, "Markdown", &enum_case_Markdown_value);
+
+	zval enum_case_RestructuredText_value;
+	zend_string *enum_case_RestructuredText_value_str = zend_string_init("restructuredtext", strlen("restructuredtext"), 1);
+	ZVAL_STR(&enum_case_RestructuredText_value, enum_case_RestructuredText_value_str);
+	zend_enum_add_case_cstr(class_entry, "RestructuredText", &enum_case_RestructuredText_value);
+
+	zval enum_case_Runs_value;
+	zend_string *enum_case_Runs_value_str = zend_string_init("runs", strlen("runs"), 1);
+	ZVAL_STR(&enum_case_Runs_value, enum_case_Runs_value_str);
+	zend_enum_add_case_cstr(class_entry, "Runs", &enum_case_Runs_value);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_Citeprocx_Version(void)
+{
+	zend_class_entry *class_entry = zend_register_internal_enum("Citeprocx\\Version", IS_STRING, NULL);
+
+	zval enum_case_Original_value;
+	zend_string *enum_case_Original_value_str = zend_string_init("original", strlen("original"), 1);
+	ZVAL_STR(&enum_case_Original_value, enum_case_Original_value_str);
+	zend_enum_add_case_cstr(class_entry, "Original", &enum_case_Original_value);
+
+	zval enum_case_Transliteration_value;
+	zend_string *enum_case_Transliteration_value_str = zend_string_init("transliteration", strlen("transliteration"), 1);
+	ZVAL_STR(&enum_case_Transliteration_value, enum_case_Transliteration_value_str);
+	zend_enum_add_case_cstr(class_entry, "Transliteration", &enum_case_Transliteration_value);
+
+	zval enum_case_Translation_value;
+	zend_string *enum_case_Translation_value_str = zend_string_init("translation", strlen("translation"), 1);
+	ZVAL_STR(&enum_case_Translation_value, enum_case_Translation_value_str);
+	zend_enum_add_case_cstr(class_entry, "Translation", &enum_case_Translation_value);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_Citeprocx_Look(void)
+{
+	zend_class_entry *class_entry = zend_register_internal_enum("Citeprocx\\Look", IS_STRING, NULL);
+
+	zval enum_case_Italic_value;
+	zend_string *enum_case_Italic_value_str = zend_string_init("italic", strlen("italic"), 1);
+	ZVAL_STR(&enum_case_Italic_value, enum_case_Italic_value_str);
+	zend_enum_add_case_cstr(class_entry, "Italic", &enum_case_Italic_value);
+
+	zval enum_case_Oblique_value;
+	zend_string *enum_case_Oblique_value_str = zend_string_init("oblique", strlen("oblique"), 1);
+	ZVAL_STR(&enum_case_Oblique_value, enum_case_Oblique_value_str);
+	zend_enum_add_case_cstr(class_entry, "Oblique", &enum_case_Oblique_value);
+
+	zval enum_case_Bold_value;
+	zend_string *enum_case_Bold_value_str = zend_string_init("bold", strlen("bold"), 1);
+	ZVAL_STR(&enum_case_Bold_value, enum_case_Bold_value_str);
+	zend_enum_add_case_cstr(class_entry, "Bold", &enum_case_Bold_value);
+
+	zval enum_case_Light_value;
+	zend_string *enum_case_Light_value_str = zend_string_init("light", strlen("light"), 1);
+	ZVAL_STR(&enum_case_Light_value, enum_case_Light_value_str);
+	zend_enum_add_case_cstr(class_entry, "Light", &enum_case_Light_value);
+
+	zval enum_case_SmallCaps_value;
+	zend_string *enum_case_SmallCaps_value_str = zend_string_init("small_caps", strlen("small_caps"), 1);
+	ZVAL_STR(&enum_case_SmallCaps_value, enum_case_SmallCaps_value_str);
+	zend_enum_add_case_cstr(class_entry, "SmallCaps", &enum_case_SmallCaps_value);
+
+	zval enum_case_Underline_value;
+	zend_string *enum_case_Underline_value_str = zend_string_init("underline", strlen("underline"), 1);
+	ZVAL_STR(&enum_case_Underline_value, enum_case_Underline_value_str);
+	zend_enum_add_case_cstr(class_entry, "Underline", &enum_case_Underline_value);
+
+	zval enum_case_Superscript_value;
+	zend_string *enum_case_Superscript_value_str = zend_string_init("superscript", strlen("superscript"), 1);
+	ZVAL_STR(&enum_case_Superscript_value, enum_case_Superscript_value_str);
+	zend_enum_add_case_cstr(class_entry, "Superscript", &enum_case_Superscript_value);
+
+	zval enum_case_Subscript_value;
+	zend_string *enum_case_Subscript_value_str = zend_string_init("subscript", strlen("subscript"), 1);
+	ZVAL_STR(&enum_case_Subscript_value, enum_case_Subscript_value_str);
+	zend_enum_add_case_cstr(class_entry, "Subscript", &enum_case_Subscript_value);
+
+	zval enum_case_StartsPart_value;
+	zend_string *enum_case_StartsPart_value_str = zend_string_init("starts_part", strlen("starts_part"), 1);
+	ZVAL_STR(&enum_case_StartsPart_value, enum_case_StartsPart_value_str);
+	zend_enum_add_case_cstr(class_entry, "StartsPart", &enum_case_StartsPart_value);
+
+	zval enum_case_Paragraph_value;
+	zend_string *enum_case_Paragraph_value_str = zend_string_init("paragraph", strlen("paragraph"), 1);
+	ZVAL_STR(&enum_case_Paragraph_value, enum_case_Paragraph_value_str);
+	zend_enum_add_case_cstr(class_entry, "Paragraph", &enum_case_Paragraph_value);
+
+	zval enum_case_LeftMargin_value;
+	zend_string *enum_case_LeftMargin_value_str = zend_string_init("left_margin", strlen("left_margin"), 1);
+	ZVAL_STR(&enum_case_LeftMargin_value, enum_case_LeftMargin_value_str);
+	zend_enum_add_case_cstr(class_entry, "LeftMargin", &enum_case_LeftMargin_value);
+
+	zval enum_case_RightInline_value;
+	zend_string *enum_case_RightInline_value_str = zend_string_init("right_inline", strlen("right_inline"), 1);
+	ZVAL_STR(&enum_case_RightInline_value, enum_case_RightInline_value_str);
+	zend_enum_add_case_cstr(class_entry, "RightInline", &enum_case_RightInline_value);
+
+	zval enum_case_Indent_value;
+	zend_string *enum_case_Indent_value_str = zend_string_init("indent", strlen("indent"), 1);
+	ZVAL_STR(&enum_case_Indent_value, enum_case_Indent_value_str);
+	zend_enum_add_case_cstr(class_entry, "Indent", &enum_case_Indent_value);
+
+	return class_entry;
+}
+
 static zend_class_entry *register_class_Citeprocx_Locale(void)
 {
 	zend_class_entry ce, *class_entry;
@@ -194,6 +441,280 @@ static zend_class_entry *register_class_Citeprocx_Style(void)
 	class_entry = zend_register_internal_class_ex(&ce, NULL);
 	class_entry->ce_flags |= ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES|ZEND_ACC_NOT_SERIALIZABLE;
 #endif
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_Citeprocx_Cite(void)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "Citeprocx", "Cite", class_Citeprocx_Cite_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_FINAL|ZEND_ACC_READONLY_CLASS);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, NULL);
+	class_entry->ce_flags |= ZEND_ACC_FINAL|ZEND_ACC_READONLY_CLASS;
+#endif
+
+	zval property_id_default_value;
+	ZVAL_UNDEF(&property_id_default_value);
+	zend_string *property_id_name = zend_string_init("id", sizeof("id") - 1, true);
+	zend_declare_typed_property(class_entry, property_id_name, &property_id_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_STRING));
+	zend_string_release_ex(property_id_name, true);
+
+	zval property_locator_default_value;
+	ZVAL_UNDEF(&property_locator_default_value);
+	zend_string *property_locator_name = zend_string_init("locator", sizeof("locator") - 1, true);
+	zend_declare_typed_property(class_entry, property_locator_name, &property_locator_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_STRING|MAY_BE_NULL));
+	zend_string_release_ex(property_locator_name, true);
+
+	zval property_label_default_value;
+	ZVAL_UNDEF(&property_label_default_value);
+	zend_string *property_label_name = zend_string_init("label", sizeof("label") - 1, true);
+	zend_declare_typed_property(class_entry, property_label_name, &property_label_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_STRING|MAY_BE_NULL));
+	zend_string_release_ex(property_label_name, true);
+
+	zval property_prefix_default_value;
+	ZVAL_UNDEF(&property_prefix_default_value);
+	zend_string *property_prefix_name = zend_string_init("prefix", sizeof("prefix") - 1, true);
+	zend_declare_typed_property(class_entry, property_prefix_name, &property_prefix_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_STRING|MAY_BE_NULL));
+	zend_string_release_ex(property_prefix_name, true);
+
+	zval property_suffix_default_value;
+	ZVAL_UNDEF(&property_suffix_default_value);
+	zend_string *property_suffix_name = zend_string_init("suffix", sizeof("suffix") - 1, true);
+	zend_declare_typed_property(class_entry, property_suffix_name, &property_suffix_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_STRING|MAY_BE_NULL));
+	zend_string_release_ex(property_suffix_name, true);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_Citeprocx_Citation(void)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "Citeprocx", "Citation", class_Citeprocx_Citation_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_FINAL|ZEND_ACC_READONLY_CLASS);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, NULL);
+	class_entry->ce_flags |= ZEND_ACC_FINAL|ZEND_ACC_READONLY_CLASS;
+#endif
+
+	zval property_cites_default_value;
+	ZVAL_UNDEF(&property_cites_default_value);
+	zend_string *property_cites_name = zend_string_init("cites", sizeof("cites") - 1, true);
+	zend_declare_typed_property(class_entry, property_cites_name, &property_cites_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_ARRAY));
+	zend_string_release_ex(property_cites_name, true);
+
+	zval property_note_default_value;
+	ZVAL_UNDEF(&property_note_default_value);
+	zend_string *property_note_name = zend_string_init("note", sizeof("note") - 1, true);
+	zend_declare_typed_property(class_entry, property_note_name, &property_note_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_LONG));
+	zend_string_release_ex(property_note_name, true);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_Citeprocx_Entry(void)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "Citeprocx", "Entry", class_Citeprocx_Entry_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_FINAL|ZEND_ACC_READONLY_CLASS);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, NULL);
+	class_entry->ce_flags |= ZEND_ACC_FINAL|ZEND_ACC_READONLY_CLASS;
+#endif
+
+	zval property_id_default_value;
+	ZVAL_UNDEF(&property_id_default_value);
+	zend_string *property_id_name = zend_string_init("id", sizeof("id") - 1, true);
+	zend_declare_typed_property(class_entry, property_id_name, &property_id_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_STRING));
+	zend_string_release_ex(property_id_name, true);
+
+	zval property_text_default_value;
+	ZVAL_UNDEF(&property_text_default_value);
+	zend_string *property_text_name = zend_string_init("text", sizeof("text") - 1, true);
+	zend_declare_typed_property(class_entry, property_text_name, &property_text_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_STRING));
+	zend_string_release_ex(property_text_name, true);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_Citeprocx_Changes(void)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "Citeprocx", "Changes", class_Citeprocx_Changes_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_FINAL|ZEND_ACC_READONLY_CLASS);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, NULL);
+	class_entry->ce_flags |= ZEND_ACC_FINAL|ZEND_ACC_READONLY_CLASS;
+#endif
+
+	zval property_citations_default_value;
+	ZVAL_UNDEF(&property_citations_default_value);
+	zend_string *property_citations_name = zend_string_init("citations", sizeof("citations") - 1, true);
+	zend_declare_typed_property(class_entry, property_citations_name, &property_citations_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_ARRAY));
+	zend_string_release_ex(property_citations_name, true);
+
+	zval property_entries_default_value;
+	ZVAL_UNDEF(&property_entries_default_value);
+	zend_string *property_entries_name = zend_string_init("entries", sizeof("entries") - 1, true);
+	zend_declare_typed_property(class_entry, property_entries_name, &property_entries_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_ARRAY));
+	zend_string_release_ex(property_entries_name, true);
+
+	zval property_order_default_value;
+	ZVAL_UNDEF(&property_order_default_value);
+	zend_string *property_order_name = zend_string_init("order", sizeof("order") - 1, true);
+	zend_declare_typed_property(class_entry, property_order_name, &property_order_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_BOOL));
+	zend_string_release_ex(property_order_name, true);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_Citeprocx_Run(void)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "Citeprocx", "Run", class_Citeprocx_Run_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_FINAL|ZEND_ACC_READONLY_CLASS);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, NULL);
+	class_entry->ce_flags |= ZEND_ACC_FINAL|ZEND_ACC_READONLY_CLASS;
+#endif
+
+	zval property_text_default_value;
+	ZVAL_UNDEF(&property_text_default_value);
+	zend_string *property_text_name = zend_string_init("text", sizeof("text") - 1, true);
+	zend_declare_typed_property(class_entry, property_text_name, &property_text_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_STRING));
+	zend_string_release_ex(property_text_name, true);
+
+	zval property_looks_default_value;
+	ZVAL_UNDEF(&property_looks_default_value);
+	zend_string *property_looks_name = zend_string_init("looks", sizeof("looks") - 1, true);
+	zend_declare_typed_property(class_entry, property_looks_name, &property_looks_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_ARRAY));
+	zend_string_release_ex(property_looks_name, true);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_Citeprocx_Versions(void)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "Citeprocx", "Versions", class_Citeprocx_Versions_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_FINAL|ZEND_ACC_READONLY_CLASS);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, NULL);
+	class_entry->ce_flags |= ZEND_ACC_FINAL|ZEND_ACC_READONLY_CLASS;
+#endif
+
+	zval property_main_default_value;
+	ZVAL_UNDEF(&property_main_default_value);
+	zend_string *property_main_name = zend_string_init("main", sizeof("main") - 1, true);
+	zend_string *property_main_class_Citeprocx_Version = zend_string_init("Citeprocx\\Version", sizeof("Citeprocx\\Version")-1, 1);
+	zend_declare_typed_property(class_entry, property_main_name, &property_main_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_CLASS(property_main_class_Citeprocx_Version, 0, 0));
+	zend_string_release_ex(property_main_name, true);
+
+	zval property_original_default_value;
+	ZVAL_UNDEF(&property_original_default_value);
+	zend_string *property_original_name = zend_string_init("original", sizeof("original") - 1, true);
+	zend_declare_typed_property(class_entry, property_original_name, &property_original_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_ARRAY|MAY_BE_NULL));
+	zend_string_release_ex(property_original_name, true);
+
+	zval property_transliteration_default_value;
+	ZVAL_UNDEF(&property_transliteration_default_value);
+	zend_string *property_transliteration_name = zend_string_init("transliteration", sizeof("transliteration") - 1, true);
+	zend_declare_typed_property(class_entry, property_transliteration_name, &property_transliteration_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_ARRAY|MAY_BE_NULL));
+	zend_string_release_ex(property_transliteration_name, true);
+
+	zval property_translation_default_value;
+	ZVAL_UNDEF(&property_translation_default_value);
+	zend_string *property_translation_name = zend_string_init("translation", sizeof("translation") - 1, true);
+	zend_declare_typed_property(class_entry, property_translation_name, &property_translation_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_ARRAY|MAY_BE_NULL));
+	zend_string_release_ex(property_translation_name, true);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_Citeprocx_Languages(void)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "Citeprocx", "Languages", class_Citeprocx_Languages_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_FINAL|ZEND_ACC_READONLY_CLASS);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, NULL);
+	class_entry->ce_flags |= ZEND_ACC_FINAL|ZEND_ACC_READONLY_CLASS;
+#endif
+
+	zval property_transliterations_default_value;
+	ZVAL_UNDEF(&property_transliterations_default_value);
+	zend_string *property_transliterations_name = zend_string_init("transliterations", sizeof("transliterations") - 1, true);
+	zend_declare_typed_property(class_entry, property_transliterations_name, &property_transliterations_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_ARRAY));
+	zend_string_release_ex(property_transliterations_name, true);
+
+	zval property_translations_default_value;
+	ZVAL_UNDEF(&property_translations_default_value);
+	zend_string *property_translations_name = zend_string_init("translations", sizeof("translations") - 1, true);
+	zend_declare_typed_property(class_entry, property_translations_name, &property_translations_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_ARRAY));
+	zend_string_release_ex(property_translations_name, true);
+
+	zval property_sorting_default_value;
+	ZVAL_UNDEF(&property_sorting_default_value);
+	zend_string *property_sorting_name = zend_string_init("sorting", sizeof("sorting") - 1, true);
+	zend_declare_typed_property(class_entry, property_sorting_name, &property_sorting_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_ARRAY));
+	zend_string_release_ex(property_sorting_name, true);
+
+	zval property_persons_default_value;
+	ZVAL_UNDEF(&property_persons_default_value);
+	zend_string *property_persons_name = zend_string_init("persons", sizeof("persons") - 1, true);
+	zend_string *property_persons_class_Citeprocx_Versions = zend_string_init("Citeprocx\\Versions", sizeof("Citeprocx\\Versions")-1, 1);
+	zend_declare_typed_property(class_entry, property_persons_name, &property_persons_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_CLASS(property_persons_class_Citeprocx_Versions, 0, MAY_BE_NULL));
+	zend_string_release_ex(property_persons_name, true);
+
+	zval property_institutions_default_value;
+	ZVAL_UNDEF(&property_institutions_default_value);
+	zend_string *property_institutions_name = zend_string_init("institutions", sizeof("institutions") - 1, true);
+	zend_string *property_institutions_class_Citeprocx_Versions = zend_string_init("Citeprocx\\Versions", sizeof("Citeprocx\\Versions")-1, 1);
+	zend_declare_typed_property(class_entry, property_institutions_name, &property_institutions_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_CLASS(property_institutions_class_Citeprocx_Versions, 0, MAY_BE_NULL));
+	zend_string_release_ex(property_institutions_name, true);
+
+	zval property_titles_default_value;
+	ZVAL_UNDEF(&property_titles_default_value);
+	zend_string *property_titles_name = zend_string_init("titles", sizeof("titles") - 1, true);
+	zend_string *property_titles_class_Citeprocx_Versions = zend_string_init("Citeprocx\\Versions", sizeof("Citeprocx\\Versions")-1, 1);
+	zend_declare_typed_property(class_entry, property_titles_name, &property_titles_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_CLASS(property_titles_class_Citeprocx_Versions, 0, MAY_BE_NULL));
+	zend_string_release_ex(property_titles_name, true);
+
+	zval property_journals_default_value;
+	ZVAL_UNDEF(&property_journals_default_value);
+	zend_string *property_journals_name = zend_string_init("journals", sizeof("journals") - 1, true);
+	zend_string *property_journals_class_Citeprocx_Versions = zend_string_init("Citeprocx\\Versions", sizeof("Citeprocx\\Versions")-1, 1);
+	zend_declare_typed_property(class_entry, property_journals_name, &property_journals_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_CLASS(property_journals_class_Citeprocx_Versions, 0, MAY_BE_NULL));
+	zend_string_release_ex(property_journals_name, true);
+
+	zval property_publishers_default_value;
+	ZVAL_UNDEF(&property_publishers_default_value);
+	zend_string *property_publishers_name = zend_string_init("publishers", sizeof("publishers") - 1, true);
+	zend_string *property_publishers_class_Citeprocx_Versions = zend_string_init("Citeprocx\\Versions", sizeof("Citeprocx\\Versions")-1, 1);
+	zend_declare_typed_property(class_entry, property_publishers_name, &property_publishers_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_CLASS(property_publishers_class_Citeprocx_Versions, 0, MAY_BE_NULL));
+	zend_string_release_ex(property_publishers_name, true);
+
+	zval property_places_default_value;
+	ZVAL_UNDEF(&property_places_default_value);
+	zend_string *property_places_name = zend_string_init("places", sizeof("places") - 1, true);
+	zend_string *property_places_class_Citeprocx_Versions = zend_string_init("Citeprocx\\Versions", sizeof("Citeprocx\\Versions")-1, 1);
+	zend_declare_typed_property(class_entry, property_places_name, &property_places_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_CLASS(property_places_class_Citeprocx_Versions, 0, MAY_BE_NULL));
+	zend_string_release_ex(property_places_name, true);
 
 	return class_entry;
 }
