@@ -257,6 +257,8 @@ static PHP_MINIT_FUNCTION(citeprocx)
 	citeprocx_ce_languages = register_class_Citeprocx_Languages();
 	zend_class_entry *locale = register_class_Citeprocx_Locale();
 	citeprocx_init_style(register_class_Citeprocx_Style(), locale);
+	citeprocx_init_document(register_class_Citeprocx_Document(
+		zend_ce_countable, zend_ce_aggregate, zend_ce_arrayaccess));
 	return SUCCESS;
 }
 

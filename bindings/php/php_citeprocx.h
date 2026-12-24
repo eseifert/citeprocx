@@ -114,4 +114,7 @@ cpx_citation *citeprocx_new_citation(zval *citable, const zend_long *note, uint3
 cpx_languages *citeprocx_new_languages(zval *languages);
 int32_t citeprocx_format(zend_object *format);
 
+/* document.c */
+void citeprocx_init_document(zend_class_entry *document);
+
 #endif

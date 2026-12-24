@@ -9,7 +9,7 @@ if (PHP_CITEPROCX != "no") {
 		&& CHECK_HEADER_ADD_INCLUDE("citeprocx.h", "CFLAGS_CITEPROCX",
 			(PHP_CITEPROCX_LIBRARY != "no" ? PHP_CITEPROCX_LIBRARY + ";" : "")
 				+ configure_module_dirname + "\\..\\..\\crates\\ffi\\include")) {
-		EXTENSION("citeprocx", "citeprocx.c cache.c style.c values.c", true,
+		EXTENSION("citeprocx", "citeprocx.c cache.c style.c values.c document.c", true,
 			"/DZEND_ENABLE_STATIC_TSRMLS_CACHE=1");
 		ADD_FLAG("LIBS_CITEPROCX", "ntdll.lib userenv.lib ws2_32.lib dbghelp.lib bcrypt.lib");
 		ADD_EXTENSION_DEP("citeprocx", "hash");

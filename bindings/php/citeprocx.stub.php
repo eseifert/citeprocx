@@ -321,6 +321,170 @@ namespace Citeprocx {
     }
 
     /**
+     * The citations and the bibliography of a document. Edits are only collected.
+     * The method update renders them, which is necessary before texts are read.
+     *
+     * @strict-properties
+     * @not-serializable
+     */
+    final class Document implements \Countable, \IteratorAggregate, \ArrayAccess
+    {
+        /** @param list<Locale> $locales */
+        public function __construct(
+            Style $style,
+            array $locales,
+            ?string $lang = null,
+            Format $format = Format::Html,
+            array $limits = []
+        ) {
+        }
+
+        /** @param list<Locale> $locales */
+        public function setStyle(Style $style, array $locales, ?string $lang = null): void
+        {
+        }
+
+        /** Adds references as arrays with the names of CSL-JSON, or as CSL-JSON. */
+        public function addReferences(array|string $references): void
+        {
+        }
+
+        /** Removes a reference that is no longer cited. */
+        public function removeReference(string $id): void
+        {
+        }
+
+        /**
+         * Sets the references that stand in the bibliography without a citation.
+         * @param list<string> $ids
+         */
+        public function setUncited(array $ids): void
+        {
+        }
+
+        /** Sets short forms for titles, places, institutions and numbers. */
+        public function setAbbreviations(array|string $lists): void
+        {
+        }
+
+        public function setLanguages(Languages $languages): void
+        {
+        }
+
+        /** Adds a citation at the end. */
+        public function add(Citation|Cite|array|string $citation, ?int $note = null): void
+        {
+        }
+
+        /** Adds a citation in front of the one with this index. */
+        public function insert(
+            int $index,
+            Citation|Cite|array|string $citation,
+            ?int $note = null
+        ): void {
+        }
+
+        /** Puts another citation at the place of the one with this index. */
+        public function replace(
+            int $index,
+            Citation|Cite|array|string $citation,
+            ?int $note = null
+        ): void {
+        }
+
+        public function remove(int $index): void
+        {
+        }
+
+        /** Moves a citation, so that it has the index $to afterwards. */
+        public function move(int $from, int $to): void
+        {
+        }
+
+        /** Changes the number of the note in which a citation stands. */
+        public function setNote(int $index, int $note): void
+        {
+        }
+
+        /** Renders everything that has changed since the last update. */
+        public function update(): Changes
+        {
+        }
+
+        /** Returns the text of a citation. */
+        public function citation(int $index): string
+        {
+        }
+
+        /**
+         * Returns the texts of all citations.
+         * @return list<string>
+         */
+        public function citations(): array
+        {
+        }
+
+        /**
+         * Returns the entries, or none if the style has no bibliography.
+         * @return list<Entry>
+         */
+        public function bibliography(): array
+        {
+        }
+
+        /** Renders a citation without adding it, for example for a preview. */
+        public function render(Citation|Cite|array|string $citation, ?int $note = null): string
+        {
+        }
+
+        public function count(): int
+        {
+        }
+
+        public function getIterator(): \Iterator
+        {
+        }
+
+        /** @param int $offset */
+        public function offsetExists(mixed $offset): bool
+        {
+        }
+
+        /** @param int $offset */
+        public function offsetGet(mixed $offset): string
+        {
+        }
+
+        /**
+         * @param int|null $offset
+         * @param Citation|Cite|array|string $value
+         */
+        public function offsetSet(mixed $offset, mixed $value): void
+        {
+        }
+
+        /** Always fails, because the citations behind it would get other numbers. */
+        public function offsetUnset(mixed $offset): void
+        {
+        }
+    }
+
+    /**
+     * Renders a bibliography with all of these references.
+     * @param list<Locale> $locales
+     * @return list<Entry>
+     */
+    function render_bibliography(
+        Style $style,
+        array|string $references,
+        array $locales,
+        ?string $lang = null,
+        Format $format = Format::Html,
+        array $limits = []
+    ): array {
+    }
+
+    /**
      * Takes a text of a document with the format Runs apart.
      * @return list<Run>
      */

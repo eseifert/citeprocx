@@ -1,7 +1,16 @@
 /* This is a generated file, edit citeprocx.stub.php instead.
- * Stub hash: 5d9fecc57e911ebebb6fde540e3c8535acad1362 */
+ * Stub hash: fcafc824f1890aede8c0ced823a79bc7fbfd7ea7 */
 
 #include "zend_enum.h"
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_Citeprocx_render_bibliography, 0, 3, IS_ARRAY, 0)
+	ZEND_ARG_OBJ_INFO(0, style, Citeprocx\\Style, 0)
+	ZEND_ARG_TYPE_MASK(0, references, MAY_BE_ARRAY|MAY_BE_STRING, NULL)
+	ZEND_ARG_TYPE_INFO(0, locales, IS_ARRAY, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, lang, IS_STRING, 1, "null")
+	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, format, Citeprocx\\Format, 0, "Citeprocx\\Format::Html")
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, limits, IS_ARRAY, 0, "[]")
+ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_Citeprocx_parse_runs, 0, 1, IS_ARRAY, 0)
 	ZEND_ARG_TYPE_INFO(0, text, IS_STRING, 0)
@@ -114,6 +123,107 @@ ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Citeprocx_Languages___construct, 0, 0, 0)
 	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, places, Citeprocx\\Versions, 1, "null")
 ZEND_END_ARG_INFO()
 
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Citeprocx_Document___construct, 0, 0, 2)
+	ZEND_ARG_OBJ_INFO(0, style, Citeprocx\\Style, 0)
+	ZEND_ARG_TYPE_INFO(0, locales, IS_ARRAY, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, lang, IS_STRING, 1, "null")
+	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, format, Citeprocx\\Format, 0, "Citeprocx\\Format::Html")
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, limits, IS_ARRAY, 0, "[]")
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Document_setStyle, 0, 2, IS_VOID, 0)
+	ZEND_ARG_OBJ_INFO(0, style, Citeprocx\\Style, 0)
+	ZEND_ARG_TYPE_INFO(0, locales, IS_ARRAY, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, lang, IS_STRING, 1, "null")
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Document_addReferences, 0, 1, IS_VOID, 0)
+	ZEND_ARG_TYPE_MASK(0, references, MAY_BE_ARRAY|MAY_BE_STRING, NULL)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Document_removeReference, 0, 1, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, id, IS_STRING, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Document_setUncited, 0, 1, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, ids, IS_ARRAY, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Document_setAbbreviations, 0, 1, IS_VOID, 0)
+	ZEND_ARG_TYPE_MASK(0, lists, MAY_BE_ARRAY|MAY_BE_STRING, NULL)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Document_setLanguages, 0, 1, IS_VOID, 0)
+	ZEND_ARG_OBJ_INFO(0, languages, Citeprocx\\Languages, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Document_add, 0, 1, IS_VOID, 0)
+	ZEND_ARG_OBJ_TYPE_MASK(0, citation, Citeprocx\\Citation|Citeprocx\\Cite, MAY_BE_ARRAY|MAY_BE_STRING, NULL)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, note, IS_LONG, 1, "null")
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Document_insert, 0, 2, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, index, IS_LONG, 0)
+	ZEND_ARG_OBJ_TYPE_MASK(0, citation, Citeprocx\\Citation|Citeprocx\\Cite, MAY_BE_ARRAY|MAY_BE_STRING, NULL)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, note, IS_LONG, 1, "null")
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_Citeprocx_Document_replace arginfo_class_Citeprocx_Document_insert
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Document_remove, 0, 1, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, index, IS_LONG, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Document_move, 0, 2, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, from, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO(0, to, IS_LONG, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Document_setNote, 0, 2, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, index, IS_LONG, 0)
+	ZEND_ARG_TYPE_INFO(0, note, IS_LONG, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Citeprocx_Document_update, 0, 0, Citeprocx\\Changes, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Document_citation, 0, 1, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO(0, index, IS_LONG, 0)
+ZEND_END_ARG_INFO()
+
+#define arginfo_class_Citeprocx_Document_citations arginfo_class_Citeprocx_Style_warnings
+
+#define arginfo_class_Citeprocx_Document_bibliography arginfo_class_Citeprocx_Style_warnings
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Document_render, 0, 1, IS_STRING, 0)
+	ZEND_ARG_OBJ_TYPE_MASK(0, citation, Citeprocx\\Citation|Citeprocx\\Cite, MAY_BE_ARRAY|MAY_BE_STRING, NULL)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, note, IS_LONG, 1, "null")
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Document_count, 0, 0, IS_LONG, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Citeprocx_Document_getIterator, 0, 0, Iterator, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Document_offsetExists, 0, 1, _IS_BOOL, 0)
+	ZEND_ARG_TYPE_INFO(0, offset, IS_MIXED, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Document_offsetGet, 0, 1, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO(0, offset, IS_MIXED, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Document_offsetSet, 0, 2, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, offset, IS_MIXED, 0)
+	ZEND_ARG_TYPE_INFO(0, value, IS_MIXED, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Document_offsetUnset, 0, 1, IS_VOID, 0)
+	ZEND_ARG_TYPE_INFO(0, offset, IS_MIXED, 0)
+ZEND_END_ARG_INFO()
+
+ZEND_FUNCTION(Citeprocx_render_bibliography);
 ZEND_FUNCTION(Citeprocx_parse_runs);
 ZEND_METHOD(Citeprocx_Locale, __construct);
 ZEND_METHOD(Citeprocx_Locale, fromFile);
@@ -139,8 +249,37 @@ ZEND_METHOD(Citeprocx_Changes, __construct);
 ZEND_METHOD(Citeprocx_Run, __construct);
 ZEND_METHOD(Citeprocx_Versions, __construct);
 ZEND_METHOD(Citeprocx_Languages, __construct);
+ZEND_METHOD(Citeprocx_Document, __construct);
+ZEND_METHOD(Citeprocx_Document, setStyle);
+ZEND_METHOD(Citeprocx_Document, addReferences);
+ZEND_METHOD(Citeprocx_Document, removeReference);
+ZEND_METHOD(Citeprocx_Document, setUncited);
+ZEND_METHOD(Citeprocx_Document, setAbbreviations);
+ZEND_METHOD(Citeprocx_Document, setLanguages);
+ZEND_METHOD(Citeprocx_Document, add);
+ZEND_METHOD(Citeprocx_Document, insert);
+ZEND_METHOD(Citeprocx_Document, replace);
+ZEND_METHOD(Citeprocx_Document, remove);
+ZEND_METHOD(Citeprocx_Document, move);
+ZEND_METHOD(Citeprocx_Document, setNote);
+ZEND_METHOD(Citeprocx_Document, update);
+ZEND_METHOD(Citeprocx_Document, citation);
+ZEND_METHOD(Citeprocx_Document, citations);
+ZEND_METHOD(Citeprocx_Document, bibliography);
+ZEND_METHOD(Citeprocx_Document, render);
+ZEND_METHOD(Citeprocx_Document, count);
+ZEND_METHOD(Citeprocx_Document, getIterator);
+ZEND_METHOD(Citeprocx_Document, offsetExists);
+ZEND_METHOD(Citeprocx_Document, offsetGet);
+ZEND_METHOD(Citeprocx_Document, offsetSet);
+ZEND_METHOD(Citeprocx_Document, offsetUnset);
 
 static const zend_function_entry ext_functions[] = {
+#if (PHP_VERSION_ID >= 80400)
+	ZEND_RAW_FENTRY(ZEND_NS_NAME("Citeprocx", "render_bibliography"), zif_Citeprocx_render_bibliography, arginfo_Citeprocx_render_bibliography, 0, NULL, NULL)
+#else
+	ZEND_RAW_FENTRY(ZEND_NS_NAME("Citeprocx", "render_bibliography"), zif_Citeprocx_render_bibliography, arginfo_Citeprocx_render_bibliography, 0)
+#endif
 #if (PHP_VERSION_ID >= 80400)
 	ZEND_RAW_FENTRY(ZEND_NS_NAME("Citeprocx", "parse_runs"), zif_Citeprocx_parse_runs, arginfo_Citeprocx_parse_runs, 0, NULL, NULL)
 #else
@@ -206,6 +345,34 @@ static const zend_function_entry class_Citeprocx_Versions_methods[] = {
 
 static const zend_function_entry class_Citeprocx_Languages_methods[] = {
 	ZEND_ME(Citeprocx_Languages, __construct, arginfo_class_Citeprocx_Languages___construct, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
+static const zend_function_entry class_Citeprocx_Document_methods[] = {
+	ZEND_ME(Citeprocx_Document, __construct, arginfo_class_Citeprocx_Document___construct, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, setStyle, arginfo_class_Citeprocx_Document_setStyle, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, addReferences, arginfo_class_Citeprocx_Document_addReferences, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, removeReference, arginfo_class_Citeprocx_Document_removeReference, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, setUncited, arginfo_class_Citeprocx_Document_setUncited, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, setAbbreviations, arginfo_class_Citeprocx_Document_setAbbreviations, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, setLanguages, arginfo_class_Citeprocx_Document_setLanguages, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, add, arginfo_class_Citeprocx_Document_add, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, insert, arginfo_class_Citeprocx_Document_insert, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, replace, arginfo_class_Citeprocx_Document_replace, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, remove, arginfo_class_Citeprocx_Document_remove, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, move, arginfo_class_Citeprocx_Document_move, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, setNote, arginfo_class_Citeprocx_Document_setNote, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, update, arginfo_class_Citeprocx_Document_update, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, citation, arginfo_class_Citeprocx_Document_citation, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, citations, arginfo_class_Citeprocx_Document_citations, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, bibliography, arginfo_class_Citeprocx_Document_bibliography, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, render, arginfo_class_Citeprocx_Document_render, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, count, arginfo_class_Citeprocx_Document_count, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, getIterator, arginfo_class_Citeprocx_Document_getIterator, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, offsetExists, arginfo_class_Citeprocx_Document_offsetExists, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, offsetGet, arginfo_class_Citeprocx_Document_offsetGet, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, offsetSet, arginfo_class_Citeprocx_Document_offsetSet, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, offsetUnset, arginfo_class_Citeprocx_Document_offsetUnset, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
 };
 
@@ -715,6 +882,22 @@ static zend_class_entry *register_class_Citeprocx_Languages(void)
 	zend_string *property_places_class_Citeprocx_Versions = zend_string_init("Citeprocx\\Versions", sizeof("Citeprocx\\Versions")-1, 1);
 	zend_declare_typed_property(class_entry, property_places_name, &property_places_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_CLASS(property_places_class_Citeprocx_Versions, 0, MAY_BE_NULL));
 	zend_string_release_ex(property_places_name, true);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_Citeprocx_Document(zend_class_entry *class_entry_Countable, zend_class_entry *class_entry_IteratorAggregate, zend_class_entry *class_entry_ArrayAccess)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "Citeprocx", "Document", class_Citeprocx_Document_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES|ZEND_ACC_NOT_SERIALIZABLE);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, NULL);
+	class_entry->ce_flags |= ZEND_ACC_FINAL|ZEND_ACC_NO_DYNAMIC_PROPERTIES|ZEND_ACC_NOT_SERIALIZABLE;
+#endif
+	zend_class_implements(class_entry, 3, class_entry_Countable, class_entry_IteratorAggregate, class_entry_ArrayAccess);
 
 	return class_entry;
 }
