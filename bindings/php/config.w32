@@ -1,0 +1,21 @@
+// The library comes from .github/build-library.sh. The builder of the PHP project moves
+// this directory, so the header has to be next to the library there.
+ARG_ENABLE("citeprocx", "Citations in the Citation Style Language", "no");
+ARG_WITH("citeprocx-library", "The directory with citeprocx_static.lib and citeprocx.h", "no");
+
+if (PHP_CITEPROCX != "no") {
+	if (CHECK_LIB("citeprocx_static.lib", "citeprocx",
+			PHP_CITEPROCX_LIBRARY != "no" ? PHP_CITEPROCX_LIBRARY : null)
+		&& CHECK_HEADER_ADD_INCLUDE("citeprocx.h", "CFLAGS_CITEPROCX",
+			(PHP_CITEPROCX_LIBRARY != "no" ? PHP_CITEPROCX_LIBRARY + ";" : "")
+				+ configure_module_dirname + "\\..\\..\\crates\\ffi\\include")) {
+		EXTENSION("citeprocx", "citeprocx.c cache.c style.c", true,
+			"/DZEND_ENABLE_STATIC_TSRMLS_CACHE=1");
+		ADD_FLAG("LIBS_CITEPROCX", "ntdll.lib userenv.lib ws2_32.lib dbghelp.lib bcrypt.lib");
+		ADD_EXTENSION_DEP("citeprocx", "hash");
+		ADD_EXTENSION_DEP("citeprocx", "json");
+		ADD_EXTENSION_DEP("citeprocx", "spl");
+	} else {
+		ERROR("citeprocx needs citeprocx_static.lib, see --with-citeprocx-library");
+	}
+}
