@@ -72,6 +72,14 @@
     "steps": false,
     "command": ["{engines}/citeproc-php/php", "{root}/conformance/engines/citeproc-php/main.php", "{engines}/citeproc-php/app/vendor/autoload.php"]
   },
+  "citeproc-haskell": {
+    "language": "Haskell",
+    "version": "0.14.3",
+    "url": "https://github.com/jgm/citeproc",
+    "prepare": true,
+    "steps": false,
+    "command": ["{engines}/citeproc-haskell/engine-citeproc-haskell"]
+  },
   "citeproc-java": {
     "language": "Java",
     "version": "3.3.0",

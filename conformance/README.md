@@ -39,7 +39,7 @@ The adapters for engines in other languages render whole documents and single ci
 
 `ranking` runs one engine after the other and prints a Markdown table with the results of the official test suite and of the tests of CSL-M, the time for three styles and the peak memory. The machine should be idle and not limited to a lower clock speed. Time covers everything from the style as XML and the references as JSON to the finished texts, but not the start of the process. Peak memory is that of the whole process including its runtime, read from outside in the same way for all engines. An engine that fails or leaves out a text gets no time.
 
-`upstream.json` pins the exact commits of the test suite, locales, styles, CSL-M styles and modules, and citeproc-js. Update the test suite and the locales together, because locale changes alter expected results. All engines use the same pinned locale files.
+`upstream.json` pins the exact commits of the test suite, locales, styles, CSL-M styles and modules, and citeproc-js. Update the test suite and the locales together, because locale changes alter expected results. All engines use the same pinned locale files, except citeproc-haskell and citeproc-py, which bring their own.
 
 A test passes if the text is identical after ignoring white space around block tags, the spelling of character entities (`&#38;` or `&amp;`), and for engines without live editing the marks for changed citations.
 

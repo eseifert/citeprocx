@@ -1,0 +1,4 @@
+packages: .
+-- Together, these pin the versions of all dependencies.
+index-state: 2026-12-20T00:00:00Z
+constraints: citeproc ==0.14.3
