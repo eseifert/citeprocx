@@ -78,7 +78,7 @@ Fields whose value makes no sense for their variable, such as a list where a tex
 | A prefix `; ` behind a period that two nested elements both have as their suffix | is left out, as in `A. B` | is kept, as in `A.; B` and behind a single suffix |
 | A no-break space from one element and a plain one from the next | both are kept | the no-break space is kept, as one of two equal spaces |
 | Two spaces in a row | become a no-break space and a space | are kept. In a CSL-M style the first one becomes a no-break space, as the tests of CSL-M expect |
-| A plain space inside of French quotation marks or in front of `;`, `:`, `?` and `!` in the text of a reference | becomes a narrow no-break space in most cases | is kept, because the text belongs to the user. In a CSL-M style it becomes narrow, as the tests of CSL-M expect |
+| A plain space inside of French quotation marks or in front of `;`, `:`, `?` and `!` in the text of a reference or in a `term` or `value` | becomes a narrow no-break space in most cases | is kept, because the text belongs to the user or the author of the style. In a CSL-M style it becomes narrow, as the tests of CSL-M expect |
 
 `cs:text` reads the markup in a number variable, `cs:number` shows it as it is. This follows the test suite. In a CSL-M style, `cs:number` reads the markup of a text that is not numeric, and removes the space around single hyphens in it, as the tests of CSL-M expect.
 
@@ -486,6 +486,7 @@ A group that fails its test uses up no variables, so a locator in it can still a
 | A term for "et al." that starts with a bracket | stands directly behind the name: `Doe[et al.]` | a space stands between them: `Doe [et al.]` |
 | `et-al` with a format, if the term is in Chinese, Japanese, Korean, Hindi, Armenian or Georgian | no format, so `<et-al font-style="italic"/>` shows `Smith等` | the format of the style: `Smith<i>等</i>` |
 | Words for "and" and "et al." in Hebrew, Hindi, Armenian or Georgian behind a name | no space and no delimiter: `SmithוDoe`, `Smithואחרים` | a space, as these languages have between words |
+| `initialize="false"` for initials with a hyphen, such as `K.-S.` | `K. S.` | `K.-S.`, unless `initialize-with-hyphen` is `false`, as with `initialize="true"` in both processors |
 | `after-inverted-name` behind an institution or a name with only one part | counts as inverted: `Plato, and Jane Doe` | is not inverted: `Plato and Jane Doe` |
 | Names in Latin letters in a reference whose `language` is Chinese, Hungarian, Japanese or Vietnamese | `Doe Jane`, also with `name-as-sort-order` | as in all other references, because the specification lets only the style and the letters of the name decide |
 | `form="short"` for a name that only has a given name | nothing | the given name |

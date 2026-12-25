@@ -186,5 +186,13 @@
     "citation": { "layout": "<names variable='author'><name form='short' and='text'/></names>" },
     "terms": "<term name='and'>և</term>",
     "references": [{ "author": [{ "family": "Smith" }, { "family": "Doe" }], "expected": "Smith և Doe", "citeproc-js": "SmithևDoe" }]
+  },
+  "HyphenBetweenInitials": {
+    "why": "initialize-with-hyphen is true by default, and nothing says that it only applies to names that are shortened.",
+    "citation": { "layout": "<names variable='author'><name initialize='false' initialize-with='. '/></names>" },
+    "references": [
+      { "author": [{ "family": "Lee", "given": "K.-S." }], "expected": "K.-S. Lee", "citeproc-js": "K. S. Lee" },
+      { "author": [{ "family": "Moreau", "given": "Jean-Luc" }], "expected": "Jean-Luc Moreau" }
+    ]
   }
 }
