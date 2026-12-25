@@ -881,3 +881,88 @@ fn the_spaces_of_a_term_merge_with_the_delimiter() {
     document.update().unwrap();
     assert_eq!(document.citation(0), Some("T 2 edn."));
 }
+
+#[test]
+fn references_can_be_rendered_each_for_itself() {
+    let style = parsed(
+        "<citation disambiguate-add-year-suffix='true'><layout prefix='(' suffix=')'>\
+         <names variable='author'/><date variable='issued' prefix=' '><date-part name='year'/></date>\
+         </layout></citation><bibliography second-field-align='flush' subsequent-author-substitute='-'>\
+         <layout><text variable='citation-number' suffix='. '/><names variable='author'/>\
+         </layout></bibliography>",
+    );
+    let limits = Limits::default();
+    let mut document = Document::new(&style, None, &[], OutputFormat::Plain, limits.clone());
+    let twins = r#"[{"id": "a", "author": [{"family": "Doe"}], "issued": {"raw": "1999"}},
+        {"id": "b", "author": [{"family": "Doe"}], "issued": {"raw": "1999"}}]"#;
+    document.add_references(references(twins));
+    for id in ["a", "b"] {
+        document.push_citation(cite(id)).unwrap();
+    }
+    document.update().unwrap();
+    let texts = |document: &Document| {
+        let entries = document.bibliography().map(|entry| entry.text.to_owned());
+        let citations = (0..2).map(|index| document.citation(index).unwrap().to_owned());
+        citations.chain(entries).collect::<Vec<_>>()
+    };
+    let before = texts(&document);
+    assert_eq!(before, ["(Doe 1999a)", "(Doe 1999b)", "1. Doe", "2. -"]);
+    let mut same = references(twins);
+    same.push(same[0].clone());
+    let each = document.render_each(same).unwrap();
+    assert_eq!(each.len(), 3);
+    for rendered in each {
+        assert_eq!(rendered.citation, "(Doe 1999)");
+        assert_eq!((&*rendered.entry, &*rendered.label), ("1. Doe", "1. "));
+    }
+    // The document did not notice.
+    assert_eq!(texts(&document), before);
+    assert_eq!(document.update().unwrap(), Changes::default());
+    assert_eq!(document.render_each([]).unwrap(), []);
+}
+
+#[test]
+fn limits_hold_for_all_references_together() {
+    let style = parsed(
+        "<citation><layout><text variable='title'/></layout></citation>\
+         <bibliography><layout><text variable='title'/></layout></bibliography>",
+    );
+    let title =
+        |id: &str, length| format!(r#"{{"id": "{id}", "title": "{}"}}"#, "x".repeat(length));
+    let data = references(&format!("[{}, {}]", title("a", 10), title("b", 20)));
+    for (limits, message) in [
+        (
+            Limits {
+                output_bytes: 15,
+                ..Limits::default()
+            },
+            "reference \"b\": ",
+        ),
+        (
+            Limits {
+                document_bytes: 50,
+                ..Limits::default()
+            },
+            "the document has more than 50 bytes of output",
+        ),
+        (
+            Limits {
+                render_steps: 3,
+                average_render_steps: 0,
+                ..Limits::default()
+            },
+            "reference \"b\": ",
+        ),
+    ] {
+        let mut document = Document::new(&style, None, &[], OutputFormat::Plain, limits);
+        document.add_references(references(r#"[{"id": "c", "title": "C"}]"#));
+        let error = document.render_each(data.clone()).unwrap_err().to_string();
+        assert!(error.starts_with(message), "{error}");
+        assert_eq!(
+            error.matches("reference").count(),
+            message.matches("reference").count()
+        );
+        assert!(document.render_each(data[..1].to_vec()).is_ok());
+        document.set_uncited(["c"]).unwrap();
+    }
+}

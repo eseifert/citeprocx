@@ -3,12 +3,14 @@
 mod ambiguity;
 mod arrange;
 mod container;
+mod each;
 mod position;
 mod series;
 
 use std::collections::BTreeMap;
 
 pub use container::InContainer;
+pub use each::Rendered;
 pub use position::Standing;
 use position::{Cited, Tracker, split_locator};
 
@@ -602,6 +604,11 @@ impl<'a> Document<'a> {
         let cites: usize = self.citations.iter().map(|c| c.cites.len()).sum();
         // Every cite can add an entry.
         self.renderer.allow(2 * cites + self.uncited.len());
+        self.refresh()
+    }
+
+    /// The same without allowing any more work.
+    fn refresh(&mut self) -> Result<Changes> {
         let mut room = Room::new(&self.renderer.setup.limits);
         let mut cited = self.find_cited();
         let by_names = self.disambiguate_names(&cited)?;

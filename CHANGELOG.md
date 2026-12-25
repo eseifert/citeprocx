@@ -12,6 +12,7 @@ Changes of the rendered text have a section of their own, because applications m
 - Rust: `citeprocx-styles` without default features only has the styles that Zotero contains, in 0.2 MB
 - `Document::set_links` turns `URL`, `DOI`, `PMID` and `PMCID` into links in all formats but plain text, also a DOI without an address, as in `doi: 10.1000/xyz`
 - The entries of a bibliography have a `label`: what stands in the left margin, such as `[1] `, without markup. Its length tells how wide the column has to be
+- `Document::render_each` renders each reference as if it were the only one, for example for search results
 
 ## [0.4.0] - 2026-12-25
 

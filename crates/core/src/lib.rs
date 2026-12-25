@@ -111,7 +111,7 @@ mod vocab;
 mod xml;
 
 pub use abbreviations::Abbreviations;
-pub use document::{Authors, Changes, Citation, Cite, Document, Entry};
+pub use document::{Authors, Changes, Citation, Cite, Document, Entry, Rendered};
 pub use error::{Error, ErrorKind, Limits};
 pub use locale::Locale;
 pub use multilingual::{Multilingual, Version, Versions};
