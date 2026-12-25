@@ -982,7 +982,8 @@ impl<'a> Walker<'a> {
         {
             self.out.affix(strings.get(frame.delimiter));
         }
-        self.out.open(&node.format, strings.get(node.prefix));
+        let prefix = self.fixed(strings.get(node.prefix));
+        self.out.open(&node.format, &prefix);
         let content = self.out.place();
         Piece { start, content }
     }
@@ -995,8 +996,8 @@ impl<'a> Walker<'a> {
             self.out.cut(piece.start);
             return false;
         }
-        let suffix = self.setup.style.strings.get(node.suffix);
-        self.out.close(&node.format, suffix);
+        let suffix = self.fixed(self.setup.style.strings.get(node.suffix));
+        self.out.close(&node.format, &suffix);
         true
     }
 

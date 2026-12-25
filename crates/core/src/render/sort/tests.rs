@@ -147,6 +147,10 @@ fn ignores_texts_of_the_style_in_front_of_a_date() {
         key("<text value='['/><group><text value='0'/></group>"),
         "1990 circa 2005"
     );
+    assert_eq!(
+        key("<group prefix='or '><text value='c.' suffix=' or '/></group>"),
+        "1990 circa 2005"
+    );
     // The text of a reference counts, and so does what the style adds to it.
     let json = json.replace("[[1999]], \"circa\": true}", "[[1999]]}, \"genre\": \"x\"");
     let macros = "<macro name='m'><text value='a'/><text variable='genre'/>\

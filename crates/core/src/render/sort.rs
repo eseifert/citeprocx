@@ -108,8 +108,8 @@ impl Keys {
     }
 }
 
-/// These stand around a term or another text of the style in a key that is not
-/// finished yet.
+/// These stand around a term, an affix or another text of the style in a key
+/// that is not finished yet.
 const FIXED: [char; 2] = ['\u{1}', '\u{2}'];
 /// Stands in front of a date in such a key.
 const DATE: char = '\u{3}';

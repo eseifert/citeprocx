@@ -172,5 +172,19 @@
     "terms": "<term name='page' form='short'>p.</term><term name='note' form='short'>n.</term>",
     "references": [{ "title": "Winter" }, { "title": "Autumn" }],
     "citations": [{ "cites": [{ "id": "1", "locator": "5" }, { "id": "2", "locator": "5", "label": "note" }], "expected": "Winter: 5; Autumn n. 5" }]
+  },
+  "AffixesOfADateInAKey": {
+    "why": "A date has the same place whether its key names it directly or in a macro, so its affixes do not count.",
+    "citation": { "sort": "<key macro='date'/>", "delimiter": "; ", "layout": "<text macro='date'/>" },
+    "macros": "<macro name='date'><choose><if type='book'><date variable='issued' prefix='date='><date-part name='year'/></date></if><else><date variable='issued' prefix='year='><date-part name='year'/></date></else></choose></macro>",
+    "references": [{ "type": "book", "issued": { "date-parts": [[2005]] } }, { "type": "chapter", "issued": { "date-parts": [[1999]] } }],
+    "citations": [{ "cites": [{ "id": "1" }, { "id": "2" }], "expected": "year=1999; date=2005" }]
+  },
+  "DateOfAnotherTypeInAKey": {
+    "why": "The key is the text that the macro would show for this reference. What it would show for others does not matter.",
+    "citation": { "sort": "<key macro='title'/>", "delimiter": "; ", "layout": "<text macro='title'/>" },
+    "macros": "<macro name='title'><text variable='title'/><choose><if type='legislation'><date variable='issued' prefix=' '><date-part name='year'/></date></if></choose></macro>",
+    "references": [{ "type": "book", "title": "Winter" }, { "type": "book", "title": "Autumn" }],
+    "citations": [{ "cites": [{ "id": "1" }, { "id": "2" }], "expected": "Autumn; Winter", "citeproc-js": "Winter; Autumn" }]
   }
 }
