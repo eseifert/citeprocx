@@ -1,0 +1,14 @@
+{
+  "Thousands": {
+    "why": "The specification allows a comma between numbers, also without a space. In front of three digits it is part of the number, unless a space follows. A text that means two numbers is at least shown as it is written.",
+    "citation": { "layout": "<group delimiter=' '><label variable='page' form='short'/><text variable='page'/></group>" },
+    "terms": "<term name='page' form='short'><single>p.</single><multiple>pp.</multiple></term><term name='page-range-delimiter'>–</term>",
+    "references": [
+      { "page": "1,012-1,019", "expected": "pp. 1,012–1,019", "citeproc-js": "p. 1,012-1,019" },
+      { "page": "1,012", "expected": "p. 1,012" },
+      { "page": "981-1,019", "expected": "pp. 981–1,019" },
+      { "page": "12, 145", "expected": "pp. 12, 145" },
+      { "page": "12,14", "expected": "pp. 12, 14", "citeproc-js": "p. 12,14" }
+    ]
+  }
+}

@@ -285,6 +285,7 @@ Only the parts between the first and the last one that differ are written twice 
 | Input | citeproc-js | citeprocx |
 |---|---|---|
 | Is `2,3` without a space numeric? | no | yes, as the specification says |
+| Commas in front of thousands, as in `1,012-1,019` | the text stays as it is and has the singular label | a range of two numbers: `pp. 1,012–1,019` |
 | Is a number with a dash at its start or end numeric, such as `-5` or `1-`? | yes, and the first dash is lost | no, it is shown as it is |
 | Is `1-B` numeric? | yes, and becomes `1st-B` as an ordinal | no |
 | Labels inside of a number in a plain style, such as `7, p. 3-8` | are recognized, which gives `7th, pp. 3–8` as an ordinal | are ordinary text, so the number is not numeric and stays as it is |

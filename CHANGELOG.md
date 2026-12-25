@@ -17,6 +17,7 @@ Changes of the rendered text have a section of their own, because applications m
 - Only the first name variable in a `cs:choose` stands in for missing names. The Chicago styles showed an edited translation without an author as `Doe, Jane, ed.Roe, Al, trans.`
 - The initial of a name with an apostrophe such as `D’Arcy` is `D.` and no longer `D’a.`.
 - Quotation marks next to each other in a title that stands in quotation marks look the same: `“The ‘great’ tide of ‘old’ men”`.
+- Numbers with a comma in front of thousands stay together: `pp. 1,012–1,019` and no longer `pp. 1, 012–1, 019`.
 
 ## [0.3.1] - 2026-12-25
 

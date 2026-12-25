@@ -60,7 +60,7 @@ fn find_separator<'a>(text: &'a str, and: &str) -> Option<(usize, usize, Separat
     for (at, c) in text.char_indices() {
         let rest = text.get(at..).unwrap_or_default();
         match c {
-            ',' => return Some((at, at + 1, Separator::Comma)),
+            ',' if !is_within_number(text, at) => return Some((at, at + 1, Separator::Comma)),
             '&' => return Some((at, at + 1, Separator::Ampersand)),
             // The input can protect a hyphen that is no range with "\-".
             _ if is_dash(c) && !escaped && !is_within_suffix(text, at) => {
@@ -83,6 +83,33 @@ fn find_separator<'a>(text: &'a str, and: &str) -> Option<(usize, usize, Separat
         escaped = c == '\\';
     }
     None
+}
+
+/// Whether the comma at this place stands in front of thousands, as in "1,012".
+fn is_within_number(text: &str, at: usize) -> bool {
+    let (front, behind) = text.as_bytes().split_at_checked(at).unwrap_or_default();
+    let digits = |bytes: &mut dyn Iterator<Item = &u8>| -> usize {
+        bytes.take(4).take_while(|b| b.is_ascii_digit()).count()
+    };
+    let group = digits(&mut front.iter().rev());
+    let is_first = match front.iter().rev().nth(group) {
+        // A comma that is still here belongs to the number.
+        Some(b',') => group == 3,
+        Some(b) => !b.is_ascii_alphanumeric() && *b != b'.',
+        None => true,
+    };
+    (1..=3).contains(&group) && is_first && digits(&mut behind.iter().skip(1)) == 3
+}
+
+/// Whether a number has commas in front of its thousands.
+fn is_grouped(text: &str) -> bool {
+    let mut groups = text.split(',');
+    let is_group = |group: &str| group.bytes().all(|b| b.is_ascii_digit());
+    text.contains(',')
+        && groups
+            .next()
+            .is_some_and(|first| (1..=3).contains(&first.len()) && is_group(first))
+        && groups.all(|group| group.len() == 3 && is_group(group))
 }
 
 /// Whether the dash at this place stands between letters behind digits, as in
@@ -140,6 +167,7 @@ fn is_number(text: &str) -> bool {
     affixed(text).is_some()
         || (is_roman(text) && text.starts_with(|c: char| c.is_ascii_lowercase()))
         || is_fraction(text)
+        || is_grouped(text)
 }
 
 /// Whether a text consists of nothing but numbers and separators.
@@ -172,7 +200,11 @@ pub fn value(text: &str) -> Option<u32> {
 fn is_range(first: &str, last: &str) -> bool {
     match (affixed(first), affixed(last)) {
         (Some(a), Some(b)) => a.prefix.eq_ignore_ascii_case(b.prefix),
-        _ => is_roman(first) && is_roman(last),
+        (Some(a), None) => is_grouped(last) && a.digits == first,
+        (None, Some(b)) => is_grouped(first) && b.digits == last,
+        (None, None) => {
+            (is_roman(first) && is_roman(last)) || (is_grouped(first) && is_grouped(last))
+        }
     }
 }
 
@@ -279,13 +311,13 @@ pub fn write_end(first: &str, last: &str, format: PageRangeFormat, out: &mut Str
         out.push_str(last);
         return;
     }
-    if format == PageRangeFormat::Expanded {
-        out.push_str(b.prefix);
-    }
     // Complete the end first: "321-28" means 321 to 328.
     let missing = a.digits.len().saturating_sub(b.digits.len());
     let mut full = a.digits.get(..missing).unwrap_or_default().to_owned();
     full.push_str(b.digits);
+    if format == PageRangeFormat::Expanded {
+        out.push_str(b.prefix);
+    }
     let common = if a.digits.len() == full.len() {
         common_start(a.digits, &full)
     } else {
@@ -432,6 +464,10 @@ mod tests {
             ("3-5 , passim", "3–5 , passim"),
             ("Michaelson-Morely", "Michaelson-Morely"),
             ("1,234 pages", "1,234 pages"),
+            ("1,012-1,019", "1,012–1,019"),
+            ("981-1,019, 7,8", "981–1,019, 7, 8"),
+            ("1,234,567 & 1,23", "1,234,567 und 1, 23"),
+            ("12, 145,1234", "12, 145, 1234"),
             ("", ""),
         ] {
             assert_eq!(ranges(text, None), expected, "{text}");
@@ -463,6 +499,7 @@ mod tests {
                 ["1496–1504", "1496–504", "1496–504", "1496–1504", "1496–504"],
             ),
             ("12a-12c", ["12a–12c"; 5]),
+            ("1,012-1,019", ["1,012–1,019"; 5]),
         ] {
             assert_eq!(formats.map(|f| ranges(text, Some(f))), expected);
         }
