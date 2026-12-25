@@ -15,6 +15,7 @@ cargo run --release -p conformance -- check --warnings         # read all styles
 cargo run --release -p conformance -- cases                    # run the cases for the packages of all languages
 cargo run --release -p conformance -- corpus citeprocx         # run the cases of this project in `corpus`
 cargo run --release -p conformance -- corpus citeproc-js       # check what they say about citeproc-js
+cargo run --release -p conformance -- corpus --export DIRECTORY  # write them as files for the test suite
 cargo run --release -p conformance -- suite citeprocx          # run the official test suite
 cargo run --release -p conformance -- suite weavon sort_       # show the differences of some tests
 cargo run --release -p conformance -- csl-m citeprocx          # run the tests of CSL-M

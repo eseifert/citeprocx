@@ -25,3 +25,5 @@ There is one JSON file for each topic. The name of a file and the name of a case
 ## Reporting differences
 
 A difference is worth a report if the specification or the test suite supports the expected text. If they do not, it may still show a gap in the specification.
+
+`conformance corpus --export DIRECTORY` writes the cases in the format of the test suite of CSL, with the reason and the text of citeproc-js as comments. A case with a bibliography becomes a file of its own, because the format has only one result.

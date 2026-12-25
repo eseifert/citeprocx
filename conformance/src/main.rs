@@ -30,6 +30,7 @@ const USAGE: &str = "usage: conformance COMMAND
                                or write down the answers
   corpus ENGINE [FILTER]       run the cases of this project, whose files also
                                say what citeproc-js answers
+  corpus --export DIRECTORY    write them in the format of the test suite
   suite ENGINE [FILTER]        run the test suite; with FILTER, show differences
   csl-m ENGINE [FILTER]        run the tests of CSL-M in the same way
   styles ENGINE...             compare with citeproc-js over the styles repository
@@ -51,6 +52,7 @@ fn main() -> ExitCode {
         ["check", "--warnings"] => check::run(&paths, true),
         ["cases"] => cases::run(&paths.root, false),
         ["cases", "--update"] => cases::run(&paths.root, true),
+        ["corpus", "--export", dir] => corpus::export(&paths, dir),
         ["corpus", engine] => corpus::run(&paths, engine, ""),
         ["corpus", engine, filter] => corpus::run(&paths, engine, filter),
         ["suite", engine] => suite(&paths, Suite::Official, engine, None),

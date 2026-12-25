@@ -10,6 +10,9 @@ use crate::compare::{self, Verdict};
 use crate::engine::{Paths, Spec, ask_all};
 use crate::{read_json, workers};
 
+/// The version whose answers the files contain.
+const CITEPROC_JS: &str = "2.5.0";
+
 type Result<T> = std::result::Result<T, String>;
 
 /// A text that belongs to one citation or to the whole bibliography.
@@ -26,6 +29,7 @@ struct Case {
     name: String,
     why: String,
     style: String,
+    is_note: bool,
     items: Value,
     /// The cites of each citation.
     citations: Vec<Value>,
@@ -159,6 +163,7 @@ fn read(name: String, mut case: Value) -> Result<Case> {
     }
     Ok(Case {
         why: case["why"].as_str().ok_or("no reason")?.to_owned(),
+        is_note: case["class"] == "note",
         items: references.into(),
         name,
         style,
@@ -227,6 +232,68 @@ impl Case {
             .collect()
     }
 
+    /// The case as one or two files in the format of the test suite, with their
+    /// names. What stands between the sections is a comment there.
+    fn fixtures(&self) -> Vec<(String, String)> {
+        let section = |name: &str, text: &str| {
+            format!(">>==== {name} ====>>\n{text}\n<<==== {name} ====<<\n\n")
+        };
+        let json = |value: &Value| format!("{value:#}");
+        let start = |mode: &str, result: &str, others: &str| {
+            let mut out = format!("{}\n\n", self.why);
+            if !others.is_empty() {
+                out += &format!("citeproc-js {CITEPROC_JS} gives instead:\n\n{others}\n\n");
+            }
+            out + &section("MODE", mode)
+                + &section("RESULT", result)
+                + &section("CSL", &self.style)
+                + &section("INPUT", &json(&self.items))
+        };
+        let mut files = Vec::new();
+        if !self.checks.is_empty() {
+            let last = self.checks.len() - 1;
+            let lines = |text: fn(&Check) -> &str| {
+                let line = |(index, check): (usize, &Check)| match self.is_note {
+                    // Only the last citation is new.
+                    true if index == last => format!(">>[{index}] {}", text(check)),
+                    true => format!("..[{index}] {}", text(check)),
+                    false => text(check).to_owned(),
+                };
+                let lines = self.checks.iter().enumerate().map(line);
+                lines.collect::<Vec<_>>().join("\n")
+            };
+            let expected = lines(|check| &check.expected);
+            let other = lines(|check| check.citeproc_js.as_ref().unwrap_or(&check.expected));
+            let other = if other == expected { "" } else { &other };
+            let mut text = start("citation", &expected, other);
+            if self.is_note {
+                let steps = self.job()["citations"].take();
+                let steps = steps.as_array().into_iter().flatten();
+                let mut before = Vec::new();
+                let steps = steps.map(|step| {
+                    let own = json!([step["citationID"], step["properties"]["noteIndex"]]);
+                    let step = json!([step, before, []]);
+                    before.push(own);
+                    step
+                });
+                text += &section("CITATIONS", &json(&steps.collect()));
+            } else {
+                text += &section("CITATION-ITEMS", &json(&json!(self.citations)));
+            }
+            files.push((self.name.clone(), text));
+        }
+        if let Some(check) = &self.bibliography {
+            let other = check.citeproc_js.as_deref().unwrap_or_default();
+            let text = start("bibliography", &check.expected, other);
+            let name = match self.checks.is_empty() {
+                true => self.name.clone(),
+                false => format!("{}Bibliography", self.name),
+            };
+            files.push((name, text));
+        }
+        files
+    }
+
     fn len(&self) -> usize {
         self.checks.len() + usize::from(self.bibliography.is_some())
     }
@@ -265,6 +332,20 @@ pub fn run(paths: &Paths, engine: &str, filter: &str) -> Result<()> {
     if is_strict && different > 0 {
         return Err(format!("{different} texts are not as {as_expected}"));
     }
+    Ok(())
+}
+
+/// Writes the cases as files for the test suite, to contribute them.
+pub fn export(paths: &Paths, dir: &str) -> Result<()> {
+    let dir = Path::new(dir);
+    std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let cases = read_all(&paths.root.join("conformance/corpus"))?;
+    let files: Vec<_> = cases.iter().flat_map(Case::fixtures).collect();
+    for (name, text) in &files {
+        let path = dir.join(format!("{name}.txt"));
+        std::fs::write(&path, text).map_err(|e| format!("{}: {e}", path.display()))?;
+    }
+    println!("{} files in {}", files.len(), dir.display());
     Ok(())
 }
 
@@ -322,6 +403,28 @@ mod tests {
             let found = case.differences(&render(&case, &locale).unwrap(), false);
             assert!(found.is_empty(), "{}: {found:#?}", case.name);
         }
+    }
+
+    #[test]
+    fn writes_files_for_the_test_suite() {
+        let case = json!({
+            "why": "x",
+            "class": "note",
+            "citation": { "layout": "<text value='a'/>" },
+            "bibliography": { "layout": "<text value='b'/>", "expected": ["b"], "citeproc-js": [] },
+            "references": [{ "expected": "a" }, { "expected": "a", "citeproc-js": "c" }],
+        });
+        let files = read("a_B".to_owned(), case).unwrap().fixtures();
+        let [(name, citations), (other, bibliography)] = files.as_slice() else {
+            panic!("{files:?}");
+        };
+        assert_eq!([name.as_str(), other], ["a_B", "a_BBibliography"]);
+        assert!(citations.contains("gives instead:\n\n..[0] a\n>>[1] c\n"));
+        let parsed = crate::fixture::parse(name, citations).unwrap();
+        assert_eq!(parsed.expected, "..[0] a\n>>[1] a");
+        assert_eq!(parsed.job["citations"][1][1], json!([["c0", 1]]));
+        let parsed = crate::fixture::parse(other, bibliography).unwrap();
+        assert!(parsed.bibliography && parsed.expected.contains(">b</div>"));
     }
 
     #[test]
