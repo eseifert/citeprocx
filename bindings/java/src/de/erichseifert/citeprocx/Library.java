@@ -50,6 +50,7 @@ final class Library {
             new Function("cpx_document_set_abbreviations", "ippsp");
     static final Function DOCUMENT_SET_LANGUAGES =
             new Function("cpx_document_set_languages", "ippp");
+    static final Function DOCUMENT_SET_LINKS = new Function("cpx_document_set_links", "ipbp");
     static final Function DOCUMENT_REMOVE_REFERENCE =
             new Function("cpx_document_remove_reference", "ippsp");
     static final Function DOCUMENT_SET_UNCITED = new Function("cpx_document_set_uncited", "ipppsp");
@@ -71,8 +72,11 @@ final class Library {
     static final Function DOCUMENT_CITATIONS = new Function("cpx_document_citations", "ippp");
     static final Function DOCUMENT_BIBLIOGRAPHY =
             new Function("cpx_document_bibliography", "ipppp");
+    static final Function DOCUMENT_LABELS = new Function("cpx_document_labels", "ippp");
     static final Function DOCUMENT_RENDER_CITATION =
             new Function("cpx_document_render_citation", "ipppp");
+    static final Function DOCUMENT_RENDER_EACH =
+            new Function("cpx_document_render_each", "ipppppp");
     static final Function DOCUMENT_FREE = new Function("cpx_document_free", "vp");
     static final Function LANGUAGES_NEW = new Function("cpx_languages_new", "p");
     static final Function LANGUAGES_ADD = new Function("cpx_languages_add", "ipipsp");
@@ -91,6 +95,7 @@ final class Library {
     static final Function RUNS_PARSE = new Function("cpx_runs_parse", "ipspp");
     static final Function RUNS_TEXTS = new Function("cpx_runs_texts", "pp");
     static final Function RUNS_LOOKS = new Function("cpx_runs_looks", "pp");
+    static final Function RUNS_LINKS = new Function("cpx_runs_links", "pp");
     static final Function RUNS_FREE = new Function("cpx_runs_free", "vp");
     static final Function STYLE_PARSE = new Function("cpx_style_parse", "ipsppp");
     static final Function STYLE_COPY = new Function("cpx_style_copy", "pp");
@@ -323,6 +328,20 @@ final class Library {
             all[values.length] = place;
             run(function, all);
             return at(place);
+        }
+
+        /** Calls a function whose last results are new lists of texts. */
+        List<List<String>> lists(int count, Function function, Object... values) {
+            Object[] all = java.util.Arrays.copyOf(values, values.length + count);
+            for (int i = values.length; i < all.length; i++) {
+                all[i] = place();
+            }
+            run(function, all);
+            List<List<String>> lists = new ArrayList<>(count);
+            for (int i = values.length; i < all.length; i++) {
+                lists.add(take(at((MemorySegment) all[i])));
+            }
+            return lists;
         }
 
         MemorySegment pass(byte[] data) {

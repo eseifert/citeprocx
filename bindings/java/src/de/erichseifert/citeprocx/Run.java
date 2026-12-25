@@ -12,8 +12,9 @@ import java.util.Set;
  *
  * @param text the text without markup
  * @param looks how it looks
+ * @param link the target of the link to which it belongs, or an empty text
  */
-public record Run(String text, Set<Look> looks) {
+public record Run(String text, Set<Look> looks, String link) {
     /** A property of a run. */
     public enum Look {
         /** Italic. */
@@ -52,6 +53,16 @@ public record Run(String text, Set<Look> looks) {
     }
 
     /**
+     * Makes a run that belongs to no link.
+     *
+     * @param text the text without markup
+     * @param looks how it looks
+     */
+    public Run(String text, Set<Look> looks) {
+        this(text, looks, "");
+    }
+
+    /**
      * Takes a text of a document with the format {@link Format#RUNS} apart.
      *
      * @param text the text of a citation or an entry
@@ -65,9 +76,10 @@ public record Run(String text, Set<Look> looks) {
                 List<String> texts = Library.texts(Library.pointer(Library.RUNS_TEXTS, handle));
                 int[] looks =
                         Library.numbers(Library.pointer(Library.RUNS_LOOKS, handle), texts.size());
+                List<String> links = Library.texts(Library.pointer(Library.RUNS_LINKS, handle));
                 List<Run> runs = new ArrayList<>(texts.size());
                 for (int i = 0; i < texts.size(); i++) {
-                    runs.add(new Run(texts.get(i), looks(looks[i])));
+                    runs.add(new Run(texts.get(i), looks(looks[i]), links.get(i)));
                 }
                 return Collections.unmodifiableList(runs);
             } finally {

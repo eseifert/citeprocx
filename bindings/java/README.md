@@ -81,7 +81,9 @@ Java wants to know which code may call native libraries. Start your program with
 
 Close a document when it is no longer needed, because its memory is not part of the heap. Styles, locales and references are freed after garbage collection.
 
-The [output formats](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md) need different things from the document around them. HTML is escaped. Plain text is not, so a template must do it.
+The [output formats](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md) need different things from the document around them. HTML is escaped. Plain text is not, so a template must do it. With `links(true)`, addresses and identifiers such as a DOI [become links](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md#links).
+
+`document.renderEach(references)` renders each reference as if it were the only one, for example for the results of a search. It returns the citation and the bibliography entry of each and does not change the document, so one document is enough for all of them.
 
 ## Styles and locales
 
@@ -89,7 +91,7 @@ The CSL project publishes [styles](https://github.com/citation-style-language/st
 
 Compile a style once and keep it. Many styles for single journals only name another one in `parent`, which you load instead. Pass their `defaultLocale` to the builder with `lang`.
 
-How the bibliography is laid out is up to the application. The style tells what it wants with `hangingIndent`, `entrySpacing`, `lineSpacing` and `secondFieldAlign`, which [the documentation](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md#layout-of-the-bibliography) explains.
+How the bibliography is laid out is up to the application. The style tells what it wants with `hangingIndent`, `entrySpacing`, `lineSpacing` and `secondFieldAlign`, which [the documentation](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md#layout-of-the-bibliography) explains. Numbers and other labels in the left margin are also in the `label` of each entry, whose length tells how wide the column has to be.
 
 ## Errors and threads
 

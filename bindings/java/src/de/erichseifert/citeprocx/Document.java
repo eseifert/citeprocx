@@ -50,6 +50,12 @@ public final class Document implements AutoCloseable {
                         });
         handle = made;
         cleanable = CLEANER.register(this, () -> Library.call(Library.DOCUMENT_FREE, made));
+        if (options.links) {
+            use(call -> {
+                call.run(Library.DOCUMENT_SET_LINKS, handle, true);
+                return null;
+            });
+        }
     }
 
     /** Checks the locales and returns their handles. */
@@ -84,6 +90,7 @@ public final class Document implements AutoCloseable {
         private Collection<Locale> locales = List.of();
         private String lang = "";
         private Format format = Format.HTML;
+        private boolean links;
         private Map<Limit, Long> limits = Map.of();
 
         private Builder(Style style) {
@@ -120,6 +127,18 @@ public final class Document implements AutoCloseable {
          */
         public Builder format(Format format) {
             this.format = Objects.requireNonNull(format);
+            return this;
+        }
+
+        /**
+         * Sets whether the variables {@code URL}, {@code DOI}, {@code PMID} and {@code PMCID}
+         * become links. By default, they do not.
+         *
+         * @param links whether to make links
+         * @return this builder
+         */
+        public Builder links(boolean links) {
+            this.links = links;
             return this;
         }
 
@@ -467,14 +486,13 @@ public final class Document implements AutoCloseable {
      */
     public List<Entry> bibliography() {
         return read(call -> {
-            MemorySegment ids = call.place();
-            MemorySegment texts = call.place();
-            call.run(Library.DOCUMENT_BIBLIOGRAPHY, handle, ids, texts);
-            List<String> allTexts = Library.take(Library.at(texts));
-            List<String> allIds = Library.take(Library.at(ids));
-            List<Entry> entries = new ArrayList<>(allIds.size());
-            for (int i = 0; i < allIds.size(); i++) {
-                entries.add(new Entry(allIds.get(i), allTexts.get(i)));
+            var lists = call.lists(2, Library.DOCUMENT_BIBLIOGRAPHY, handle);
+            var ids = lists.get(0);
+            var texts = lists.get(1);
+            var labels = Library.take(call.make(Library.DOCUMENT_LABELS, handle));
+            List<Entry> entries = new ArrayList<>(ids.size());
+            for (int i = 0; i < ids.size(); i++) {
+                entries.add(new Entry(ids.get(i), texts.get(i), labels.get(i)));
             }
             return java.util.Collections.unmodifiableList(entries);
         });
@@ -492,5 +510,27 @@ public final class Document implements AutoCloseable {
                 read(call ->
                         Library.take(call.make(Library.DOCUMENT_RENDER_CITATION, handle, raw))
                                 .getFirst()));
+    }
+
+    /**
+     * Renders each reference as if it were the only one in a document. This is for lists whose
+     * items stand on their own, such as the results of a search. The document does not get the
+     * references, and those that it has make no difference.
+     *
+     * @param references the references
+     * @return the texts of each of them, in the same order
+     */
+    public List<Rendered> renderEach(References references) {
+        return use(call -> {
+            var lists = call.lists(3, Library.DOCUMENT_RENDER_EACH, handle, references.handle);
+            var citations = lists.get(0);
+            var entries = lists.get(1);
+            var labels = lists.get(2);
+            List<Rendered> all = new ArrayList<>(citations.size());
+            for (int i = 0; i < citations.size(); i++) {
+                all.add(new Rendered(citations.get(i), entries.get(i), labels.get(i)));
+            }
+            return java.util.Collections.unmodifiableList(all);
+        });
     }
 }

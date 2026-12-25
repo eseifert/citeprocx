@@ -18,11 +18,13 @@ Changes of the rendered text have a section of their own, because applications m
 - JavaScript: the option `links`, `Document.renderEach`, and `label` and `link` of entries and runs
 - Ruby: the option `links`, `Document#render_each`, `Entry#label` and `Run#link`
 - Go: `WithLinks`, `Document.RenderEach`, `Entry.Label` and `Run.Link`
+- Java: `links(true)` for the builder of a document, `Document.renderEach`, `Entry.label` and `Run.link`
 
 ### Changed
 
 - Python: `Entry` and `Run` have a third value, so code that unpacks them, as in `for id, text in …`, needs another name or `entry.text`
 - Go: `Entry` and `Run` have a third field, so literals without the names of the fields need it as well
+- Java: the records `Entry` and `Run` have a third component, which matters to patterns that take them apart
 
 ### Fixed
 

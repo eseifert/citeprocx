@@ -10,6 +10,7 @@ import de.erichseifert.citeprocx.Locale;
 import de.erichseifert.citeprocx.Name;
 import de.erichseifert.citeprocx.Reference;
 import de.erichseifert.citeprocx.References;
+import de.erichseifert.citeprocx.Rendered;
 import de.erichseifert.citeprocx.Run;
 import de.erichseifert.citeprocx.SecondFieldAlign;
 import de.erichseifert.citeprocx.Style;
@@ -51,6 +52,8 @@ final class Tests {
         run("layout", Tests::layout);
         run("errors", Tests::errors);
         run("pending edits", Tests::pendingEdits);
+        run("links and labels", Tests::linksAndLabels);
+        run("references each for itself", Tests::renderEach);
         run("typed references", Tests::typedReferences);
         run("values", Tests::values);
         run("threads", Tests::threads);
@@ -177,6 +180,50 @@ final class Tests {
             fails(CiteprocException.class, "", document::update);
             fails(IllegalStateException.class, "update()", () -> document.citation(0));
             equal(2, document.size());
+        }
+    }
+
+    private static void linksAndLabels() {
+        // An entry that has blocks of its own has no left margin.
+        String xml = new String(Cases.file("numeric.csl"), StandardCharsets.UTF_8);
+        xml = xml.replace(" display=\"block\"", "");
+        var linked = Style.parse(xml.getBytes(StandardCharsets.UTF_8));
+        var references =
+                References.ofMaps(
+                        List.of(
+                                Map.of("id", "a", "type", "book", "title", "a", "DOI", "10.1/a"),
+                                Map.of("id", "b", "type", "book", "title", "b", "DOI", "10.1/b")));
+        for (String target : List.of("", "https://doi.org/10.1/b")) {
+            var options = Document.builder(linked).locales(LOCALES).format(Format.RUNS);
+            options.links(!target.isEmpty());
+            var entries = options.renderBibliography(references);
+            equal(List.of("[1]", "[2]"), entries.stream().map(Entry::label).toList());
+            try (Document document = options.build()) {
+                var entry = document.renderEach(references).get(1).entry();
+                for (String text : List.of(entries.get(1).text(), entry)) {
+                    var run = Run.parse(text).stream().filter(r -> r.text().equals("10.1/b"));
+                    equal(target, run.findFirst().orElseThrow().link());
+                }
+            }
+        }
+    }
+
+    private static void renderEach() {
+        try (Document document = start()) {
+            document.add(Citation.of("doe"));
+            var each = document.renderEach(REFERENCES);
+            // Two works by Doe from 2020 need no letters if they stand alone.
+            equal(
+                    new Rendered("(Doe 2020)", "Doe, Jane. 2020. On Citations.", ""),
+                    each.getFirst());
+            equal("(Doe 2020)", each.get(1).citation());
+            equal(List.of(), document.renderEach(References.of()));
+            // The edit from above still waits for its update.
+            fails(IllegalStateException.class, "update", () -> document.citation(0));
+            document.update();
+            document.renderEach(REFERENCES);
+            equal(List.of("(Doe 2020)"), document.citations());
+            equal(1, document.bibliography().size());
         }
     }
 
