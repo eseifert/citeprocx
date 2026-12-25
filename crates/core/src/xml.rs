@@ -67,7 +67,11 @@ impl<'a> Reader<'a> {
         let bad = |c: char| {
             (c < ' ' && !matches!(c, '\t' | '\n' | '\r')) || c == '\u{fffe}' || c == '\u{ffff}'
         };
-        if let Some(offset) = text.find(bad) {
+        // Most files have no byte that these can start with, and looking at all
+        // bytes without a branch is much faster than decoding characters.
+        let is_suspect = |b: u8| (b < b' ' && !matches!(b, b'\t' | b'\n' | b'\r')) || b == 0xef;
+        let has_suspect = bytes.iter().fold(false, |any, &b| any | is_suspect(b));
+        if has_suspect && let Some(offset) = text.find(bad) {
             return Err(Error::syntax(offset, "forbidden control character"));
         }
         Ok(Reader {
@@ -619,7 +623,16 @@ mod tests {
             assert_eq!(kind(bad), ErrorKind::Syntax, "{bad}");
         }
         assert!(Reader::new(b"<s>\xff</s>", &Limits::default()).is_err());
-        assert!(Reader::new(b"<s>\0</s>", &Limits::default()).is_err());
+        for (text, offset) in [
+            ("<s>\0</s>", Some(3)),
+            ("<s>é\u{1f}</s>", Some(5)),
+            ("<s>\u{ff46}\u{fffe}</s>", Some(6)),
+            ("<s>\u{ffff}</s>", Some(3)),
+            ("\u{feff}<s>\t\r\n\u{ff46}\u{7f}</s>", None),
+        ] {
+            let error = Reader::new(text.as_bytes(), &Limits::default()).err();
+            assert_eq!(error.and_then(|e| e.offset()), offset, "{text:?}");
+        }
     }
 
     #[test]
