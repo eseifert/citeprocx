@@ -48,6 +48,7 @@ Changes of the rendered text have a section of their own, because applications m
 - An empty `range-delimiter` counts as not set, as in citeproc-js: `2001–2002`. 17 styles showed `20012002`.
 - Given names that a `givenname-disambiguation-rule` other than `by-cite` adds now count in sort keys, so `A. Doe 2005` comes before `Z. Doe 2001`.
 - - Terms and labels in title case no longer depend on the language of the reference. APA showed `(ed.)` instead of `(Ed.)` for a German book in an English list.
+- - Titles without a `language` stay as they are if the application chooses a language other than English. A German document showed `Das Kleine Buch`.
 
 ## [0.3.1] - 2026-12-25
 

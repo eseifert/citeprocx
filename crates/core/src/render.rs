@@ -297,7 +297,8 @@ impl<'a> Item<'a> {
 
     /// The rules for a text in the language `own`, which can be empty.
     fn case_rules_of<'s>(&self, own: &str, setup: &'s Setup) -> CaseRules<'s> {
-        let default = || setup.style.default_locale().unwrap_or("en");
+        // The user can choose another language than the style.
+        let default = || setup.main.locale.lang().unwrap_or("en");
         let lang = if own.is_empty() { default() } else { own };
         let lang = split_language(lang).map_or(lang, |(_, original)| original);
         // Some programs store a name such as "English", or several languages.

@@ -74,5 +74,14 @@
     "references": [
       { "language": "tr", "title": "deniz bilimi", "expected": "In: DENİZ BİLİMİ", "citeproc-js": "İn: DENİZ BİLİMİ" }
     ]
+  },
+  "TitleCaseInGermanDocuments": {
+    "why": "A reference without a language has the one of the style. The language that the user chooses replaces it, so German titles keep their case.",
+    "lang": "de-DE",
+    "citation": { "layout": "<text variable='title' text-case='title'/>" },
+    "references": [
+      { "title": "Das kleine Buch", "expected": "Das kleine Buch" },
+      { "language": "en", "title": "The small book", "expected": "The Small Book" }
+    ]
   }
 }
