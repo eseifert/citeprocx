@@ -1,0 +1,89 @@
+//! A document as a file, in the form that `conformance/README.md` describes.
+
+use std::path::Path;
+
+use serde_json::{Value, json};
+
+use crate::engine::Paths;
+use crate::read_json;
+
+type Result<T> = std::result::Result<T, String>;
+
+#[derive(Clone, Debug)]
+pub struct Document {
+    /// The name in the repository of styles, or a path.
+    pub style: String,
+    pub xml: String,
+    pub lang: Option<String>,
+    /// The references in CSL JSON.
+    pub items: Vec<Value>,
+    /// The cites of each citation.
+    pub citations: Vec<Vec<Value>>,
+}
+
+impl Document {
+    pub fn read(paths: &Paths, path: &Path) -> Result<Self> {
+        let value = read_json(path)?;
+        let list = |key: &str| value[key].as_array().cloned();
+        let items = list("items").ok_or("items is missing")?;
+        let citations = match list("citations") {
+            Some(citations) => citations
+                .iter()
+                .map(|cites| cites.as_array().cloned())
+                .collect::<Option<_>>()
+                .ok_or("a citation is no list of cites")?,
+            None => items
+                .iter()
+                .map(|i| vec![json!({ "id": i["id"] })])
+                .collect(),
+        };
+        let style = value["style"].as_str().ok_or("style is missing")?;
+        Ok(Document {
+            xml: read_style(paths, path, style)?,
+            style: style.to_owned(),
+            lang: value["lang"].as_str().map(str::to_owned),
+            items,
+            citations,
+        })
+    }
+
+    /// The same form that `read` takes.
+    pub fn to_json(&self) -> Value {
+        let mut value = json!({
+            "style": self.style,
+            "items": self.items,
+            "citations": self.citations,
+        });
+        if let Some(lang) = &self.lang {
+            value["lang"] = lang.as_str().into();
+        }
+        value
+    }
+
+    pub fn job(&self) -> Value {
+        let citation = |(i, cites): (usize, &Vec<Value>)| {
+            json!({
+                "citationID": format!("c{i}"),
+                "citationItems": cites,
+                "properties": { "noteIndex": i + 1 },
+            })
+        };
+        let citations: Vec<Value> = self.citations.iter().enumerate().map(citation).collect();
+        json!({
+            "work": "document",
+            "style": self.xml,
+            "lang": self.lang,
+            "items": self.items,
+            "citations": citations,
+        })
+    }
+}
+
+/// A style from the repository, or a file next to the document.
+pub fn read_style(paths: &Paths, document: &Path, name: &str) -> Result<String> {
+    let path = match name.ends_with(".csl") {
+        true => document.with_file_name(name),
+        false => paths.upstream.join(format!("styles/{name}.csl")),
+    };
+    std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))
+}

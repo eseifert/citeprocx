@@ -21,6 +21,7 @@ cargo run --release -p conformance -- suite weavon sort_       # show the differ
 cargo run --release -p conformance -- csl-m citeprocx          # run the tests of CSL-M
 cargo run --release -p conformance -- styles weavon hayagriva  # compare with citeproc-js over all styles
 cargo run --release -p conformance -- csl-m-styles citeprocx   # the same for the published styles of CSL-M
+cargo run --release -p conformance -- reduce citeprocx FILE    # show how a document differs from citeproc-js
 cargo run --release -p conformance -- bench weavon apa 1000    # measure time and memory
 cargo run --release -p conformance -- bench citeprocx apa 500 append  # add the citations one by one and time the last ones
 cargo run --release -p conformance -- prepare                  # install the engines for other languages
@@ -40,6 +41,33 @@ The adapters for engines in other languages render whole documents and single ci
 `upstream.json` pins the exact commits of the test suite, locales, styles, CSL-M styles and modules, and citeproc-js. Update the test suite and the locales together, because locale changes alter expected results. All engines use the same pinned locale files.
 
 A test passes if the text is identical after ignoring white space around block tags, the spelling of character entities (`&#38;` or `&amp;`), and for engines without live editing the marks for changed citations.
+
+## Reducing a document with a difference
+
+`reduce ENGINE FILE` renders a document with citeproc-js and another engine and shows each kind of difference between them once. Texts that differ in the same way, apart from numbers and capitalized words, are of the same kind.
+
+The file describes the document in JSON:
+
+```json
+{
+  "style": "apa",
+  "lang": "en-GB",
+  "items": [
+    { "id": "maps", "type": "book", "title": "Harbour maps", "issued": { "date-parts": [[2005, 2, 28]] } }
+  ],
+  "citations": [
+    [{ "id": "maps", "locator": "12", "label": "page" }],
+    [{ "id": "maps", "prefix": "see " }]
+  ]
+}
+```
+
+| Key | Content |
+|---|---|
+| `style` | The name of a style in the repository of CSL, or the path of a `.csl` file, relative to the JSON file |
+| `lang` | The language of the document. Without it, the style decides |
+| `items` | The references in CSL JSON |
+| `citations` | A list of citations, each with its cites as in citeproc-js. Without it, each reference is cited once. In a note style, each citation stands in a note of its own |
 
 ## Own test cases
 

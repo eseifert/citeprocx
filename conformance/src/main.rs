@@ -5,10 +5,13 @@ mod cases;
 mod check;
 mod compare;
 mod corpus;
+mod difference;
+mod document;
 mod engine;
 mod fixture;
 mod known;
 mod ranking;
+mod reduce;
 mod reference;
 mod whole;
 mod workload;
@@ -35,6 +38,8 @@ const USAGE: &str = "usage: conformance COMMAND
   csl-m ENGINE [FILTER]        run the tests of CSL-M in the same way
   styles ENGINE...             compare with citeproc-js over the styles repository
   csl-m-styles ENGINE...       compare with it over the published styles of CSL-M
+  reduce ENGINE FILE           show how it renders a document differently than
+                               citeproc-js
   bench ENGINE STYLE COUNT [document|append]
                                measure speed and memory
   prepare                      install the engines for other languages
@@ -65,6 +70,7 @@ fn main() -> ExitCode {
         ["csl-m-styles", ref engines @ ..] if !engines.is_empty() => {
             styles(&paths, "csl-m-styles", "legal.json", engines)
         }
+        ["reduce", engine, file] => reduce::run(&paths, engine, file),
         ["bench", engine, style, count] => bench(&paths, engine, style, count, Work::Document),
         ["bench", engine, style, count, "document"] => {
             bench(&paths, engine, style, count, Work::Document)
