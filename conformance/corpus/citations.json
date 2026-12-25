@@ -158,5 +158,12 @@
       { "author": [{ "family": "Doe" }], "issued": { "date-parts": [[1999]] } }
     ],
     "citations": [{ "cites": [{ "id": "1" }, { "id": "2" }, { "id": "3" }], "expected": "Doe 1999; Doe 2005; Roe 1990", "citeproc-js": "Roe 1990; Doe 1999; Doe 2005" }]
+  },
+  "FrenchQuotationMarksInAKey": {
+    "why": "Punctuation does not count for the order, and so the space behind a quotation mark must not count either.",
+    "citation": { "sort": "<key macro='key'/>", "delimiter": "; ", "layout": "<text macro='key'/>" },
+    "macros": "<macro name='key'><names variable='author'><name form='short'/><substitute><text variable='title' prefix='«\u00a0' suffix='\u00a0»'/></substitute></names></macro>",
+    "references": [{ "title": "Rivières" }, { "author": [{ "family": "Doe" }] }, { "author": [{ "family": "Roy" }] }],
+    "citations": [{ "cites": [{ "id": "1" }, { "id": "2" }, { "id": "3" }], "expected": "Doe; «\u00a0Rivières\u00a0»; Roy" }]
   }
 }

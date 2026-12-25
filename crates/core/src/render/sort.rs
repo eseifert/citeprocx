@@ -130,8 +130,13 @@ fn strip_punctuation(text: &str, out: &mut String) {
             fixed = fixed.or(Some(out.len()));
         } else if c == DATE {
             out.truncate(fixed.take().unwrap_or(out.len()));
+        } else if c.is_whitespace() {
+            // There is one behind an opening « as well.
+            if out.len() > start {
+                out.push(c);
+            }
         } else if !is_punctuation(c) {
-            if !is_fixed && c != ' ' {
+            if !is_fixed {
                 fixed = None;
             }
             out.push(c);

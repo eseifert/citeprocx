@@ -53,6 +53,7 @@ Changes of the rendered text have a section of their own, because applications m
 - - Ordinals in Portuguese, Galician, Catalan, Arabic and Punjabi work for nouns without a gender: `2.ª ed.` and `segunda`. They were `2 ed.` and `second`.
 - The dots of an ellipsis behind a text in quotation marks stay together: `“Tides”..., op. cit.` instead of `“Tides.”.., op. cit.`
 - Uncertain dates such as `c. 1999` are sorted among the other years. In 122 styles with this term they could come after all of them.
+- Titles in French quotation marks are sorted by their first letter in 16 styles that write the marks as affixes. They came before all names.
 
 ## [0.3.1] - 2026-12-25
 

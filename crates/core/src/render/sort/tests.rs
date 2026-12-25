@@ -61,6 +61,10 @@ fn ignores_case_accents_markup_and_punctuation() {
     assert_eq!(by_title(&["<b>c</b>", "\"B\"", "(a)"]), "2 1 0");
     assert_eq!(by_title(&["ab", "a b", "a, b", "a.b"]), "1 2 0 3");
     assert_eq!(by_title(&["b", "...", "", "a"]), "1 3 0 2");
+    // The second one has no-break spaces.
+    let json = r#"[{"id": 0, "title": "b"}, {"id": 1, "title": "«\u00a0c\u00a0»"},
+        {"id": 2, "title": "« a »"}]"#;
+    assert_eq!(sort("", "", "<key variable='title'/>", json), "2 0 1");
 }
 
 #[test]
