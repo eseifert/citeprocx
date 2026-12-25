@@ -19,7 +19,7 @@ use crate::modules::Module;
 use crate::multilingual::Tags;
 use crate::names::{NameOptions, Names};
 use crate::options::{
-    BibliographyOptions, CitationOptions, SecondFieldAlign, SortKey, StyleOptions,
+    BibliographyOptions, CitationOptions, Collapse, SecondFieldAlign, SortKey, StyleOptions,
 };
 use crate::strings::{Strings, Sym};
 use crate::vocab::{Term, TermForm, Variable, words};
@@ -191,6 +191,12 @@ impl Style {
     /// Whether citations belong into footnotes or endnotes.
     pub fn uses_notes(&self) -> bool {
         self.class == StyleClass::Note
+    }
+
+    /// Whether cites with the same names belong together.
+    pub(crate) fn groups_cites(&self) -> bool {
+        let options = &self.citation_options;
+        options.cite_group_delimiter.is_some() || options.collapse.is_some_and(Collapse::is_by_year)
     }
 
     /// Whether the style has a bibliography at all.

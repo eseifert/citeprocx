@@ -296,6 +296,12 @@ impl<'a> Compiler<'a> {
             ));
         }
         self.style.class = class.ok_or_else(|| Error::invalid(0, "the style has no class"))?;
+        let is_grouped = !self.style.uses_notes() && self.style.groups_cites();
+        let sort = &mut self.style.citation.sort;
+        if is_grouped && !sort.is_empty() {
+            // It decides between cites whose other keys are equal.
+            sort.push(SortKey::new(SortBy::Names));
+        }
         self.finish()
     }
 
@@ -439,13 +445,7 @@ impl<'a> Compiler<'a> {
             let offset = self.reader.offset();
             let mut attributes = self.reader.take_attributes();
             let mut by = None;
-            let mut key = SortKey {
-                by: SortBy::Unknown,
-                descending: false,
-                names_min: None,
-                names_use_first: None,
-                names_use_last: None,
-            };
+            let mut key = SortKey::new(SortBy::Unknown);
             for a in &mut attributes {
                 match a.name {
                     "variable" => {

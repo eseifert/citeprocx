@@ -15,8 +15,12 @@ fn style_with(citation: &str, bibliography: &str, macros: &str) -> Box<Style> {
 }
 
 fn parsed(content: &str) -> Box<Style> {
+    with_class("note", content)
+}
+
+fn with_class(class: &str, content: &str) -> Box<Style> {
     let xml = format!(
-        "<style xmlns='http://purl.org/net/xbiblio/csl' class='note' version='1.0'>\
+        "<style xmlns='http://purl.org/net/xbiblio/csl' class='{class}' version='1.0'>\
          <info><title>T</title><id>i</id></info>{content}</style>"
     );
     match StyleFile::parse(xml.as_bytes(), &Limits::default()) {
@@ -477,6 +481,42 @@ fn hides_authors_or_shows_nothing_else() {
         document.push_citation(signed(cites, 0)).unwrap();
         document.update().unwrap();
         assert_eq!(document.citation(0), Some(expected), "{options} {cites}");
+    }
+}
+
+#[test]
+fn names_decide_between_equal_cites_in_groups() {
+    const LAYOUT: &str = "<layout delimiter=' '><text variable='title' suffix=':'/>\
+        <names variable='author'><substitute><text variable='title'/></substitute></names></layout>";
+    const SORT: &str = "<sort><key variable='type'/></sort>";
+    const GROUPS: &str = "cite-group-delimiter=','";
+    let sorted = "A:Doe,B:Doe N:N C:Roe";
+    for (class, options, sort, expected) in [
+        ("in-text", GROUPS, SORT, sorted),
+        (
+            "in-text",
+            "collapse='year' cite-group-delimiter=','",
+            SORT,
+            "A:Doe,B: N:N C:Roe",
+        ),
+        // Without keys, the user decides about the order.
+        ("in-text", GROUPS, "", "C:Roe N:N A:Doe,B:Doe"),
+        ("in-text", "", SORT, "C:Roe N:N A:Doe B:Doe"),
+        ("note", GROUPS, SORT, "C:Roe N:N A:Doe,B:Doe"),
+    ] {
+        let style = with_class(
+            class,
+            &format!("<citation {options}>{sort}{LAYOUT}</citation>"),
+        );
+        let mut document = Document::new(&style, None, &[], OutputFormat::Plain, Limits::default());
+        document.add_references(references(WORKS));
+        document.push_citation(cite("c n a b")).unwrap();
+        document.update().unwrap();
+        assert_eq!(
+            document.citation(0),
+            Some(expected),
+            "{class} {options} {sort}"
+        );
     }
 }
 

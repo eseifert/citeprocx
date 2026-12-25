@@ -272,10 +272,7 @@ impl<'a> Renderer<'a> {
     /// the first one of them.
     fn group(&self, pieces: &mut [Piece]) {
         let style = self.setup.style;
-        let options = &style.citation_options;
-        let is_wanted = pieces.len() > 1
-            && (options.cite_group_delimiter.is_some()
-                || options.collapse.is_some_and(Collapse::is_by_year));
+        let is_wanted = pieces.len() > 1 && style.groups_cites();
         let mut known = BTreeMap::new();
         for (index, piece) in pieces.iter_mut().enumerate() {
             let names = text(&self.cites, piece.names);

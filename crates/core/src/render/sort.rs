@@ -14,10 +14,11 @@ use icu_locale_core::Locale as Tag;
 use super::{Item, Memory, Setup, Walker};
 use crate::date::{Date, DatePoint, RangeEnd};
 use crate::date_format::DatePartName;
+use crate::document::Authors;
 use crate::error::Result;
 use crate::names::{NameForm, NameOptions, Names};
 use crate::options::{SortBy, SortKey};
-use crate::output::Buffer;
+use crate::output::{Buffer, Place};
 use crate::reference::Field;
 use crate::style::Section;
 use crate::vocab::{Variable, VariableKind};
@@ -59,6 +60,10 @@ impl Keys {
             out.clear();
             let item = Item {
                 sort: Some(key),
+                authors: match key.by {
+                    SortBy::Names => Authors::Only,
+                    _ => Authors::Shown,
+                },
                 ..*item
             };
             let mut walker = Walker::new(setup, &item, memory, out);
@@ -69,9 +74,17 @@ impl Keys {
                         walker.run(nodes)?;
                     }
                 }
+                SortBy::Names => {
+                    if let Some((layout, _)) = setup.layout(section, item.reference) {
+                        walker.run(layout.nodes.clone())?;
+                    }
+                }
                 SortBy::Unknown => {}
             }
             work = work.saturating_add(1 + walker.work.get());
+            if key.by == SortBy::Names {
+                out.keep(Place::default(), memory.names());
+            }
             if out.text.is_empty() && memory.counts_names {
                 // No names at all are fewer than one, and not a missing key.
                 out.text.push('0');

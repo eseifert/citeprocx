@@ -70,9 +70,12 @@ fn keys(style: &Style, section: &Section) -> Facts {
         SortBy::Macro(index) => Some(index),
         _ => None,
     });
+    let by_names = section.sort.iter().any(|key| key.by == SortBy::Names);
+    let layouts = section.layouts.iter().filter(|_| by_names);
+    let layouts = layouts.map(|layout| layout.nodes.clone());
     let modules = || style.modules.iter().map(Some).chain([None]);
     let nodes = |index| modules().filter_map(move |module| style.macro_nodes(index, module));
-    facts(style, &mut macros.by_ref().flat_map(nodes))
+    facts(style, &mut macros.by_ref().flat_map(nodes).chain(layouts))
 }
 
 /// Looks at elements and at all macros that they call.

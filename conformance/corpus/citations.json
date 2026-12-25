@@ -66,5 +66,43 @@
       { "cites": [{ "id": "1", "author-only": true }], "expected": "Doe" },
       { "cites": [{ "id": "1" }], "expected": "Doe, Tides", "citeproc-js": "Doe, again" }
     ]
+  },
+  "NamesDecideBetweenEqualKeys": {
+    "why": "The specification leaves open what happens if all keys are equal. In a style that groups cites by their names, their order should not depend on the user either. Many styles only sort by the year.",
+    "citation": { "attributes": "collapse='year' cite-group-delimiter=', '", "sort": "<key variable='issued'/>", "delimiter": "; ", "layout": "<group delimiter=', '><names variable='author'><name form='short' et-al-min='2' et-al-use-first='1'/></names><date variable='issued'><date-part name='year'/></date></group>" },
+    "terms": "<term name='et-al'>et al.</term>",
+    "references": [
+      { "author": [{ "family": "Roe" }], "issued": { "date-parts": [[2001]] } },
+      { "author": [{ "family": "Doe" }], "issued": { "date-parts": [[2001]] } },
+      { "author": [{ "family": "Poe" }], "issued": { "date-parts": [[1999]] } },
+      { "author": [{ "family": "Doe" }, { "family": "Abel" }], "issued": { "date-parts": [[2001]] } }
+    ],
+    "citations": [
+      { "cites": [{ "id": "1" }, { "id": "2" }, { "id": "3" }], "expected": "Poe, 1999; Doe, 2001; Roe, 2001" },
+      { "cites": [{ "id": "4" }, { "id": "2" }], "expected": "Doe, 2001; Doe et al., 2001" }
+    ]
+  },
+  "HiddenNamesDoNotDecide": {
+    "why": "Names behind et al. cannot be seen, so the order of the user stays.",
+    "citation": { "attributes": "collapse='year' cite-group-delimiter=', '", "sort": "<key variable='type'/>", "delimiter": "; ", "layout": "<group delimiter=', '><names variable='author'><name form='short' et-al-min='2' et-al-use-first='1'/></names><date variable='issued'><date-part name='year'/></date></group>" },
+    "terms": "<term name='et-al'>et al.</term>",
+    "references": [
+      { "author": [{ "family": "Doe" }, { "family": "Zeck" }], "issued": { "date-parts": [[2001]] } },
+      { "author": [{ "family": "Doe" }, { "family": "Abel" }], "issued": { "date-parts": [[1999]] } }
+    ],
+    "citations": [
+      { "cites": [{ "id": "1" }, { "id": "2" }], "expected": "Doe et al., 2001, 1999" }
+    ]
+  },
+  "NamesDoNotReplaceTheSecondKey": {
+    "why": "The specification uses the keys in sequence, so names that are no key can only decide after the last one.",
+    "citation": { "attributes": "collapse='year' cite-group-delimiter=', '", "sort": "<key variable='type'/><key variable='issued'/>", "delimiter": "; ", "layout": "<group delimiter=', '><names variable='author'><name form='short'/></names><date variable='issued'><date-part name='year'/></date></group>" },
+    "references": [
+      { "author": [{ "family": "Roe" }], "issued": { "date-parts": [[1999]] } },
+      { "author": [{ "family": "Doe" }], "issued": { "date-parts": [[2001]] } }
+    ],
+    "citations": [
+      { "cites": [{ "id": "1" }, { "id": "2" }], "expected": "Roe, 1999; Doe, 2001", "citeproc-js": "Doe, 2001; Roe, 1999" }
+    ]
   }
 }

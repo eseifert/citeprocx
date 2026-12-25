@@ -15,7 +15,7 @@ use crate::locale::Locale;
 use crate::names::{
     Affixed, And, DelimiterPrecedes, NameForm, NameLabel, NameOptions, Names, SortOrder,
 };
-use crate::options::DemoteParticle;
+use crate::options::{DemoteParticle, SortBy};
 use crate::person::{Initials, Person, is_east_asian};
 use crate::reference::{Field, Name, Reference};
 use crate::strings::Sym;
@@ -530,7 +530,15 @@ impl<'a> Walker<'a> {
             return Ok(());
         }
         let term = self.locale.term(names.et_al.term, TermForm::Long, false);
-        if term.is_empty() || self.item.sort.is_some() {
+        if let Some(key) = self.item.sort {
+            if key.by == SortBy::Names {
+                // One person comes before the same one "et al.". Unicode sorts
+                // this character behind all others.
+                self.out.content(" \u{ffff}");
+            }
+            return Ok(());
+        }
+        if term.is_empty() {
             return Ok(());
         }
         let has_delimiter = match options.delimiter_precedes_et_al {

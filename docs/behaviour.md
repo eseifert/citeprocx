@@ -59,6 +59,7 @@ Fields whose value makes no sense for their variable, such as a list where a tex
 | `strip-periods` on a group, for affixes and months within it | removes none of their periods | removes them, as the specification says |
 | `strip-periods="false"` on a text in quotation marks | keeps a comma or period behind it out of the quotation marks | makes no difference, because it is the default |
 | A comma or period from another element behind a text that the style formats and puts in quotation marks, if the locale puts it inside of the marks | stands outside of the marks or of the formatted text, as in `“<i>A</i>”, B` or `“<i>A</i>,” B` | stands inside of both: `“<i>A,</i>” B`. As in citeproc-js, it stands behind markup in a title: `“CO<sub>2</sub>,” B` |
+| The same with a comma at the start of the suffix that the user gives to a cite | stands outside of the marks | stands inside of them, like any other comma |
 | `vertical-align="baseline"` within a superscript | `<span style="baseline">` | `<span class="baseline">`, as the test suite expects |
 | `font-weight="light"` | no markup | `font-weight:lighter` |
 | `DOI` with characters such as `<` or `#`, which old ones have, behind the prefix `https://dx.doi.org/` or `http://doi.org/` | shown as they are, which breaks the address | become `%3C` or `%23`, as in both processors behind `https://doi.org/`. What is encoded already stays as it is |
@@ -236,15 +237,16 @@ In all other cases the note numbers only matter for `near-note` and for `ibid`, 
 
 ## Sorting
 
-Sort keys are compared by the collation rules of the language of the document. The specification leaves the details open, so they follow citeproc-js: case, accents, markup and punctuation do not count, digits are compared as numbers, and keys that only differ in these points are equal, so that the next key decides. References without a value come last in both directions.
+Sort keys are compared by the collation rules of the language of the document. The specification leaves the details open, so they follow citeproc-js: case, accents, markup and punctuation do not count, digits are compared as numbers, and keys that only differ in these points are equal, so that the next key decides. References without a value come last in both directions. Where cites with equal keys do not form groups, they stay in the order of the citation.
 
 Names in a key are written with the family name first, without labels, the word for "and" and "et al.". A key for a name variable follows the options for "et al." and initials of its `cs:citation` or `cs:bibliography`. A key that counts names is 0 if there are none, so it does not count as missing. All dates in a key become numbers with the parts that the style shows, so affixes and the order of the parts do not matter.
 
 | Input | citeproc-js | citeprocx |
 |---|---|---|
-| A `term` or `value` that stands in for missing names in a key, for example "Anonymous" in `cs:substitute` | the key counts as missing | sorted by this text |
+| A `term` or `value` that stands in for a missing name or date in a key, for example "Anonymous" or "n.d." | the key counts as missing | sorted by this text |
 | A space at the start of a key, for example from a prefix | comes before all letters | does not count |
-| Cites with equal keys in a style with `collapse` | change their order | stay in the order of the citation |
+| Cites with equal keys in an in-text style with `cite-group-delimiter` or with `collapse` by year | sorted by the names as they are shown, so `A. Zeck` comes before `J. Abel`. Cites with a title instead of names come last | sorted by the names as in other keys, with the family name first, or by what stands in for them. In both, names behind "et al." do not count |
+| The same, if the style has more than one key | the names count more than the second key | the names only decide if all keys are equal, because the specification says that keys are used in sequence |
 
 ### Titles in CSL-M
 

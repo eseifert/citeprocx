@@ -221,11 +221,25 @@ pub struct SortKey {
     pub names_use_last: Option<bool>,
 }
 
+impl SortKey {
+    pub fn new(by: SortBy) -> Self {
+        SortKey {
+            by,
+            descending: false,
+            names_min: None,
+            names_use_first: None,
+            names_use_last: None,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum SortBy {
     Variable(Variable),
     /// Index of a macro.
     Macro(u32),
+    /// The first names of the layout, or what stands in for them.
+    Names,
     /// A variable that this version does not know. All references are equal.
     Unknown,
 }
