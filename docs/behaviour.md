@@ -171,7 +171,7 @@ If all cites of a citation leave out the names and the style shows nothing else,
 | Input | citeproc-js | citeprocx |
 |---|---|---|
 | Cites with the same names that do not stand next to each other, in an in-text style with `cite-group-delimiter` or with `collapse` by year | stay where they are and do not form a group | are moved behind the first of them, as the specification says. In note styles they stay where they are |
-| A cite without names behind one with names, in a style with `collapse` by year | belongs to the group of the cite in front of it: `(Doe, 2005, 1987)` | does not belong to a group: `(Doe, 2005; 1987)` |
+| A cite without names behind one with names, in a style with `collapse` by year | belongs to the group of the cite in front of it: `(Doe, 2005, 1987)`. With `collapse="year-suffix"` and the same year for both, it is missing: `(Doe, 2005)` | does not belong to a group: `(Doe, 2005; 1987)` |
 | `after-collapse-delimiter` behind a single cite with `collapse="year"` | used | the delimiter of the layout, because the specification only uses the other one behind a collapsed group |
 | `after-collapse-delimiter` without `cite-group-delimiter` | the delimiter of the layout stands within a group | `, ` stands within a group, which is the default of the specification |
 | `collapse="year-suffix"` with a locator | the letter alone stands in front of the locator: `2000a, b, p. 5` | the year is repeated for this cite and for the next one, as in the example of the specification: `2000a, 2000b, p. 5, 2000c` |
@@ -322,6 +322,7 @@ Only the parts between the first and the last one that differ are written twice 
 | Labels inside of a number in a plain style, such as `7, p. 3-8` | are recognized, which gives `7th, pp. 3–8` as an ordinal | are ordinary text, so the number is not numeric and stays as it is |
 | Roman numerals from 4000 on | `mmmm` | Arabic digits |
 | A label for an empty variable, such as `page` in front of a locator | shown, except in a group without any other text | not shown, as the specification says |
+| `form="symbol"` for a term without a symbol in the language of the document, such as `chapter` in German | the short form of this language: `Kap. 3` | the English symbol, `c. 3`, because the specification looks in all locales for one form before it tries the next form |
 | Ordinals in a style that defines only some of the `ordinal` terms | uses those of the locale file, or the plain `ordinal` of the style for every number | only uses those of the style, because the specification says that they replace all others |
 | Several hyphens, such as `1-2-3` | `1-2–3` | `1-2-3`, because it is not a range |
 

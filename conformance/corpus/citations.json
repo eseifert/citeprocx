@@ -104,5 +104,18 @@
     "citations": [
       { "cites": [{ "id": "1" }, { "id": "2" }], "expected": "Roe, 1999; Doe, 2001", "citeproc-js": "Doe, 2001; Roe, 1999" }
     ]
+  },
+  "CitesWithoutNamesAreKept": {
+    "why": "A cite without names has nothing to share with the cite in front of it. If both are from the same year, citeproc-js even leaves out the second one, so a source is missing.",
+    "citation": { "attributes": "collapse='year-suffix' disambiguate-add-year-suffix='true'", "delimiter": "; ", "layout": "<group delimiter=' '><names variable='author'><name form='short'/></names><date variable='issued'><date-part name='year'/></date></group>" },
+    "references": [
+      { "title": "A", "author": [{ "family": "Doe" }], "issued": { "date-parts": [[2005]] } },
+      { "title": "B", "issued": { "date-parts": [[2005]] } },
+      { "title": "C", "issued": { "date-parts": [[1987]] } }
+    ],
+    "citations": [
+      { "cites": [{ "id": "1" }, { "id": "2" }], "expected": "Doe 2005; 2005", "citeproc-js": "Doe 2005" },
+      { "cites": [{ "id": "1" }, { "id": "3" }], "expected": "Doe 2005; 1987", "citeproc-js": "Doe 2005, 1987" }
+    ]
   }
 }
