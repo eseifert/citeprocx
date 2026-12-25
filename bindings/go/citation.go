@@ -1,5 +1,19 @@
 package citeprocx
 
+// Authors tells what a cite shows of the authors, or of what the style puts in
+// their place.
+type Authors string
+
+const (
+	AuthorsShown Authors = ""
+	// AuthorsHidden leaves them out, as in "(1999)", because they stand in the
+	// text.
+	AuthorsHidden Authors = "hidden"
+	// AuthorsOnly shows nothing else. For "Doe (1999)", cite the reference with
+	// AuthorsOnly and then with AuthorsHidden.
+	AuthorsOnly Authors = "only"
+)
+
 // A Cite is a reference within a citation.
 type Cite struct {
 	// ID is the id of the reference.
@@ -12,6 +26,8 @@ type Cite struct {
 	// title.
 	Prefix string `json:"prefix,omitempty"`
 	Suffix string `json:"suffix,omitempty"`
+	// Authors are shown by default.
+	Authors Authors `json:"authors,omitempty"`
 }
 
 // A Citation is one or more references that are cited at the same place.
@@ -48,7 +64,15 @@ func (i *instance) citation(c Citation) (uint32, error) {
 				return err
 			}
 		}
-		return nil
+		switch cite.Authors {
+		case AuthorsShown, "shown":
+			return nil
+		case AuthorsHidden:
+			return i.run("cpx_citation_set_authors", handle, 1)
+		case AuthorsOnly:
+			return i.run("cpx_citation_set_authors", handle, 2)
+		}
+		return newError(ErrArgument, "%q says nothing about the authors", cite.Authors)
 	}
 	for _, cite := range c.Cites {
 		if err := add(cite); err != nil {

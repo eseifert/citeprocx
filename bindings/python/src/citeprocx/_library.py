@@ -135,6 +135,7 @@ references_free = _declare(_slow, "references_free", None, c_void_p)
 citation_new = _declare(_fast, "citation_new", c_void_p, c_uint32)
 citation_add = _fallible(_fast, "citation_add", c_void_p, *_TEXT)
 citation_set = _fallible(_fast, "citation_set", c_void_p, c_int32, *_TEXT)
+citation_set_authors = _fallible(_fast, "citation_set_authors", c_void_p, c_int32)
 citation_free = _declare(_fast, "citation_free", None, c_void_p)
 
 languages_new = _declare(_fast, "languages_new", c_void_p)

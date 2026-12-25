@@ -3,10 +3,14 @@
 module Citeprocx
   # A reference within a citation. The label is the kind of locator, for example
   # `"chapter"`, and pages if it is missing. The prefix and the suffix may contain
-  # the same markup as a title.
-  class Cite < Data.define(:id, :locator, :label, :prefix, :suffix)
-    def self.new(id, locator: nil, label: nil, prefix: nil, suffix: nil)
-      super(id:, locator:, label:, prefix:, suffix:)
+  # the same markup as a title. The authors are `:shown`, `:hidden` as in "(1999)",
+  # or the `:only` thing that is shown. For "Doe (1999)", cite the reference with
+  # `:only` and then with `:hidden`.
+  class Cite < Data.define(:id, :locator, :label, :prefix, :suffix, :authors)
+    AUTHORS = %i[shown hidden only].freeze
+
+    def self.new(id, locator: nil, label: nil, prefix: nil, suffix: nil, authors: :shown)
+      super(id:, locator:, label:, prefix:, suffix:, authors:)
     end
   end
 
@@ -44,6 +48,10 @@ module Citeprocx
       [cite.locator, cite.label, cite.prefix, cite.suffix].each_with_index do |value, part|
         Library.citation_set(handle, part, *Library.text(String(value))) if value
       end
+      authors = Cite::AUTHORS.index(cite.authors)
+      raise ArgumentError, "the authors must be one of #{Cite::AUTHORS.join(", ")}" unless authors
+
+      Library.citation_set_authors(handle, authors) if authors.positive?
     end
   end
 

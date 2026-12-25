@@ -10,8 +10,10 @@ import java.util.Objects;
  * @param label the kind of locator, for example {@code "chapter"}; pages if it is empty
  * @param prefix the text in front of it, which may contain the same markup as a title
  * @param suffix the text behind it
+ * @param authors whether the authors are shown
  */
-public record Cite(String id, String locator, String label, String prefix, String suffix) {
+public record Cite(
+        String id, String locator, String label, String prefix, String suffix, Authors authors) {
     /** Checks that nothing is null. */
     public Cite {
         Objects.requireNonNull(id);
@@ -19,6 +21,20 @@ public record Cite(String id, String locator, String label, String prefix, Strin
         Objects.requireNonNull(label);
         Objects.requireNonNull(prefix);
         Objects.requireNonNull(suffix);
+        Objects.requireNonNull(authors);
+    }
+
+    /**
+     * Makes a cite that shows its authors.
+     *
+     * @param id the id of the reference
+     * @param locator the place in the source
+     * @param label the kind of locator
+     * @param prefix the text in front of it
+     * @param suffix the text behind it
+     */
+    public Cite(String id, String locator, String label, String prefix, String suffix) {
+        this(id, locator, label, prefix, suffix, Authors.SHOWN);
     }
 
     /**
@@ -28,7 +44,7 @@ public record Cite(String id, String locator, String label, String prefix, Strin
      * @return the cite
      */
     public static Cite of(String id) {
-        return new Cite(id, "", "", "", "");
+        return new Cite(id, "", "", "", "", Authors.SHOWN);
     }
 
     /**
@@ -49,7 +65,7 @@ public record Cite(String id, String locator, String label, String prefix, Strin
      * @return a new cite
      */
     public Cite withLocator(String locator, String label) {
-        return new Cite(id, locator, label, prefix, suffix);
+        return new Cite(id, locator, label, prefix, suffix, authors);
     }
 
     /**
@@ -59,7 +75,7 @@ public record Cite(String id, String locator, String label, String prefix, Strin
      * @return a new cite
      */
     public Cite withPrefix(String prefix) {
-        return new Cite(id, locator, label, prefix, suffix);
+        return new Cite(id, locator, label, prefix, suffix, authors);
     }
 
     /**
@@ -69,6 +85,16 @@ public record Cite(String id, String locator, String label, String prefix, Strin
      * @return a new cite
      */
     public Cite withSuffix(String suffix) {
-        return new Cite(id, locator, label, prefix, suffix);
+        return new Cite(id, locator, label, prefix, suffix, authors);
+    }
+
+    /**
+     * Returns the same cite with a choice about its authors.
+     *
+     * @param authors whether they are shown
+     * @return a new cite
+     */
+    public Cite withAuthors(Authors authors) {
+        return new Cite(id, locator, label, prefix, suffix, authors);
     }
 }

@@ -67,6 +67,9 @@ public record Citation(List<Cite> cites, long note) {
                 set(call, handle, 1, cite.label());
                 set(call, handle, 2, cite.prefix());
                 set(call, handle, 3, cite.suffix());
+                if (cite.authors() != Authors.SHOWN) {
+                    call.run(Library.CITATION_SET_AUTHORS, handle, cite.authors().ordinal());
+                }
             }
             return body.apply(handle);
         } finally {

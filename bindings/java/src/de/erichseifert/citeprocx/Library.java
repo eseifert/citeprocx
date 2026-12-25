@@ -40,6 +40,7 @@ final class Library {
     static final Function CITATION_NEW = new Function("cpx_citation_new", "pi");
     static final Function CITATION_ADD = new Function("cpx_citation_add", "ippsp");
     static final Function CITATION_SET = new Function("cpx_citation_set", "ipipsp");
+    static final Function CITATION_SET_AUTHORS = new Function("cpx_citation_set_authors", "ipip");
     static final Function CITATION_FREE = new Function("cpx_citation_free", "vp");
     static final Function DOCUMENT_NEW = new Function("cpx_document_new", "ippspsippp");
     static final Function DOCUMENT_SET_STYLE = new Function("cpx_document_set_style", "ipppspsp");

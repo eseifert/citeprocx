@@ -87,6 +87,7 @@ module Citeprocx
     function :citation_new, [:uint32], :pointer
     fallible :citation_add, [:pointer, *TEXT]
     fallible :citation_set, [:pointer, :int32, *TEXT]
+    fallible :citation_set_authors, %i[pointer int32]
     function :citation_free, [:pointer], :void
 
     function :languages_new, [], :pointer

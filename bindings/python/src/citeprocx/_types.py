@@ -18,6 +18,9 @@ FORMATS: tuple[Format, ...] = (
     "html", "plain", "latex", "typst", "rtf", "markdown", "restructuredtext", "runs",
 )  # fmt: skip
 
+Authors: TypeAlias = Literal["shown", "hidden", "only"]
+AUTHORS: tuple[Authors, ...] = ("shown", "hidden", "only")
+
 
 @dataclass(frozen=True, slots=True)
 class Cite:
@@ -31,6 +34,10 @@ class Cite:
     #: Texts around the cite. They may contain the same markup as a title.
     prefix: str = ""
     suffix: str = ""
+    #: ``"hidden"`` leaves out the authors, as in "(1999)", and ``"only"`` shows
+    #: nothing else. For "Doe (1999)", cite the reference with ``"only"`` and then
+    #: with ``"hidden"``.
+    authors: Authors = "shown"
 
 
 @dataclass(frozen=True, slots=True)
@@ -212,6 +219,10 @@ def new_citation(citation: Citable, note: int | None) -> int:
                 if value:
                     data = value.encode()
                     lib.citation_set(handle, part, data, len(data))
+            if cite.authors != "shown":
+                if cite.authors not in AUTHORS:
+                    raise ValueError(f"the authors must be one of {', '.join(AUTHORS)}")
+                lib.citation_set_authors(handle, AUTHORS.index(cite.authors))
     except BaseException:
         lib.citation_free(handle)
         raise

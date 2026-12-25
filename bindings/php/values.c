@@ -5,9 +5,9 @@
 #include "zend_enum.h"
 #include "zend_exceptions.h"
 
-zend_class_entry *citeprocx_ce_format, *citeprocx_ce_version, *citeprocx_ce_look,
-	*citeprocx_ce_cite, *citeprocx_ce_citation, *citeprocx_ce_entry, *citeprocx_ce_changes,
-	*citeprocx_ce_run, *citeprocx_ce_versions, *citeprocx_ce_languages;
+zend_class_entry *citeprocx_ce_format, *citeprocx_ce_authors, *citeprocx_ce_version,
+	*citeprocx_ce_look, *citeprocx_ce_cite, *citeprocx_ce_citation, *citeprocx_ce_entry,
+	*citeprocx_ce_changes, *citeprocx_ce_run, *citeprocx_ce_versions, *citeprocx_ce_languages;
 
 /* Sets all properties in the order of the class and takes over the values. */
 static void set_properties(zend_object *object, uint32_t count, zval *values)
@@ -75,24 +75,37 @@ static bool copy_list(zval *copy, HashTable *list, uint32_t argument, bool with_
 	return true;
 }
 
+/* Copies the case of an enumeration, or the one with this name if there is none. */
+static void copy_case(zval *copy, zval *value, zend_class_entry *ce, const char *otherwise)
+{
+	if (value != NULL) {
+		ZVAL_COPY(copy, value);
+	} else {
+		ZVAL_OBJ_COPY(copy, zend_enum_get_case_cstr(ce, otherwise));
+	}
+}
+
 ZEND_METHOD(Citeprocx_Cite, __construct)
 {
 	zend_string *id, *locator = NULL, *label = NULL, *prefix = NULL, *suffix = NULL;
-	ZEND_PARSE_PARAMETERS_START(1, 5)
+	zval *authors = NULL;
+	ZEND_PARSE_PARAMETERS_START(1, 6)
 		Z_PARAM_STR(id)
 		Z_PARAM_OPTIONAL
 		Z_PARAM_STR_OR_NULL(locator)
 		Z_PARAM_STR_OR_NULL(label)
 		Z_PARAM_STR_OR_NULL(prefix)
 		Z_PARAM_STR_OR_NULL(suffix)
+		Z_PARAM_OBJECT_OF_CLASS(authors, citeprocx_ce_authors)
 	ZEND_PARSE_PARAMETERS_END();
-	zval values[5];
+	zval values[6];
 	ZVAL_STR_COPY(&values[0], id);
 	string_or_null(&values[1], locator);
 	string_or_null(&values[2], label);
 	string_or_null(&values[3], prefix);
 	string_or_null(&values[4], suffix);
-	construct(ZEND_THIS, 5, values);
+	copy_case(&values[5], authors, citeprocx_ce_authors, "Shown");
+	construct(ZEND_THIS, 6, values);
 }
 
 bool citeprocx_check_note(zend_long note, uint32_t argument)
@@ -176,11 +189,7 @@ ZEND_METHOD(Citeprocx_Versions, __construct)
 		Z_PARAM_ARRAY_HT_OR_NULL(around[2])
 	ZEND_PARSE_PARAMETERS_END();
 	zval values[4];
-	if (main != NULL) {
-		ZVAL_COPY(&values[0], main);
-	} else {
-		ZVAL_OBJ_COPY(&values[0], zend_enum_get_case_cstr(citeprocx_ce_version, "Original"));
-	}
+	copy_case(&values[0], main, citeprocx_ce_version, "Original");
 	for (uint32_t i = 0; i < 3; i++) {
 		ZVAL_NULL(&values[i + 1]);
 		if (around[i] == NULL) {
@@ -285,7 +294,10 @@ static bool add_cite(cpx_citation *citation, zval *cite)
 			return false;
 		}
 	}
-	return true;
+	zval *authors = OBJ_PROP_NUM(Z_OBJ_P(cite), 5);
+	return Z_TYPE_P(authors) != IS_OBJECT
+		|| citeprocx_ok(
+			cpx_citation_set_authors(citation, case_number(Z_OBJ_P(authors)), &error), error);
 }
 
 /* Makes a handle and holds it, or throws and returns null. */

@@ -4,9 +4,9 @@
 use std::path::{Path, PathBuf};
 
 use citeprocx::{
-    Abbreviations, Block, Changes, Citation, Cite, Document, Error, ErrorKind, Limits, Locale,
-    Multilingual, OutputFormat, Reference, Run, Script, Slant, Style, StyleFile, Version, Versions,
-    Weight, runs,
+    Abbreviations, Authors, Block, Changes, Citation, Cite, Document, Error, ErrorKind, Limits,
+    Locale, Multilingual, OutputFormat, Reference, Run, Script, Slant, Style, StyleFile, Version,
+    Versions, Weight, runs,
 };
 use serde_json::{Map, Value, json};
 
@@ -135,6 +135,11 @@ fn citation(value: &Value) -> Result<Citation> {
         new.label = part("label");
         new.prefix = part("prefix");
         new.suffix = part("suffix");
+        new.authors = match cite["authors"].as_str() {
+            Some("hidden") => Authors::Hidden,
+            Some("only") => Authors::Only,
+            _ => Authors::Shown,
+        };
         Ok(new)
     });
     Ok(Citation {

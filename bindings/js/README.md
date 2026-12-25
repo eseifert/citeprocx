@@ -64,7 +64,7 @@ It is the file `citeprocx.wasm` next to the code, which Vite, webpack and other 
 
 `push`, `insert`, `replace`, `remove` and `move` edit the citations of a document. They are cheap and only collected. `update` renders what they change and returns the new texts with their positions, so an editor only has to replace these. Reading a text before the update is an error, because it could be out of date.
 
-A citation is the `id` of a reference, a cite with locator, label, prefix and suffix, a list of them, or an object with `cites` and the number of the `note`.
+A citation is the `id` of a reference, a cite with locator, label, prefix and suffix, a list of them, or an object with `cites` and the number of the `note`. For a sentence such as “Doe (1999) says”, a cite with `authors` set to `"hidden"` leaves out the authors, and one with `"only"` shows nothing else.
 
 Documents take memory within the module. `dispose` frees it, and so does `using document = new Document(…)` at the end of the block. If a program forgets it, garbage collection does it some time later. Styles and locales are small and do not need this.
 

@@ -55,7 +55,7 @@ with citeprocx.Document(style, locales=locales) as document:
 
 A document is a sequence with the texts of its citations. `append`, `insert`, `document[3] = …`, `del document[3]` and `move` edit it. They are cheap and only collected. `update` renders what they change and returns the new texts with their positions, so an editor only has to replace these. Reading a text before the update is an error, because it could be out of date.
 
-A citation is the `id` of a reference, a `Cite` with locator, label, prefix and suffix, a list of them, or a `Citation` with the number of its note.
+A citation is the `id` of a reference, a `Cite` with locator, label, prefix and suffix, a list of them, or a `Citation` with the number of its note. For a sentence such as “Doe (1999) says”, a cite with `authors` set to `"hidden"` leaves out the authors, and one with `"only"` shows nothing else.
 
 The [output formats](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md) need different things from the document around them. HTML is escaped. Plain text is not, so escape it before you put it into a web page.
 

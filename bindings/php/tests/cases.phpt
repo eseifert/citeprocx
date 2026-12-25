@@ -6,7 +6,7 @@ citeprocx
 <?php
 require "helper.inc";
 
-use Citeprocx\{Citation, Cite, Document, Format, Languages, Locale, Style, Version, Versions};
+use Citeprocx\{Authors, Citation, Cite, Document, Format, Languages, Locale, Style, Version, Versions};
 
 function style(array $case, array $limits): Style
 {
@@ -23,6 +23,9 @@ function locales(array $case): array
 
 function cite(array|string $value): Cite|string
 {
+    if (isset($value["authors"])) {
+        $value["authors"] = Authors::from($value["authors"]);
+    }
     return is_array($value) ? new Cite(...$value) : $value;
 }
 

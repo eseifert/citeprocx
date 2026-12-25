@@ -52,7 +52,7 @@ end
 
 A document works like an array with the texts of its citations: `document[0]`, `document[-1] = "doe"`, `document.insert(2, "doe")`, `document.delete_at(0)`, `document.size`, and everything from `Enumerable`. These edits are cheap and only collected. `update` renders what they change and returns the new texts by their positions, so an editor only has to replace these. Reading a text before the update raises an error, because it could be out of date.
 
-A citation is the `id` of a reference, a `Cite` with locator, label, prefix and suffix, or a list of them. The number of a footnote or endnote is the option `note`.
+A citation is the `id` of a reference, a `Cite` with locator, label, prefix and suffix, or a list of them. The number of a footnote or endnote is the option `note`. For a sentence such as “Doe (1999) says”, a cite with `authors` set to `:hidden` leaves out the authors, and one with `:only` shows nothing else.
 
 `Document.open` with a block closes the document. If a program forgets it, garbage collection does it some time later.
 

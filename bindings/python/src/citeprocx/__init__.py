@@ -11,6 +11,7 @@ from ._document import Document, render_bibliography
 from ._library import CiteprocError
 from ._style import Locale, Style
 from ._types import (
+    Authors,
     Changes,
     Citation,
     Cite,
@@ -25,6 +26,7 @@ from ._types import (
 )
 
 __all__ = [
+    "Authors",
     "Changes",
     "Citation",
     "Cite",

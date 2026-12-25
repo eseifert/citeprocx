@@ -1,5 +1,5 @@
 /* This is a generated file, edit citeprocx.stub.php instead.
- * Stub hash: 50bfc6dfb0f0cf241df1ca880d37cfa40cda64e4 */
+ * Stub hash: 9be1c099b8b76ab4f28ff5e7bb0a08ab9ab14a17 */
 
 #include "zend_enum.h"
 
@@ -91,6 +91,7 @@ ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Citeprocx_Cite___construct, 0, 0, 1)
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, label, IS_STRING, 1, "null")
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, prefix, IS_STRING, 1, "null")
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, suffix, IS_STRING, 1, "null")
+	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, authors, Citeprocx\\Authors, 0, "Citeprocx\\Authors::Shown")
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Citeprocx_Citation___construct, 0, 0, 1)
@@ -522,6 +523,28 @@ static zend_class_entry *register_class_Citeprocx_SecondFieldAlign(void)
 	return class_entry;
 }
 
+static zend_class_entry *register_class_Citeprocx_Authors(void)
+{
+	zend_class_entry *class_entry = zend_register_internal_enum("Citeprocx\\Authors", IS_STRING, NULL);
+
+	zval enum_case_Shown_value;
+	zend_string *enum_case_Shown_value_str = zend_string_init("shown", strlen("shown"), 1);
+	ZVAL_STR(&enum_case_Shown_value, enum_case_Shown_value_str);
+	zend_enum_add_case_cstr(class_entry, "Shown", &enum_case_Shown_value);
+
+	zval enum_case_Hidden_value;
+	zend_string *enum_case_Hidden_value_str = zend_string_init("hidden", strlen("hidden"), 1);
+	ZVAL_STR(&enum_case_Hidden_value, enum_case_Hidden_value_str);
+	zend_enum_add_case_cstr(class_entry, "Hidden", &enum_case_Hidden_value);
+
+	zval enum_case_Only_value;
+	zend_string *enum_case_Only_value_str = zend_string_init("only", strlen("only"), 1);
+	ZVAL_STR(&enum_case_Only_value, enum_case_Only_value_str);
+	zend_enum_add_case_cstr(class_entry, "Only", &enum_case_Only_value);
+
+	return class_entry;
+}
+
 static zend_class_entry *register_class_Citeprocx_Version(void)
 {
 	zend_class_entry *class_entry = zend_register_internal_enum("Citeprocx\\Version", IS_STRING, NULL);
@@ -687,6 +710,13 @@ static zend_class_entry *register_class_Citeprocx_Cite(void)
 	zend_string *property_suffix_name = zend_string_init("suffix", sizeof("suffix") - 1, true);
 	zend_declare_typed_property(class_entry, property_suffix_name, &property_suffix_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_STRING|MAY_BE_NULL));
 	zend_string_release_ex(property_suffix_name, true);
+
+	zval property_authors_default_value;
+	ZVAL_UNDEF(&property_authors_default_value);
+	zend_string *property_authors_name = zend_string_init("authors", sizeof("authors") - 1, true);
+	zend_string *property_authors_class_Citeprocx_Authors = zend_string_init("Citeprocx\\Authors", sizeof("Citeprocx\\Authors")-1, 1);
+	zend_declare_typed_property(class_entry, property_authors_name, &property_authors_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_CLASS(property_authors_class_Citeprocx_Authors, 0, 0));
+	zend_string_release_ex(property_authors_name, true);
 
 	return class_entry;
 }

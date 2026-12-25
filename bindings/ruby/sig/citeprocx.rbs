@@ -5,6 +5,7 @@ module Citeprocx
   LOOKS: Array[Symbol]
 
   type format = :html | :plain | :latex | :typst | :rtf | :markdown | :restructuredtext | :runs
+  type authors = :shown | :hidden | :only
   type limits = Hash[Symbol, Integer]
   # The names of CSL-JSON, as strings or symbols.
   type reference = Hash[String | Symbol, untyped]
@@ -61,8 +62,10 @@ module Citeprocx
     attr_reader label: String?
     attr_reader prefix: String?
     attr_reader suffix: String?
-    def self.new: (String id, ?locator: String?, ?label: String?, ?prefix: String?, ?suffix: String?) -> Cite
-    def with: (?id: String, ?locator: String?, ?label: String?, ?prefix: String?, ?suffix: String?) -> Cite
+    attr_reader authors: authors
+    AUTHORS: Array[authors]
+    def self.new: (String id, ?locator: String?, ?label: String?, ?prefix: String?, ?suffix: String?, ?authors: authors) -> Cite
+    def with: (?id: String, ?locator: String?, ?label: String?, ?prefix: String?, ?suffix: String?, ?authors: authors) -> Cite
   end
 
   class Citation < Data

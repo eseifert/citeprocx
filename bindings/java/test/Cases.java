@@ -1,3 +1,4 @@
+import de.erichseifert.citeprocx.Authors;
 import de.erichseifert.citeprocx.Changes;
 import de.erichseifert.citeprocx.Citation;
 import de.erichseifert.citeprocx.Cite;
@@ -191,7 +192,8 @@ final class Cases {
                     part.apply("locator"),
                     part.apply("label"),
                     part.apply("prefix"),
-                    part.apply("suffix"));
+                    part.apply("suffix"),
+                    constant(Authors.class, parts.getOrDefault("authors", "shown")));
         }
 
         private static List<Object> runs(String text) {

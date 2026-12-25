@@ -51,6 +51,17 @@ namespace Citeprocx {
         case Margin = "margin";
     }
 
+    /** What a cite shows of the authors, or of what the style puts in their place. */
+    enum Authors: string
+    {
+        /** As the style wants it. */
+        case Shown = "shown";
+        /** They are left out, as in "(1999)", because they stand in the text. */
+        case Hidden = "hidden";
+        /** Nothing else is shown. For "Doe (1999)", add a second cite with Hidden. */
+        case Only = "only";
+    }
+
     /** The language in which the data has a field. */
     enum Version: string
     {
@@ -228,13 +239,15 @@ namespace Citeprocx {
         /** The text in front of it. It may contain the same markup as a title. */
         public ?string $prefix;
         public ?string $suffix;
+        public Authors $authors;
 
         public function __construct(
             string $id,
             ?string $locator = null,
             ?string $label = null,
             ?string $prefix = null,
-            ?string $suffix = null
+            ?string $suffix = null,
+            Authors $authors = Authors::Shown
         ) {
         }
     }

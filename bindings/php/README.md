@@ -66,7 +66,7 @@ Edits such as `add`, `insert`, `replace`, `remove`, `move` and `addReferences` a
 
 A document can also be used as an array with the texts of its citations: `$document[] = "doe"`, `$document[0]`, `count($document)` and `foreach`. Only `unset` fails, because the citations behind it would get other numbers. Use `remove` instead.
 
-A citation is the `id` of a reference, a `Cite` with locator, label, prefix and suffix, or an array of them. The number of a footnote or endnote is the argument `note`. References are arrays with the names of CSL-JSON, or CSL-JSON itself, which is faster.
+A citation is the `id` of a reference, a `Cite` with locator, label, prefix and suffix, or an array of them. The number of a footnote or endnote is the argument `note`. References are arrays with the names of CSL-JSON, or CSL-JSON itself, which is faster. For a sentence such as “Doe (1999) says”, a cite with `authors` set to `Authors::Hidden` leaves out the authors, and one with `Authors::Only` shows nothing else.
 
 ## Styles and locales
 

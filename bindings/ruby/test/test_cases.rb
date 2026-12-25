@@ -86,7 +86,10 @@ class TestCases < Minitest::Test
   end
 
   def cite(value)
-    value.is_a?(Hash) ? Citeprocx::Cite.new(value.delete(:id), **value) : value
+    return value unless value.is_a?(Hash)
+
+    value[:authors] = value[:authors].to_sym if value[:authors]
+    Citeprocx::Cite.new(value.delete(:id), **value)
   end
 
   def languages(value)

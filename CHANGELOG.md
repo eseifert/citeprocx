@@ -9,7 +9,11 @@ Changes of the rendered text have a section of their own, because applications m
 ### Added
 
 - `Style` tells how the bibliography is laid out: hanging indent, spacing of entries and lines, and `second-field-align`. In all languages.
-- A cite can leave out its author, as in `(1999)`, or show nothing else, for sentences such as `Doe (1999)`: `Cite::authors`, like `suppress-author` and `author-only` in CSL.
+- A cite can leave out its authors, as in `(1999)`, or show nothing else, for sentences such as `Doe (1999)`: `authors` of a cite, like `suppress-author` and `author-only` in CSL. In all languages.
+
+### Changed
+
+- `Cite` in Rust has the new field `authors`. Code that lists all fields can end with `..Cite::default()`.
 
 ### Rendered text
 

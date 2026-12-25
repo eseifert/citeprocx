@@ -17,6 +17,11 @@ export const FORMATS: readonly Format[] = [
   "runs",
 ];
 
+/** What a cite shows of the authors, or of what the style puts in their place. */
+export type Authors = "shown" | "hidden" | "only";
+
+const AUTHORS: readonly Authors[] = ["shown", "hidden", "only"];
+
 /** A reference within a citation. */
 export interface Cite {
   readonly id: string;
@@ -27,6 +32,12 @@ export interface Cite {
   /** The text in front of it. It may contain the same markup as a title. */
   readonly prefix?: string;
   readonly suffix?: string;
+  /**
+   * `"hidden"` leaves out the authors, as in "(1999)", because they stand in the text.
+   * `"only"` shows nothing else. For "Doe (1999)", cite the reference with `"only"` and
+   * then with `"hidden"`.
+   */
+  readonly authors?: Authors;
 }
 
 /** One or more references that are cited at the same place. */
@@ -69,6 +80,11 @@ export function withCitation<T>(lib: Library, citable: Citable, body: (handle: n
           const value = cite[part];
           if (value) lib.run("cpx_citation_set", handle, index, ...lib.pass(value));
         });
+        if (cite.authors) {
+          const authors = AUTHORS.indexOf(cite.authors);
+          if (authors < 0) throw new TypeError(`the authors must be one of ${AUTHORS.join(", ")}`);
+          lib.run("cpx_citation_set_authors", handle, authors);
+        }
       });
     }
     return body(handle);

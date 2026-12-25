@@ -1,5 +1,6 @@
 export type { CslDate, ItemType, Name, Reference } from "./csl-json.js";
 export {
+  type Authors,
   type Change,
   type Changes,
   type Citable,

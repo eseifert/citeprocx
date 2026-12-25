@@ -1,0 +1,143 @@
+{
+  "description": "Cites whose authors stand in the text",
+  "style": "author-date.csl",
+  "locales": [
+    "locales-en-US.xml"
+  ],
+  "references": "references.json",
+  "steps": [
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "doe",
+            "locator": "12",
+            "label": "page",
+            "authors": "hidden"
+          }
+        ],
+        "note": 0
+      }
+    },
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "doe",
+            "authors": "only"
+          }
+        ],
+        "note": 0
+      }
+    },
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "doe",
+            "authors": "only"
+          },
+          {
+            "id": "doe",
+            "authors": "hidden"
+          },
+          {
+            "id": "mueller"
+          }
+        ],
+        "note": 0
+      }
+    },
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "doe",
+            "authors": "shown"
+          }
+        ],
+        "note": 0
+      }
+    },
+    {
+      "do": "update",
+      "expect": {
+        "citations": [
+          [
+            0,
+            "(2020, p. 12)"
+          ],
+          [
+            1,
+            "Doe"
+          ],
+          [
+            2,
+            "Doe (2020; Müller et al. 2019)"
+          ],
+          [
+            3,
+            "(Doe 2020)"
+          ]
+        ],
+        "entries": [
+          [
+            0,
+            "Doe, Jane. 2020. <i>On Citations</i>."
+          ],
+          [
+            1,
+            "Müller, Änne, Ludwig van Beethoven, and ACME &#38; Söhne. 2019. <i>Zitieren: eine Einführung</i>."
+          ]
+        ],
+        "order": true
+      }
+    },
+    {
+      "do": "replace",
+      "index": 3,
+      "citation": {
+        "cites": [
+          {
+            "id": "doe",
+            "authors": "hidden"
+          }
+        ],
+        "note": 0
+      }
+    },
+    {
+      "do": "update",
+      "expect": {
+        "citations": [
+          [
+            3,
+            "(2020)"
+          ]
+        ],
+        "entries": [],
+        "order": false
+      }
+    }
+  ],
+  "citations": [
+    "(2020, p. 12)",
+    "Doe",
+    "Doe (2020; Müller et al. 2019)",
+    "(2020)"
+  ],
+  "bibliography": [
+    [
+      "doe",
+      "Doe, Jane. 2020. <i>On Citations</i>."
+    ],
+    [
+      "mueller",
+      "Müller, Änne, Ludwig van Beethoven, and ACME &#38; Söhne. 2019. <i>Zitieren: eine Einführung</i>."
+    ]
+  ]
+}
