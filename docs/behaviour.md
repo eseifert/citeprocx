@@ -233,7 +233,7 @@ A `year-suffix` in the reference data is ignored, as in citeproc-js, because the
 
 ## Labels
 
-If a reference has no `citation-label`, one is made from the letters of up to four names and two digits of the year, as in `RoNo78`. The specification leaves the details open, so this follows citeproc-js.
+If a reference has no `citation-label`, one is made from the letters of up to four names and two digits of the year, as in `RoNo78`. The specification leaves the details open, so this follows citeproc-js. Without a year, the label has no digits, as in `Roe`, while citeproc-js writes `Roe00` as for the year 2000. Chinese names keep their characters, as in `王01`, which citeproc-js leaves out.
 
 | Input | citeproc-js | citeprocx |
 |---|---|---|

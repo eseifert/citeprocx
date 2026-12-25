@@ -212,5 +212,14 @@
       { "author": [{ "family": "Doe" }], "issued": { "date-parts": [[2014]] } }
     ],
     "citations": [{ "cites": [{ "id": "1" }, { "id": "2" }], "expected": "Doe 2014; Doe, Roe 2014", "citeproc-js": "Doe, Roe 2014; Doe 2014" }]
+  },
+  "LabelsWithoutYearOrLatinLetters": {
+    "why": "Zeros would claim the year 2000, and without the name the label would only be a year.",
+    "citation": { "layout": "<text variable='citation-label'/>" },
+    "references": [
+      { "author": [{ "family": "Roe" }], "expected": "Roe", "citeproc-js": "Roe00" },
+      { "author": [{ "family": "Roe" }], "issued": { "date-parts": [[2000]] }, "expected": "Roe00" },
+      { "author": [{ "family": "王" }], "issued": { "date-parts": [[2001]] }, "expected": "王01", "citeproc-js": "01" }
+    ]
   }
 }
