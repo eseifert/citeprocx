@@ -38,5 +38,13 @@
     "references": [
       { "title": "A", "volume": "3", "expected": "A. 3", "citeproc-js": "A.3" }
     ]
+  },
+  "SingleMarksWithoutQuotes": {
+    "why": "quotes='false' is the default, so it must not make a difference.",
+    "citation": { "layout": "<text variable='title' quotes='false'/>" },
+    "terms": "<term name='open-quote'>“</term><term name='close-quote'>”</term><term name='open-inner-quote'>‘</term><term name='close-inner-quote'>’</term>",
+    "references": [
+      { "title": "The ‘great’ tide", "expected": "The ‘great’ tide", "citeproc-js": "The “great” tide" }
+    ]
   }
 }
