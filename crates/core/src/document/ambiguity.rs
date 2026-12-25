@@ -471,6 +471,9 @@ impl Splitter<'_, '_> {
         let index = known.unwrap_or(forms.len());
         if known.is_none() {
             let form = render(self.renderer, member.source, Some(detail))?;
+            // Most references have a single one, and `push` would make room
+            // for four.
+            forms.reserve_exact(1);
             forms.push(Form {
                 detail: detail.clone(),
                 text: self.texts.id(form.text),

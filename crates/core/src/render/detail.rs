@@ -52,6 +52,8 @@ impl Detail {
         let index = self.names.iter().position(|n| n.variable == variable);
         let index = index.unwrap_or(self.names.len());
         if index == self.names.len() {
+            // Most have a single one, and `push` would make room for four.
+            self.names.reserve_exact(1);
             self.names.push(NamesDetail {
                 variable,
                 shown: 0,

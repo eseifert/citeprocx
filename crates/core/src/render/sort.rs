@@ -138,6 +138,7 @@ fn ignore_fixed(text: &mut String, from: usize) {
 /// that has nothing else is kept as it is.
 fn strip_punctuation(text: &str, out: &mut String) {
     let start = out.len();
+    out.reserve(text.len());
     let mut last_is_digit = false;
     let mut chars = text.trim().chars().peekable();
     while let Some(c) = chars.next() {

@@ -409,6 +409,8 @@ impl<'a> Document<'a> {
     /// Adds references. One with a known `id` replaces the old one. They only
     /// appear in the bibliography if they are cited or listed as uncited.
     pub fn add_references(&mut self, references: impl IntoIterator<Item = Reference>) {
+        let references = references.into_iter();
+        self.sources.reserve(references.size_hint().0);
         for mut reference in references {
             // It may come from another document.
             reference.choose_names(self.renderer.setup.wanted.as_ref());
