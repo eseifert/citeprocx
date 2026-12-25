@@ -6,6 +6,10 @@ Changes of the rendered text have a section of their own, because applications m
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-25
+
+Many texts are closer to what their styles want. Applications that store citations should render them again.
+
 ### Added
 
 - `Style` tells how the bibliography is laid out: hanging indent, spacing of entries and lines, and `second-field-align`. In all languages.
@@ -16,7 +20,7 @@ Changes of the rendered text have a section of their own, because applications m
 ### Changed
 
 - `Cite` in Rust has the new field `authors`. Code that lists all fields can end with `..Cite::default()`.
-- The library and the WebAssembly module are about 2% smaller, and a document with 5,000 references needs up to 1 MB less memory. The speed is the same as in 0.3.1.
+- The library and the WebAssembly module are about 2% smaller, a document with 5,000 references needs up to 1 MB less memory, and edits are 7% faster in APA. Other times are the same.
 
 ### Rendered text
 
@@ -218,7 +222,8 @@ The first release: the processor as a Rust crate.
 - The size of everything that a document keeps is limited, because a long title that is cited often could fill the memory.
 - Vulnerabilities can be reported in private, see the [security policy](https://github.com/eseifert/citeprocx/blob/main/SECURITY.md).
 
-[Unreleased]: https://github.com/eseifert/citeprocx/compare/v0.3.1...main
+[Unreleased]: https://github.com/eseifert/citeprocx/compare/v0.4.0...main
+[0.4.0]: https://github.com/eseifert/citeprocx/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/eseifert/citeprocx/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/eseifert/citeprocx/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/eseifert/citeprocx/compare/v0.1.0...v0.2.0

@@ -7,7 +7,7 @@ module Citeprocx
   # https://github.com/citation-style-language/locales and are licensed under
   # CC BY-SA 3.0.
   module Locales
-    VERSION = "0.3.1"
+    VERSION = "0.4.0"
 
     DIRECTORY = File.join(__dir__, "locales")
     private_constant :DIRECTORY

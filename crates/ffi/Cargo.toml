@@ -17,7 +17,7 @@ exclude = ["/tests"]
 capi = []
 
 [dependencies]
-citeprocx = { path = "../core", version = "0.3.1" }
+citeprocx = { path = "../core", version = "0.4.0" }
 
 # Build and install with `cargo cinstall -p citeprocx-ffi --profile release-capi`.
 [package.metadata.capi]

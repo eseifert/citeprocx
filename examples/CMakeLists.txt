@@ -3,7 +3,7 @@
 #   cmake --build build
 cmake_minimum_required(VERSION 3.16)
 project(citeprocx_examples LANGUAGES C CXX)
-find_package(citeprocx 0.3 REQUIRED)
+find_package(citeprocx 0.4 REQUIRED)
 
 set(CMAKE_C_STANDARD 99)
 set(CMAKE_CXX_STANDARD 17)

@@ -1,7 +1,7 @@
 {
   "citeprocx": {
     "language": "Rust",
-    "version": "0.3.1",
+    "version": "0.4.0",
     "url": "https://github.com/eseifert/citeprocx",
     "build": "citeprocx",
     "command": ["{engines}/citeprocx/release/engine-citeprocx", "{upstream}/locales", "{upstream}/csl-m-modules"]

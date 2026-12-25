@@ -4,8 +4,8 @@ The [locale files of the CSL project](https://github.com/citation-style-language
 
 ```toml
 [dependencies]
-citeprocx = "0.3"
-citeprocx-locales = "0.3"
+citeprocx = "0.4"
+citeprocx-locales = "0.4"
 ```
 
 ```rust,no_run
