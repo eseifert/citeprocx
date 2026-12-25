@@ -54,6 +54,22 @@ npm init --yes --init-version 0.0.0 && npm pkg set name=citeprocx && npm publish
 npm pkg set name=citeprocx-locales && npm publish --access public
 ```
 
+## Styles
+
+The [packages with the styles](../bindings/styles/README.md) do not belong to a version of citeprocx. Another [workflow](../.github/workflows/styles.yml) publishes the latest styles on the second day of every month as `citeprocx-styles` on PyPI, npm and crates.io. The version is the date, such as `2027.1.2`. First, the workflow checks the licence of every style, and that the released citeprocx can use it. If a check fails, nothing is published, and GitHub sends a message.
+
+To publish them at another time, start the workflow on `main` with `gh workflow run styles.yml`. GitHub stops the schedule when nothing has happened in the repository for 60 days.
+
+The registries need this once:
+
+| Registry | Environment | What to do |
+|---|---|---|
+| PyPI | `pypi-styles` | Add a pending publisher for `citeprocx-styles` with the workflow `styles.yml` |
+| npm | `npm-styles` | Publish an empty version `0.0.0` as above, and set the trusted publisher with the workflow `styles.yml` |
+| crates.io | `crates-io-styles` | Publish a version `0.0.0` by hand, and set the trusted publisher with the workflow `styles.yml` |
+
+All three environments only allow the branch `main`.
+
 ## If something is wrong
 
 If a registry cannot be reached or refuses a package, correct the cause and run the failed jobs again. They leave out what is there already.

@@ -19,3 +19,5 @@ The files are not in this repository. `fetch.sh` downloads the styles at the com
 bindings/styles/fetch.sh
 bindings/styles/build.sh 0.0.0 target/styles
 ```
+
+[docs/releasing.md](../../docs/releasing.md#styles) describes how they are published.
