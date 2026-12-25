@@ -251,5 +251,14 @@
       { "type": "patent", "title": "Pump", "jurisdiction": "de", "expected": "Patent, Pump" },
       { "type": "patent", "title": "Pump", "jurisdiction": "us:tx", "expected": "Patent (us:tx), Pump" }
     ]
+  },
+  "EmptyCitesAreAmbiguous": {
+    "why": "Two cites without any text are equal as well, and the condition shows what tells them apart. A single one stays empty.",
+    "citation": { "layout": "<group delimiter=', '><names variable='author'><name form='short'/></names><choose><if disambiguate='true'><text variable='title'/></if></choose></group>" },
+    "references": [
+      { "title": "Tides", "expected": "Tides" },
+      { "title": "Rivers", "expected": "Rivers" },
+      { "title": "Storms", "author": [{ "family": "Doe" }], "expected": "Doe" }
+    ]
   }
 }

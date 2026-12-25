@@ -345,8 +345,7 @@ fn members<'s>(sources: &'s [Option<Source>], order: &[u32]) -> Vec<Member<'s>> 
         })
     };
     let mut members = Vec::with_capacity(order.len());
-    let all = (0..).zip(order).filter_map(member);
-    members.extend(all.filter(|member| member.text != Texts::EMPTY));
+    members.extend((0..).zip(order).filter_map(member));
     members
 }
 
