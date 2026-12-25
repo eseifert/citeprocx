@@ -420,7 +420,7 @@ The specification of CSL-M lists these elements as withdrawn, but published styl
 
 ### Conditions of CSL-M
 
-`match="nand"` is true if at least one test fails. The specification of CSL-M does not mention it, but its tests use it. `country` is the part of `jurisdiction` in front of the first `:`. Styles show the short forms of both next to each other, so `jurisdiction` with `form="short"` shows nothing if it is only a country. In conditions `jurisdiction` must be equal as a whole. If several `cs:court-class` match, the first one counts.
+`match="nand"` is true if at least one test fails. The specification of CSL-M does not mention it, but its tests use it. `country` is the part of `jurisdiction` in front of the first `:`. Styles show the short forms of both next to each other, so `jurisdiction` with `form="short"` shows nothing if it is only a country. A group around it is still shown, and only disappears if the reference has no jurisdiction at all. In conditions `jurisdiction` must be equal as a whole. If several `cs:court-class` match, the first one counts.
 
 `disambiguate="check-ambiguity-and-backreference"` is true in a cite if `disambiguate="true"` is needed to tell its reference from others and the document has other cites of it. A style can use it to introduce a name for later cites, as in `[hereinafter “His Book”]`. The specification of CSL-M describes it as a test for cites that are still ambiguous with the number of their note, and its test suite also expects that the reference is cited again.
 

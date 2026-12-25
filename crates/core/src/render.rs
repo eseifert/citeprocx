@@ -1164,6 +1164,8 @@ impl<'a> Walker<'a> {
     fn variable(&mut self, variable: Variable, short: bool) -> &'a str {
         let text = if short {
             if variable == Variable::Jurisdiction && self.is_only_country() {
+                // The group around it still depends on the variable.
+                self.call(variable, !self.read(variable).is_empty());
                 return "";
             }
             self.short(variable)

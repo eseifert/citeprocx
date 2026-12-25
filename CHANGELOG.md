@@ -64,6 +64,7 @@ Changes of the rendered text have a section of their own, because applications m
 - Dates that are only a text, such as `early 1996`, are sorted by their year, and without one like missing dates.
 - In styles of CSL-M, laws and cases without a `jurisdiction` count as American in conditions, too, and not only for the choice of the module.
 - Styles of CSL-M no longer take `U.S` in `U.S. policy` as the main title, and do not divide titles with several colons or periods.
+- In CSL-M, a group with a text and `jurisdiction` in the short form is left out if the reference has no jurisdiction.
 
 ## [0.3.1] - 2026-12-25
 

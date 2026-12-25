@@ -241,5 +241,15 @@
       { "type": "legislation", "title": "Act", "jurisdiction": "de", "expected": "Act (de)" },
       { "type": "treaty", "title": "Treaty", "expected": "Treaty" }
     ]
+  },
+  "GroupWithTheShortFormOfAJurisdiction": {
+    "why": "The short form of a jurisdiction that is only a country is not shown. The specification of CSL says that a group disappears if all variables in it are empty, and here only the text is missing, not the variable.",
+    "style": "version='1.1mlz1'",
+    "citation": { "layout": "<group delimiter=', '><group delimiter=' '><text value='Patent'/><text variable='jurisdiction' form='short' prefix='(' suffix=')'/></group><text variable='title'/></group>" },
+    "references": [
+      { "type": "patent", "title": "Pump", "expected": "Pump" },
+      { "type": "patent", "title": "Pump", "jurisdiction": "de", "expected": "Patent, Pump" },
+      { "type": "patent", "title": "Pump", "jurisdiction": "us:tx", "expected": "Patent (us:tx), Pump" }
+    ]
   }
 }

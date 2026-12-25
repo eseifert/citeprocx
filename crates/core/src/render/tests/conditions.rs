@@ -102,4 +102,7 @@ fn a_jurisdiction_is_only_shown_behind_its_country() {
     assert_eq!(show("1.1mlz1", "us", long), "us");
     let short = "<text variable='jurisdiction' form='short'/>";
     assert_eq!(show("1.0", "us", short), "us");
+    let group = "<group><text value='x'/><text variable='jurisdiction' form='short'/></group>";
+    assert_eq!(show("1.1mlz1", "us", group), "x");
+    assert_eq!(show("1.1mlz1", "", group), "");
 }
