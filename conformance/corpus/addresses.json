@@ -12,5 +12,14 @@
     "why": "Only an address needs the encoding.",
     "citation": { "layout": "<text variable='DOI' prefix='doi:'/>" },
     "references": [{ "DOI": "10.1000/a<b#c", "expected": "doi:10.1000/a&#60;b#c" }]
+  },
+  "DoiStoredAsAddress": {
+    "why": "A DOI starts with 10. The style decides whether it becomes an address, so what the data has in front of it would come twice.",
+    "citation": { "layout": "<text variable='DOI' prefix='https://doi.org/'/>" },
+    "references": [
+      { "DOI": "https://doi.org/10.1000/xyz", "expected": "https://doi.org/10.1000/xyz", "citeproc-js": "https://doi.org/https://doi.org/10.1000/xyz" },
+      { "DOI": "doi:10.1000/xyz", "expected": "https://doi.org/10.1000/xyz", "citeproc-js": "https://doi.org/doi:10.1000/xyz" },
+      { "note": "DOI: https://doi.org/10.1000/xyz", "expected": "https://doi.org/10.1000/xyz", "citeproc-js": "https://doi.org/https://doi.org/10.1000/xyz" }
+    ]
   }
 }

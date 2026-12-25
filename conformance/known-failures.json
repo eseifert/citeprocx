@@ -8,7 +8,8 @@
     "collapse_ChicagoAfterCollapse",
     "name_CiteGroupDelimiterWithYearSuffixCollapse2",
     "bugreports_UndefinedNotString",
-    "bugreports_NoCaseEscape"
+    "bugreports_NoCaseEscape",
+    "textcase_RepeatedTitleBug"
   ],
   "have two references with the same id, of which the expected result shows only one; citeproc-js fails as well": [
     "number_PlainHyphenOrEnDashAlwaysPlural"

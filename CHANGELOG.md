@@ -66,6 +66,7 @@ Changes of the rendered text have a section of their own, because applications m
 - Styles of CSL-M no longer take `U.S` in `U.S. policy` as the main title, and do not divide titles with several colons or periods.
 - In CSL-M, a group with a text and `jurisdiction` in the short form is left out if the reference has no jurisdiction.
 - Cites without any text count as ambiguous, so a style can show their titles with `disambiguate="true"`, and they get year suffixes.
+- A `DOI` that the data stores as an address or with `doi:` is no longer shown as `https://doi.org/https://doi.org/10.1000/xyz`.
 
 ## [0.3.1] - 2026-12-25
 

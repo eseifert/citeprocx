@@ -8,11 +8,24 @@ pub fn value(variable: Variable, text: &str) -> &str {
         Variable::Page => &["pp", "p"],
         Variable::Volume => &["vol"],
         Variable::Issue => &["no"],
+        Variable::Doi => return doi(text),
         _ => return text,
     };
     let labels = labels.iter();
     let mut found = labels.filter_map(|label| behind_label(text.trim_start(), label));
     found.next().unwrap_or(text)
+}
+
+/// A DOI without the address or the label in front of it. All DOIs start with
+/// "10.".
+fn doi(text: &str) -> &str {
+    let mut rest = text.trim();
+    for prefix in [
+        "doi:", "doi ", "https://", "http://", "dx.", "www.", "doi.org/", "doi:",
+    ] {
+        rest = strip_prefix(rest, prefix).unwrap_or(rest).trim_start();
+    }
+    if rest.starts_with("10.") { rest } else { text }
 }
 
 /// The number behind this label. A period may be missing, and so may a space
@@ -52,7 +65,22 @@ mod tests {
         ] {
             assert_eq!(value(variable, text), expected, "{text}");
         }
+        for text in [
+            "10.1/x",
+            "https://www.doi.org/10.1/x",
+            "https://doi.org/10.1/x",
+            "http://dx.doi.org/10.1/x",
+            "doi.org/10.1/x",
+            "DOI: 10.1/x",
+            "DOI 10.1/x",
+            "doi:https://doi.org/10.1/x",
+            " doi:10.1/x ",
+        ] {
+            assert_eq!(value(Variable::Doi, text), "10.1/x");
+        }
         for (variable, text) in [
+            (Variable::Doi, "https://doi.org/abc"),
+            (Variable::Doi, "é"),
             (Variable::Page, "p5"),
             (Variable::Page, "p."),
             (Variable::Page, "p. "),
