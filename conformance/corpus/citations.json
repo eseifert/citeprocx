@@ -126,5 +126,18 @@
       { "title": "B", "author": [{ "family": "Doe" }], "publisher": "Ice Press", "expected": "Doe Ice Press" },
       { "title": "C", "author": [{ "family": "Roe" }], "publisher": "Ice Press", "expected": "Roe" }
     ]
+  },
+  "KeysWithoutValuesComeLast": {
+    "why": "The value of a key is what its macro would show, and a macro shows nothing if all its variables are empty. Then the term next to them does not count either, and the specification puts such cites at the end.",
+    "citation": { "sort": "<key macro='key'/>", "delimiter": "; ", "layout": "<text variable='publisher'/>" },
+    "macros": "<macro name='key'><text variable='title'/><text value=' [online]'/></macro>",
+    "references": [
+      { "publisher": "A" },
+      { "publisher": "B", "title": "Winter" },
+      { "publisher": "C", "title": "Autumn" }
+    ],
+    "citations": [
+      { "cites": [{ "id": "1" }, { "id": "2" }, { "id": "3" }], "expected": "C; B; A" }
+    ]
   }
 }

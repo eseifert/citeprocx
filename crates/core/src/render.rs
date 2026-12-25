@@ -44,7 +44,7 @@ use crate::locale::{Gender, Locale};
 use crate::modules::{Module, has_jurisdiction};
 use crate::multilingual::{Multilingual, Wanted};
 use crate::needs::Needs;
-use crate::options::SortKey;
+use crate::options::{SortBy, SortKey};
 use crate::output::rich::Quotes;
 use crate::output::{Buffer, MarkKind, Place};
 use crate::reference::{Field, Reference};
@@ -927,7 +927,16 @@ impl<'a> Walker<'a> {
                 self.end_names(valued);
             }
             FrameKind::Alternative => self.in_alternative = false,
-            _ => {}
+            FrameKind::Root => {
+                // A key is what a call to its macro would show, and that is
+                // nothing if none of its variables has a value.
+                let key = self.item.sort;
+                let is_macro = key.is_some_and(|key| matches!(key.by, SortBy::Macro(_)));
+                if is_macro && called && !valued {
+                    self.out.cut(frame.piece.start);
+                }
+            }
+            FrameKind::Branch => {}
         }
         if let Some(outer) = self.memory.frames.last_mut() {
             outer.called |= called;

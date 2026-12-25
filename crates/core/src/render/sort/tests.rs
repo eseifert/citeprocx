@@ -157,3 +157,23 @@ fn sorts_names() {
     let none = json.replace("editor\": [", "translator\": [");
     assert_eq!(sort("", &count, key, &none), "editor zorn gogh two three");
 }
+
+#[test]
+fn a_macro_without_values_is_an_empty_key() {
+    let json = r#"[{"id": "none"}, {"id": "b", "title": "B"}, {"id": "a", "title": "A"}]"#;
+    let sorted = |content: &str| {
+        let macros = format!("<macro name='m'>{content}</macro>");
+        let key = |order: &str| format!("<key macro='m' sort='{order}'/>");
+        let up = sort("", &macros, &key("ascending"), json);
+        (up, sort("", &macros, &key("descending"), json))
+    };
+    let title = "<text variable='title'/>";
+    let last = ("a b none".to_owned(), "b a none".to_owned());
+    assert_eq!(sorted(title), last);
+    assert_eq!(sorted(&format!("{title}<text value='!z'/>")), last);
+    // A condition asks for no value, so this text is shown.
+    let other =
+        format!("<choose><if variable='title'>{title}</if><else><text value='0'/></else></choose>");
+    let shown = ("none a b".to_owned(), "b a none".to_owned());
+    assert_eq!(sorted(&other), shown);
+}

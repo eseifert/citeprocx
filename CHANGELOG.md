@@ -43,6 +43,7 @@ Changes of the rendered text have a section of their own, because applications m
 - Characters that a style escapes twice, such as `&amp;#160;` for a no-break space, are shown as what they mean. 21 styles showed `&#160;` in the text.
 - The letter behind a year stays small if the style shows the date in capitals. The bibliography had `2005A` for `2005a` in the text.
 - Works with the same author and title get their date or publisher in the shortened notes of Chicago and similar styles. They could not be told apart.
+- Entries and cites come last if the macro they are sorted by finds none of its variables. Before, a term in it such as `[online]` put them first.
 
 ## [0.3.1] - 2026-12-25
 
