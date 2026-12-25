@@ -48,9 +48,9 @@ Changes of the rendered text have a section of their own, because applications m
 - `capitalize-first` changes words with a capital behind an apostrophe or period: `L’Europe`, `O.O.`. With `capitalize-all`, `n.d.` becomes `N.D.`.
 - An empty `range-delimiter` counts as not set, as in citeproc-js: `2001–2002`. 17 styles showed `20012002`.
 - Given names that a `givenname-disambiguation-rule` other than `by-cite` adds now count in sort keys, so `A. Doe 2005` comes before `Z. Doe 2001`.
-- - Terms and labels in title case no longer depend on the language of the reference. APA showed `(ed.)` instead of `(Ed.)` for a German book in an English list.
-- - Titles without a `language` stay as they are if the application chooses a language other than English. A German document showed `Das Kleine Buch`.
-- - Ordinals in Portuguese, Galician, Catalan, Arabic and Punjabi work for nouns without a gender: `2.ª ed.` and `segunda`. They were `2 ed.` and `second`.
+- Terms and labels in title case no longer depend on the language of the reference. APA showed `(ed.)` instead of `(Ed.)` for a German book in an English list.
+- Titles without a `language` stay as they are if the application chooses a language other than English. A German document showed `Das Kleine Buch`.
+- Ordinals in Portuguese, Galician, Catalan, Arabic and Punjabi work for nouns without a gender: `2.ª ed.` and `segunda`. They were `2 ed.` and `second`.
 - The dots of an ellipsis behind a text in quotation marks stay together: `“Tides”..., op. cit.` instead of `“Tides.”.., op. cit.`
 - Uncertain dates such as `c. 1999` are sorted among the other years. In 122 styles with this term they could come after all of them.
 - Titles in French quotation marks are sorted by their first letter in 16 styles that write the marks as affixes. They came before all names.
