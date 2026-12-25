@@ -58,6 +58,7 @@ Fields whose value makes no sense for their variable, such as a list where a tex
 | A comma or period from another element behind a text that the style formats and puts in quotation marks, if the locale puts it inside of the marks | stands outside of the marks or of the formatted text, as in `“<i>A</i>”, B` or `“<i>A</i>,” B` | stands inside of both: `“<i>A,</i>” B`. As in citeproc-js, it stands behind markup in a title: `“CO<sub>2</sub>,” B` |
 | `vertical-align="baseline"` within a superscript | `<span style="baseline">` | `<span class="baseline">`, as the test suite expects |
 | `font-weight="light"` | no markup | `font-weight:lighter` |
+| `DOI` with characters such as `<` or `#`, which old ones have, behind the prefix `https://dx.doi.org/` or `http://doi.org/` | shown as they are, which breaks the address | become `%3C` or `%23`, as in both processors behind `https://doi.org/`. What is encoded already stays as it is |
 | `URL` with `form="short"` | only the host, as in `https://example.org` | the whole address, which leads to the source. The specification has no short form for it |
 | Markup and quotation marks in `URL` and `DOI` | read like those of a title, which breaks some addresses | kept as they are |
 | A space at the end of a formatted element and one at the start of the next, as in `<i>A</i> ` and ` B` | both are kept | one is kept, as between elements without a format |

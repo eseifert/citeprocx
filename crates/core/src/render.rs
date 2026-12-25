@@ -6,6 +6,7 @@
 //! while it is done and not estimated from the size of the style.
 
 mod abbreviation;
+mod address;
 mod alternative;
 mod condition;
 mod date;
@@ -696,8 +697,11 @@ impl<'a> Walker<'a> {
                     self.memory.year_suffix = start..self.out.place();
                     return Ok(());
                 }
-                if matches!(variable, Variable::Url | Variable::Doi) {
+                if variable == Variable::Url {
                     return self.plain(node, text);
+                }
+                if variable == Variable::Doi {
+                    return self.plain(node, &address::doi(text, style.strings.get(node.prefix)));
                 }
                 if style.csl_m && node.format.font_style.is_some() {
                     return self.leaf(&self.without_italics(node, text), text);

@@ -1,0 +1,16 @@
+{
+  "DoiWithSpecialCharacters": {
+    "why": "Without encoding, the address would end at the # and < would not be allowed in it.",
+    "citation": { "layout": "<text variable='DOI' prefix='https://doi.org/'/>" },
+    "references": [
+      { "DOI": "10.1002/(SICI)1097(1998)49:8<693::AID>3.0;2-O", "expected": "https://doi.org/10.1002/(SICI)1097(1998)49:8%3C693::AID%3E3.0;2-O" },
+      { "DOI": "10.1000/a#b", "expected": "https://doi.org/10.1000/a%23b" },
+      { "DOI": "10.1000/a%3Cb", "expected": "https://doi.org/10.1000/a%3Cb", "citeproc-js": "https://doi.org/10.1000/a%253Cb" }
+    ]
+  },
+  "DoiAlone": {
+    "why": "Only an address needs the encoding.",
+    "citation": { "layout": "<text variable='DOI' prefix='doi:'/>" },
+    "references": [{ "DOI": "10.1000/a<b#c", "expected": "doi:10.1000/a&#60;b#c" }]
+  }
+}
