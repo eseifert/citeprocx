@@ -28,6 +28,8 @@ struct Case {
     /// Like the names in the test suite: the group, `_` and what is tested.
     name: String,
     why: String,
+    /// The language that the user has chosen for the document.
+    lang: Option<String>,
     style: String,
     is_note: bool,
     items: Value,
@@ -117,6 +119,7 @@ fn style(name: &str, case: &Value) -> String {
 fn read(name: String, mut case: Value) -> Result<Case> {
     let keys = [
         "why",
+        "lang",
         "class",
         "style",
         "terms",
@@ -163,6 +166,7 @@ fn read(name: String, mut case: Value) -> Result<Case> {
     }
     Ok(Case {
         why: case["why"].as_str().ok_or("no reason")?.to_owned(),
+        lang: case["lang"].as_str().map(str::to_owned),
         is_note: case["class"] == "note",
         items: references.into(),
         name,
@@ -204,6 +208,7 @@ impl Case {
         });
         json!({
             "work": "document",
+            "lang": self.lang,
             "style": self.style,
             "items": self.items,
             "citations": citations.collect::<Vec<_>>(),
@@ -239,6 +244,15 @@ impl Case {
             format!(">>==== {name} ====>>\n{text}\n<<==== {name} ====<<\n\n")
         };
         let json = |value: &Value| format!("{value:#}");
+        // The format has no language for a document but that of its style.
+        let style = match &self.lang {
+            Some(lang) => {
+                let version = " version=\"1.0\"";
+                let both = format!("{version} default-locale=\"{lang}\"");
+                &self.style.replacen(version, &both, 1)
+            }
+            None => &self.style,
+        };
         let start = |mode: &str, result: &str, others: &str| {
             let mut out = format!("{}\n\n", self.why);
             if !others.is_empty() {
@@ -246,7 +260,7 @@ impl Case {
             }
             out + &section("MODE", mode)
                 + &section("RESULT", result)
-                + &section("CSL", &self.style)
+                + &section("CSL", style)
                 + &section("INPUT", &json(&self.items))
         };
         let mut files = Vec::new();
@@ -368,7 +382,13 @@ mod tests {
         };
         let references = case.items.to_string();
         let references = Reference::parse_all(references.as_bytes(), &limits).map_err(error)?;
-        let mut document = Document::new(&style, None, &[locale], OutputFormat::Html, limits);
+        let mut document = Document::new(
+            &style,
+            case.lang.as_deref(),
+            &[locale],
+            OutputFormat::Html,
+            limits,
+        );
         document.add_references(references);
         for (cites, note) in case.citations.iter().zip(1..) {
             let text = |value: &Value| value.as_str().unwrap_or_default().to_owned();
@@ -416,6 +436,7 @@ mod tests {
     fn writes_files_for_the_test_suite() {
         let case = json!({
             "why": "x",
+            "lang": "de-DE",
             "class": "note",
             "citation": { "layout": "<text value='a'/>" },
             "bibliography": { "layout": "<text value='b'/>", "expected": ["b"], "citeproc-js": [] },
@@ -427,6 +448,7 @@ mod tests {
         };
         assert_eq!([name.as_str(), other], ["a_B", "a_BBibliography"]);
         assert!(citations.contains("gives instead:\n\n..[0] a\n>>[1] c\n"));
+        assert!(citations.contains(" version=\"1.0\" default-locale=\"de-DE\">"));
         let parsed = crate::fixture::parse(name, citations).unwrap();
         assert_eq!(parsed.expected, "..[0] a\n>>[1] a");
         assert_eq!(parsed.job["citations"][1][1], json!([["c0", 1]]));

@@ -160,7 +160,7 @@ impl Engine for Citeprocx {
             Ok(StyleFile::Dependent(_)) => return Err("dependent style".to_owned()),
             Err(e) => return Err(e.to_string()),
         };
-        let wanted = style.locales(None);
+        let wanted = style.locales(job.lang.as_deref());
         let files = wanted.iter().filter_map(|lang| job.locales.get(lang));
         let files = files.map(|xml| Locale::parse(xml.as_bytes(), &limits));
         let files: Vec<Locale> = files.collect::<Result<_, _>>().map_err(|e| e.to_string())?;
@@ -175,7 +175,8 @@ impl Engine for Citeprocx {
             Work::Clusters(..) => references.iter().map(|r| r.id().to_owned()).collect(),
             _ => Vec::new(),
         };
-        let mut document = Document::new(&style, None, &files, OutputFormat::Html, limits);
+        let lang = job.lang.as_deref();
+        let mut document = Document::new(&style, lang, &files, OutputFormat::Html, limits);
         let error = |e: citeprocx::Error| e.to_string();
         if let Some(json) = &job.abbreviations {
             let lists = Abbreviations::parse(json.as_bytes(), &Limits::default());

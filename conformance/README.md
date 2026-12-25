@@ -47,6 +47,8 @@ A test passes if the text is identical after ignoring white space around block t
 
 ## Tests of CSL-M
 
+A job can have the language of the document as `lang`, which only the adapters of citeprocx and citeproc-js use. The others render in the language of the style.
+
 `csl-m` runs the 309 tests in the repository of citeproc-js whose styles are written in CSL-M. They come with more than the official tests: abbreviation lists, preferred languages, affixes for translated texts, and options of citeproc-js. The jobs contain them as `abbreviations`, `languages`, `affixes` and `options`. Unless `modules` is false, the adapters may read the style modules for jurisdictions from `target/upstream/csl-m-modules`.
 
 Most of these tests do not say which version of a translated field they want, although citeproc-js shows the original unless it is told otherwise. With transliterated names and titles, translated publishers and places, and a translation behind each title, citeproc-js gives the expected results. So the jobs ask for this if a test has no setting of its own.

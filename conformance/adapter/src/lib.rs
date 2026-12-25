@@ -75,8 +75,12 @@ pub struct Job {
     /// its own types, and another copy would count as the memory of the engine.
     /// For the same reason, an engine takes it out and drops it when it is read.
     pub items: String,
+    /// The language that the user has chosen for the document, if any. The
+    /// adapters of citeprocx and citeproc-js use it instead of the one of the
+    /// style. The others ignore it.
+    pub lang: Option<String>,
     /// Locale files by their language: American English, and all with the
-    /// language of the style.
+    /// language of the style or of the document.
     pub locales: HashMap<String, String>,
     /// CSL-M: whether modules for jurisdictions may be used.
     pub modules: bool,
@@ -189,8 +193,10 @@ fn read_job(line: &str) -> Result<Job, String> {
     };
     let abbreviations = fields.get("abbreviations").map(|raw| raw.get().to_owned());
     let style = field("style")?.as_str().unwrap_or_default().to_owned();
+    let lang = text(&field("lang")?);
     Ok(Job {
-        locales: read_locales(&style),
+        locales: read_locales(&style, lang.as_deref()),
+        lang,
         style,
         items: raw("items"),
         modules: field("modules")?.as_bool().unwrap_or(false),
@@ -250,7 +256,7 @@ pub fn serve(mut engine: impl Engine) {
 
 /// Reads the locale files that a style can need from the directory in the first
 /// argument.
-fn read_locales(style: &str) -> HashMap<String, String> {
+fn read_locales(style: &str, lang: Option<&str>) -> HashMap<String, String> {
     let dir = std::env::args().nth(1).expect("locale directory");
     let (_, behind) = style.split_once("default-locale=").unwrap_or_default();
     let default = behind.split(['"', '\'']).nth(1).unwrap_or_default();
@@ -262,7 +268,7 @@ fn read_locales(style: &str) -> HashMap<String, String> {
         .flat_map(str::split_whitespace)
         .map(language)
         .collect();
-    wanted.push(language(default));
+    wanted.push(language(lang.unwrap_or(default)));
     let mut locales = HashMap::new();
     for entry in std::fs::read_dir(dir).expect("locale directory").flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();

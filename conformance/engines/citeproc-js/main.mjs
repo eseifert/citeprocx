@@ -60,7 +60,7 @@ function render(job) {
   const sys = { retrieveLocale, retrieveItem: (id) => items.get(String(id)), ...job.options };
   if (modules && job.modules) sys.retrieveStyleModule = retrieveStyleModule;
   if (job.abbreviations) sys.getAbbreviation = abbreviations(job.abbreviations);
-  const engine = new CSL.Engine(sys, job.style);
+  const engine = new CSL.Engine(sys, job.style, job.lang, Boolean(job.lang));
   Object.assign(engine.opt.development_extensions, job.options);
   if (job.languages) engine.setLangPrefsForCites(job.languages);
   if (job.affixes) engine.setLangPrefsForCiteAffixes(job.affixes);
