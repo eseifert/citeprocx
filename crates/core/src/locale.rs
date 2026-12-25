@@ -100,6 +100,12 @@ pub struct Locale {
     court_classes: Vec<CourtClass>,
 }
 
+/// The gender of a noun and those that can stand in for it. Some locales have
+/// no neuter ordinals, but nouns without a gender.
+fn genders(first: Option<Gender>) -> impl Iterator<Item = Option<Gender>> {
+    [first, Some(Gender::Feminine), Some(Gender::Masculine)].into_iter()
+}
+
 impl Locale {
     /// Reads a locale file.
     pub fn parse(xml: &[u8], limits: &Limits) -> Result<Self> {
@@ -214,8 +220,13 @@ impl Locale {
                 })
                 .collect();
         }
+        // Words of another language do not fill in for a gender.
+        let language = |locale: &Locale| locale.lang.as_ref().map(|l| l.language().to_owned());
+        let is_foreign = source.lang.is_some() && language(source) != language(self);
         for o in &source.long_ordinals {
-            let same = |known: &Ordinal| (known.number, known.gender) == (o.number, o.gender);
+            let same = |known: &Ordinal| {
+                known.number == o.number && (is_foreign || known.gender == o.gender)
+            };
             if !self.long_ordinals.iter().any(same) {
                 self.long_ordinals.push(Ordinal {
                     text: copy(o.text),
@@ -338,6 +349,12 @@ impl Locale {
 
     /// The suffix that makes a number an ordinal.
     pub(crate) fn ordinal(&self, number: u32, gender: Option<Gender>) -> &str {
+        let found = genders(gender).find_map(|gender| self.ordinal_of(number, gender));
+        self.strings.get(found.map(|o| o.text).unwrap_or_default())
+    }
+
+    /// The suffix for a gender, or else the neuter one.
+    fn ordinal_of(&self, number: u32, gender: Option<Gender>) -> Option<&Ordinal> {
         let find = |wanted: &dyn Fn(&Ordinal) -> bool| {
             let of = |gender| {
                 let mut all = self.ordinals.iter().rev();
@@ -352,7 +369,7 @@ impl Locale {
                 OrdinalMatch::WholeNumber => number == u32::from(n),
             })
         };
-        let found = if find(&|o| o.number.is_none()).is_some() {
+        if find(&|o| o.number.is_none()).is_some() {
             find(&|o| o.number >= Some(10) && matches(o))
                 .or_else(|| find(&matches))
                 .or_else(|| find(&|o| o.number.is_none()))
@@ -364,8 +381,7 @@ impl Locale {
                 _ => 4,
             };
             find(&|o| o.number == Some(last))
-        };
-        self.strings.get(found.map(|o| o.text).unwrap_or_default())
+        }
     }
 
     /// The word for an ordinal, or an empty text if there is none.
@@ -375,6 +391,7 @@ impl Locale {
             self.long_ordinals.iter().rev().find(is)
         };
         let found = of(gender).or_else(|| of(None));
+        let found = found.or_else(|| genders(None).find_map(of));
         self.strings.get(found.map(|o| o.text).unwrap_or_default())
     }
 
@@ -671,6 +688,27 @@ mod tests {
         let old = parse(&old).unwrap();
         let suffixes = [1, 12, 22, 13, 7].map(|n| old.ordinal(n, None).to_owned());
         assert_eq!(suffixes, ["1", "4", "2", "4", "4"]);
+    }
+
+    #[test]
+    fn has_no_ordinals_of_other_languages() {
+        let word = |attributes: &str, text: &str| {
+            format!("<terms><term name='long-ordinal-01'{attributes}>{text}</term></terms>")
+        };
+        let feminine = word(" gender-form='feminine'", "primeira");
+        let portuguese = tagged("pt-PT", &feminine);
+        let english = tagged("en-US", &word("", "first"));
+        let files = [&portuguese, &english];
+        let lang = Lang::parse("pt-PT").unwrap();
+        let merged = Locale::merge(&lang, &[], &files);
+        for gender in [None, Some(Gender::Masculine), Some(Gender::Feminine)] {
+            assert_eq!(merged.long_ordinal(1, gender), "primeira");
+        }
+        // The style can still add one for its language.
+        let own = tagged("pt", &word("", "1."));
+        let merged = Locale::merge(&lang, &[own], &files);
+        assert_eq!(merged.long_ordinal(1, None), "1.");
+        assert_eq!(merged.long_ordinal(1, Some(Gender::Feminine)), "primeira");
     }
 
     #[test]

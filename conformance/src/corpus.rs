@@ -102,12 +102,10 @@ fn style(name: &str, case: &Value) -> String {
          <updated>2026-01-01T00:00:00+00:00</updated>\n  </info>\n",
         part(case, "style", " ", "")
     );
-    out += &part(
-        case,
-        "terms",
-        "  <locale xml:lang=\"en\"><terms>",
-        "</terms></locale>\n",
-    );
+    let lang = case["lang"].as_str().unwrap_or("en");
+    let lang = lang.split('-').next().unwrap_or_default();
+    let start = format!("  <locale xml:lang=\"{lang}\"><terms>");
+    out += &part(case, "terms", &start, "</terms></locale>\n");
     out += &part(case, "macros", "  ", "\n");
     out += &area("citation", &case["citation"]);
     if !case["bibliography"].is_null() {

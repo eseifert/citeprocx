@@ -330,6 +330,7 @@ Only the parts between the first and the last one that differ are written twice 
 | Roman numerals from 4000 on | `mmmm` | Arabic digits |
 | A label for an empty variable, such as `page` in front of a locator | shown, except in a group without any other text | not shown, as the specification says |
 | `form="symbol"` for a term without a symbol in the language of the document, such as `chapter` in German | the short form of this language: `Kap. 3` | the English symbol, `c. 3`, because the specification looks in all locales for one form before it tries the next form |
+| Ordinals in a language without neuter forms, for a noun without a gender such as `edição` in the Portuguese locale | the feminine form | the same. The specification does not say it |
 | Ordinals in a style that defines only some of the `ordinal` terms | uses those of the locale file, or the plain `ordinal` of the style for every number | only uses those of the style, because the specification says that they replace all others |
 | Several hyphens, such as `1-2-3` | `1-2–3` | `1-2-3`, because it is not a range |
 

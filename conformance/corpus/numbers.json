@@ -51,5 +51,15 @@
       { "page": "101; 105", "expected": "101", "citeproc-js": "101; 105" },
       { "page": "5-9", "page-first": "4", "expected": "4", "citeproc-js": "5" }
     ]
+  },
+  "OrdinalsWithoutNeuterForm": {
+    "why": "The specification falls back to the neuter form, but Portuguese and Galician have none and do not tell the gender of the noun. Any form is better than none or an English word.",
+    "lang": "pt-PT",
+    "citation": { "layout": "<number variable='edition' form='ordinal'/><number variable='edition' form='long-ordinal' prefix=', '/>" },
+    "terms": "<term name='ordinal' gender-form='masculine'>.º</term><term name='ordinal' gender-form='feminine'>.ª</term><term name='long-ordinal-02' gender-form='masculine'>segundo</term><term name='long-ordinal-02' gender-form='feminine'>segunda</term>",
+    "references": [
+      { "edition": "2", "expected": "2.<sup>a</sup>, segunda" },
+      { "edition": "12", "expected": "12.<sup>a</sup>, 12.<sup>a</sup>" }
+    ]
   }
 }
