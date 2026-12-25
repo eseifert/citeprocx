@@ -271,11 +271,11 @@ Where names are told apart in the whole document, which is every `givenname-disa
 
 ### Titles in CSL-M
 
-- `title-main` and `title-sub` are the two parts of `title`. The main title ends with `title-short` if a separator stands behind it, and else in front of the first separator. Separators are `: `, `. `, `? `, `! `, `—`, and a colon, `-` or `--` between spaces. The marks `?` and `!` belong to the main title.
-- In `title`, a colon behind a space moves to the left, and `-` or `--` between spaces becomes `—`, if it stands in front of the subtitle and no other separator follows.
+- `title-main` and `title-sub` are the two parts of `title`. The main title ends with `title-short` if a separator stands behind it, and else in front of the only separator. A title with several of them stays whole, because nothing tells which one is right. Separators are `: `, `. `, `? `, `! `, `—`, and a colon, `-`, `--` or `—` between spaces. A period behind a capital letter is none, as in `U.S. policy` and `E. coli`. The marks `?` and `!` belong to the main title.
+- In `title`, a colon behind a space moves to the left, and `-`, `--` or `—` between spaces becomes `—` without them, if it stands in front of the subtitle and no other separator follows.
 - `leading-noise-words` on `cs:text` with `title` drops the words at the start that the locale has in its list, or moves them to the end with `demote`, as in `Cat, The`. A title that only consists of such words keeps the last one.
 
-The specification of CSL-M only describes the last of these rules. The others follow its test suite and citeproc-js, which leaves a few titles with several marks undivided, such as `A? Yes: B`.
+The specification of CSL-M only describes the last of these rules. The others follow its test suite and citeproc-js, except for one: in citeproc-js, no separator counts behind a capital letter, so `The role of DNA: a review` has no subtitle.
 
 ## Text case
 

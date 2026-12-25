@@ -18,7 +18,21 @@ pub(super) struct Title<'t> {
 }
 
 /// What can stand in front of a subtitle.
-const SEPARATORS: [&str; 8] = [": ", " : ", " -- ", " - ", "—", ". ", "? ", "! "];
+const SEPARATORS: [&str; 9] = [": ", " : ", " -- ", " - ", " — ", "—", ". ", "? ", "! "];
+
+/// The places where a title could be divided.
+fn separators(title: &str) -> impl Iterator<Item = (usize, &'static str)> {
+    let mut end = 0;
+    let starts = title.char_indices().skip(1);
+    starts.filter_map(move |(start, _)| {
+        let (front, rest) = title.split_at_checked(start).filter(|_| start >= end)?;
+        let separator = SEPARATORS.into_iter().find(|s| rest.starts_with(s))?;
+        end = start + separator.len();
+        // "U.S. policy" and "E. coli" are no sentences.
+        let is_shortened = separator == ". " && front.ends_with(char::is_uppercase);
+        (!is_shortened).then_some((start, separator))
+    })
+}
 
 impl<'t> Title<'t> {
     /// `short` is the short title of the reference. It often is the main title.
@@ -34,16 +48,12 @@ impl<'t> Title<'t> {
             let is_marked = main.ends_with(['?', '!']) && rest.starts_with(' ');
             Some((end, separator.or(is_marked.then_some(" "))?))
         });
-        let first = || {
-            let starts = title.char_indices().map(|(start, _)| start);
-            starts.skip(1).find_map(|start| {
-                let rest = title.get(start..)?;
-                let separators = SEPARATORS.iter();
-                let separator = separators.copied().find(|s| rest.starts_with(s))?;
-                Some((start, separator))
-            })
+        // Among several places, nothing tells which one is right.
+        let only = || {
+            let mut separators = separators(title);
+            separators.next().filter(|_| separators.next().is_none())
         };
-        let Some((mut start, separator)) = at_short.or_else(first) else {
+        let Some((mut start, separator)) = at_short.or_else(only) else {
             return Title {
                 main: title,
                 separator: "",
@@ -66,9 +76,9 @@ impl<'t> Title<'t> {
     /// are more parts, the one behind this sign may not be the subtitle.
     fn whole(self, title: &'t str) -> Cow<'t, str> {
         let sign = match self.separator {
-            _ if SEPARATORS.iter().any(|s| self.sub.contains(s)) => return Cow::Borrowed(title),
+            _ if separators(self.sub).next().is_some() => return Cow::Borrowed(title),
             " : " => ": ",
-            " -- " | " - " => "—",
+            " -- " | " - " | " — " => "—",
             _ => return Cow::Borrowed(title),
         };
         Cow::Owned([self.main, sign, self.sub].concat())
@@ -155,11 +165,15 @@ mod tests {
             ("A b : c d", "A b", "A b", "c d", "A b: c d"),
             ("A b -- C", "", "A b", "C", "A b—C"),
             ("A b - C", "a B", "A b", "C", "A b—C"),
-            ("A : b. C", "", "A", "b. C", "A : b. C"),
+            ("A b — C", "", "A b", "C", "A b—C"),
+            ("A : b. C", "", "A : b. C", "", "A : b. C"),
+            ("U.S. law", "", "U.S. law", "", "U.S. law"),
+            ("U.S. law - E. A", "", "U.S. law", "E. A", "U.S. law—E. A"),
+            ("Law. A b", "", "Law", "A b", "Law. A b"),
             ("A b? C d", "", "A b?", "C d", "A b? C d"),
             ("A b? C d", "A b?", "A b?", "C d", "A b? C d"),
             ("A b? C d", "A b", "A b?", "C d", "A b? C d"),
-            ("A b: C: D", "", "A b", "C: D", "A b: C: D"),
+            ("A b: C: D", "", "A b: C: D", "", "A b: C: D"),
             ("A b: C: D", "A b: C", "A b: C", "D", "A b: C: D"),
             ("A b: C", "Other", "A b", "C", "A b: C"),
             ("A bc: D", "A b", "A bc", "D", "A bc: D"),

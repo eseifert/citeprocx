@@ -125,5 +125,17 @@
     "macros": "<macro name='translator'><text term='translator' form='verb' suffix=' '/><names variable='translator'/></macro>",
     "citation": { "layout": "<names variable='editor'/><text macro='translator'/>" },
     "references": [{ "translator": [{ "family": "Doe" }], "expected": "Translated by Doe", "citeproc-js": "translated by Doe" }]
+  },
+  "TitleAndSubtitle": {
+    "why": "A period behind a capital letter mostly belongs to an abbreviation, but a colon does not. The specification of CSL-M does not describe the two variables.",
+    "style": "version='1.1mlz1'",
+    "citation": { "layout": "<text variable='title-main'/><text variable='title-sub' prefix=' | '/>" },
+    "references": [
+      { "title": "Rivers: a history", "expected": "Rivers | a history" },
+      { "title": "U.S. policy", "expected": "U.S. policy" },
+      { "title": "E. coli - a review", "expected": "E. coli | a review" },
+      { "title": "Tides: 1. The north. 2. The south", "expected": "Tides: 1. The north. 2. The south" },
+      { "title": "The role of DNA: a review", "expected": "The role of DNA | a review", "citeproc-js": "The role of DNA: a review" }
+    ]
   }
 }
