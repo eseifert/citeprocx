@@ -31,6 +31,7 @@ Changes of the rendered text have a section of their own, because applications m
 - `page-first` is found for pages such as `1,012-1,019`, `1.1-1.5`, `12:1-12:9` and `123.e1`, of which only the first digits were shown.
 - `subsequent-author-substitute` leaves terms such as "Anonymous" alone. Works without an author looked like those of one person.
 - `subsequent-author-substitute` compares full names. `A. Smith` was replaced by a dash behind another `A. Smith`, also if one was Ada and the other Adam.
+- Numeric styles that show no locators, such as Cell and Nature, still join the numbers of cites that have one: `5–7`, not `5,6,7`.
 
 ## [0.3.1] - 2026-12-25
 

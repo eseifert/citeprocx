@@ -255,7 +255,7 @@ impl<'a> Renderer<'a> {
         let options = &style.citation_options;
         let after_collapse = options.after_collapse_delimiter;
         if let Some(before) = before {
-            let has_locator = before.cite.has_locator();
+            let has_locator = self.shows_locator(before.cite);
             let delimiter = match joint {
                 Joint::Range => "–",
                 Joint::Member => {
@@ -304,7 +304,7 @@ impl<'a> Renderer<'a> {
             let year = text(&self.cites, (piece.own.0, start));
             // Letters with something around them would look strange alone.
             let letters = piece.cite.detail.map_or("", |detail| &detail.year_suffix);
-            let is_plain = !piece.cite.has_locator()
+            let is_plain = !self.shows_locator(piece.cite)
                 && year.ends_with(|c: char| c.is_ascii_digit())
                 && text(&self.cites, (start, end)) == letters
                 && text(&self.cites, (end, piece.own.1)).is_empty();
@@ -330,6 +330,13 @@ impl<'a> Renderer<'a> {
         numbers.zip(rest).take_while(continues).count()
     }
 
+    /// Whether a cite has a locator that the style makes use of. Many numeric
+    /// styles have no place for it.
+    fn shows_locator(&self, cite: &Cite) -> bool {
+        let style = self.setup.style;
+        cite.has_locator() && (style.csl_m || self.setup.needs.citation.locator)
+    }
+
     /// The number of cites in `rest` whose citation numbers continue the one
     /// of `first` without a gap. Only the number may differ.
     fn numbers(&self, first: &Piece, rest: &[Piece]) -> usize {
@@ -337,7 +344,7 @@ impl<'a> Renderer<'a> {
             let number = piece.cite.number.to_string();
             text(&self.cites, piece.own).split_once(number.as_str())
         };
-        let is_plain = |cite: &Cite| !cite.has_locator() && cite.suffix.is_empty();
+        let is_plain = |cite: &Cite| !self.shows_locator(cite) && cite.suffix.is_empty();
         let expected = around(first);
         if expected.is_none() || !is_plain(first.cite) {
             return 0;

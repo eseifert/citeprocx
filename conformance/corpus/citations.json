@@ -1,0 +1,19 @@
+{
+  "RangeWithLocatorsThatAreNotShown": {
+    "why": "Numbers can be joined if the cites only differ in them. A locator is no difference if the style never shows it.",
+    "citation": { "attributes": "collapse='citation-number'", "delimiter": ",", "layout": "<text variable='citation-number'/>" },
+    "references": [{}, {}, {}],
+    "citations": [
+      { "cites": [{ "id": "1" }, { "id": "2", "locator": "5" }, { "id": "3" }], "expected": "1–3" },
+      { "cites": [{ "id": "1" }, { "id": "2", "suffix": " and others" }, { "id": "3" }], "expected": "1,2 and others,3" }
+    ]
+  },
+  "RangeWithLocators": {
+    "why": "A cite with a locator stays on its own, because the reader would not see which reference it belongs to.",
+    "citation": { "attributes": "collapse='citation-number'", "delimiter": ",", "layout": "<text variable='citation-number'/><text variable='locator' prefix=':'/>" },
+    "references": [{}, {}, {}, {}],
+    "citations": [
+      { "cites": [{ "id": "1" }, { "id": "2" }, { "id": "3" }, { "id": "4", "locator": "5" }], "expected": "1–3,4:5" }
+    ]
+  }
+}

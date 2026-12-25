@@ -13,6 +13,7 @@ pub struct Facts {
     pub citation_number: bool,
     pub year_suffix: bool,
     pub first_note: bool,
+    pub locator: bool,
     /// Something depends on whether a cite is the first one of its reference.
     pub position: bool,
     /// CSL-M: something depends on other references from the same container.
@@ -126,6 +127,7 @@ fn add_tests(style: &Style, condition: Condition, is_outer: bool, facts: &mut Fa
             | Test::ContainerSubsequent(_)
             | Test::ContainerMultiple(_) => facts.container = true,
             Test::Position(_) => facts.position = true,
+            Test::Locator(_) => facts.locator = true,
             Test::Variable(variable) | Test::IsNumeric(variable) | Test::IsMultiple(variable) => {
                 facts.add(variable);
             }
@@ -143,6 +145,9 @@ impl Facts {
             Variable::YearSuffix => self.year_suffix = true,
             Variable::FirstReferenceNoteNumber => self.first_note = true,
             Variable::FirstContainerReferenceNoteNumber => self.container = true,
+            Variable::Locator | Variable::LocatorExtra | Variable::LocatorDate => {
+                self.locator = true;
+            }
             _ => {}
         }
     }
