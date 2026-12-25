@@ -40,5 +40,14 @@
       { "title": "tides of the north", "language": "de; en", "expected": "tides of the north" },
       { "title": "tides of the north", "language": "German", "expected": "tides of the north" }
     ]
+  },
+  "TitleCaseOfTermsNeedsAnEnglishReference": {
+    "why": "The specification says that title case only affects English items. It makes no exception for terms.",
+    "terms": "<term name='in press'>in press</term>",
+    "citation": { "layout": "<text term='in press' text-case='title'/><text variable='title' text-case='title' prefix=': '/>" },
+    "references": [
+      { "title": "the north sea", "expected": "In Press: The North Sea" },
+      { "language": "de", "title": "das wattenmeer", "expected": "in press: das wattenmeer", "citeproc-js": "In Press: das wattenmeer" }
+    ]
   }
 }

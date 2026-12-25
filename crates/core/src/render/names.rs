@@ -661,8 +661,13 @@ impl<'a> Walker<'a> {
             }
             return Ok(false);
         }
+        // Affixes separate the parts of a name, but these names have only one.
         if person.is_given {
-            self.styled(&names.given, person.family)?;
+            self.styled(&names.given.bare(), person.family)?;
+            return Ok(false);
+        }
+        if person.is_literal {
+            self.styled(&names.family.bare(), person.family)?;
             return Ok(false);
         }
         if is_short {
@@ -863,11 +868,7 @@ impl<'a> Walker<'a> {
                 self.out.affix(space);
             }
             before = text;
-            let look = Affixed {
-                format: look.format,
-                ..Affixed::default()
-            };
-            self.styled(&look, text)?;
+            self.styled(&look.bare(), text)?;
         }
         self.out.affix(strings.get(around.suffix));
         Ok(())

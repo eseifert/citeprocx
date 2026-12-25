@@ -26,6 +26,7 @@ Changes of the rendered text have a section of their own, because applications m
 - References with the `language` `English` or `eng` count as English, so their titles are in title case if the style asks for it.
 - Dates in English words are read, also in `note`: `Sept. 2020`, `4 March 2020`, `March 4–9, 2020`, `Spring 2020`, `44 BC`. Before, they were shown as they are.
 - `15/12/2005` is read as a date, because 15 cannot be a month. `4/3/2005` still is April 3.
+- The affixes of `cs:name-part` are left out around the names of institutions and given names that stand alone: `Survey Group, 2020`, not `Survey Group, , 2020`.
 
 ## [0.3.1] - 2026-12-25
 

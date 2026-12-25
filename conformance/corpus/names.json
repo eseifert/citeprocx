@@ -36,5 +36,15 @@
       { "author": [{ "family": "Keita", "given": "M'Bala" }], "expected": "M. Keita" },
       { "author": [{ "family": "Dorj", "given": "TSeren" }], "expected": "Ts. Dorj" }
     ]
+  },
+  "NamePartAffixes": {
+    "why": "The affixes of cs:name-part separate the parts of a name. Institutions have no parts, and a given name alone is not set off from anything. The specification does not mention these cases, so they follow citeproc-js.",
+    "citation": { "layout": "<names variable='author'><name name-as-sort-order='all' sort-separator=' '><name-part name='family' suffix=','/><name-part name='given' prefix='(' suffix=')'/></name></names>" },
+    "references": [
+      { "author": [{ "family": "Doe", "given": "Jane" }], "expected": "Doe, (Jane)" },
+      { "author": [{ "family": "Plato" }], "expected": "Plato," },
+      { "author": [{ "given": "Prince" }], "expected": "Prince" },
+      { "author": [{ "literal": "Survey Group" }], "expected": "Survey Group" }
+    ]
   }
 }

@@ -175,6 +175,14 @@ pub struct Affixed {
 }
 
 impl Affixed {
+    /// The format alone.
+    pub fn bare(&self) -> Self {
+        Self {
+            format: self.format,
+            ..Self::default()
+        }
+    }
+
     /// Reads one attribute. Returns whether it was one of these.
     pub fn read<'a>(&mut self, a: &mut Attribute<'a>, strings: &mut Interner<'a>) -> Result<bool> {
         match a.name {

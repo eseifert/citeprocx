@@ -248,6 +248,7 @@ The specification of CSL-M only describes the last of these rules. The others fo
 | Title case for a capitalized stop word, as in `Cats And Dogs` | unchanged | `Cats and Dogs`, as the specification says. A stop word in capitals, such as the last one in `Vitamin A test`, is unchanged |
 | Title case for `v` and `vs` without a period | lower case | `V` and `Vs`, as the list of stop words in the CSL schema only has `v.` and `vs.` |
 | Title case for stop words of several parts, such as `due to` | only parts that are stop words themselves | the whole phrase is in lower case, as the specification says |
+| Title case for terms, labels, numbers and other texts of the style in front of a reference in another language, such as `in press` | applied | not applied, because the specification limits title case to English references |
 | Title case for `et al.` at the end of a title | `et Al.` | `et al.`, although the specification capitalizes the last word |
 | Words behind `_`, `*` or `~`, as in `*the* tides` | never capitalized | capitalized like others |
 | Capitalizing a text that starts with a quotation mark | unchanged | changes the first letter |

@@ -70,7 +70,8 @@ impl<'a> Walker<'a> {
         let separator = separator.or(options.delimiter);
         let separator = separator.map_or(", ", |sym| self.setup.style.strings.get(sym));
         let Some(own) = institution else {
-            return self.institution_parts(split_parts(text), (&names.family, false), separator);
+            let look = names.family.bare();
+            return self.institution_parts(split_parts(text), (&look, false), separator);
         };
         let whole = |category| self.abbreviation(category, text);
         let short = match own.parts {
