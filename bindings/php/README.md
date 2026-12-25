@@ -58,7 +58,7 @@ echo $document->bibliography()[0]->text, "\n";
 
 ## Texts for web pages
 
-The texts of the format `Format::Html`, which is the default, are escaped and can be put into a page as they are. All tags in them come from the processor. The texts of every other format are not escaped for HTML, so never put them into a page without `htmlspecialchars`. The [output formats](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md) need different things from the document around them.
+The texts of the format `Format::Html`, which is the default, are escaped and can be put into a page as they are. All tags in them come from the processor. The texts of every other format are not escaped for HTML, so never put them into a page without `htmlspecialchars`. The [output formats](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md) need different things from the document around them. With `links: true`, addresses and identifiers such as a DOI [become links](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md#links).
 
 ## Documents
 
@@ -68,13 +68,15 @@ A document can also be used as an array with the texts of its citations: `$docum
 
 A citation is the `id` of a reference, a `Cite` with locator, label, prefix and suffix, or an array of them. The number of a footnote or endnote is the argument `note`. References are arrays with the names of CSL-JSON, or CSL-JSON itself, which is faster. For a sentence such as “Doe (1999) says”, a cite with `authors` set to `Authors::Hidden` leaves out the authors, and one with `Authors::Only` shows nothing else.
 
+`$document->renderEach($references)` renders each reference as if it were the only one, for example for the results of a search. It returns the citation and the bibliography entry of each and does not change the document, so one document is enough for all of them.
+
 ## Styles and locales
 
 The CSL project publishes [styles](https://github.com/citation-style-language/styles) and [locales](https://github.com/citation-style-language/locales) under CC BY-SA 3.0. Load the locales that `$style->locales()` lists.
 
 Load styles in every request. The extension keeps compiled ones in the memory of the process and finds them by the SHA-256 of their content. Many styles for single journals only name another one in `parent()`, which you load instead. Pass their `defaultLocale()` as `lang` to the document.
 
-How the bibliography is laid out is up to the application. The style tells what it wants with `hangingIndent()`, `entrySpacing()`, `lineSpacing()` and `secondFieldAlign()`, which [the documentation](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md#layout-of-the-bibliography) explains.
+How the bibliography is laid out is up to the application. The style tells what it wants with `hangingIndent()`, `entrySpacing()`, `lineSpacing()` and `secondFieldAlign()`, which [the documentation](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md#layout-of-the-bibliography) explains. Numbers and other labels in the left margin are also in the `label` of each entry, whose length tells how wide the column has to be.
 
 ## Errors
 

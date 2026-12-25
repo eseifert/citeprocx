@@ -117,7 +117,7 @@ foreach ($files as $path) {
     }
     $entries = $document->bibliography();
     same("$name, citations", $case["citations"], $document->citations());
-    same("$name, bibliography", $case["bibliography"], array_map(array_values(...), array_map(get_object_vars(...), $entries)));
+    same("$name, bibliography", $case["bibliography"], array_map(fn ($entry) => [$entry->id, $entry->text], $entries));
     if (isset($case["runs"])) {
         $texts = [...$document->citations(), ...array_column($entries, "text")];
         same("$name, runs", $case["runs"], array_map(fn ($text) => array_map(

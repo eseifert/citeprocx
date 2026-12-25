@@ -7,7 +7,8 @@
 
 zend_class_entry *citeprocx_ce_format, *citeprocx_ce_authors, *citeprocx_ce_version,
 	*citeprocx_ce_look, *citeprocx_ce_cite, *citeprocx_ce_citation, *citeprocx_ce_entry,
-	*citeprocx_ce_changes, *citeprocx_ce_run, *citeprocx_ce_versions, *citeprocx_ce_languages;
+	*citeprocx_ce_rendered, *citeprocx_ce_changes, *citeprocx_ce_run, *citeprocx_ce_versions,
+	*citeprocx_ce_languages;
 
 /* Sets all properties in the order of the class and takes over the values. */
 static void set_properties(zend_object *object, uint32_t count, zval *values)
@@ -136,15 +137,33 @@ ZEND_METHOD(Citeprocx_Citation, __construct)
 
 ZEND_METHOD(Citeprocx_Entry, __construct)
 {
-	zend_string *id, *text;
-	ZEND_PARSE_PARAMETERS_START(2, 2)
+	zend_string *id, *text, *label = ZSTR_EMPTY_ALLOC();
+	ZEND_PARSE_PARAMETERS_START(2, 3)
 		Z_PARAM_STR(id)
 		Z_PARAM_STR(text)
+		Z_PARAM_OPTIONAL
+		Z_PARAM_STR(label)
 	ZEND_PARSE_PARAMETERS_END();
-	zval values[2];
+	zval values[3];
 	ZVAL_STR_COPY(&values[0], id);
 	ZVAL_STR_COPY(&values[1], text);
-	construct(ZEND_THIS, 2, values);
+	ZVAL_STR_COPY(&values[2], label);
+	construct(ZEND_THIS, 3, values);
+}
+
+ZEND_METHOD(Citeprocx_Rendered, __construct)
+{
+	zend_string *citation, *entry, *label;
+	ZEND_PARSE_PARAMETERS_START(3, 3)
+		Z_PARAM_STR(citation)
+		Z_PARAM_STR(entry)
+		Z_PARAM_STR(label)
+	ZEND_PARSE_PARAMETERS_END();
+	zval values[3];
+	ZVAL_STR_COPY(&values[0], citation);
+	ZVAL_STR_COPY(&values[1], entry);
+	ZVAL_STR_COPY(&values[2], label);
+	construct(ZEND_THIS, 3, values);
 }
 
 ZEND_METHOD(Citeprocx_Changes, __construct)
@@ -165,16 +184,19 @@ ZEND_METHOD(Citeprocx_Changes, __construct)
 
 ZEND_METHOD(Citeprocx_Run, __construct)
 {
-	zend_string *text;
+	zend_string *text, *link = ZSTR_EMPTY_ALLOC();
 	zval *looks;
-	ZEND_PARSE_PARAMETERS_START(2, 2)
+	ZEND_PARSE_PARAMETERS_START(2, 3)
 		Z_PARAM_STR(text)
 		Z_PARAM_ARRAY(looks)
+		Z_PARAM_OPTIONAL
+		Z_PARAM_STR(link)
 	ZEND_PARSE_PARAMETERS_END();
-	zval values[2];
+	zval values[3];
 	ZVAL_STR_COPY(&values[0], text);
 	ZVAL_COPY(&values[1], looks);
-	construct(ZEND_THIS, 2, values);
+	ZVAL_STR_COPY(&values[2], link);
+	construct(ZEND_THIS, 3, values);
 }
 
 ZEND_METHOD(Citeprocx_Versions, __construct)
@@ -421,15 +443,13 @@ ZEND_FUNCTION(Citeprocx_parse_runs)
 	static const char *const names[] = {"Italic", "Oblique", "Bold", "Light", "SmallCaps",
 		"Underline", "Superscript", "Subscript", "StartsPart", "Paragraph", "LeftMargin",
 		"RightInline", "Indent"};
-	const cpx_texts *texts = cpx_runs_texts(runs);
+	const cpx_texts *texts = cpx_runs_texts(runs), *links = cpx_runs_links(runs);
 	size_t count = cpx_texts_count(texts);
-	const size_t *ends = cpx_texts_offsets(texts);
-	const char *data = cpx_texts_data(texts, NULL);
 	const uint32_t *looks = cpx_runs_looks(runs);
 	array_init_size(return_value, (uint32_t) count);
 	for (size_t i = 0; i < count && !CITEPROCX_MUST_STOP(); i++) {
-		zval run, values[2];
-		ZVAL_STR(&values[0], zend_string_init_fast(data + ends[i], ends[i + 1] - ends[i]));
+		zval run, values[3];
+		ZVAL_STR(&values[0], citeprocx_text(texts, i));
 		array_init(&values[1]);
 		for (size_t bit = 0; bit < sizeof(names) / sizeof(names[0]); bit++) {
 			if (looks[i] >> bit & 1) {
@@ -438,7 +458,8 @@ ZEND_FUNCTION(Citeprocx_parse_runs)
 				add_next_index_zval(&values[1], &look);
 			}
 		}
-		citeprocx_new_value(&run, citeprocx_ce_run, 2, values);
+		ZVAL_STR(&values[2], citeprocx_text(links, i));
+		citeprocx_new_value(&run, citeprocx_ce_run, 3, values);
 		add_next_index_zval(return_value, &run);
 	}
 	citeprocx_drop(held);

@@ -59,7 +59,7 @@ PHP_INI_END()
 void *citeprocx_hold(citeprocx_kind kind, void *handle)
 {
 	uint32_t count = CITEPROCX_G(held_count);
-	/* One call needs up to five places. More are only taken after such a jump, if
+	/* One call needs up to six places. More are only taken after such a jump, if
 	 * functions that run at the end of the request fail in the same way. */
 	if (UNEXPECTED(count >= sizeof(CITEPROCX_G(held)) / sizeof(CITEPROCX_G(held)[0]))) {
 		zend_error_noreturn(E_ERROR, "citeprocx has too many objects");
@@ -126,6 +126,14 @@ bool citeprocx_ok(cpx_status status, cpx_error *const *place)
 	}
 	citeprocx_drop(count);
 	return false;
+}
+
+/* Copies one text. */
+zend_string *citeprocx_text(const cpx_texts *texts, size_t index)
+{
+	const size_t *ends = cpx_texts_offsets(texts);
+	return zend_string_init_fast(
+		cpx_texts_data(texts, NULL) + ends[index], ends[index + 1] - ends[index]);
 }
 
 /* Copies all texts into a new array. */
@@ -256,6 +264,7 @@ static PHP_MINIT_FUNCTION(citeprocx)
 	citeprocx_ce_cite = register_class_Citeprocx_Cite();
 	citeprocx_ce_citation = register_class_Citeprocx_Citation();
 	citeprocx_ce_entry = register_class_Citeprocx_Entry();
+	citeprocx_ce_rendered = register_class_Citeprocx_Rendered();
 	citeprocx_ce_changes = register_class_Citeprocx_Changes();
 	citeprocx_ce_run = register_class_Citeprocx_Run();
 	citeprocx_ce_versions = register_class_Citeprocx_Versions();

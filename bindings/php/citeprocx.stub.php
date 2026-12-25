@@ -270,8 +270,27 @@ namespace Citeprocx {
     {
         public string $id;
         public string $text;
+        /**
+         * What stands in the left margin, for example "[1] ", without markup. It is
+         * empty if the style has no such part, and it is also in the text.
+         */
+        public string $label;
 
-        public function __construct(string $id, string $text)
+        public function __construct(string $id, string $text, string $label = "")
+        {
+        }
+    }
+
+    /** A reference as it looks without any others. */
+    final readonly class Rendered
+    {
+        public string $citation;
+        /** The entry of the bibliography, or empty if the style has none. */
+        public string $entry;
+        /** The label of the entry. */
+        public string $label;
+
+        public function __construct(string $citation, string $entry, string $label)
         {
         }
     }
@@ -303,8 +322,10 @@ namespace Citeprocx {
         public string $text;
         /** @var list<Look> */
         public array $looks;
+        /** The target of the link to which the run belongs, or empty. */
+        public string $link;
 
-        public function __construct(string $text, array $looks)
+        public function __construct(string $text, array $looks, string $link = "")
         {
         }
     }
@@ -375,13 +396,17 @@ namespace Citeprocx {
      */
     final class Document implements \Countable, \IteratorAggregate, \ArrayAccess
     {
-        /** @param list<Locale> $locales */
+        /**
+         * With links, the variables URL, DOI, PMID and PMCID become links.
+         * @param list<Locale> $locales
+         */
         public function __construct(
             Style $style,
             array $locales,
             ?string $lang = null,
             Format $format = Format::Html,
-            array $limits = []
+            array $limits = [],
+            bool $links = false
         ) {
         }
 
@@ -483,6 +508,16 @@ namespace Citeprocx {
         {
         }
 
+        /**
+         * Renders each reference as if it were the only one in a document, for example
+         * for the results of a search. The document does not get the references, and
+         * those that it has make no difference.
+         * @return list<Rendered>
+         */
+        public function renderEach(array|string $references): array
+        {
+        }
+
         public function count(): int
         {
         }
@@ -526,7 +561,8 @@ namespace Citeprocx {
         array $locales,
         ?string $lang = null,
         Format $format = Format::Html,
-        array $limits = []
+        array $limits = [],
+        bool $links = false
     ): array {
     }
 

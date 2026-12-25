@@ -85,6 +85,7 @@ extern zend_class_entry *citeprocx_ce_invalid;
 void *citeprocx_hold(citeprocx_kind kind, void *handle);
 void citeprocx_drop(uint32_t count);
 bool citeprocx_ok(cpx_status status, cpx_error *const *error);
+zend_string *citeprocx_text(const cpx_texts *texts, size_t index);
 void citeprocx_list(const cpx_texts *texts, zval *list);
 bool citeprocx_read_limits(HashTable *given, uint32_t argument, citeprocx_limits *limits);
 cpx_limits *citeprocx_new_limits(const citeprocx_limits *limits);
@@ -108,7 +109,8 @@ const cpx_locale *citeprocx_locale(zval *object);
 /* values.c */
 extern zend_class_entry *citeprocx_ce_format, *citeprocx_ce_authors, *citeprocx_ce_version,
 	*citeprocx_ce_look, *citeprocx_ce_cite, *citeprocx_ce_citation, *citeprocx_ce_entry,
-	*citeprocx_ce_changes, *citeprocx_ce_run, *citeprocx_ce_versions, *citeprocx_ce_languages;
+	*citeprocx_ce_rendered, *citeprocx_ce_changes, *citeprocx_ce_run, *citeprocx_ce_versions,
+	*citeprocx_ce_languages;
 void citeprocx_new_value(zval *object, zend_class_entry *class, uint32_t count, zval *values);
 bool citeprocx_check_note(zend_long note, uint32_t argument);
 cpx_citation *citeprocx_new_citation(zval *citable, const zend_long *note, uint32_t argument);

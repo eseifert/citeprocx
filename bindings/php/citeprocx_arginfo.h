@@ -1,5 +1,5 @@
 /* This is a generated file, edit citeprocx.stub.php instead.
- * Stub hash: 9be1c099b8b76ab4f28ff5e7bb0a08ab9ab14a17 */
+ * Stub hash: 9aa492fc94b02fbf8d57dd0b89c7582c9deee8e4 */
 
 #include "zend_enum.h"
 
@@ -10,6 +10,7 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_Citeprocx_render_bibliography, 0
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, lang, IS_STRING, 1, "null")
 	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, format, Citeprocx\\Format, 0, "Citeprocx\\Format::Html")
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, limits, IS_ARRAY, 0, "[]")
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, links, _IS_BOOL, 0, "false")
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_Citeprocx_parse_runs, 0, 1, IS_ARRAY, 0)
@@ -102,6 +103,13 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Citeprocx_Entry___construct, 0, 0, 2)
 	ZEND_ARG_TYPE_INFO(0, id, IS_STRING, 0)
 	ZEND_ARG_TYPE_INFO(0, text, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, label, IS_STRING, 0, "\"\"")
+ZEND_END_ARG_INFO()
+
+ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Citeprocx_Rendered___construct, 0, 0, 3)
+	ZEND_ARG_TYPE_INFO(0, citation, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO(0, entry, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO(0, label, IS_STRING, 0)
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Citeprocx_Changes___construct, 0, 0, 3)
@@ -113,6 +121,7 @@ ZEND_END_ARG_INFO()
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Citeprocx_Run___construct, 0, 0, 2)
 	ZEND_ARG_TYPE_INFO(0, text, IS_STRING, 0)
 	ZEND_ARG_TYPE_INFO(0, looks, IS_ARRAY, 0)
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, link, IS_STRING, 0, "\"\"")
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Citeprocx_Versions___construct, 0, 0, 0)
@@ -140,6 +149,7 @@ ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Citeprocx_Document___construct, 0, 0, 2)
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, lang, IS_STRING, 1, "null")
 	ZEND_ARG_OBJ_INFO_WITH_DEFAULT_VALUE(0, format, Citeprocx\\Format, 0, "Citeprocx\\Format::Html")
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, limits, IS_ARRAY, 0, "[]")
+	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, links, _IS_BOOL, 0, "false")
 ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Document_setStyle, 0, 2, IS_VOID, 0)
@@ -211,6 +221,10 @@ ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Document_render,
 	ZEND_ARG_TYPE_INFO_WITH_DEFAULT_VALUE(0, note, IS_LONG, 1, "null")
 ZEND_END_ARG_INFO()
 
+ZEND_BEGIN_ARG_WITH_RETURN_TYPE_INFO_EX(arginfo_class_Citeprocx_Document_renderEach, 0, 1, IS_ARRAY, 0)
+	ZEND_ARG_TYPE_MASK(0, references, MAY_BE_ARRAY|MAY_BE_STRING, NULL)
+ZEND_END_ARG_INFO()
+
 #define arginfo_class_Citeprocx_Document_count arginfo_class_Citeprocx_Style_entrySpacing
 
 ZEND_BEGIN_ARG_WITH_RETURN_OBJ_INFO_EX(arginfo_class_Citeprocx_Document_getIterator, 0, 0, Iterator, 0)
@@ -259,6 +273,7 @@ ZEND_METHOD(Citeprocx_Style, withModules);
 ZEND_METHOD(Citeprocx_Cite, __construct);
 ZEND_METHOD(Citeprocx_Citation, __construct);
 ZEND_METHOD(Citeprocx_Entry, __construct);
+ZEND_METHOD(Citeprocx_Rendered, __construct);
 ZEND_METHOD(Citeprocx_Changes, __construct);
 ZEND_METHOD(Citeprocx_Run, __construct);
 ZEND_METHOD(Citeprocx_Versions, __construct);
@@ -281,6 +296,7 @@ ZEND_METHOD(Citeprocx_Document, citation);
 ZEND_METHOD(Citeprocx_Document, citations);
 ZEND_METHOD(Citeprocx_Document, bibliography);
 ZEND_METHOD(Citeprocx_Document, render);
+ZEND_METHOD(Citeprocx_Document, renderEach);
 ZEND_METHOD(Citeprocx_Document, count);
 ZEND_METHOD(Citeprocx_Document, getIterator);
 ZEND_METHOD(Citeprocx_Document, offsetExists);
@@ -346,6 +362,11 @@ static const zend_function_entry class_Citeprocx_Entry_methods[] = {
 	ZEND_FE_END
 };
 
+static const zend_function_entry class_Citeprocx_Rendered_methods[] = {
+	ZEND_ME(Citeprocx_Rendered, __construct, arginfo_class_Citeprocx_Rendered___construct, ZEND_ACC_PUBLIC)
+	ZEND_FE_END
+};
+
 static const zend_function_entry class_Citeprocx_Changes_methods[] = {
 	ZEND_ME(Citeprocx_Changes, __construct, arginfo_class_Citeprocx_Changes___construct, ZEND_ACC_PUBLIC)
 	ZEND_FE_END
@@ -385,6 +406,7 @@ static const zend_function_entry class_Citeprocx_Document_methods[] = {
 	ZEND_ME(Citeprocx_Document, citations, arginfo_class_Citeprocx_Document_citations, ZEND_ACC_PUBLIC)
 	ZEND_ME(Citeprocx_Document, bibliography, arginfo_class_Citeprocx_Document_bibliography, ZEND_ACC_PUBLIC)
 	ZEND_ME(Citeprocx_Document, render, arginfo_class_Citeprocx_Document_render, ZEND_ACC_PUBLIC)
+	ZEND_ME(Citeprocx_Document, renderEach, arginfo_class_Citeprocx_Document_renderEach, ZEND_ACC_PUBLIC)
 	ZEND_ME(Citeprocx_Document, count, arginfo_class_Citeprocx_Document_count, ZEND_ACC_PUBLIC)
 	ZEND_ME(Citeprocx_Document, getIterator, arginfo_class_Citeprocx_Document_getIterator, ZEND_ACC_PUBLIC)
 	ZEND_ME(Citeprocx_Document, offsetExists, arginfo_class_Citeprocx_Document_offsetExists, ZEND_ACC_PUBLIC)
@@ -772,6 +794,45 @@ static zend_class_entry *register_class_Citeprocx_Entry(void)
 	zend_declare_typed_property(class_entry, property_text_name, &property_text_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_STRING));
 	zend_string_release_ex(property_text_name, true);
 
+	zval property_label_default_value;
+	ZVAL_UNDEF(&property_label_default_value);
+	zend_string *property_label_name = zend_string_init("label", sizeof("label") - 1, true);
+	zend_declare_typed_property(class_entry, property_label_name, &property_label_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_STRING));
+	zend_string_release_ex(property_label_name, true);
+
+	return class_entry;
+}
+
+static zend_class_entry *register_class_Citeprocx_Rendered(void)
+{
+	zend_class_entry ce, *class_entry;
+
+	INIT_NS_CLASS_ENTRY(ce, "Citeprocx", "Rendered", class_Citeprocx_Rendered_methods);
+#if (PHP_VERSION_ID >= 80400)
+	class_entry = zend_register_internal_class_with_flags(&ce, NULL, ZEND_ACC_FINAL|ZEND_ACC_READONLY_CLASS);
+#else
+	class_entry = zend_register_internal_class_ex(&ce, NULL);
+	class_entry->ce_flags |= ZEND_ACC_FINAL|ZEND_ACC_READONLY_CLASS;
+#endif
+
+	zval property_citation_default_value;
+	ZVAL_UNDEF(&property_citation_default_value);
+	zend_string *property_citation_name = zend_string_init("citation", sizeof("citation") - 1, true);
+	zend_declare_typed_property(class_entry, property_citation_name, &property_citation_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_STRING));
+	zend_string_release_ex(property_citation_name, true);
+
+	zval property_entry_default_value;
+	ZVAL_UNDEF(&property_entry_default_value);
+	zend_string *property_entry_name = zend_string_init("entry", sizeof("entry") - 1, true);
+	zend_declare_typed_property(class_entry, property_entry_name, &property_entry_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_STRING));
+	zend_string_release_ex(property_entry_name, true);
+
+	zval property_label_default_value;
+	ZVAL_UNDEF(&property_label_default_value);
+	zend_string *property_label_name = zend_string_init("label", sizeof("label") - 1, true);
+	zend_declare_typed_property(class_entry, property_label_name, &property_label_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_STRING));
+	zend_string_release_ex(property_label_name, true);
+
 	return class_entry;
 }
 
@@ -831,6 +892,12 @@ static zend_class_entry *register_class_Citeprocx_Run(void)
 	zend_string *property_looks_name = zend_string_init("looks", sizeof("looks") - 1, true);
 	zend_declare_typed_property(class_entry, property_looks_name, &property_looks_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_ARRAY));
 	zend_string_release_ex(property_looks_name, true);
+
+	zval property_link_default_value;
+	ZVAL_UNDEF(&property_link_default_value);
+	zend_string *property_link_name = zend_string_init("link", sizeof("link") - 1, true);
+	zend_declare_typed_property(class_entry, property_link_name, &property_link_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_STRING));
+	zend_string_release_ex(property_link_name, true);
 
 	return class_entry;
 }

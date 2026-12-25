@@ -168,7 +168,7 @@ static const cpx_locale **read_locales(const settings *given)
 
 /* Returns a new document, or throws and returns null. */
 static cpx_document *new_document(
-	const settings *given, zend_object *format, const citeprocx_limits *limits)
+	const settings *given, zend_object *format, const citeprocx_limits *limits, bool links)
 {
 	const cpx_locale **locales = read_locales(given);
 	if (locales == NULL) {
@@ -183,6 +183,10 @@ static cpx_document *new_document(
 		citeprocx_new_limits(limits), &document, &error);
 	citeprocx_drop(held);
 	efree(locales);
+	if (status == CPX_OK && links) {
+		/* This only fails if the document is null. */
+		cpx_document_set_links(document, true, NULL);
+	}
 	return citeprocx_ok(status, &error) ? document : NULL;
 }
 
@@ -191,13 +195,15 @@ ZEND_METHOD(Citeprocx_Document, __construct)
 	settings given = {.argument = 2};
 	zend_object *format = NULL;
 	HashTable *limit_names = NULL;
-	ZEND_PARSE_PARAMETERS_START(2, 5)
+	bool links = false;
+	ZEND_PARSE_PARAMETERS_START(2, 6)
 		Z_PARAM_OBJECT_OF_CLASS(given.style, citeprocx_ce_style)
 		Z_PARAM_ARRAY_HT(given.locales)
 		Z_PARAM_OPTIONAL
 		Z_PARAM_STRING_OR_NULL(given.lang, given.lang_length)
 		Z_PARAM_OBJ_OF_CLASS(format, citeprocx_ce_format)
 		Z_PARAM_ARRAY_HT(limit_names)
+		Z_PARAM_BOOL(links)
 	ZEND_PARSE_PARAMETERS_END();
 	document_object *document = from_object(Z_OBJ_P(ZEND_THIS));
 	if (document->handle != NULL) {
@@ -206,7 +212,7 @@ ZEND_METHOD(Citeprocx_Document, __construct)
 	}
 	citeprocx_limits limits;
 	if (citeprocx_read_limits(limit_names, 5, &limits)) {
-		document->handle = new_document(&given, format, &limits);
+		document->handle = new_document(&given, format, &limits, links);
 	}
 }
 
@@ -535,10 +541,25 @@ ZEND_METHOD(Citeprocx_Document, getIterator)
 	}
 }
 
-/* Returns a list of entries. */
+/* Returns a list of objects that have a text from each of the three lists. */
+static void return_objects(
+	zval *return_value, zend_class_entry *class, const cpx_texts *const lists[3])
+{
+	size_t count = cpx_texts_count(lists[0]);
+	array_init_size(return_value, (uint32_t) count);
+	for (size_t i = 0; i < count && !CITEPROCX_MUST_STOP(); i++) {
+		zval object, values[3];
+		for (size_t j = 0; j < 3; j++) {
+			ZVAL_STR(&values[j], citeprocx_text(lists[j], i));
+		}
+		citeprocx_new_value(&object, class, 3, values);
+		add_next_index_zval(return_value, &object);
+	}
+}
+
 static void return_bibliography(zval *return_value, const cpx_document *document)
 {
-	cpx_texts *ids = NULL, *texts = NULL;
+	cpx_texts *ids = NULL, *texts = NULL, *labels = NULL;
 	cpx_error *error = NULL;
 	if (!citeprocx_ok(cpx_document_bibliography(document, &ids, &texts, &error), &error)) {
 		return;
@@ -546,17 +567,10 @@ static void return_bibliography(zval *return_value, const cpx_document *document
 	uint32_t held = CITEPROCX_G(held_count);
 	citeprocx_hold(HELD_TEXTS, ids);
 	citeprocx_hold(HELD_TEXTS, texts);
-	size_t count = cpx_texts_count(ids);
-	const size_t *id_ends = cpx_texts_offsets(ids), *ends = cpx_texts_offsets(texts);
-	const char *id_data = cpx_texts_data(ids, NULL), *data = cpx_texts_data(texts, NULL);
-	array_init_size(return_value, (uint32_t) count);
-	for (size_t i = 0; i < count && !CITEPROCX_MUST_STOP(); i++) {
-		zval entry, values[2];
-		ZVAL_STR(&values[0],
-			zend_string_init_fast(id_data + id_ends[i], id_ends[i + 1] - id_ends[i]));
-		ZVAL_STR(&values[1], zend_string_init_fast(data + ends[i], ends[i + 1] - ends[i]));
-		citeprocx_new_value(&entry, citeprocx_ce_entry, 2, values);
-		add_next_index_zval(return_value, &entry);
+	if (citeprocx_ok(cpx_document_labels(document, &labels, &error), &error)) {
+		citeprocx_hold(HELD_TEXTS, labels);
+		const cpx_texts *const lists[] = {ids, texts, labels};
+		return_objects(return_value, citeprocx_ce_entry, lists);
 	}
 	citeprocx_drop(held);
 }
@@ -598,6 +612,36 @@ ZEND_METHOD(Citeprocx_Document, render)
 		}
 	}
 	citeprocx_drop(held);
+}
+
+ZEND_METHOD(Citeprocx_Document, renderEach)
+{
+	HashTable *array;
+	zend_string *json;
+	ZEND_PARSE_PARAMETERS_START(1, 1)
+		Z_PARAM_ARRAY_HT_OR_STR(array, json)
+	ZEND_PARSE_PARAMETERS_END();
+	json = array != NULL ? citeprocx_json(array, false) : zend_string_copy(json);
+	if (json == NULL) {
+		return;
+	}
+	/* Writing the JSON can have run code of the program. */
+	document_object *document = opened(ZEND_THIS);
+	cpx_texts *citations = NULL, *entries = NULL, *labels = NULL;
+	cpx_error *error = NULL;
+	bool is_done = document != NULL && citeprocx_ok(
+		cpx_document_render_each_json(document->handle, ZSTR_VAL(json), ZSTR_LEN(json),
+			&citations, &entries, &labels, &error), &error);
+	zend_string_release(json);
+	if (is_done) {
+		uint32_t held = CITEPROCX_G(held_count);
+		citeprocx_hold(HELD_TEXTS, citations);
+		citeprocx_hold(HELD_TEXTS, entries);
+		citeprocx_hold(HELD_TEXTS, labels);
+		const cpx_texts *const lists[] = {citations, entries, labels};
+		return_objects(return_value, citeprocx_ce_rendered, lists);
+		citeprocx_drop(held);
+	}
 }
 
 ZEND_METHOD(Citeprocx_Document, count)
@@ -707,7 +751,8 @@ ZEND_FUNCTION(Citeprocx_render_bibliography)
 	HashTable *array, *limit_names = NULL;
 	zend_string *json;
 	zend_object *format = NULL;
-	ZEND_PARSE_PARAMETERS_START(3, 6)
+	bool links = false;
+	ZEND_PARSE_PARAMETERS_START(3, 7)
 		Z_PARAM_OBJECT_OF_CLASS(given.style, citeprocx_ce_style)
 		Z_PARAM_ARRAY_HT_OR_STR(array, json)
 		Z_PARAM_ARRAY_HT(given.locales)
@@ -715,6 +760,7 @@ ZEND_FUNCTION(Citeprocx_render_bibliography)
 		Z_PARAM_STRING_OR_NULL(given.lang, given.lang_length)
 		Z_PARAM_OBJ_OF_CLASS(format, citeprocx_ce_format)
 		Z_PARAM_ARRAY_HT(limit_names)
+		Z_PARAM_BOOL(links)
 	ZEND_PARSE_PARAMETERS_END();
 	citeprocx_limits limits;
 	if (!citeprocx_read_limits(limit_names, 6, &limits)) {
@@ -735,7 +781,7 @@ ZEND_FUNCTION(Citeprocx_render_bibliography)
 		return;
 	}
 	citeprocx_hold(HELD_REFERENCES, references);
-	cpx_document *document = new_document(&given, format, &limits);
+	cpx_document *document = new_document(&given, format, &limits, links);
 	if (document != NULL) {
 		citeprocx_hold(HELD_DOCUMENT, document);
 		cpx_changes *changes = NULL;

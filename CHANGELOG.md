@@ -19,6 +19,7 @@ Changes of the rendered text have a section of their own, because applications m
 - Ruby: the option `links`, `Document#render_each`, `Entry#label` and `Run#link`
 - Go: `WithLinks`, `Document.RenderEach`, `Entry.Label` and `Run.Link`
 - Java: `links(true)` for the builder of a document, `Document.renderEach`, `Entry.label` and `Run.link`
+- PHP: the argument `links`, `Document::renderEach`, `Entry::$label` and `Run::$link`
 
 ### Changed
 
