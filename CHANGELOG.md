@@ -24,6 +24,7 @@ Changes of the rendered text have a section of their own, because applications m
 ### Changed
 
 - Python: `Entry` and `Run` have a third value, so code that unpacks them, as in `for id, text in …`, needs another name or `entry.text`
+- Python: `citeprocx[locales]` asks for locales that are at least as new as the processor, so an update no longer leaves old ones behind
 - Go: `Entry` and `Run` have a third field, so literals without the names of the fields need it as well
 - Java: the records `Entry` and `Run` have a third component, which matters to patterns that take them apart
 

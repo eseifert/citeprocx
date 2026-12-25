@@ -21,7 +21,7 @@ classifiers = [
 dynamic = ["version"]
 
 [project.optional-dependencies]
-locales = ["citeprocx-locales"]
+locales = ["citeprocx-locales>=0.4.0"]
 
 [project.urls]
 Repository = "https://github.com/eseifert/citeprocx"

@@ -33,6 +33,7 @@ PLACES = {
         '\nname = "citeprocx-locales"\nversion = "VERSION"',
     ],
     "bindings/locales/rust/README.md": ['\nciteprocx = "MINOR"\n', '\nciteprocx-locales = "MINOR"\n'],
+    "bindings/python/pyproject.toml": ['locales = ["citeprocx-locales>=VERSION"]'],
     "bindings/python/src/citeprocx/__init__.py": ['\n__version__ = "VERSION"\n'],
     "bindings/locales/python/src/citeprocx_locales/__init__.py": ['\n__version__ = "VERSION"\n'],
     "bindings/js/package.json": ['\n  "version": "VERSION",\n'],
