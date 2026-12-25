@@ -84,7 +84,7 @@ fn unify_tags(html: &str) -> String {
 const NOTHING: &str = "[CSL STYLE ERROR: reference with no printed form.]";
 
 /// Spells the same HTML in one way.
-fn unify(html: &str) -> String {
+pub fn unify(html: &str) -> String {
     let mut out = unify_tags(html).replace(NOTHING, "");
     for (from, to) in [
         ("&#38;", "&"),
@@ -184,17 +184,19 @@ pub fn lines(expected: &Value, actual: &Value) -> (usize, usize) {
     )
 }
 
+/// The entries of a bibliography, spelled in one way.
+pub fn split(bibliography: &Value) -> Vec<String> {
+    let html = unify(&join_blocks(bibliography.as_str().unwrap_or_default()));
+    let html = html.trim_end_matches("</div>");
+    html.split("<div class=\"csl-entry\">")
+        .skip(1)
+        .map(|e| e.trim_end_matches("</div>").trim().to_owned())
+        .collect()
+}
+
 /// Counts the bibliography entries that agree in any position, and all
 /// expected entries. The order of entries shows in whole-style agreement.
 pub fn entries(expected: &Value, actual: &Value) -> (usize, usize) {
-    let split = |v: &Value| -> Vec<String> {
-        let html = unify(&join_blocks(v.as_str().unwrap_or_default()));
-        let html = html.trim_end_matches("</div>");
-        html.split("<div class=\"csl-entry\">")
-            .skip(1)
-            .map(|e| e.trim_end_matches("</div>").trim().to_owned())
-            .collect()
-    };
     let (expected, mut actual) = (split(expected), split(actual));
     let total = expected.len();
     let same = expected

@@ -62,6 +62,8 @@ impl Spec {
 pub struct Process {
     spec: Spec,
     running: Option<(Child, Receiver<String>)>,
+    /// The thread that started it.
+    starter: Option<std::thread::ThreadId>,
 }
 
 impl Process {
@@ -69,6 +71,7 @@ impl Process {
         Process {
             spec,
             running: None,
+            starter: None,
         }
     }
 
@@ -105,14 +108,19 @@ impl Process {
         Ok((child, receive))
     }
 
+    fn ensure_running(&mut self) -> Result<(), String> {
+        if self.running.is_none() {
+            self.running = Some(self.start()?);
+            self.starter = Some(std::thread::current().id());
+        }
+        Ok(())
+    }
+
     /// Sends one job. A crash or a timeout is an error answer, and the next
     /// job gets a new process.
     pub fn ask(&mut self, job: &Value, timeout: Duration) -> Value {
-        if self.running.is_none() {
-            match self.start() {
-                Ok(started) => self.running = Some(started),
-                Err(e) => return json!({ "error": e }),
-            }
+        if let Err(e) = self.ensure_running() {
+            return json!({ "error": e });
         }
         let Some((child, receive)) = &mut self.running else {
             return json!({ "error": "not running" });
@@ -170,19 +178,37 @@ fn peak_kb(pid: u32) -> u64 {
 
 /// Runs jobs on several processes of one engine. Answers keep the job order.
 pub fn ask_all(spec: &Spec, jobs: &[Value], workers: usize, timeout: Duration) -> Vec<Value> {
-    let next = std::sync::atomic::AtomicUsize::new(0);
+    let workers = workers.clamp(1, jobs.len().max(1));
+    let mut processes: Vec<_> = (0..workers).map(|_| Process::new(spec.clone())).collect();
+    ask_with(&mut processes, jobs, timeout)
+}
+
+/// The same with processes that may already run and stay for the next jobs.
+pub fn ask_with(processes: &mut [Process], jobs: &[Value], timeout: Duration) -> Vec<Value> {
+    let count = processes.len().min(jobs.len());
+    let processes = &mut processes[..count];
+    // bubblewrap ends together with the thread that started it, so processes
+    // that stay cannot be started below. If it fails, `ask` says why.
+    for process in &mut *processes {
+        let _ = process.ensure_running();
+    }
+    let next = &std::sync::atomic::AtomicUsize::new(0);
     let mut answers = vec![Value::Null; jobs.len()];
     std::thread::scope(|scope| {
-        let handles: Vec<_> = (0..workers.clamp(1, jobs.len().max(1)))
-            .map(|_| {
-                scope.spawn(|| {
-                    let mut process = Process::new(spec.clone());
+        let handles: Vec<_> = processes
+            .iter_mut()
+            .map(|process| {
+                scope.spawn(move || {
                     let mut done = Vec::new();
                     loop {
                         let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                        let Some(job) = jobs.get(i) else { return done };
+                        let Some(job) = jobs.get(i) else { break };
                         done.push((i, process.ask(job, timeout)));
                     }
+                    if process.starter == Some(std::thread::current().id()) {
+                        process.stop();
+                    }
+                    done
                 })
             })
             .collect();
