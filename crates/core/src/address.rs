@@ -33,9 +33,10 @@ impl Identifier {
         }
     }
 
-    /// Adds the target of the link for a text that is accepted. It has no
-    /// spaces, control characters, quotation marks, backslashes, angle brackets
-    /// or braces, so that every format can contain it.
+    /// Adds the target of the link for a text that is accepted. It starts with
+    /// `http://` or `https://` in small letters, and has no spaces, control
+    /// characters, quotation marks, backslashes, angle brackets or braces, so
+    /// that every format can contain it.
     pub fn target(self, text: &str, out: &mut String) {
         let is_special = match self {
             Identifier::Url => is_unsafe,
@@ -48,7 +49,15 @@ impl Identifier {
             Identifier::Pmid => "https://www.ncbi.nlm.nih.gov/pubmed/",
             Identifier::Pmcid => "https://www.ncbi.nlm.nih.gov/pmc/articles/",
         });
-        encode(text.trim(), is_special, out);
+        let mut rest = text.trim();
+        if self == Identifier::Url
+            && let Some((scheme, behind)) = rest.split_once(':')
+        {
+            out.push_str(&scheme.to_ascii_lowercase());
+            out.push(':');
+            rest = behind;
+        }
+        encode(rest, is_special, out);
     }
 }
 
@@ -137,7 +146,7 @@ mod tests {
                 "https://a.org/b?c=1&d=%20#e",
                 "https://a.org/b?c=1&d=%20#e",
             ),
-            (Url, " HTTP://[::1]/é ", "HTTP://[::1]/é"),
+            (Url, " HTTP://[::1]/É ", "http://[::1]/É"),
             (
                 Url,
                 "https://a.org/\"><i>\u{1b}\u{85}\\{b}",
