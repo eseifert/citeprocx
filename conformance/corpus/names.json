@@ -97,5 +97,29 @@
       { "author": [{ "family": "Doe", "given": "Jane" }, { "family": "Roe", "given": "Al" }], "expected": "Doe, Jane, & Al Roe" },
       { "author": [{ "literal": "Survey Group" }, { "family": "Roe", "given": "Al" }], "expected": "Survey Group & Al Roe", "citeproc-js": "Survey Group, & Al Roe" }
     ]
+  },
+  "EtAlWithOwnSpace": {
+    "why": "Seven styles start their term for et al. with a space. With the space of the processor there would be two.",
+    "citation": { "layout": "<names variable='author'><name form='short' et-al-min='2' et-al-use-first='1'/></names>" },
+    "terms": "<term name='et-al'> [et al.]</term>",
+    "references": [
+      { "author": [{ "family": "Doe" }, { "family": "Roe" }], "expected": "Doe [et al.]" }
+    ]
+  },
+  "EtAlWithOwnComma": {
+    "why": "A term that starts with a comma brings its own delimiter.",
+    "citation": { "layout": "<names variable='author'><name form='short' et-al-min='2' et-al-use-first='1'/></names>" },
+    "terms": "<term name='et-al'>, et al.</term>",
+    "references": [
+      { "author": [{ "family": "Doe" }, { "family": "Roe" }], "expected": "Doe, et al." }
+    ]
+  },
+  "EtAlInBrackets": {
+    "why": "The specification puts a space in front of et al., whatever the term starts with.",
+    "citation": { "layout": "<names variable='author'><name form='short' et-al-min='2' et-al-use-first='1'/></names>" },
+    "terms": "<term name='et-al'>[et al.]</term>",
+    "references": [
+      { "author": [{ "family": "Doe" }, { "family": "Roe" }], "expected": "Doe [et al.]", "citeproc-js": "Doe[et al.]" }
+    ]
   }
 }

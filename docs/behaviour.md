@@ -459,6 +459,7 @@ A group that fails its test uses up no variables, so a locator in it can still a
 | `form="short"` with `demote-non-dropping-particle="display-and-sort"` | `Beek, van` | `van Beek`, as the specification says |
 | Format and affixes of a `cs:names` without children in `cs:substitute` | ignored, only those of the element around it count | both are used |
 | Two names with the same initials in one entry of the bibliography, in a style with `disambiguate-add-givenname` | both given names in full | initials, as the style says, because only cites have to be told apart |
+| A term for "et al." that starts with a bracket | stands directly behind the name: `Doe[et al.]` | a space stands between them: `Doe [et al.]` |
 | `after-inverted-name` behind an institution or a name with only one part | counts as inverted: `Plato, and Jane Doe` | is not inverted: `Plato and Jane Doe` |
 | Names in Latin letters in a reference whose `language` is Chinese, Hungarian, Japanese or Vietnamese | `Doe Jane`, also with `name-as-sort-order` | as in all other references, because the specification lets only the style and the letters of the name decide |
 | `form="short"` for a name that only has a given name | nothing | the given name |

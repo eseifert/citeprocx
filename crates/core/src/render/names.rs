@@ -547,11 +547,9 @@ impl<'a> Walker<'a> {
             Some(DelimiterPrecedes::AfterInvertedName) => last_inverted,
             None | Some(DelimiterPrecedes::Contextual) => shown.first > 1,
         };
-        let space = if term.starts_with(is_east_asian) {
-            ""
-        } else {
-            " "
-        };
+        // Some styles write the space or comma into the term itself.
+        let is_joined = |c| is_east_asian(c) || matches!(c, ' ' | '\u{a0}' | ',');
+        let space = if term.starts_with(is_joined) { "" } else { " " };
         self.out
             .affix(if has_delimiter { delimiter } else { space });
         let look = Affixed {
