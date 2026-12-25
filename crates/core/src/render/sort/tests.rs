@@ -5,6 +5,52 @@ use crate::locale::Locale;
 use crate::reference::Reference;
 use crate::style::StyleFile;
 
+#[test]
+fn compares_plain_letters_like_the_collator() {
+    // Each of these comes before the next one, so this covers all pairs.
+    let letters = || " abcdefghijklmnopqrstuvwxyz".chars();
+    let pairs =
+        |a| std::iter::once(format!("{a}")).chain(letters().map(move |b| format!("{a}{b}")));
+    let ordered: Vec<String> = letters().flat_map(pairs).collect();
+
+    // Accents, digits, and characters that do not count or come in pairs.
+    let parts = [
+        "a", "B", "c", "h", "n", "o", "Z", " ", "1", "20", "-", "’", "\u{301}", "\u{30a}",
+        "\u{ad}", "ö", "ß", "ñ", "l·", "我", "и",
+    ];
+    let mut state = 1_u32;
+    let mut text = || -> String {
+        let mut next = || {
+            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (state >> 16) as usize
+        };
+        (0..next() % 5)
+            .map(|_| parts[next() % parts.len()])
+            .collect()
+    };
+    let mixed: Vec<String> = (0..500).map(|_| text()).collect();
+
+    for lang in PLAIN.into_iter().chain(["fr-CA", "zh-TW", "cs", "da"]) {
+        let sorter = Sorter::new(lang);
+        assert_eq!(sorter.is_plain, !["cs", "da"].contains(&lang));
+        let collator = sorter.collator.as_ref().unwrap();
+        for texts in ordered
+            .windows(2)
+            .chain(mixed.windows(2))
+            .filter(|_| sorter.is_plain)
+        {
+            let (a, b) = (&texts[0], &texts[1]);
+            if let Some(order) = compare_plain(a, b) {
+                assert_eq!(order, collator.compare(a, b), "{lang}: {a:?} and {b:?}");
+            }
+        }
+    }
+    assert_eq!(compare_plain("Smith", "smythe"), Some(Ordering::Less));
+    assert_eq!(compare_plain("Smith", "SMITH"), Some(Ordering::Equal));
+    assert_eq!(compare_plain("Smith 2", "Smith 10"), None);
+    assert!(!Sorter::new("de-u-co-phonebk").is_plain);
+}
+
 /// Sorts references by keys and returns their ids.
 fn sort(options: &str, macros: &str, keys: &str, references: &str) -> String {
     let limits = Limits::default();

@@ -186,7 +186,39 @@ fn is_punctuation(c: char) -> bool {
 
 /// Compares keys by the rules of a language. Case and accents do not count, as
 /// in citeproc-js, and digits are compared as numbers.
-pub struct Sorter(Option<CollatorBorrowed<'static>>);
+pub struct Sorter {
+    collator: Option<CollatorBorrowed<'static>>,
+    is_plain: bool,
+}
+
+/// Languages that sort the letters from A to Z like English and have none that
+/// consist of two, such as the Czech "ch". A test checks them.
+const PLAIN: [&str; 38] = [
+    "af", "ar", "bg", "ca", "de", "el", "en", "es", "eu", "fa", "fi", "fr", "gl", "he", "hi", "hy",
+    "id", "is", "it", "ja", "km", "ko", "la", "mn", "ms", "nl", "pl", "pt", "ro", "ru", "sl", "sv",
+    "tl", "tr", "uk", "und", "vi", "zh",
+];
+
+/// Compares two texts by the first characters that differ in more than their
+/// case, if these are letters from A to Z or spaces. Most names and titles do so
+/// early, and the full comparison is many times slower.
+fn compare_plain(a: &str, b: &str) -> Option<Ordering> {
+    let (mut a, mut b) = (a.bytes(), b.bytes());
+    // The end comes before a space, and a space before all letters.
+    let rank = |byte: Option<u8>| byte.map_or(0, |b| b.to_ascii_lowercase());
+    loop {
+        let (x, y) = (rank(a.next()), rank(b.next()));
+        if x != y {
+            let is_plain = |byte| matches!(byte, 0 | b' ' | b'a'..=b'z');
+            // With an accent behind it, a letter can be another one.
+            let is_alone = |mut rest: std::str::Bytes| rest.next().is_none_or(|b| b.is_ascii());
+            let is_certain = is_plain(x) && is_plain(y) && is_alone(a) && is_alone(b);
+            return is_certain.then(|| x.cmp(&y));
+        } else if x == 0 {
+            return Some(Ordering::Equal);
+        }
+    }
+}
 
 impl std::fmt::Debug for Sorter {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -201,8 +233,22 @@ impl Sorter {
         preferences.numeric_ordering = Some(CollationNumericOrdering::True);
         let mut options = CollatorOptions::default();
         options.strength = Some(Strength::Primary);
-        // The data is part of the program, so this does not fail.
-        Sorter(Collator::try_new(preferences, options).ok())
+        Sorter {
+            // The data is part of the program, so this does not fail.
+            collator: Collator::try_new(preferences, options).ok(),
+            is_plain: tag.extensions.is_empty()
+                && tag.id.variants.is_empty()
+                && PLAIN.contains(&tag.id.language.as_str()),
+        }
+    }
+
+    /// Compares two texts.
+    fn compare_texts(&self, a: &str, b: &str) -> Ordering {
+        let plain = self.is_plain.then(|| compare_plain(a, b)).flatten();
+        plain.unwrap_or_else(|| match &self.collator {
+            Some(collator) => collator.compare(a, b),
+            None => a.cmp(b),
+        })
     }
 
     /// Compares two references by all keys.
@@ -233,7 +279,7 @@ impl Sorter {
                 (a, b) if a == b => return Ordering::Equal,
                 ("", _) => return Ordering::Greater,
                 (_, "") => return Ordering::Less,
-                (a, b) => self.0.as_ref().map_or(a.cmp(b), |c| c.compare(a, b)),
+                (a, b) => self.compare_texts(a, b),
             }
         };
         if key.descending {
