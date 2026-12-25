@@ -194,5 +194,23 @@
       { "title": "Tides", "event-title": "Sea Day", "expected": "old: Sea Day; new: Sea Day; Tides", "citeproc-js": "new: Sea Day; Tides" },
       { "title": "Tides", "event": "Sea Day", "expected": "old: Sea Day; new: Sea Day; Tides", "citeproc-js": "old: Sea Day; Tides" }
     ]
+  },
+  "GroupInFrontOfADateInAKey": {
+    "why": "A macro that calls others for its parts sorts by all of them, so a number for the kind of reference comes first.",
+    "citation": { "sort": "<key macro='key'/>", "delimiter": "; ", "layout": "<text macro='date'/>" },
+    "macros": "<macro name='key'><choose><if type='book'><text value='1'/></if><else><text value='2'/></else></choose><text macro='date'/></macro><macro name='date'><choose><if is-uncertain-date='issued'><text term='circa' form='short' suffix=' '/></if></choose><date variable='issued'><date-part name='year'/></date></macro>",
+    "terms": "<term name='circa' form='short'>c.</term>",
+    "references": [{ "type": "chapter", "issued": { "date-parts": [[1980]] } }, { "type": "book", "issued": { "date-parts": [[2005]] } }, { "type": "book", "issued": { "date-parts": [[1999]], "circa": true } }],
+    "citations": [{ "cites": [{ "id": "1" }, { "id": "2" }, { "id": "3" }], "expected": "c. 1999; 2005; 1980" }]
+  },
+  "DateDirectlyBehindNamesInAKey": {
+    "why": "Without a space between them, the year becomes a part of the name, and works with more authors come before those of the first one alone. No style can want this.",
+    "citation": { "sort": "<key macro='key'/>", "delimiter": "; ", "layout": "<group delimiter=' '><names variable='author'><name form='short' delimiter=', '/></names><text macro='date'/></group>" },
+    "macros": "<macro name='key'><names variable='author'/><text macro='date'/></macro><macro name='date'><date variable='issued'><date-part name='year'/></date></macro>",
+    "references": [
+      { "author": [{ "family": "Doe" }, { "family": "Roe" }], "issued": { "date-parts": [[2014]] } },
+      { "author": [{ "family": "Doe" }], "issued": { "date-parts": [[2014]] } }
+    ],
+    "citations": [{ "cites": [{ "id": "1" }, { "id": "2" }], "expected": "Doe 2014; Doe, Roe 2014", "citeproc-js": "Doe, Roe 2014; Doe 2014" }]
   }
 }

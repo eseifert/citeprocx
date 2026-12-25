@@ -12,7 +12,7 @@ use icu_collator::preferences::CollationNumericOrdering;
 use icu_collator::{Collator, CollatorBorrowed, CollatorPreferences};
 use icu_locale_core::Locale as Tag;
 
-use super::{Item, Memory, Setup, Walker};
+use super::{BYTES_PER_STEP, FrameKind, Item, Memory, Setup, Walker};
 use crate::date::{Date, DatePoint, RangeEnd};
 use crate::date_format::DatePartName;
 use crate::document::Authors;
@@ -21,7 +21,7 @@ use crate::names::{NameForm, NameOptions, Names};
 use crate::options::{SortBy, SortKey};
 use crate::output::{Buffer, Place};
 use crate::reference::Field;
-use crate::style::Section;
+use crate::style::{Kind, Section};
 use crate::vocab::{Variable, VariableKind};
 
 /// The texts that a reference is sorted by, one for each `cs:key`. Those that
@@ -111,34 +111,50 @@ impl Keys {
 /// These stand around a term, an affix or another text of the style in a key
 /// that is not finished yet.
 const FIXED: [char; 2] = ['\u{1}', '\u{2}'];
-/// Stands in front of a date in such a key.
-const DATE: char = '\u{3}';
+/// Takes the place of the first one if the text does not count.
+const IGNORED: char = '\u{3}';
+/// Stands in front of a date, which is a word of its own.
+const DATE: char = '\u{4}';
+
+/// Makes the texts of the style at the end not count.
+fn ignore_fixed(text: &mut String, from: usize) {
+    let mut end = from;
+    let mut is_fixed = false;
+    for (at, c) in text.get(from..).unwrap_or_default().char_indices() {
+        if FIXED.contains(&c) {
+            is_fixed = c == FIXED[0];
+        } else if !is_fixed && !c.is_whitespace() && !is_punctuation(c) {
+            end = from + at + c.len_utf8();
+        }
+    }
+    if let Some(fixed) = text.get(end..).filter(|t| t.contains(FIXED[0])) {
+        let ignored = fixed.replace(FIXED[0], IGNORED.encode_utf8(&mut [0; 4]));
+        text.truncate(end);
+        text.push_str(&ignored);
+    }
+}
 
 /// Copies text without punctuation, which does not count for the order. Text
-/// that has nothing else is kept as it is. The texts of the style in front of a
-/// date are left out, so that "c. 1999" stands between 1998 and 2000.
+/// that has nothing else is kept as it is.
 fn strip_punctuation(text: &str, out: &mut String) {
     let start = out.len();
     let mut last_is_digit = false;
-    // The start of the texts of the style that nothing else follows so far.
-    let mut fixed = None;
-    let mut is_fixed = false;
     let mut chars = text.trim().chars().peekable();
     while let Some(c) = chars.next() {
         if FIXED.contains(&c) {
-            is_fixed = c == FIXED[0];
-            fixed = fixed.or(Some(out.len()));
+            continue;
+        } else if c == IGNORED {
+            chars.by_ref().find(|&c| c == FIXED[1]);
+            continue;
         } else if c == DATE {
-            out.truncate(fixed.take().unwrap_or(out.len()));
+            let is_joined = out.len() > start && !out.ends_with(char::is_whitespace);
+            out.extend(is_joined.then_some(' '));
         } else if c.is_whitespace() {
             // There is one behind an opening « as well.
             if out.len() > start {
                 out.push(c);
             }
         } else if !is_punctuation(c) {
-            if !is_fixed {
-                fixed = None;
-            }
             out.push(c);
         } else if last_is_digit && chars.peek().is_some_and(char::is_ascii_digit) {
             // The two ends of a range must not become one number.
@@ -147,7 +163,7 @@ fn strip_punctuation(text: &str, out: &mut String) {
         last_is_digit = c.is_ascii_digit();
     }
     if out.len() == start {
-        let is_text = |c: &char| !FIXED.contains(c) && *c != DATE;
+        let is_text = |c: &char| !FIXED.contains(c) && ![IGNORED, DATE].contains(c);
         out.extend(text.chars().filter(is_text));
     }
 }
@@ -280,6 +296,17 @@ impl Walker<'_> {
         if !parts.into_iter().any(&shows) {
             return;
         }
+        // In "c. 1999", only the year counts. This holds for all texts in front
+        // of it in the same macro, but not for those in macros around it.
+        let is_macro = |node: u32| {
+            let node = self.setup.style.nodes.get(node as usize);
+            node.is_some_and(|node| matches!(node.kind, Kind::Macro(_)))
+        };
+        let mut frames = self.memory.frames.iter().rev();
+        let within = frames.find(|f| f.kind == FrameKind::Group && is_macro(f.node));
+        let from = within.map_or(0, |frame| frame.piece.start.text);
+        self.count(self.out.text.len().saturating_sub(from) / BYTES_PER_STEP);
+        ignore_fixed(&mut self.out.text, from);
         self.out.text.push(DATE);
         // Makes every year positive.
         const OFFSET: i64 = 5_000_000_000;

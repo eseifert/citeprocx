@@ -162,6 +162,17 @@ fn ignores_texts_of_the_style_in_front_of_a_date() {
 }
 
 #[test]
+fn a_date_does_not_belong_to_the_word_in_front_of_it() {
+    let json = r#"[
+        {"id": "two", "author": [{"family": "Roe"}, {"family": "Doe"}], "issued": {"date-parts": [[1990]]}},
+        {"id": "one", "author": [{"family": "Roe"}], "issued": {"date-parts": [[2005]]}}]"#;
+    let macros = "<macro name='m'><names variable='author'><name delimiter=' '/></names>\
+                  <text macro='date' prefix=', '/></macro>\
+                  <macro name='date'><date variable='issued'><date-part name='year'/></date></macro>";
+    assert_eq!(sort("", macros, "<key macro='m'/>", json), "one two");
+}
+
+#[test]
 fn sorts_names() {
     let json = r#"[
         {"id": "zorn", "author": [{"family": "Zorn", "given": "A"}]},
