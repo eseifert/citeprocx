@@ -186,5 +186,13 @@
     "macros": "<macro name='title'><text variable='title'/><choose><if type='legislation'><date variable='issued' prefix=' '><date-part name='year'/></date></if></choose></macro>",
     "references": [{ "type": "book", "title": "Winter" }, { "type": "book", "title": "Autumn" }],
     "citations": [{ "cites": [{ "id": "1" }, { "id": "2" }], "expected": "Autumn; Winter", "citeproc-js": "Winter; Autumn" }]
+  },
+  "OldNameOfTheEventTitle": {
+    "why": "The specification has renamed event to event-title and calls the old name a deprecated variant. Styles and programs use both, so they have to be the same variable.",
+    "citation": { "layout": "<group delimiter='; '><text variable='event' prefix='old: '/><text variable='event-title' prefix='new: '/><text variable='title'/></group>" },
+    "references": [
+      { "title": "Tides", "event-title": "Sea Day", "expected": "old: Sea Day; new: Sea Day; Tides", "citeproc-js": "new: Sea Day; Tides" },
+      { "title": "Tides", "event": "Sea Day", "expected": "old: Sea Day; new: Sea Day; Tides", "citeproc-js": "old: Sea Day; Tides" }
+    ]
   }
 }

@@ -41,6 +41,7 @@ Names that are unknown today may come from a later version of CSL, so they do no
 | Zeros in `date-parts`, such as `[2005, 0, 0]` | renders the zeros | unknown month and day |
 | `circa` with the text `"0"` | uncertain | not uncertain |
 | `season` with a number other than 1 to 4 | shows the number | ignored |
+| `event-title` in the data if the style asks for `event`, or the other way round | counts as missing, so many styles show no conference: `Presented at` | both are the same variable, because the specification calls `event` a deprecated variant of `event-title` |
 
 The labels `p.` and `pp.` at the start of `page`, `vol.` at the start of `volume` and `no.` at the start of `issue` are left out, because the style decides about them. Otherwise, `pp. 5-7` would become `p. pp. 5-7`. citeproc-js does the same, but only in lower case and with both the period and a space.
 
@@ -284,6 +285,7 @@ The specification of CSL-M only describes the last of these rules. The others fo
 | Title case for `et al.` at the end of a title | `et Al.` | `et al.`, although the specification capitalizes the last word |
 | Words behind `_`, `*` or `~`, as in `*the* tides` | never capitalized | capitalized like others |
 | Title case for names with a period inside, such as `node.js` or `example.com` | `Node.Js`, `Example.Com` | `Node.js`, `Example.com`, because this is one word |
+| Title case for several words with a single letter in front of a hyphen, such as `the e-book and the e-mail` | only capitalizes the first of them: `The E-Book and the e-Mail` | capitalizes all of them: `The E-Book and the E-Mail` |
 | Capitalizing a text that starts with a quotation mark | unchanged | changes the first letter |
 | Sentence case for a text in capitals, such as `THE TIDES` | `THE tides` | `The tides`, as the specification says. A single word such as `DNA` is unchanged |
 | Sentence case for a first word such as `iPhone` | `IPhone` | unchanged, as the specification says |
@@ -303,6 +305,7 @@ Sentence case changes all other words to lower case. The specification only does
 | Input | citeproc-js | citeprocx |
 |---|---|---|
 | A range from BC to AD | the first year without its era | both years with their era |
+| A suffix of the year, for example in Chinese and Japanese, if the year has an era | in front of the era: `50. BC`, `50年公元前` | behind it, because the era belongs to the year: `50 BC.`, `50公元前年` |
 | `form="short"` for years before 1000 | `undefined` | the full year |
 | An open range, or one whose ends are not equally exact, given in `date-parts` | an error | is rendered, an open one as in `2000–` |
 | A season given as month 13 to 16 in a numeric format | left out | the name of the season, as for `season` |
@@ -339,6 +342,7 @@ Only the parts between the first and the last one that differ are written twice 
 | Ordinals in a language without neuter forms, for a noun without a gender such as `edição` in the Portuguese locale | the feminine form | the same. The specification does not say it |
 | Ordinals in a style that defines only some of the `ordinal` terms | uses those of the locale file, or the plain `ordinal` of the style for every number | only uses those of the style, because the specification says that they replace all others |
 | Several hyphens, such as `1-2-3` | `1-2–3` | `1-2-3`, because it is not a range |
+| A dash typed by the user, as in `12–15`, for a locator or a volume in a language whose ranges have another sign, such as French or Chinese | stays, while a hyphen and the dashes of `page` become the sign of the language | becomes this sign as well, so that all ranges look the same |
 
 A dash between single letters behind digits is part of the number, as in `12a-c`, and so is a colon in front of letters, as in `12:xx`. This follows the test suite.
 
@@ -478,6 +482,8 @@ A group that fails its test uses up no variables, so a locator in it can still a
 | Format and affixes of a `cs:names` without children in `cs:substitute` | ignored, only those of the element around it count | both are used |
 | Two names with the same initials in one entry of the bibliography, in a style with `disambiguate-add-givenname` | both given names in full | initials, as the style says, because only cites have to be told apart |
 | A term for "et al." that starts with a bracket | stands directly behind the name: `Doe[et al.]` | a space stands between them: `Doe [et al.]` |
+| `et-al` with a format, if the term is in Chinese, Japanese, Korean, Hindi, Armenian or Georgian | no format, so `<et-al font-style="italic"/>` shows `Smith等` | the format of the style: `Smith<i>等</i>` |
+| Words for "and" and "et al." in Hebrew, Hindi, Armenian or Georgian behind a name | no space and no delimiter: `SmithוDoe`, `Smithואחרים` | a space, as these languages have between words |
 | `after-inverted-name` behind an institution or a name with only one part | counts as inverted: `Plato, and Jane Doe` | is not inverted: `Plato and Jane Doe` |
 | Names in Latin letters in a reference whose `language` is Chinese, Hungarian, Japanese or Vietnamese | `Doe Jane`, also with `name-as-sort-order` | as in all other references, because the specification lets only the style and the letters of the name decide |
 | `form="short"` for a name that only has a given name | nothing | the given name |

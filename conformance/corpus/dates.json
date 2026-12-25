@@ -55,5 +55,14 @@
     "references": [
       { "issued": { "date-parts": [[2001], [2002]] }, "expected": "2001–2002" }
     ]
+  },
+  "EraBehindTheYear": {
+    "why": "The specification appends the term for the era to the year, so it stands in front of the suffix of the year.",
+    "citation": { "layout": "<date variable='issued'><date-part name='year' prefix='(' suffix=')'/></date>" },
+    "terms": "<term name='bc'> BC</term><term name='ad'> AD</term>",
+    "references": [
+      { "issued": { "date-parts": [[-50]] }, "expected": "(50 BC)", "citeproc-js": "(50) BC" },
+      { "issued": { "date-parts": [[79]] }, "expected": "(79 AD)", "citeproc-js": "(79) AD" }
+    ]
   }
 }

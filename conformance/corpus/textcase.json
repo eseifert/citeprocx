@@ -90,5 +90,13 @@
     "macros": "<macro name='date'><date variable='issued' form='text' date-parts='year-month' text-case='uppercase' prefix=', '/></macro>",
     "terms": "<term name='month-03'>March</term>",
     "references": [{ "issued": { "date-parts": [[2005, 3]] }, "expected": "MARCH 2005, MARCH 2005", "citeproc-js": "March 2005, March 2005" }]
+  },
+  "SeveralWordsWithASingleLetter": {
+    "why": "A single letter in front of a hyphen has a capital in title case, so all words of this kind in a title should look the same.",
+    "citation": { "layout": "<text variable='title' text-case='title'/>" },
+    "references": [
+      { "title": "the e-book and the e-mail", "expected": "The E-Book and the E-Mail", "citeproc-js": "The E-Book and the e-Mail" },
+      { "title": "a study of e-books", "expected": "A Study of E-Books" }
+    ]
   }
 }

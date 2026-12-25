@@ -174,5 +174,17 @@
       { "author": [{ "family": "Doe" }, { "family": "Roe" }, { "family": "Smith" }, { "family": "Sato" }], "expected": "Doe, Roe, Smith, et al.", "citeproc-js": "Doe, Roe, … Sato" },
       { "author": [{ "family": "Doe" }, { "family": "Roe" }, { "family": "Smith" }, { "family": "Sato" }, { "family": "King" }], "expected": "Doe, Roe, Smith, … King", "citeproc-js": "Doe, Roe, … King" }
     ]
+  },
+  "FormatOfAndOthersInOtherScripts": {
+    "why": "The specification lets the style format the term for et al. in any language. Which formats suit a script is up to the style.",
+    "citation": { "layout": "<names variable='author'><name form='short' et-al-min='2' et-al-use-first='1'/><et-al font-style='italic'/></names>" },
+    "terms": "<term name='et-al'>等</term>",
+    "references": [{ "author": [{ "family": "Smith" }, { "family": "Doe" }], "expected": "Smith<i>等</i>", "citeproc-js": "Smith等" }]
+  },
+  "SpaceInFrontOfAndInOtherScripts": {
+    "why": "Only Chinese, Japanese and Korean do without spaces between words. Without one, a word in another script touches the name in front of it.",
+    "citation": { "layout": "<names variable='author'><name form='short' and='text'/></names>" },
+    "terms": "<term name='and'>և</term>",
+    "references": [{ "author": [{ "family": "Smith" }, { "family": "Doe" }], "expected": "Smith և Doe", "citeproc-js": "SmithևDoe" }]
   }
 }
