@@ -29,5 +29,16 @@
       { "title": "iPhone apps", "expected": "iPhone apps", "citeproc-js": "IPhone apps" },
       { "title": "THE TIDES", "expected": "The tides", "citeproc-js": "THE tides" }
     ]
+  },
+  "TitleInNamedLanguage": {
+    "why": "Databases export the name of the language or a code with three letters instead of the code that CSL expects.",
+    "citation": { "layout": "<text variable='title' text-case='title'/>" },
+    "references": [
+      { "title": "tides of the north", "language": "English", "expected": "Tides of the North" },
+      { "title": "tides of the north", "language": "eng", "expected": "Tides of the North" },
+      { "title": "tides of the north", "language": "en; de", "expected": "Tides of the North" },
+      { "title": "tides of the north", "language": "de; en", "expected": "tides of the north" },
+      { "title": "tides of the north", "language": "German", "expected": "tides of the north" }
+    ]
   }
 }

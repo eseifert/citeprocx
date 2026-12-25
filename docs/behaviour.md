@@ -251,6 +251,8 @@ The specification of CSL-M only describes the last of these rules. The others fo
 | Sentence case for a text in capitals, such as `THE TIDES` | `THE tides` | `The tides`, as the specification says. A single word such as `DNA` is unchanged |
 | Sentence case for a first word such as `iPhone` | `IPhone` | unchanged, as the specification says |
 
+Title case only applies to English references. Besides codes such as `en-US`, `eng` and `English` in `language` count as English, and of several languages the first one decides, because many databases export these. citeproc-js reads every language that starts with `en` as English.
+
 In title case, a word that starts with an apostrophe, as in `rock 'n roll`, keeps its small letter. So does one that is or starts with a single letter, except at the start of a title, behind a colon or in front of a hyphen: `A 5 m Wave, e.g. X-Ray`. Words directly behind one of the signs `&`, `@`, `#`, `$`, `\`, `^`, `=` and `{` never change, because they are code or names, as in `$x$`, `&amp;` and `#metoo`. A single Greek letter is a symbol and does not change either. All of this follows citeproc-js.
 
 `skip-words` on `cs:style-options` of a CSL-M style replaces the English words that stay in lower case, with commas between them. The list comes from the locale in which the reference is rendered. A phrase such as `according to` is recognized by its first two words, while citeproc-js ignores phrases of several words.

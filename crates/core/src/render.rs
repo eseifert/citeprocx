@@ -293,13 +293,15 @@ impl<'a> Item<'a> {
         let default = || setup.style.default_locale().unwrap_or("en");
         let lang = if own.is_empty() { default() } else { own };
         let lang = split_language(lang).map_or(lang, |(_, original)| original);
-        let lang = lang.split(['-', '_']).next().unwrap_or_default();
-        let is = |code| lang.eq_ignore_ascii_case(code);
+        // Some programs store a name such as "English", or several languages.
+        let mut words = lang.split(|c: char| !c.is_alphabetic());
+        let lang = words.find(|word| !word.is_empty()).unwrap_or_default();
+        let is = |names: &[&str]| names.iter().any(|name| lang.eq_ignore_ascii_case(name));
         // The names of cases and laws have capitals of their own.
         let is_legal = setup.style.csl_m && has_jurisdiction(self.reference);
         CaseRules {
-            english: is("en") && !is_legal,
-            turkic: is("tr") || is("az"),
+            english: is(&["en", "eng", "english"]) && !is_legal,
+            turkic: is(&["tr", "tur", "turkish", "az", "aze", "azerbaijani"]),
             skip_words: if setup.style.csl_m {
                 setup.localized(self.language).skip_words.as_ref()
             } else {
