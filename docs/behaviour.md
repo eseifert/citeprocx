@@ -2,6 +2,11 @@
 
 When sources disagree, citeprocx follows the explicit text of the CSL specification first, then the official test suite, then the observed output of citeproc-js. This page lists the deliberate differences from citeproc-js 2.5.0. They were found by running it, not by reading its source.
 
+- **All styles:** [Reading styles](#reading-styles), [Reading references](#reading-references), [Elements and formatting](#elements-and-formatting), [Citations and bibliography entries](#citations-and-bibliography-entries), [Authors in the text](#authors-in-the-text), [Groups of cites](#groups-of-cites), [Ambiguous cites](#ambiguous-cites), [Labels](#labels), [Positions of cites](#positions-of-cites), [Sorting](#sorting), [Text case](#text-case), [Rendering dates](#rendering-dates), [Numbers](#numbers), [Names](#names)
+- **Styles of CSL-M,** for legal and multilingual citations: [Containers](#containers-in-csl-m), [References without an entry](#references-without-an-entry-in-csl-m), [Parallel cites](#parallel-cites-in-csl-m), [Titles](#titles-in-csl-m), [Modules for jurisdictions](#modules-for-jurisdictions-in-csl-m), [Layouts by language](#layouts-by-language-in-csl-m), [Translations and reprints](#translations-and-reprints-in-csl-m), [Conditions](#conditions-of-csl-m), [Labels in numbers](#labels-in-numbers-of-csl-m), [Several publishers](#several-publishers-in-csl-m), [Groups with a test](#groups-with-a-test-in-csl-m), [Fields in several languages](#fields-in-several-languages), [Abbreviation lists](#abbreviation-lists), [Institutions](#institutions-in-csl-m)
+
+Each table has the input, then what both processors do with it. The paragraphs describe citeprocx.
+
 ## Reading styles
 
 | Input | citeproc-js | citeprocx |
