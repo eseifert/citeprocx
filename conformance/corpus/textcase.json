@@ -98,5 +98,24 @@
       { "title": "the e-book and the e-mail", "expected": "The E-Book and the E-Mail", "citeproc-js": "The E-Book and the e-Mail" },
       { "title": "a study of e-books", "expected": "A Study of E-Books" }
     ]
+  },
+  "BracketsWithinAWord": {
+    "why": "A word with a part in brackets is still one word.",
+    "citation": { "layout": "<text variable='title' text-case='title'/>" },
+    "references": [
+      { "title": "(re)reading tides", "expected": "(Re)reading Tides", "citeproc-js": "(Re)Reading Tides" },
+      { "title": "fish (and chips)", "expected": "Fish (and Chips)" }
+    ]
+  },
+  "EnglishTitleInAGermanDocument": {
+    "why": "Quotation marks of another language than that of the document stay as they are, but they must not hinder the case of an English title.",
+    "lang": "de",
+    "terms": "<term name='open-quote'>„</term><term name='close-quote'>“</term><term name='open-inner-quote'>‚</term><term name='close-inner-quote'>‘</term>",
+    "citation": { "layout": "<text variable='title' text-case='title'/>" },
+    "references": [
+      { "title": "the ‘wide river’ of sand", "language": "en", "expected": "The ‘Wide River’ of Sand" },
+      { "title": "the “deep” water", "language": "en", "expected": "The “Deep” Water" },
+      { "title": "rock ‘n roll", "language": "en", "expected": "Rock ‘n Roll" }
+    ]
   }
 }

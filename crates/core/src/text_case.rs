@@ -1,5 +1,6 @@
 //! Changes the case of text in the output buffer.
 
+use std::cell::LazyCell;
 use std::ops::Range;
 
 use crate::format::{FontVariant, TextCase};
@@ -183,8 +184,20 @@ fn is_stop_word(word: &str, behind: &str, next: Option<&str>) -> bool {
     }
 }
 
+/// Where the last quotation in single marks ends. Marks that the language of
+/// the document does not use are still part of the text.
+fn end_of_quotes(text: &str) -> usize {
+    let ends_word = |at: &usize| {
+        let behind = text.get(at + '’'.len_utf8()..).unwrap_or_default();
+        !behind.starts_with(char::is_alphanumeric)
+    };
+    let mut marks = text.rmatch_indices('’').map(|(at, _)| at);
+    marks.find(ends_word).unwrap_or(0)
+}
+
 fn title(text: &str, skip_words: Option<&SkipWords>, changes: &mut Changes) {
     let all_capitals = is_all_capitals(text);
+    let end_of_quotes = LazyCell::new(|| end_of_quotes(text));
     let mut words = words(text).peekable();
     let mut end_of_last = None;
     let mut last = "";
@@ -215,7 +228,8 @@ fn title(text: &str, skip_words: Option<&SkipWords>, changes: &mut Changes) {
             }
         } else if all_capitals {
             changes.push((word.start + first..word.end, Change::Lower));
-        } else if gap.ends_with(['\'', '’', '‘']) {
+        } else if gap.ends_with(['\'', '’']) || (gap.ends_with('‘') && word.start > *end_of_quotes)
+        {
             // The start of a word is missing, as in "rock ’n roll".
         } else if !(is_letter(content) && !begins && !starts_compound)
             && !(content == "al" && last == "et")
@@ -506,6 +520,7 @@ mod tests {
                 "The ’twas ’cause of |Rock ’n Roll|",
             ),
             ("a \"new career\"", "A |New Career|"),
+            ("rock ‘n roll, ‘twas good", "Rock ‘n Roll, ‘twas Good"),
             ("the <span class=\"nocase\">x of</span> y", "The |x of| y"),
             (
                 "my <sup>super script</sup> title",

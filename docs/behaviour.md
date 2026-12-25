@@ -286,6 +286,7 @@ The specification of CSL-M only describes the last of these rules. The others fo
 | Words behind `_`, `*` or `~`, as in `*the* tides` | never capitalized | capitalized like others |
 | Title case for names with a period inside, such as `node.js` or `example.com` | `Node.Js`, `Example.Com` | `Node.js`, `Example.com`, because this is one word |
 | Title case for several words with a single letter in front of a hyphen, such as `the e-book and the e-mail` | only capitalizes the first of them: `The E-Book and the e-Mail` | capitalizes all of them: `The E-Book and the E-Mail` |
+| Title case for a word with a part in brackets, such as `(re)reading` | `(Re)Reading` | `(Re)reading`, because this is one word |
 | Capitalizing a text that starts with a quotation mark | unchanged | changes the first letter |
 | Sentence case for a text in capitals, such as `THE TIDES` | `THE tides` | `The tides`, as the specification says. A single word such as `DNA` is unchanged |
 | Sentence case for a first word such as `iPhone` | `IPhone` | unchanged, as the specification says |
