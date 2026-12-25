@@ -94,6 +94,7 @@ The defaults come from measurements. One cite or entry may take 100,000 steps. A
 | Input | citeproc-js | citeprocx |
 |---|---|---|
 | A citation or a bibliography entry for which the style renders nothing | an English error message, or no entry if the bibliography is not numbered | an empty text, so that the application can decide what to show |
+| A cite without any text next to others | the same message in its place: `([CSL STYLE ERROR: …]; Doe)` | left out with its delimiter: `(Doe)` |
 | `display` in a citation, outside of groups and macros | splits the citation into blocks | is ignored, because the specification has it for bibliography entries only |
 | `second-field-align` in a style that also uses `display` in the bibliography | an error in many cases | `display` wins and `second-field-align` has no effect on that entry |
 
@@ -275,7 +276,13 @@ Where names are told apart in the whole document, which is every `givenname-disa
 - In `title`, a colon behind a space moves to the left, and `-`, `--` or `—` between spaces becomes `—` without them, if it stands in front of the subtitle and no other separator follows.
 - `leading-noise-words` on `cs:text` with `title` drops the words at the start that the locale has in its list, or moves them to the end with `demote`, as in `Cat, The`. A title that only consists of such words keeps the last one.
 
-The specification of CSL-M only describes the last of these rules. The others follow its test suite and citeproc-js, except for one: in citeproc-js, no separator counts behind a capital letter, so `The role of DNA: a review` has no subtitle.
+The specification of CSL-M only describes the last of these rules. The others follow its test suite and citeproc-js, except for these cases:
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| `The role of DNA: a review`, with a capital letter in front of the separator | has no subtitle | has a subtitle, except behind a period |
+| `Low tide -- high tide` with a `text-case` other than `sentence` | keeps the marks as typed | `Low Tide—High Tide`, as without `text-case` |
+| Subtitle with `text-case="sentence"` | starts with a capital: `Low tide: High tide` | `Low tide: high tide`, because the specification of CSL only gives the first word a capital |
 
 ## Text case
 
@@ -417,6 +424,7 @@ The specification of CSL-M lists these elements as withdrawn, but published styl
 | Codes that are no languages, as in `xx1>yy` | a second edition | none |
 | The variable `language` of the first edition | `en` | `fr>en`, as it stands in the data |
 | Title case for the first edition with `en>fr` and `fr>en` | off and on, by the language of the translation | on and off, by the original language |
+| Names behind `cs:alternative` that are shortened by `et-al-min`, in a citation | shows as many names as the last list in front of it had | uses `et-al-use-first` |
 
 ### Conditions of CSL-M
 

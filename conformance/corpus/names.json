@@ -194,5 +194,18 @@
       { "author": [{ "family": "Lee", "given": "K.-S." }], "expected": "K.-S. Lee", "citeproc-js": "K. S. Lee" },
       { "author": [{ "family": "Moreau", "given": "Jean-Luc" }], "expected": "Jean-Luc Moreau" }
     ]
+  },
+  "ListsOfNamesBehindAnAlternative": {
+    "why": "The number of names comes from the attributes of the list itself. In citeproc-js, the editors get the number of authors if cs:alternative stands between the two lists, although it shows nothing.",
+    "style": "version='1.1mlz1'",
+    "citation": {
+      "attributes": "et-al-min='3' et-al-use-first='1'",
+      "layout": "<names variable='author'/><alternative><alternative-text/></alternative><names variable='editor' prefix=' (' suffix=')'/>"
+    },
+    "terms": "<term name='et-al'>et al.</term>",
+    "references": [
+      { "author": [{ "family": "Doe" }], "editor": [{ "family": "Roe" }, { "family": "Smith" }, { "family": "Sato" }], "expected": "Doe (Roe et al.)" },
+      { "author": [{ "family": "Doe" }, { "family": "King" }], "editor": [{ "family": "Roe" }, { "family": "Smith" }, { "family": "Sato" }], "expected": "Doe, King (Roe et al.)", "citeproc-js": "Doe, King (Roe, Smith, et al.)" }
+    ]
   }
 }
