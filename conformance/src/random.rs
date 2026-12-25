@@ -135,6 +135,11 @@ fn citation(random: &mut Random, data: &Value, last: &mut usize) -> Vec<Value> {
         for key in keys {
             cite[key] = random.pick(list(&data["cites"][key])).clone();
         }
+        if random.chance(4)
+            && let Some(flag) = random.pick(list(&data["cites"]["flags"])).as_str()
+        {
+            cite[flag] = true.into();
+        }
         cites.push(cite);
     }
     cites
