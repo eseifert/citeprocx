@@ -74,6 +74,7 @@ Styles and locales can be used by any number of threads. A document can too, but
 
 ## More
 
+- [Switching from another processor](https://github.com/eseifert/citeprocx/blob/main/docs/migrating.md)
 - [Differences from citeproc-js](https://github.com/eseifert/citeprocx/blob/main/docs/behaviour.md) and [comparison with other processors](https://github.com/eseifert/citeprocx/blob/main/docs/engine-comparison.md)
 - [Changelog](https://github.com/eseifert/citeprocx/blob/main/CHANGELOG.md)
 - [How to report a vulnerability](https://github.com/eseifert/citeprocx/blob/main/SECURITY.md)

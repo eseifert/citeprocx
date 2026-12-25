@@ -45,6 +45,17 @@ Over all 2,867 published styles that both can render, 94% of the citations and e
 
 Each README shows how to render a list of references and a document from a style, a locale and references. These examples are part of the tests. [docs/bindings.md](docs/bindings.md) compares the packages.
 
+## Documentation
+
+- [Switching from another processor](docs/migrating.md), with the calls of citeproc-js and citeproc-py next to those of citeprocx
+- [Output formats](docs/output-formats.md) and what they need from the document around them
+- [Packages for other languages](docs/bindings.md): their common concepts, platforms, speed and security
+- [Differences from citeproc-js](docs/behaviour.md) in the rendered text, with the reasons
+- [Comparison with other processors](docs/engine-comparison.md)
+- [Changelog](CHANGELOG.md)
+
+The Rust interface is described on [docs.rs](https://docs.rs/citeprocx), the C interface in [its header](crates/ffi/include/citeprocx.h).
+
 ## Goals
 
 - Complete support of CSL 1.0.2 and of the CSL-M extensions for legal and multilingual citations
@@ -61,7 +72,7 @@ Each README shows how to render a list of references and a document from a style
 - [`conformance`](conformance/README.md): tools that compare CSL engines, for development only
 - [`fuzz`](fuzz/README.md): fuzzers for the parsers, for rendering and for the C interface, for development only
 
-All changes are listed in the [changelog](CHANGELOG.md). [docs/releasing.md](docs/releasing.md) describes how a release is made.
+[docs/releasing.md](docs/releasing.md) describes how a release is made.
 
 ## Security
 

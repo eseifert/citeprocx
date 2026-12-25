@@ -93,6 +93,7 @@ A compiled style can be shared by any number of threads and documents, so compil
 
 - [Output formats](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md) and what they need from a document
 - [Library for C and C++](https://github.com/eseifert/citeprocx/blob/main/crates/ffi/README.md)
+- [Switching from another processor](https://github.com/eseifert/citeprocx/blob/main/docs/migrating.md)
 - [Differences from citeproc-js](https://github.com/eseifert/citeprocx/blob/main/docs/behaviour.md)
 - [Comparison with other processors](https://github.com/eseifert/citeprocx/blob/main/docs/engine-comparison.md)
 - [Changelog](https://github.com/eseifert/citeprocx/blob/main/CHANGELOG.md)

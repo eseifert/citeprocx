@@ -10,6 +10,7 @@ Changes of the rendered text have a section of their own, because applications m
 
 - `Style` tells how the bibliography is laid out: hanging indent, spacing of entries and lines, and `second-field-align`. In all languages.
 - A cite can leave out its authors, as in `(1999)`, or show nothing else, for sentences such as `Doe (1999)`: `authors` of a cite, like `suppress-author` and `author-only` in CSL. In all languages.
+- A page about [switching from another processor](docs/migrating.md), with the calls of citeproc-js and citeproc-py next to those of citeprocx.
 - `conformance reduce` makes a document that looks different than with citeproc-js as small as possible, and `conformance random` finds such documents.
 
 ### Changed
