@@ -172,25 +172,27 @@ impl Splitter<'_, '_> {
             let count = list.shown.max(detail.map_or(0, |detail| detail.shown));
             let count = if self.rules.is_primary { 1 } else { count };
             let known = member.form.names.get(number).map_or(&[][..], |names| names);
-            // Most often none of the others are shown.
-            let hidden = match count > known.len() {
-                true => names_of(&member.source.reference, list.variable),
-                false => &[],
-            };
-            let hidden = hidden.iter().take(count).skip(known.len()).map(|name| {
-                let person = Person::new(&member.source.reference, name);
-                WrittenName::new(&person, list.is_short, self.texts)
-            });
-            let known = known.iter().take(count).copied();
-            let first = if only_added { known.len() } else { 0 };
-            let before = names.len();
-            let written = (0..).zip(known.chain(hidden)).skip(first);
-            names.extend(written.map(|(name, written)| Shown {
+            let shown = |(name, written)| Shown {
                 written,
                 list,
                 place: member.place,
                 name,
-            }));
+            };
+            let before = names.len();
+            if !only_added {
+                let known = known.iter().take(count).copied();
+                names.extend((0..).zip(known).map(shown));
+            }
+            // Most often none of the others are shown.
+            if count > known.len() {
+                let reference = &member.source.reference;
+                let hidden = names_of(reference, list.variable).iter().take(count);
+                let hidden = (0..).zip(hidden).skip(known.len());
+                names.extend(hidden.map(|(name, hidden)| {
+                    let person = Person::new(reference, hidden);
+                    shown((name, WrittenName::new(&person, list.is_short, self.texts)))
+                }));
+            }
             self.work.charge(names.len() - before)?;
         }
         Ok(())

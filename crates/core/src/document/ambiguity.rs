@@ -145,7 +145,9 @@ impl Document<'_> {
         if rules.expands_all && self.style.has_sort_keys() {
             for (source, cite) in self.sources.iter_mut().zip(&cites) {
                 let detail = cite.as_ref().and_then(|(_, detail)| detail.as_ref());
+                // Most have no detail before or after an edit.
                 if let Some(source) = source
+                    && (source.detail.is_some() || detail.is_some())
                     && !has_same_given_names(source.detail.as_deref(), detail.map(|d| &**d))
                 {
                     source.keys = [None, None];
@@ -188,8 +190,9 @@ impl Document<'_> {
         };
         let mut done = members(&self.sources, order);
         for member in &mut done {
-            let cite = cites.get_mut(member.place as usize).and_then(Option::take);
-            (member.text, member.detail) = cite.unwrap_or((member.text, None));
+            if let Some(cite) = cites.get_mut(member.place as usize).and_then(Option::take) {
+                (member.text, member.detail) = cite;
+            }
         }
         if splitter.renderer.setup.needs.citation.conditions {
             let members = mem::take(&mut done);
@@ -352,7 +355,7 @@ fn members<'s>(sources: &'s [Option<Source>], order: &[u32]) -> Vec<Member<'s>> 
 /// Puts references with the same text together. Each set is in the order of
 /// the bibliography. References whose text no other has are added to `unique`.
 fn sets<'s>(
-    mut members: Vec<Member<'s>>,
+    members: Vec<Member<'s>>,
     texts: &Texts,
     unique: &mut Vec<Member<'s>>,
 ) -> Vec<Vec<Member<'s>>> {
@@ -362,11 +365,16 @@ fn sets<'s>(
             *count += 1;
         }
     }
-    let is_unique = |member: &mut Member| counts.get(member.text as usize) == Some(&1);
     unique.reserve(members.len());
-    unique.extend(members.extract_if(.., is_unique));
-    members.sort_unstable_by_key(|member| (member.text, member.rank));
-    let mut rest = members.into_iter().peekable();
+    let mut others = Vec::new();
+    for member in members {
+        match counts.get(member.text as usize) {
+            Some(1) => unique.push(member),
+            _ => others.push(member),
+        }
+    }
+    others.sort_unstable_by_key(|member| (member.text, member.rank));
+    let mut rest = others.into_iter().peekable();
     std::iter::from_fn(move || {
         let mut set = vec![rest.next()?];
         while let Some(next) = rest.next_if(|next| set.first().is_some_and(|m| m.text == next.text))
