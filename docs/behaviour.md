@@ -250,13 +250,15 @@ In all other cases the note numbers only matter for `near-note` and for `ibid`, 
 
 Sort keys are compared by the collation rules of the language of the document. The specification leaves the details open, so they follow citeproc-js: case, accents, markup and punctuation do not count, digits are compared as numbers, and keys that only differ in these points are equal, so that the next key decides. References without a value come last in both directions. Where cites with equal keys do not form groups, they stay in the order of the citation.
 
-Names in a key are written with the family name first, without labels, the word for "and" and "et al.". A key for a name variable follows the options for "et al." and initials of its `cs:citation` or `cs:bibliography`. A key that counts names is 0 if there are none, so it does not count as missing. All dates in a key become numbers with the parts that the style shows, so affixes and the order of the parts do not matter.
+Names in a key are written with the family name first, without labels, the word for "and" and "et al.". A key for a name variable follows the options for "et al." and initials of its `cs:citation` or `cs:bibliography`. A key that counts names is 0 if there are none, so it does not count as missing. All dates in a key become numbers with the parts that the style shows, so affixes and the order of the parts do not matter. A term or another text of the style directly in front of a date does not count, so `c. 1999` stands between 1998 and 2000. This follows citeproc-js, because the specification treats such a date like one that a key names directly.
 
 Where names are told apart in the whole document, which is every `givenname-disambiguation-rule` but `by-cite`, the initials or given names that a cite needs are part of the key. So `A. Doe` comes before `Z. Doe` although the style only asks for the family name. Names that are added in front of "et al." are not part of it.
 
 | Input | citeproc-js | citeprocx |
 |---|---|---|
 | A `term` or `value` that stands in for a missing name or date in a key, for example "Anonymous" or "n.d." | the key counts as missing | sorted by this text |
+| Names or other fields in front of a date in the same macro | do not count, only the date does | count first, because the key is the text that the macro would show |
+| Two dates in the same macro, as in `1888/2001` | compared as one long number, so they come after all single dates | sorted by the first date |
 | A space at the start of a key, for example from a prefix | comes before all letters | does not count |
 | Cites with equal keys in an in-text style with `cite-group-delimiter` or with `collapse` by year | sorted by the names as they are shown, so `A. Zeck` comes before `J. Abel`. Cites with a title instead of names come last | sorted by the names as in other keys, with the family name first, or by what stands in for them. In both, names behind "et al." do not count |
 | The same, if the style has more than one key | the names count more than the second key | the names only decide if all keys are equal, because the specification says that keys are used in sequence |

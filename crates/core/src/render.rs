@@ -755,7 +755,8 @@ impl<'a> Walker<'a> {
             }
             Kind::Value(text) => {
                 self.lead(Lead::Value);
-                self.in_own_case(|own| own.leaf(node, style.strings.get(text)))
+                let text = self.fixed(style.strings.get(text));
+                self.in_own_case(|own| own.leaf(node, &text))
             }
             Kind::Group { delimiter } => {
                 if !style.extras.is_empty()
@@ -1069,6 +1070,7 @@ impl<'a> Walker<'a> {
         }
         let is_first = !self.out.has_content_since(self.first_word);
         let start = self.out.place();
+        let text = &self.fixed(text);
         self.in_own_case(|own| {
             own.leaf(node, text)?;
             if own.item.capitalize && is_first && node.format.text_case.is_none() {

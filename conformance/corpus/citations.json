@@ -139,5 +139,24 @@
     "citations": [
       { "cites": [{ "id": "1" }, { "id": "2" }, { "id": "3" }], "expected": "C; B; A" }
     ]
+  },
+  "CircaInAKey": {
+    "why": "Dates within the macro of a key are treated like dates that the key names directly, so an uncertain date stands among the others.",
+    "citation": { "sort": "<key macro='date'/>", "delimiter": "; ", "layout": "<text macro='date'/>" },
+    "macros": "<macro name='date'><choose><if is-uncertain-date='issued'><text term='circa' form='short' suffix=' '/></if></choose><date variable='issued'><date-part name='year'/></date></macro>",
+    "terms": "<term name='circa' form='short'>c.</term>",
+    "references": [{ "issued": { "date-parts": [[2005]] } }, { "issued": { "date-parts": [[1999]], "circa": true } }, { "issued": { "date-parts": [[1990]] } }],
+    "citations": [{ "cites": [{ "id": "1" }, { "id": "2" }, { "id": "3" }], "expected": "1990; c. 1999; 2005" }]
+  },
+  "NamesInFrontOfADateInAKey": {
+    "why": "The key is the text that the macro would show, so the names decide first. A date after them only decides between equal names.",
+    "citation": { "sort": "<key macro='key'/>", "delimiter": "; ", "layout": "<text macro='key'/>" },
+    "macros": "<macro name='key'><group delimiter=' '><names variable='author'><name form='short'/></names><date variable='issued'><date-part name='year'/></date></group></macro>",
+    "references": [
+      { "author": [{ "family": "Roe" }], "issued": { "date-parts": [[1990]] } },
+      { "author": [{ "family": "Doe" }], "issued": { "date-parts": [[2005]] } },
+      { "author": [{ "family": "Doe" }], "issued": { "date-parts": [[1999]] } }
+    ],
+    "citations": [{ "cites": [{ "id": "1" }, { "id": "2" }, { "id": "3" }], "expected": "Doe 1999; Doe 2005; Roe 1990", "citeproc-js": "Roe 1990; Doe 1999; Doe 2005" }]
   }
 }

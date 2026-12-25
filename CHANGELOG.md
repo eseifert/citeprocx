@@ -52,6 +52,7 @@ Changes of the rendered text have a section of their own, because applications m
 - - Titles without a `language` stay as they are if the application chooses a language other than English. A German document showed `Das Kleine Buch`.
 - - Ordinals in Portuguese, Galician, Catalan, Arabic and Punjabi work for nouns without a gender: `2.ª ed.` and `segunda`. They were `2 ed.` and `second`.
 - The dots of an ellipsis behind a text in quotation marks stay together: `“Tides”..., op. cit.` instead of `“Tides.”.., op. cit.`
+- Uncertain dates such as `c. 1999` are sorted among the other years. In 122 styles with this term they could come after all of them.
 
 ## [0.3.1] - 2026-12-25
 

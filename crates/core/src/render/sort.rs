@@ -3,6 +3,7 @@
 //! A key is rendered like the text of a cite, but in a form that sorts well:
 //! family names first, no labels, and dates as numbers.
 
+use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::fmt::Write;
 
@@ -107,14 +108,32 @@ impl Keys {
     }
 }
 
+/// These stand around a term or another text of the style in a key that is not
+/// finished yet.
+const FIXED: [char; 2] = ['\u{1}', '\u{2}'];
+/// Stands in front of a date in such a key.
+const DATE: char = '\u{3}';
+
 /// Copies text without punctuation, which does not count for the order. Text
-/// that has nothing else is kept as it is.
+/// that has nothing else is kept as it is. The texts of the style in front of a
+/// date are left out, so that "c. 1999" stands between 1998 and 2000.
 fn strip_punctuation(text: &str, out: &mut String) {
     let start = out.len();
     let mut last_is_digit = false;
+    // The start of the texts of the style that nothing else follows so far.
+    let mut fixed = None;
+    let mut is_fixed = false;
     let mut chars = text.trim().chars().peekable();
     while let Some(c) = chars.next() {
-        if !is_punctuation(c) {
+        if FIXED.contains(&c) {
+            is_fixed = c == FIXED[0];
+            fixed = fixed.or(Some(out.len()));
+        } else if c == DATE {
+            out.truncate(fixed.take().unwrap_or(out.len()));
+        } else if !is_punctuation(c) {
+            if !is_fixed && c != ' ' {
+                fixed = None;
+            }
             out.push(c);
         } else if last_is_digit && chars.peek().is_some_and(char::is_ascii_digit) {
             // The two ends of a range must not become one number.
@@ -123,7 +142,8 @@ fn strip_punctuation(text: &str, out: &mut String) {
         last_is_digit = c.is_ascii_digit();
     }
     if out.len() == start {
-        out.push_str(text);
+        let is_text = |c: &char| !FIXED.contains(c) && *c != DATE;
+        out.extend(text.chars().filter(is_text));
     }
 }
 
@@ -204,6 +224,15 @@ impl Sorter {
 }
 
 impl Walker<'_> {
+    /// A text of the style, which is marked if it is a part of a key.
+    #[inline]
+    pub(super) fn fixed<'t>(&self, text: &'t str) -> Cow<'t, str> {
+        if self.item.sort.is_none() || text.is_empty() {
+            return text.into();
+        }
+        format!("{}{text}{}", FIXED[0], FIXED[1]).into()
+    }
+
     /// Writes the key for a variable.
     fn key(&mut self, variable: Variable, options: &NameOptions) -> Result<()> {
         match self.item.reference.field(variable) {
@@ -246,6 +275,7 @@ impl Walker<'_> {
         if !parts.into_iter().any(&shows) {
             return;
         }
+        self.out.text.push(DATE);
         // Makes every year positive.
         const OFFSET: i64 = 5_000_000_000;
         let mut write = |date: &DatePoint| {

@@ -125,6 +125,35 @@ fn sorts_dates() {
 }
 
 #[test]
+fn ignores_texts_of_the_style_in_front_of_a_date() {
+    let json = r#"[
+        {"id": "2005", "issued": {"date-parts": [[2005]]}},
+        {"id": "circa", "issued": {"date-parts": [[1999]], "circa": true}},
+        {"id": "1990", "issued": {"date-parts": [[1990]]}}]"#;
+    let key = |before: &str| {
+        let macros = format!(
+            "<macro name='m'><group delimiter=' '>\
+             <choose><if is-uncertain-date='issued'>{before}</if></choose>\
+             <date variable='issued'><date-part name='year'/></date></group></macro>"
+        );
+        sort("", &macros, "<key macro='m'/>", json)
+    };
+    assert_eq!(key("<text value='c.' suffix=' '/>"), "1990 circa 2005");
+    assert_eq!(
+        key("<text value='['/><group><text value='0'/></group>"),
+        "1990 circa 2005"
+    );
+    // The text of a reference counts, and so does what the style adds to it.
+    let json = json.replace("[[1999]], \"circa\": true}", "[[1999]]}, \"genre\": \"x\"");
+    let macros = "<macro name='m'><text value='a'/><text variable='genre'/>\
+                  <date variable='issued'><date-part name='year'/></date></macro>";
+    assert_eq!(
+        sort("", macros, "<key macro='m'/>", &json),
+        "1990 2005 circa"
+    );
+}
+
+#[test]
 fn sorts_names() {
     let json = r#"[
         {"id": "zorn", "author": [{"family": "Zorn", "given": "A"}]},
