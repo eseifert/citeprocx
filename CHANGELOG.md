@@ -42,6 +42,7 @@ Changes of the rendered text have a section of their own, because applications m
 - No space is added in front of a term for "et al." that starts with a space or comma itself, as in seven styles. They showed two spaces.
 - Characters that a style escapes twice, such as `&amp;#160;` for a no-break space, are shown as what they mean. 21 styles showed `&#160;` in the text.
 - The letter behind a year stays small if the style shows the date in capitals. The bibliography had `2005A` for `2005a` in the text.
+- Works with the same author and title get their date or publisher in the shortened notes of Chicago and similar styles. They could not be told apart.
 
 ## [0.3.1] - 2026-12-25
 

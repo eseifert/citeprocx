@@ -48,6 +48,8 @@ const BYTES_PER_STEP: usize = 8;
 pub(super) struct Form {
     detail: Detail,
     text: u32,
+    /// The number of tests for `disambiguate`.
+    conditions: usize,
     /// The steps that it took. They count again whenever the form is used, so
     /// that an edited document reaches the limit just like a new one.
     work: usize,
@@ -111,6 +113,7 @@ impl Document<'_> {
             texts: &mut self.texts,
             forms: &mut self.forms,
             rules,
+            conditions: 0,
         };
         let mut members = members(&self.sources, order);
         let mut names = Names::default();
@@ -379,6 +382,9 @@ struct Splitter<'d, 'a> {
     forms: &'d mut [Vec<Form>],
     work: Work,
     rules: Rules,
+    /// The most tests for `disambiguate` that a form had since this was set
+    /// to 0.
+    conditions: usize,
 }
 
 impl Splitter<'_, '_> {
@@ -397,6 +403,7 @@ impl Splitter<'_, '_> {
             forms.push(Form {
                 detail: detail.clone(),
                 text: self.texts.id(form.text),
+                conditions: form.conditions,
                 work: form.work + form.text.len() / BYTES_PER_STEP,
                 is_used: true,
             });
@@ -405,6 +412,7 @@ impl Splitter<'_, '_> {
             return Ok(Texts::EMPTY);
         };
         form.is_used = true;
+        self.conditions = self.conditions.max(form.conditions);
         self.work.charge(form.work)?;
         Ok(form.text)
     }
@@ -488,17 +496,20 @@ impl Splitter<'_, '_> {
         members: Vec<Member<'s>>,
         done: &mut Vec<Member<'s>>,
     ) -> Result<()> {
-        let mut open = vec![(members, 1)];
-        while let Some((mut members, count)) = open.pop() {
-            let most = members.iter().map(|m| m.form.conditions).max().unwrap_or(0);
+        let most = members.iter().map(|m| m.form.conditions).max().unwrap_or(0);
+        let mut open = vec![(members, 1, most)];
+        while let Some((mut members, count, most)) = open.pop() {
             if members.len() < 2 || count > most {
                 done.append(&mut members);
                 continue;
             }
+            self.conditions = 0;
             let parts = self.split(&mut members, |_, detail| detail.conditions = count)?;
+            // A test that has become true can have others within it.
+            let most = self.conditions;
             match parts {
-                Some(parts) => open.extend(parts.into_iter().map(|part| (part, count + 1))),
-                None => open.push((members, count + 1)),
+                Some(parts) => open.extend(parts.into_iter().map(|part| (part, count + 1, most))),
+                None => open.push((members, count + 1, most)),
             }
         }
         Ok(())

@@ -319,6 +319,30 @@ fn conditions_are_the_next_way_out() {
 }
 
 #[test]
+fn conditions_within_others_are_tried_too() {
+    let within = |content: &str| {
+        format!(
+            "<choose><if disambiguate='true' match='none'/><else>{content}</else></choose>\
+             <choose><if disambiguate='true'><text value='!'/></if></choose>"
+        )
+    };
+    let title = "<text variable='title' prefix=' '/>";
+    let nested = within(&format!(
+        "<choose><if disambiguate='true'>{title}</if></choose>"
+    ));
+    let show = |content: &str, lines: &[&str]| {
+        let citation = format!("{AUTHOR}{content}");
+        let style = style("", &citation, "<layout><text variable='title'/></layout>");
+        citations(&document(&style, lines)).join("; ")
+    };
+    let lines = ["S | Doe A | 1", "T | Doe A | 1"];
+    assert_eq!(show(&nested, &lines), "Doe S; Doe T");
+    assert_eq!(show(&within(&nested), &lines), "Doe S; Doe T");
+    let same = ["T | Doe A | 1", "T | Doe A | 1"];
+    assert_eq!(show(&within(&nested), &same), "Doe; Doe");
+}
+
+#[test]
 fn numbers_of_notes_tell_cites_apart() {
     let title = "<choose><if disambiguate='true'><text variable='title' prefix=' '/></if></choose>";
     let number = "<text variable='first-reference-note-number' prefix=' '/>";

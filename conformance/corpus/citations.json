@@ -117,5 +117,14 @@
       { "cites": [{ "id": "1" }, { "id": "2" }], "expected": "Doe 2005; 2005", "citeproc-js": "Doe 2005" },
       { "cites": [{ "id": "1" }, { "id": "3" }], "expected": "Doe 2005; 1987", "citeproc-js": "Doe 2005, 1987" }
     ]
+  },
+  "NestedConditionsForAmbiguousCites": {
+    "why": "A condition for ambiguous cites can stand within another one. The shortened notes of the Chicago styles show the publisher in this way, and without it two editions cannot be told apart.",
+    "citation": { "layout": "<names variable='author'><name form='short'/></names><choose><if disambiguate='true' match='none'/><else><choose><if disambiguate='true'><text variable='publisher' prefix=' '/></if></choose></else></choose>" },
+    "references": [
+      { "title": "A", "author": [{ "family": "Doe" }], "publisher": "Sea Press", "expected": "Doe Sea Press" },
+      { "title": "B", "author": [{ "family": "Doe" }], "publisher": "Ice Press", "expected": "Doe Ice Press" },
+      { "title": "C", "author": [{ "family": "Roe" }], "publisher": "Ice Press", "expected": "Roe" }
+    ]
   }
 }
