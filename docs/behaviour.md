@@ -21,6 +21,8 @@ A plain style is one with `version="1.0"`, a CSL-M style has `version="1.1mlz1"`
 
 With `match="all"`, which is the default, the specification asks that a condition is true for all given values. By the letter, `type="book webpage"` could then never be true, because a reference has only one type. Many published styles write this and mean one of the types. citeprocx reads it this way too, like citeproc-js. Other conditions with several values follow the specification.
 
+Some styles escape characters twice, such as `&amp;#160;` for a no-break space. As in citeproc-js, numbers of characters, `&amp;lt;`, `&amp;gt;` and `&amp;quot;` are read as the characters they stand for.
+
 A term that CSL does not know, such as `number-01`, can be used if the style defines it in its own `cs:locale`. This follows citeproc-js and its tests.
 
 Names that are unknown today may come from a later version of CSL, so they do not stop a style from working.

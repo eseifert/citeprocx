@@ -437,6 +437,9 @@ fn spaces(text: &str) -> Cow<'_, str> {
 
 /// Replaces character references. `normalize` is applied to the text between
 /// them, because `&#10;` means a real line feed even in an attribute.
+///
+/// Some published styles escape twice and write `&amp;#160;` for a no-break
+/// space. As in citeproc-js, this is read as what they mean.
 fn references(
     raw: &str,
     offset: usize,
@@ -450,7 +453,12 @@ fn references(
     let mut at = first.len();
     for part in raw.split('&').skip(1) {
         let error = || Error::syntax(offset + at, "unknown or malformed character reference");
-        let (name, rest) = part.split_once(';').ok_or_else(error)?;
+        let (mut name, mut rest) = part.split_once(';').ok_or_else(error)?;
+        if let ("amp", Some((inner, behind))) = (name, rest.split_once(';'))
+            && (matches!(inner, "lt" | "gt" | "quot") || numeric(inner).is_some())
+        {
+            (name, rest) = (inner, behind);
+        }
         text.push(match name {
             "amp" => '&',
             "lt" => '<',
@@ -537,6 +545,14 @@ mod tests {
         assert_eq!(
             inside("&amp;amp;&#8212;&#x41;<![CDATA[<&amp;>]]>").unwrap(),
             "&amp;—A<&amp;>"
+        );
+        assert_eq!(
+            inside("&amp;#8212;&amp;#x41;&amp;lt;&amp;gt;&amp;quot;&amp;apos;").unwrap(),
+            "—A<>\"&apos;"
+        );
+        assert_eq!(
+            inside("&amp;#38;lt;&amp;#0;&amp;#160&amp;b;").unwrap(),
+            "&lt;&#0;&#160&b;"
         );
         for bad in [
             "&nbsp;",

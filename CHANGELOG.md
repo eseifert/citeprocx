@@ -40,6 +40,7 @@ Changes of the rendered text have a section of their own, because applications m
 - Styles that group cites and sort them, such as Harvard Cite Them Right, order cites with equal keys by their names, as in citeproc-js. Before, they kept the order of the user.
 - Two no-break spaces that meet between elements become one, like two plain spaces. Some French styles showed `sect.  3`.
 - No space is added in front of a term for "et al." that starts with a space or comma itself, as in seven styles. They showed two spaces.
+- Characters that a style escapes twice, such as `&amp;#160;` for a no-break space, are shown as what they mean. 21 styles showed `&#160;` in the text.
 
 ## [0.3.1] - 2026-12-25
 

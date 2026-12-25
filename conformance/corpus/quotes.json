@@ -24,5 +24,12 @@
     "references": [
       { "title": "A", "volume": "3", "expected": "A.\u00a03" }
     ]
+  },
+  "CharactersEscapedTwice": {
+    "why": "21 published styles escape characters twice, as in &amp;#160; for a no-break space. Nobody wants to read &#160; in a citation.",
+    "citation": { "layout": "<group delimiter='&amp;#160;'><text variable='title' prefix='«&amp;#160;'/><text variable='volume' suffix=' &amp;lt;&amp;amp;'/></group>" },
+    "references": [
+      { "title": "A", "volume": "3", "expected": "«\u00a0A\u00a03 &#60;&#38;amp;" }
+    ]
   }
 }
