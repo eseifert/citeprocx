@@ -69,6 +69,8 @@ Please report vulnerabilities privately, as described in the [security policy](S
 
 ## Contributing
 
+If a document looks different than with citeproc-js, `conformance reduce` [makes it small](conformance/README.md#reducing-a-document-with-a-difference), so that the reason can be seen. Such a small document also makes a good bug report.
+
 citeproc-js (CPAL or AGPL) and citeproc-rs (MPL-2.0) may be run and compared, but their source code must not be copied or translated into this project. Test data without a permissive licence is downloaded, never committed.
 
 ## Licence

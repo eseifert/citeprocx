@@ -21,7 +21,7 @@ cargo run --release -p conformance -- suite weavon sort_       # show the differ
 cargo run --release -p conformance -- csl-m citeprocx          # run the tests of CSL-M
 cargo run --release -p conformance -- styles weavon hayagriva  # compare with citeproc-js over all styles
 cargo run --release -p conformance -- csl-m-styles citeprocx   # the same for the published styles of CSL-M
-cargo run --release -p conformance -- reduce citeprocx FILE    # show how a document differs from citeproc-js
+cargo run --release -p conformance -- reduce citeprocx FILE    # make a document with a difference small
 cargo run --release -p conformance -- bench weavon apa 1000    # measure time and memory
 cargo run --release -p conformance -- bench citeprocx apa 500 append  # add the citations one by one and time the last ones
 cargo run --release -p conformance -- prepare                  # install the engines for other languages
@@ -44,7 +44,9 @@ A test passes if the text is identical after ignoring white space around block t
 
 ## Reducing a document with a difference
 
-`reduce ENGINE FILE` renders a document with citeproc-js and another engine and shows each kind of difference between them once. Texts that differ in the same way, apart from numbers and capitalized words, are of the same kind.
+A document from a bug report often has dozens of references, of which one or two matter. `reduce ENGINE FILE` renders it with citeproc-js and another engine, and leaves out citations, references, fields and names as long as the difference stays the same. What is left shows where to look. It takes a few seconds and needs `fetch` and `build` once before.
+
+If the document has several kinds of differences, each gets a small document of its own. Texts that differ in the same way, apart from numbers and capitalized words, are of the same kind.
 
 The file describes the document in JSON:
 
@@ -68,6 +70,24 @@ The file describes the document in JSON:
 | `lang` | The language of the document. Without it, the style decides |
 | `items` | The references in CSL JSON |
 | `citations` | A list of citations, each with its cites as in citeproc-js. Without it, each reference is cited once. In a note style, each citation stands in a note of its own |
+
+This is a result for the style `victoria-university-harvard`. The first line names the kind by the first two pieces that differ, with the text of citeproc-js on the left, any number as `9` and any capitalized word as `Xx`. The last line is the small document. It can be saved as a file and given to `reduce` again, for example after a change to the processor.
+
+```
+--- '' > ',', '9a' > 'Xx 9'
+citeproc-js: (Smith & Doe 2005a)
+citeprocx:   (Smith & Doe, Jane 2005)
+{"style":"victoria-university-harvard","items":[{"id":"maps","type":"book","issued":{"date-parts":[[2005]]},"author":[{"family":"Smith","given":"Adam"},{"family":"Doe","given":"Jane"}]},{"id":"tides","type":"article-journal","issued":{"date-parts":[[2005]]},"author":[{"family":"Smith","given":"Adam"},{"family":"Doe","given":"John"}]}],"citations":[[{"id":"maps"}],[{"id":"tides"}]],"lang":"en-GB"}
+```
+
+A difference is not always a fault of the other engine. These steps settle one:
+
+1. Look for it in [docs/behaviour.md](../docs/behaviour.md), which lists the known differences of citeprocx with their reasons.
+2. If it is not there, find out which text is right. The order is: what the specification of CSL says, the test suite, the output of citeproc-js.
+3. Add a case to [`corpus`](corpus/README.md) with the smallest style that still shows it. `reduce` leaves the style as it is, so take over the few elements that matter by hand.
+4. Fix citeprocx, or add a line to `docs/behaviour.md` that says why it differs.
+
+Do not look into the source code of citeproc-js for the reason. Its licence does not fit to the one of citeprocx, so only its output may be used.
 
 ## Own test cases
 

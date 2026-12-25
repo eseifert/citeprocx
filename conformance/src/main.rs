@@ -38,8 +38,8 @@ const USAGE: &str = "usage: conformance COMMAND
   csl-m ENGINE [FILTER]        run the tests of CSL-M in the same way
   styles ENGINE...             compare with citeproc-js over the styles repository
   csl-m-styles ENGINE...       compare with it over the published styles of CSL-M
-  reduce ENGINE FILE           show how it renders a document differently than
-                               citeproc-js
+  reduce ENGINE FILE           make a document that it renders differently than
+                               citeproc-js as small as possible
   bench ENGINE STYLE COUNT [document|append]
                                measure speed and memory
   prepare                      install the engines for other languages
