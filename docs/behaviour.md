@@ -70,6 +70,7 @@ Fields whose value makes no sense for their variable, such as a list where a tex
 | Markup and quotation marks in `URL` and `DOI` | read like those of a title, which breaks some addresses | kept as they are |
 | A space at the end of a formatted element and one at the start of the next, as in `<i>A</i> ` and ` B` | both are kept | one is kept, as between elements without a format |
 | A delimiter that starts with punctuation behind a suffix with other punctuation, such as `:` behind `;` | both are kept, as in `;:` | one is kept, by the same rules as between a suffix and a prefix, for which both processors agree |
+| A period or comma at the end of an element, and one with a space at the end of the group around it, as in `.` and `. ` | the space is lost: `A.3` | the space is kept: `A. 3` |
 | A prefix `; ` behind a period that two nested elements both have as their suffix | is left out, as in `A. B` | is kept, as in `A.; B` and behind a single suffix |
 | A no-break space from one element and a plain one from the next | both are kept | the no-break space is kept, as one of two equal spaces |
 | Two spaces in a row | become a no-break space and a space | are kept. In a CSL-M style the first one becomes a no-break space, as the tests of CSL-M expect |

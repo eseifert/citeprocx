@@ -31,5 +31,12 @@
     "references": [
       { "title": "A", "volume": "3", "expected": "«\u00a0A\u00a03 &#60;&#38;amp;" }
     ]
+  },
+  "SpaceBehindMergedPeriods": {
+    "why": "If two periods meet, one of them is left out, but not the space behind them. In citeproc-js, 18 styles show In: Journal of Sea Research.Oslo.",
+    "citation": { "layout": "<group suffix='. '><text variable='title' suffix='.'/></group><text variable='volume'/>" },
+    "references": [
+      { "title": "A", "volume": "3", "expected": "A. 3", "citeproc-js": "A.3" }
+    ]
   }
 }
