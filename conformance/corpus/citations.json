@@ -221,5 +221,15 @@
       { "author": [{ "family": "Roe" }], "issued": { "date-parts": [[2000]] }, "expected": "Roe00" },
       { "author": [{ "family": "王" }], "issued": { "date-parts": [[2001]] }, "expected": "王01", "citeproc-js": "01" }
     ]
+  },
+  "DescendingDatesInGroupedCites": {
+    "why": "The style asks for the latest work first, also among those of the same author.",
+    "citation": { "attributes": "collapse='year'", "sort": "<key variable='issued' sort='descending'/>", "delimiter": "; ", "layout": "<group delimiter=' '><names variable='author'/><date variable='issued'><date-part name='year'/></date></group>" },
+    "references": [
+      { "author": [{ "family": "Roe" }], "issued": { "date-parts": [[1999]] } },
+      { "author": [{ "family": "Roe" }], "issued": { "date-parts": [[2005]] } },
+      { "author": [{ "family": "Doe" }] }
+    ],
+    "citations": [{ "cites": [{ "id": "1" }, { "id": "2" }, { "id": "3" }], "expected": "Roe 2005, 1999; Doe", "citeproc-js": "Doe; Roe 1999, 2005" }]
   }
 }

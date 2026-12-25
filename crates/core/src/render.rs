@@ -242,7 +242,12 @@ impl<'a> Item<'a> {
             return Some((split_date(self.locator_extra).0?, ""));
         }
         let field = self.reference.date(variable)?;
-        Some((field.date, self.reference.get(field.literal)))
+        let literal = self.reference.get(field.literal);
+        if field.date.start.is_empty() && self.sort.is_some() {
+            // Text cannot be compared with dates, but its year can.
+            return Some((Date::with_year_in(literal), literal));
+        }
+        Some((field.date, literal))
     }
 
     /// The text of a variable, or an empty one if it has none.

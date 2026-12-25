@@ -262,10 +262,12 @@ Where names are told apart in the whole document, which is every `givenname-disa
 | Names or other fields next to a date in the same macro | do not count, only the date does | count first, because the key is the text that the macro would show |
 | A macro with a date that it does not show for a reference, for example because the date belongs to another type | the key counts as missing, so titles are not sorted in styles whose macro for titles has a date for laws | sorted by the text that the macro shows |
 | A date directly behind names in a key, without a space or a delimiter | belongs to the last word, so `Doe & Roe 2014` comes before `Doe 2014` | is a word of its own, so works of one author come before those with others |
+| A date that is only a text, such as `early 1996` or `in press`, in a key | as `raw` sorted by its year, as `literal` counts as missing | sorted by the first year in the text in both cases. Without a year it counts as missing |
 | Two dates in the same macro, as in `1888/2001` | compared as one long number, so they come after all single dates | sorted by the first date |
 | A space at the start of a key, for example from a prefix | comes before all letters | does not count |
 | Cites with equal keys in an in-text style with `cite-group-delimiter` or with `collapse` by year | sorted by the names as they are shown, so `A. Zeck` comes before `J. Abel`. Cites with a title instead of names come last | sorted by the names as in other keys, with the family name first, or by what stands in for them. In both, names behind "et al." do not count |
 | The same, if the style has more than one key | the names count more than the second key | the names only decide if all keys are equal, because the specification says that keys are used in sequence |
+| A descending date as the first key in such a style | works without a date come first, and those of the same authors in ascending order | works without a date come last as with all other keys, and those of the same authors in descending order |
 
 ### Titles in CSL-M
 

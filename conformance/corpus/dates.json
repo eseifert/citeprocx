@@ -80,5 +80,16 @@
     "terms": "<term name='month-09' form='short'>ספט'</term>",
     "citation": { "layout": "<date variable='issued'><date-part name='month' form='short'/></date>" },
     "references": [{ "issued": { "date-parts": [[2001, 9]] }, "expected": "ספט’" }]
+  },
+  "TextsInsteadOfDatesInKeys": {
+    "why": "Readers look for a work of the early nineties among those of the nineties. As a text, it would come before or behind all years.",
+    "citation": { "sort": "<key variable='issued'/>", "delimiter": "; ", "layout": "<date variable='issued'><date-part name='year'/></date>" },
+    "references": [
+      { "issued": { "literal": "in press" } },
+      { "issued": { "date-parts": [[2001]] } },
+      { "issued": { "literal": "early 1996" } },
+      { "issued": { "date-parts": [[1990]] } }
+    ],
+    "citations": [{ "cites": [{ "id": "1" }, { "id": "2" }, { "id": "3" }, { "id": "4" }], "expected": "1990; early 1996; 2001; in press", "citeproc-js": "1990; 2001; in press; early 1996" }]
   }
 }

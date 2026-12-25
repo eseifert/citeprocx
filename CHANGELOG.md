@@ -61,6 +61,7 @@ Changes of the rendered text have a section of their own, because applications m
 - Title case capitalizes words in ‘single’ quotation marks also in documents in other languages than English.
 - Quotation marks, apostrophes and markup are read in `cs:number` if the text does not start with a digit, as in `Reader's edition`.
 - Months, eras and ordinals with an apostrophe, as in Hebrew and Ukrainian, use the typographic one.
+- Dates that are only a text, such as `early 1996`, are sorted by their year, and without one like missing dates.
 
 ## [0.3.1] - 2026-12-25
 

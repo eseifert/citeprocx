@@ -162,6 +162,22 @@ fn ignores_texts_of_the_style_in_front_of_a_date() {
 }
 
 #[test]
+fn texts_instead_of_dates_count_with_their_year() {
+    let json = r#"[
+        {"id": "press", "issued": {"literal": "in press"}},
+        {"id": "new", "issued": {"date-parts": [[2001]]}},
+        {"id": "early", "issued": {"literal": "early 1996"}},
+        {"id": "none"},
+        {"id": "old", "issued": {"date-parts": [[1990]]}}]"#;
+    let macros = "<macro name='m'><date variable='issued'><date-part name='year'/></date></macro>";
+    for key in ["variable='issued'", "macro='m'"] {
+        let sorted = |by| sort("", macros, &format!("<key {key} sort='{by}'/>"), json);
+        assert_eq!(sorted("ascending"), "old early new press none");
+        assert_eq!(sorted("descending"), "new early old press none");
+    }
+}
+
+#[test]
 fn a_date_does_not_belong_to_the_word_in_front_of_it() {
     let json = r#"[
         {"id": "two", "author": [{"family": "Roe"}, {"family": "Doe"}], "issued": {"date-parts": [[1990]]}},

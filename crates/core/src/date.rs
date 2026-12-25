@@ -177,6 +177,16 @@ impl Date {
         })
     }
 
+    /// The first year in a text that is no date, such as `early 1996`. It is
+    /// empty if there is none.
+    pub fn with_year_in(text: &str) -> Self {
+        let mut numbers = text.split(|c: char| !c.is_ascii_digit());
+        let year = numbers.find(|digits| digits.len() == 4);
+        let mut date = Self::default();
+        date.start.year = year.and_then(|year| year.parse().ok()).unwrap_or(0);
+        date
+    }
+
     /// Reads a date like `parse`, or one in English words. A text that is
     /// something else is shown as it is.
     pub fn from_text(text: &str) -> Option<Self> {

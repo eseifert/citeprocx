@@ -219,11 +219,8 @@ impl Walker<'_> {
         };
         let is_literal = value.start.is_empty();
         if is_literal && (literal.is_empty() || self.item.sort.is_some()) {
-            return if self.call(variable, !literal.is_empty()) {
-                self.leaf(node, literal)
-            } else {
-                Ok(())
-            };
+            self.call(variable, !literal.is_empty());
+            return Ok(());
         }
         let setup = self.setup;
         let date = setup.style.dates.get(date as usize);

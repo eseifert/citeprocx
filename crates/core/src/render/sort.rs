@@ -267,16 +267,13 @@ impl Walker<'_> {
                 options.form = Some(NameForm::Long);
                 self.name_variables(&names, &options, &[variable])
             }
-            Some(Field::Date(_)) => match self.item.reference.date(variable) {
-                Some(field) if field.date.start.is_empty() => {
-                    self.text(self.item.reference.get(field.literal))
+            Some(Field::Date(_)) => {
+                let date = self.item.date(variable).map(|(date, _)| date);
+                if let Some(date) = date.filter(|date| !date.start.is_empty()) {
+                    self.date_key(&date, |_| true);
                 }
-                Some(field) => {
-                    self.date_key(&field.date, |_| true);
-                    Ok(())
-                }
-                None => Ok(()),
-            },
+                Ok(())
+            }
             _ if variable.kind() == VariableKind::Names => Ok(()),
             _ if variable == Variable::CitationLabel => {
                 let mut label = String::new();
