@@ -10,7 +10,7 @@ Changes of the rendered text have a section of their own, because applications m
 
 - `Style` tells how the bibliography is laid out: hanging indent, spacing of entries and lines, and `second-field-align`. In all languages.
 - A cite can leave out its authors, as in `(1999)`, or show nothing else, for sentences such as `Doe (1999)`: `authors` of a cite, like `suppress-author` and `author-only` in CSL. In all languages.
-- A page about [switching from another processor](docs/migrating.md), with the calls of citeproc-js and citeproc-py next to those of citeprocx.
+- A page about [switching](https://github.com/eseifert/citeprocx/blob/main/docs/migrating.md) from another processor, with the calls of citeproc-js and citeproc-py.
 - `conformance reduce` makes a document that looks different than with citeproc-js as small as possible, and `conformance random` finds such documents.
 
 ### Changed
@@ -20,55 +20,78 @@ Changes of the rendered text have a section of their own, because applications m
 
 ### Rendered text
 
-- A comma or period that moves into quotation marks stands behind markup at the end of a title, as in `“CO<sub>2</sub>,”`, and no longer within it.
-- A date in `note`, such as `issued: 1999`, replaces the date that the reference already has, as in citeproc-js. Before, it was only used if there was none.
+#### Names
+
 - Only the first name variable in a `cs:choose` stands in for missing names. The Chicago styles showed an edited translation without an author as `Doe, Jane, ed.Roe, Al, trans.`
 - The initial of a name with an apostrophe such as `D’Arcy` is `D.` and no longer `D’a.`.
-- Quotation marks next to each other in a title that stands in quotation marks look the same: `“The ‘great’ tide of ‘old’ men”`.
+- The affixes of `cs:name-part` are left out around the names of institutions and given names that stand alone: `Survey Group, 2020`, not `Survey Group, , 2020`.
+- `subsequent-author-substitute` leaves terms such as "Anonymous" alone. Works without an author looked like those of one person.
+- `subsequent-author-substitute` compares full names. `A. Smith` was replaced by a dash behind another `A. Smith`, also if one was Ada and the other Adam.
+- No space is added in front of a term for "et al." that starts with a space or comma itself, as in seven styles. They showed two spaces.
+
+#### Dates
+
+- A date in `note`, such as `issued: 1999`, replaces the date that the reference already has, as in citeproc-js. Before, it was only used if there was none.
+- Dates in English words are read, also in `note`: `Sept. 2020`, `4 March 2020`, `March 4–9, 2020`, `Spring 2020`, `44 BC`. Before, they were shown as they are.
+- `15/12/2005` is read as a date, because 15 cannot be a month. `4/3/2005` still is April 3.
+- An empty `range-delimiter` counts as not set, as in citeproc-js: `2001–2002`. 17 styles showed `20012002`.
+- “n.d.” is no longer missing in styles that look for an `original-date` behind it, such as `cambridge-university-press-author-date-cambridge-a`.
+- Months, eras and ordinals with an apostrophe, as in Hebrew and Ukrainian, use the typographic one.
+- The letter behind a year stays small if the style shows the date in capitals. The bibliography had `2005A` for `2005a` in the text.
+
+#### Numbers, pages and identifiers
+
 - Numbers with a comma in front of thousands stay together: `pp. 1,012–1,019` and no longer `pp. 1, 012–1, 019`.
 - A range whose end is not larger than its start, such as `101-101`, is no longer shortened to `101–1`.
 - Labels at the start of `page`, `volume` and `issue` are left out, as in `pp. 101-119`. Before, this became `p. pp. 101-119`.
-- Characters such as `<` and `#` in a DOI are encoded if the style makes an address of it, as in `https://doi.org/10.1/a%3Cb`.
-- Single letters and code keep their small letters in title case, as in `a 5 m Wave`, `$x$`, `&amp;`, `#metoo` and `et al.`.
-- In sentence case, a first word with capitals such as `PhD`, `DNA` or `iPhone` stays as it is. Before, it became `Phd`.
-- References with the `language` `English` or `eng` count as English, so their titles are in title case if the style asks for it.
-- Dates in English words are read, also in `note`: `Sept. 2020`, `4 March 2020`, `March 4–9, 2020`, `Spring 2020`, `44 BC`. Before, they were shown as they are.
-- `15/12/2005` is read as a date, because 15 cannot be a month. `4/3/2005` still is April 3.
-- The affixes of `cs:name-part` are left out around the names of institutions and given names that stand alone: `Survey Group, 2020`, not `Survey Group, , 2020`.
 - Ranges of volumes and other numbers use the dash that the style or locale has for pages. French and AMA styles mixed two kinds of dashes in one reference.
 - `page-first` is found for pages such as `1,012-1,019`, `1.1-1.5`, `12:1-12:9` and `123.e1`, of which only the first digits were shown.
-- `subsequent-author-substitute` leaves terms such as "Anonymous" alone. Works without an author looked like those of one person.
-- `subsequent-author-substitute` compares full names. `A. Smith` was replaced by a dash behind another `A. Smith`, also if one was Ada and the other Adam.
+- Ordinals in Portuguese, Galician, Catalan, Arabic and Punjabi work for nouns without a gender: `2.ª ed.` and `segunda`. They were `2 ed.` and `second`.
+- Quotation marks, apostrophes and markup are read in `cs:number` if the text does not start with a digit, as in `Reader's edition`.
+- A `DOI` that the data stores as an address or with `doi:` is no longer shown as `https://doi.org/https://doi.org/10.1000/xyz`.
+- Characters such as `<` and `#` in a DOI are encoded if the style makes an address of it, as in `https://doi.org/10.1/a%3Cb`.
+
+#### Titles and capital letters
+
+- Titles without a `language` stay as they are if the application chooses a language other than English. A German document showed `Das Kleine Buch`.
+- References with the `language` `English` or `eng` count as English, so their titles are in title case if the style asks for it.
+- Terms and labels in title case no longer depend on the language of the reference. APA showed `(ed.)` instead of `(Ed.)` for a German book in an English list.
+- Title case capitalizes words in ‘single’ quotation marks also in documents in other languages than English.
+- Single letters and code keep their small letters in title case, as in `a 5 m Wave`, `$x$`, `&amp;`, `#metoo` and `et al.`.
+- In sentence case, a first word with capitals such as `PhD`, `DNA` or `iPhone` stays as it is. Before, it became `Phd`.
+- `capitalize-first` changes words with a capital behind an apostrophe or period: `L’Europe`, `O.O.`. With `capitalize-all`, `n.d.` becomes `N.D.`.
+
+#### Punctuation and spaces
+
+- A comma or period that moves into quotation marks stands behind markup at the end of a title, as in `“CO<sub>2</sub>,”`, and no longer within it.
+- Quotation marks next to each other in a title that stands in quotation marks look the same: `“The ‘great’ tide of ‘old’ men”`.
+- The dots of an ellipsis behind a text in quotation marks stay together: `“Tides”..., op. cit.` instead of `“Tides.”.., op. cit.`
+- A question or exclamation mark that the user writes behind a title in quotation marks stays outside of them.
+- Two no-break spaces that meet between elements become one, like two plain spaces. Some French styles showed `sect.  3`.
+- Characters that a style escapes twice, such as `&amp;#160;` for a no-break space, are shown as what they mean. 21 styles showed `&#160;` in the text.
+
+#### Citations
+
+- A cite shows its locator only once, as in citeproc-js, also if the style asks for it again. `biens-symboliques-symbolic-goods` printed `(Doe 2001: 5 5)`.
 - Numeric styles that show no locators, such as Cell and Nature, still join the numbers of cites that have one: `5–7`, not `5,6,7`.
 - Styles that group cites and sort them, such as Harvard Cite Them Right, order cites with equal keys by their names, as in citeproc-js. Before, they kept the order of the user.
-- Two no-break spaces that meet between elements become one, like two plain spaces. Some French styles showed `sect.  3`.
-- No space is added in front of a term for "et al." that starts with a space or comma itself, as in seven styles. They showed two spaces.
-- Characters that a style escapes twice, such as `&amp;#160;` for a no-break space, are shown as what they mean. 21 styles showed `&#160;` in the text.
-- The letter behind a year stays small if the style shows the date in capitals. The bibliography had `2005A` for `2005a` in the text.
 - Works with the same author and title get their date or publisher in the shortened notes of Chicago and similar styles. They could not be told apart.
-- Entries and cites come last if the macro they are sorted by finds none of its variables. Before, a term in it such as `[online]` put them first.
-- `capitalize-first` changes words with a capital behind an apostrophe or period: `L’Europe`, `O.O.`. With `capitalize-all`, `n.d.` becomes `N.D.`.
-- An empty `range-delimiter` counts as not set, as in citeproc-js: `2001–2002`. 17 styles showed `20012002`.
+- Cites without any text count as ambiguous, so a style can show their titles with `disambiguate="true"`, and they get year suffixes.
+
+#### Order
+
 - Given names that a `givenname-disambiguation-rule` other than `by-cite` adds now count in sort keys, so `A. Doe 2005` comes before `Z. Doe 2001`.
-- Terms and labels in title case no longer depend on the language of the reference. APA showed `(ed.)` instead of `(Ed.)` for a German book in an English list.
-- Titles without a `language` stay as they are if the application chooses a language other than English. A German document showed `Das Kleine Buch`.
-- Ordinals in Portuguese, Galician, Catalan, Arabic and Punjabi work for nouns without a gender: `2.ª ed.` and `segunda`. They were `2 ed.` and `second`.
-- The dots of an ellipsis behind a text in quotation marks stay together: `“Tides”..., op. cit.` instead of `“Tides.”.., op. cit.`
+- Entries and cites come last if the macro they are sorted by finds none of its variables. Before, a term in it such as `[online]` put them first.
 - Uncertain dates such as `c. 1999` are sorted among the other years. In 122 styles with this term they could come after all of them.
-- Titles in French quotation marks are sorted by their first letter in 16 styles that write the marks as affixes. They came before all names.
-- A cite shows its locator only once, as in citeproc-js, also if the style asks for it again. `biens-symboliques-symbolic-goods` printed `(Doe 2001: 5 5)`.
-- Affixes in front of a date no longer affect the order, such as `date=` and `year=` in `wikipedia-templates`.
-- A question or exclamation mark that the user writes behind a title in quotation marks stays outside of them.
-- “n.d.” is no longer missing in styles that look for an `original-date` behind it, such as `cambridge-university-press-author-date-cambridge-a`.
-- Title case capitalizes words in ‘single’ quotation marks also in documents in other languages than English.
-- Quotation marks, apostrophes and markup are read in `cs:number` if the text does not start with a digit, as in `Reader's edition`.
-- Months, eras and ordinals with an apostrophe, as in Hebrew and Ukrainian, use the typographic one.
 - Dates that are only a text, such as `early 1996`, are sorted by their year, and without one like missing dates.
+- Titles in French quotation marks are sorted by their first letter in 16 styles that write the marks as affixes. They came before all names.
+- Affixes in front of a date no longer affect the order, such as `date=` and `year=` in `wikipedia-templates`.
+
+#### CSL-M
+
 - In styles of CSL-M, laws and cases without a `jurisdiction` count as American in conditions, too, and not only for the choice of the module.
 - Styles of CSL-M no longer take `U.S` in `U.S. policy` as the main title, and do not divide titles with several colons or periods.
 - In CSL-M, a group with a text and `jurisdiction` in the short form is left out if the reference has no jurisdiction.
-- Cites without any text count as ambiguous, so a style can show their titles with `disambiguate="true"`, and they get year suffixes.
-- A `DOI` that the data stores as an address or with `doi:` is no longer shown as `https://doi.org/https://doi.org/10.1000/xyz`.
 
 ## [0.3.1] - 2026-12-25
 
