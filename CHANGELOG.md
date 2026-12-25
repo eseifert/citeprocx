@@ -45,6 +45,7 @@ Changes of the rendered text have a section of their own, because applications m
 - Works with the same author and title get their date or publisher in the shortened notes of Chicago and similar styles. They could not be told apart.
 - Entries and cites come last if the macro they are sorted by finds none of its variables. Before, a term in it such as `[online]` put them first.
 - `capitalize-first` changes words with a capital behind an apostrophe or period: `L’Europe`, `O.O.`. With `capitalize-all`, `n.d.` becomes `N.D.`.
+- An empty `range-delimiter` counts as not set, as in citeproc-js: `2001–2002`. 17 styles showed `20012002`.
 
 ## [0.3.1] - 2026-12-25
 

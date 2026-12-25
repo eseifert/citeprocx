@@ -48,5 +48,12 @@
       { "title": "A", "author": [{ "family": "Doe" }], "issued": { "date-parts": [[2005]] }, "expected": "Doe 2005a" },
       { "title": "B", "author": [{ "family": "Doe" }], "issued": { "date-parts": [[2005]] }, "expected": "Doe 2005b" }
     ]
+  },
+  "EmptyRangeDelimiter": {
+    "why": "17 styles have an empty delimiter for ranges of dates. Nobody can read 20012002, so it counts as not set.",
+    "citation": { "layout": "<date variable='issued'><date-part name='year' range-delimiter=''/></date>" },
+    "references": [
+      { "issued": { "date-parts": [[2001], [2002]] }, "expected": "2001–2002" }
+    ]
   }
 }

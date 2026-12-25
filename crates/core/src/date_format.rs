@@ -92,6 +92,8 @@ impl DatePart {
                 "form" => part.form = Some(word(a, DatePartForm::parse)?),
                 "prefix" => part.prefix = add(a, strings),
                 "suffix" => part.suffix = add(a, strings),
+                // Without any sign, two years would become one number.
+                "range-delimiter" if a.value.is_empty() => {}
                 "range-delimiter" => part.range_delimiter = Some(add(a, strings)),
                 _ => _ = part.format.read(a)?,
             }
