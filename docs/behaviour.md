@@ -291,6 +291,7 @@ The specification of CSL-M only describes the last of these rules. The others fo
 | Title case for names with a period inside, such as `node.js` or `example.com` | `Node.Js`, `Example.Com` | `Node.js`, `Example.com`, because this is one word |
 | Title case for several words with a single letter in front of a hyphen, such as `the e-book and the e-mail` | only capitalizes the first of them: `The E-Book and the e-Mail` | capitalizes all of them: `The E-Book and the E-Mail` |
 | Title case for a word with a part in brackets, such as `(re)reading` | `(Re)Reading` | `(Re)reading`, because this is one word |
+| A `term` at the start of a cite in a note, behind names that are missing or that the document leaves out with `suppress-author` | stays small: `translated by` | gets a capital as the first word, as without such names |
 | Capitalizing a text that starts with a quotation mark | unchanged | changes the first letter |
 | Sentence case for a text in capitals, such as `THE TIDES` | `THE tides` | `The tides`, as the specification says. A single word such as `DNA` is unchanged |
 | Sentence case for a first word such as `iPhone` | `IPhone` | unchanged, as the specification says |
@@ -302,6 +303,8 @@ In title case, a word that starts with an apostrophe, as in `rock 'n roll`, keep
 `skip-words` on `cs:style-options` of a CSL-M style replaces the English words that stay in lower case, with commas between them. The list comes from the locale in which the reference is rendered. A phrase such as `according to` is recognized by its first two words, while citeproc-js ignores phrases of several words.
 
 In a CSL-M style, title case has no effect on references with a `jurisdiction` or with the types `bill`, `gazette`, `legal_case`, `legislation` and `regulation`, because the names of cases and laws have capitals of their own. The specification of CSL-M does not mention this, so it follows citeproc-js. That also does it for every reference with a `jurisdiction` in plain styles, where citeprocx follows the specification of CSL.
+
+In a style of the class `note`, a `term` that is the first word of a cite gets a capital letter, as in `Translated by Jane Doe`. The specification does not mention this, so it follows citeproc-js. Other texts of the style, such as a `value` or the label of names, stay as they are.
 
 Sentence case changes all other words to lower case. The specification only does this for texts in capitals, but the test suite and citeproc-js do it for every text.
 
@@ -347,6 +350,7 @@ Only the parts between the first and the last one that differ are written twice 
 | Ordinals in a language without neuter forms, for a noun without a gender such as `edição` in the Portuguese locale | the feminine form | the same. The specification does not say it |
 | Ordinals in a style that defines only some of the `ordinal` terms | uses those of the locale file, or the plain `ordinal` of the style for every number | only uses those of the style, because the specification says that they replace all others |
 | Spaces around a hyphen in a number variable that starts with a word, such as `Suppl. 1 - 6` or `Part A - Revised` | are removed: `Part A-Revised` | stay, because the hyphen can be a dash between words |
+| A range in a volume or issue whose ends have the same letters, such as `S1-S4` | loses the letters: `1–4` | `S1–S4` |
 | Several hyphens, such as `1-2-3` | `1-2–3` | `1-2-3`, because it is not a range |
 | A dash typed by the user, as in `12–15`, for a locator or a volume in a language whose ranges have another sign, such as French or Chinese | stays, while a hyphen and the dashes of `page` become the sign of the language | becomes this sign as well, so that all ranges look the same |
 

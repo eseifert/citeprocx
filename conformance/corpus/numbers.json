@@ -88,5 +88,14 @@
     "why": "Without the spaces, a dash between two parts of a sentence would join two words.",
     "citation": { "layout": "<number variable='volume'/>" },
     "references": [{ "volume": "Part A - Revised", "expected": "Part A - Revised", "citeproc-js": "Part A-Revised" }]
+  },
+  "LettersInARangeOfIssues": {
+    "why": "Supplements of journals are numbered like this. Without the letter, the text names other issues.",
+    "citation": { "layout": "<text variable='issue'/>" },
+    "references": [
+      { "issue": "S1-S4", "expected": "S1–S4", "citeproc-js": "1–4" },
+      { "issue": "S1-T4", "expected": "S1-T4" },
+      { "issue": "S1", "expected": "S1" }
+    ]
   }
 }

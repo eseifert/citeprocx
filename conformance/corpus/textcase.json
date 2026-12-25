@@ -117,5 +117,13 @@
       { "title": "the “deep” water", "language": "en", "expected": "The “Deep” Water" },
       { "title": "rock ‘n roll", "language": "en", "expected": "Rock ‘n Roll" }
     ]
+  },
+  "TermAtTheStartOfANote": {
+    "why": "A footnote is a sentence of its own and starts with a capital. It does not matter that the style first looks for names which the reference does not have.",
+    "class": "note",
+    "terms": "<term name='translator' form='verb'>translated by</term>",
+    "macros": "<macro name='translator'><text term='translator' form='verb' suffix=' '/><names variable='translator'/></macro>",
+    "citation": { "layout": "<names variable='editor'/><text macro='translator'/>" },
+    "references": [{ "translator": [{ "family": "Doe" }], "expected": "Translated by Doe", "citeproc-js": "translated by Doe" }]
   }
 }
