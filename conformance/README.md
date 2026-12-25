@@ -22,6 +22,7 @@ cargo run --release -p conformance -- csl-m citeprocx          # run the tests o
 cargo run --release -p conformance -- styles weavon hayagriva  # compare with citeproc-js over all styles
 cargo run --release -p conformance -- csl-m-styles citeprocx   # the same for the published styles of CSL-M
 cargo run --release -p conformance -- reduce citeprocx FILE    # make a document with a difference small
+cargo run --release -p conformance -- random citeprocx 1 200   # do so for random documents in 200 styles
 cargo run --release -p conformance -- bench weavon apa 1000    # measure time and memory
 cargo run --release -p conformance -- bench citeprocx apa 500 append  # add the citations one by one and time the last ones
 cargo run --release -p conformance -- prepare                  # install the engines for other languages
@@ -89,6 +90,14 @@ A difference is not always a fault of the other engine. These steps settle one:
 
 Do not look into the source code of citeproc-js for the reason. Its licence does not fit to the one of citeprocx, so only its output may be used.
 
+### Random documents
+
+`random ENGINE SEED COUNT [LANG]` finds differences without a document. It makes one random document for each of COUNT random styles, compares them with citeproc-js and reduces the 30 most common kinds of differences, those that show in the most styles first. The same seed always gives the same documents. Each has a random language unless LANG is given, such as `de-DE`. 200 styles took 46 seconds on a machine with 16 threads that was busy with other work.
+
+The references are put together from [`data/random.json`](data/random.json). There, a variable has the share of references with it in percent and then its possible values. More values there find more differences, so add those that caused trouble elsewhere. The first group of types is for all references, and the others add to it.
+
+Many kinds that it shows are known, because `docs/behaviour.md` lists them or because citeproc-js has a fault there.
+
 ## Own test cases
 
 [`corpus`](corpus/README.md) has cases for behaviour that the test suite of CSL does not cover, with the answer of citeproc-js if it differs. They need no downloads, so `cargo test` runs them as well. A commit that settles such a question adds a case.
@@ -111,4 +120,4 @@ The tests use small styles written for them. `csl-m-styles` renders one document
 
 ## Licences of the test data
 
-The test suite states no licence, citeproc-js is CPAL or AGPL, and the styles and locales are CC BY-SA 3.0. The CSL-M modules declare CC0 for the repository but CC BY-SA 3.0 in each file, so they are treated as CC BY-SA. They are downloaded to `target/upstream` and must not be committed. `data/sample.json` and `data/legal.json` were written for this project, and the people and cases in them are invented.
+The test suite states no licence, citeproc-js is CPAL or AGPL, and the styles and locales are CC BY-SA 3.0. The CSL-M modules declare CC0 for the repository but CC BY-SA 3.0 in each file, so they are treated as CC BY-SA. They are downloaded to `target/upstream` and must not be committed. `data/sample.json`, `data/legal.json` and `data/random.json` were written for this project, and the people and cases in them are invented.

@@ -10,6 +10,7 @@ mod document;
 mod engine;
 mod fixture;
 mod known;
+mod random;
 mod ranking;
 mod reduce;
 mod reference;
@@ -40,6 +41,8 @@ const USAGE: &str = "usage: conformance COMMAND
   csl-m-styles ENGINE...       compare with it over the published styles of CSL-M
   reduce ENGINE FILE           make a document that it renders differently than
                                citeproc-js as small as possible
+  random ENGINE SEED COUNT [LANG]
+                               do so for random documents in COUNT styles
   bench ENGINE STYLE COUNT [document|append]
                                measure speed and memory
   prepare                      install the engines for other languages
@@ -71,6 +74,8 @@ fn main() -> ExitCode {
             styles(&paths, "csl-m-styles", "legal.json", engines)
         }
         ["reduce", engine, file] => reduce::run(&paths, engine, file),
+        ["random", engine, seed, count] => random(&paths, engine, seed, count, None),
+        ["random", engine, seed, count, lang] => random(&paths, engine, seed, count, Some(lang)),
         ["bench", engine, style, count] => bench(&paths, engine, style, count, Work::Document),
         ["bench", engine, style, count, "document"] => {
             bench(&paths, engine, style, count, Work::Document)
@@ -312,23 +317,25 @@ fn suite(paths: &Paths, suite: Suite, engine: &str, filter: Option<&str>) -> Res
     known::check(&read_json(&paths.root.join(known))?, &failed)
 }
 
-/// Renders one document in every independent style and compares the result
-/// with citeproc-js.
+/// The names of all files with an ending, without it and in order.
+fn names_in(dir: &Path, ending: &str) -> Result<Vec<String>, String> {
+    let entries = std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let mut names: Vec<String> = entries
+        .flatten()
+        .filter_map(|entry| {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            Some(name.strip_suffix(ending)?.to_owned())
+        })
+        .collect();
+    names.sort();
+    Ok(names)
+}
+
 /// Renders the same document in all styles of a directory.
 fn styles(paths: &Paths, kind: &str, sample: &str, engines: &[&str]) -> Result<(), String> {
     let sample = read_json(&paths.root.join("conformance/data").join(sample))?;
     let dir = paths.upstream.join(kind);
-    let mut names = Vec::new();
-    for entry in std::fs::read_dir(&dir)
-        .map_err(|e| format!("{}: {e}", dir.display()))?
-        .flatten()
-    {
-        let name = entry.file_name().to_string_lossy().into_owned();
-        if let Some(name) = name.strip_suffix(".csl") {
-            names.push(name.to_owned());
-        }
-    }
-    names.sort();
+    let names = names_in(&dir, ".csl")?;
     let mut jobs = Vec::new();
     for name in &names {
         let style = std::fs::read_to_string(dir.join(format!("{name}.csl")))
@@ -414,6 +421,17 @@ fn compare_styles(
         println!("  {count} x {cause}");
     }
     save(paths, kind, engine, &Value::Object(report))
+}
+
+fn random(
+    paths: &Paths,
+    engine: &str,
+    seed: &str,
+    count: &str,
+    lang: Option<&str>,
+) -> Result<(), String> {
+    let seed = seed.parse().map_err(|_| "SEED is not a number")?;
+    random::run(paths, engine, seed, number(count)?, lang)
 }
 
 fn number(count: &str) -> Result<usize, String> {

@@ -1,0 +1,98 @@
+{
+  "titles": [
+    "Tides of the north", "A history of sand: maps and tales", "Harbour maps", "Small rivers in the 19th century",
+    "“Notes” on wind", "Winter storms?", "Ice and light", "The <i>Homo sapiens</i> question", "What is a river?",
+    "H<sub>2</sub>O", "Is it over? Yes!", "The end.", "Rivers: “deep” and ‘wide’ ones", "War and peace, vol. 2",
+    "<b>Bold</b> start", "U.S. policy on COVID-19", "L'eau d'Orient", "iPhone users & their data", "From A to B...",
+    "The state-of-the-art: a review of e-books", "Über die Flüsse (1900–1950)"
+  ],
+  "names": [
+    { "family": "Doe", "given": "Jane" }, { "family": "Doe", "given": "John" }, { "family": "Roe", "given": "Richard" },
+    { "family": "Smith", "given": "Adam" }, { "family": "Smith", "given": "Ada M." }, { "family": "van Gogh", "given": "Vincent" },
+    { "family": "Moreau", "given": "Jean-Luc" }, { "family": "Sato", "given": "Yui" }, { "family": "Müller", "given": "Änne" },
+    { "family": "Ortega y Gasset", "given": "José" }, { "family": "King", "given": "Martin", "suffix": "Jr." },
+    { "family": "de la Cruz", "given": "Ana" }, { "family": "Beauvoir", "given": "Simone", "non-dropping-particle": "de" },
+    { "family": "Humboldt", "given": "Alexander", "dropping-particle": "von" }, { "family": "O'Neil", "given": "Pat J" },
+    { "family": "Li", "given": "Xiao-Ming" }, { "family": "Straße", "given": "É. T." },
+    { "literal": "Survey Group" }, { "literal": "U.S. Dept. of Labor" }
+  ],
+  "dates": [
+    { "literal": "in press" }, { "raw": "May 2001" }, { "date-parts": [[2005]], "season": 2 }, { "date-parts": [[2001, 5]], "circa": true },
+    { "date-parts": [[-50]] }, { "date-parts": [[476]] }, { "date-parts": [[2001, 12, 30], [2002, 1, 3]] },
+    { "date-parts": [[2001, 3, 5], [2001, 3, 9]] }, { "date-parts": [[2001, 3], [2001, 5]] }, { "date-parts": [[1999], [2000]] }
+  ],
+  "references": [
+    {
+      "types": [
+        "article", "article-journal", "article-magazine", "article-newspaper", "bill", "book", "broadcast", "chapter", "classic",
+        "collection", "dataset", "document", "entry-dictionary", "entry-encyclopedia", "event", "figure", "graphic", "hearing",
+        "interview", "legal_case", "legislation", "manuscript", "map", "motion_picture", "musical_score", "pamphlet",
+        "paper-conference", "patent", "performance", "periodical", "personal_communication", "post", "post-weblog", "regulation",
+        "report", "review", "review-book", "software", "song", "speech", "standard", "thesis", "treaty", "webpage"
+      ],
+      "names": {
+        "author": 88, "editor": 8, "translator": 6, "container-author": 6, "collection-editor": 5, "reviewed-author": 5, "director": 5,
+        "composer": 5, "interviewer": 5, "recipient": 5, "original-author": 5, "illustrator": 4, "editorial-director": 3,
+        "editor-translator": 3, "compiler": 3, "contributor": 3, "performer": 3, "producer": 3, "script-writer": 3, "host": 2,
+        "guest": 2, "narrator": 2, "organizer": 2, "chair": 2, "curator": 2, "executive-producer": 2, "series-creator": 2
+      },
+      "dates": { "issued": 90, "accessed": 40, "original-date": 10, "submitted": 6, "event-date": 6, "available-date": 5 },
+      "variables": {
+        "DOI": [35, "10.1000/abc.12"], "URL": [40, "https://example.org/a_b"], "note": [10, "A note"], "language": [10, "en", "de", "fr-FR"],
+        "medium": [10, "Print"], "title-short": [5, "Short"], "status": [8, "in press", "forthcoming"], "number": [10, "7", "A.12"],
+        "section": [8, "12", "A"], "chapter-number": [8, "3", "IV"], "part-number": [6, "2", "II"], "part-title": [5, "The deep"],
+        "volume-title": [5, "Waters"], "ISBN": [10, "978-3-16-148410-0"], "ISSN": [8, "1234-5678"], "PMID": [8, "12345"],
+        "PMCID": [6, "PMC123"], "keyword": [5, "sea, river"], "abstract": [5, "Some text."], "annote": [5, "Read it."],
+        "dimensions": [5, "20 x 30 cm"], "scale": [5, "1:2000"], "references": [5, "See also."], "reviewed-title": [5, "Old rivers"],
+        "reviewed-genre": [3, "book"], "original-title": [5, "Le fleuve"], "original-publisher": [5, "Old Press"],
+        "original-publisher-place": [5, "Paris"], "supplement-number": [5, "1", "S2"], "printing-number": [5, "2"], "version": [8, "2.1"],
+        "division": [5, "North"], "source": [8, "Library Hub"], "jurisdiction": [5, "US"], "citation-label": [5, "Roe99"],
+        "event-title": [5, "Sea Day"]
+      }
+    },
+    {
+      "types": [
+        "article-journal", "article-magazine", "article-newspaper", "bill", "broadcast", "chapter", "entry-dictionary",
+        "entry-encyclopedia", "legal_case", "legislation", "paper-conference", "post-weblog", "review", "review-book", "webpage"
+      ],
+      "variables": {
+        "container-title": [95, "Journal of Sea Research", "Nature", "The Sea"], "container-title-short": [10, "J. Sea Res."],
+        "page": [80, "101-119", "5", "e12", "33-34", "1012-1019", "123–129", "1123-5", "S12-S15", "iv-xii", "12, 15-17", "101-108", "B4"]
+      }
+    },
+    {
+      "types": ["article-journal", "article-magazine", "legal_case", "review", "review-book"],
+      "variables": {
+        "volume": [90, "2", "14", "31", "12A", "XII", "3-4", "Suppl. 1", "n.s. 5"], "issue": [65, "1", "4", "2-3", "3/4", "Suppl. 1", "Winter", "12b"]
+      }
+    },
+    {
+      "types": [
+        "book", "chapter", "classic", "entry-dictionary", "entry-encyclopedia", "graphic", "manuscript", "map", "motion_picture",
+        "paper-conference", "pamphlet", "report", "thesis"
+      ],
+      "names": { "editor": 20, "translator": 10 },
+      "variables": {
+        "publisher": [90, "Sea Press", "Sea Press", "Sea & Sons, Inc.", "Univ. Press"], "publisher-place": [80, "Oslo"],
+        "edition": [25, "2", "3", "Revised", "2nd", "2nd rev. ed.", "1", "11", "22", "IV"], "volume": [20, "2", "III"], "number-of-volumes": [10, "3"],
+        "collection-title": [25, "Studies of the Sea"], "collection-number": [25, "7", "12"], "number-of-pages": [20, "320"]
+      }
+    },
+    {
+      "types": [
+        "bill", "hearing", "interview", "legal_case", "legislation", "manuscript", "patent", "personal_communication", "post-weblog",
+        "regulation", "report", "speech", "standard", "thesis"
+      ],
+      "variables": {
+        "genre": [40, "PhD thesis", "Technical report", "Letter"], "number": [40, "12", "AB-34"], "authority": [30, "Supreme Court"],
+        "event-title": [15, "Sea Congress"], "event-place": [15, "Rome"], "archive": [20, "City Archive"], "archive_location": [20, "Box 5"]
+      }
+    }
+  ],
+  "cites": {
+    "locator": ["5", "12-15", "3, 7", "xii", "12–15", "12 & 14", "A3", "23a-c", "101-108"],
+    "label": ["page", "page", "chapter", "section", "verse", "line", "figure", "paragraph", "note", "volume", "part", "folio", "sub-verbo", "appendix", "timestamp"],
+    "prefix": ["see ", "cf. ", "See, e.g., ", "for example "],
+    "suffix": [" and others", ", emphasis added", "; see also there", " [sic]"]
+  }
+}
