@@ -96,11 +96,16 @@ fn style(name: &str, case: &Value) -> String {
         )
     };
     let class = case["class"].as_str().unwrap_or("in-text");
+    let attributes = part(case, "style", " ", "");
+    let version = match attributes.contains(" version=") {
+        true => "",
+        false => " version=\"1.0\"",
+    };
     let mut out = format!(
-        "<style xmlns=\"http://purl.org/net/xbiblio/csl\" class=\"{class}\" version=\"1.0\"{}>\n  \
+        "<style xmlns=\"http://purl.org/net/xbiblio/csl\" class=\"{class}\"{version}{}>\n  \
          <info>\n    <title>{name}</title>\n    <id>{name}</id>\n    \
          <updated>2026-01-01T00:00:00+00:00</updated>\n  </info>\n",
-        part(case, "style", " ", "")
+        attributes
     );
     let lang = case["lang"].as_str().unwrap_or("en");
     let lang = lang.split('-').next().unwrap_or_default();

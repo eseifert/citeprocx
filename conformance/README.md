@@ -92,7 +92,7 @@ Do not look into the source code of citeproc-js for the reason. Its licence does
 
 ### Random documents
 
-`random ENGINE SEED COUNT [LANG]` finds differences without a document. It makes one random document for each of COUNT random styles, compares them with citeproc-js and reduces the 30 most common kinds of differences, those that show in the most styles first. The same seed always gives the same documents. Each has a random language unless LANG is given, such as `de-DE`. 200 styles took 46 seconds on a machine with 16 threads that was busy with other work.
+`random ENGINE SEED COUNT [LANG]` finds differences without a document. It makes one random document for each of COUNT random styles, compares them with citeproc-js and reduces the 30 most common kinds of differences, those that show in the most styles first. The same seed always gives the same documents. Each has a random language unless LANG is given, such as `de-DE`. 200 styles took 46 seconds on a machine with 16 threads that was busy with other work. `random-csl-m` does the same with the 45 styles of `csl-m-styles`.
 
 The references are put together from [`data/random.json`](data/random.json). There, a variable has the share of references with it in percent and then its possible values. More values there find more differences, so add those that caused trouble elsewhere, and remove those that only show a known difference, because it hides others. The first group of types is for all references, and the others add to it.
 

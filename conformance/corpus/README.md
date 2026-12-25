@@ -17,7 +17,7 @@ There is one JSON file for each topic. The name of a file and the name of a case
 | `citations` | Citations with a list of `cites` and their `expected` text |
 | `terms`, `macros` | CSL elements that the layouts need |
 | `lang` | The language that the user chooses for the document, such as `de-DE` |
-| `style`, `class` | More attributes of `cs:style`. The class is `in-text` by default |
+| `style`, `class` | More attributes of `cs:style`. The class is `in-text` by default. A case for CSL-M has `version='1.1mlz1'` in `style` |
 
 `citeproc-js` next to `expected` is the text of citeproc-js, if it differs. All citations of a case belong to one document, and each stands in a note of its own.
 

@@ -11,7 +11,7 @@ type Result<T> = std::result::Result<T, String>;
 
 #[derive(Clone, Debug)]
 pub struct Document {
-    /// The name in the repository of styles, or a path.
+    /// See [`read_style`].
     pub style: String,
     pub xml: String,
     pub lang: Option<String>,
@@ -75,14 +75,18 @@ impl Document {
             "lang": self.lang,
             "items": self.items,
             "citations": citations,
+            // Styles of CSL-M need them for laws and cases.
+            "modules": self.xml.contains("mlz1\""),
         })
     }
 }
 
-/// A style from the repository, or a file next to the document.
+/// A style from the repository, one of another downloaded directory such as
+/// `csl-m-styles/jm-indigobook`, or a file next to the document.
 pub fn read_style(paths: &Paths, document: &Path, name: &str) -> Result<String> {
     let path = match name.ends_with(".csl") {
         true => document.with_file_name(name),
+        false if name.contains('/') => paths.upstream.join(format!("{name}.csl")),
         false => paths.upstream.join(format!("styles/{name}.csl")),
     };
     std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))

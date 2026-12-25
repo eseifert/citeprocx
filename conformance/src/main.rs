@@ -43,6 +43,8 @@ const USAGE: &str = "usage: conformance COMMAND
                                citeproc-js as small as possible
   random ENGINE SEED COUNT [LANG]
                                do so for random documents in COUNT styles
+  random-csl-m ENGINE SEED COUNT [LANG]
+                               the same for the published styles of CSL-M
   bench ENGINE STYLE COUNT [document|append]
                                measure speed and memory
   prepare                      install the engines for other languages
@@ -74,8 +76,16 @@ fn main() -> ExitCode {
             styles(&paths, "csl-m-styles", "legal.json", engines)
         }
         ["reduce", engine, file] => reduce::run(&paths, engine, file),
-        ["random", engine, seed, count] => random(&paths, engine, seed, count, None),
-        ["random", engine, seed, count, lang] => random(&paths, engine, seed, count, Some(lang)),
+        [
+            kind @ ("random" | "random-csl-m"),
+            engine,
+            seed,
+            count,
+            ref lang @ ..,
+        ] if lang.len() <= 1 => {
+            let is_csl_m = kind == "random-csl-m";
+            random(&paths, engine, is_csl_m, seed, count, lang.first().copied())
+        }
         ["bench", engine, style, count] => bench(&paths, engine, style, count, Work::Document),
         ["bench", engine, style, count, "document"] => {
             bench(&paths, engine, style, count, Work::Document)
@@ -426,12 +436,13 @@ fn compare_styles(
 fn random(
     paths: &Paths,
     engine: &str,
+    csl_m: bool,
     seed: &str,
     count: &str,
     lang: Option<&str>,
 ) -> Result<(), String> {
     let seed = seed.parse().map_err(|_| "SEED is not a number")?;
-    random::run(paths, engine, seed, number(count)?, lang)
+    random::run(paths, engine, csl_m, seed, number(count)?, lang)
 }
 
 fn number(count: &str) -> Result<usize, String> {

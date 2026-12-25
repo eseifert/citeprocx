@@ -167,6 +167,7 @@ fn document(random: &mut Random, data: &Value, languages: &[&str]) -> Document {
 pub fn run(
     paths: &Paths,
     engine: &str,
+    csl_m: bool,
     seed: u64,
     count: usize,
     lang: Option<&str>,
@@ -180,12 +181,17 @@ pub fn run(
             .filter_map(|name| name.strip_prefix("locales-"))
             .collect(),
     };
-    let mut styles = names_in(&paths.upstream.join("styles"), ".csl")?;
+    let directory = if csl_m { "csl-m-styles" } else { "styles" };
+    let mut styles = names_in(&paths.upstream.join(directory), ".csl")?;
     let mut random = Random(seed);
     random.shuffle(&mut styles);
     styles.truncate(count);
     let mut documents = Vec::new();
     for style in styles {
+        let style = match csl_m {
+            true => format!("{directory}/{style}"),
+            false => style,
+        };
         documents.push(Document {
             xml: read_style(paths, &paths.root, &style)?,
             style,
