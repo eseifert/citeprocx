@@ -1,0 +1,11 @@
+{
+  "NextToEachOtherWithinQuotes": {
+    "why": "Quotation marks at the same level look the same, whether the data has double or single ones.",
+    "citation": { "layout": "<text variable='title' quotes='true'/>" },
+    "references": [
+      { "title": "The \"great\" tide of 'old' men", "expected": "“The ‘great’ tide of ‘old’ men”" },
+      { "title": "'A' and \"b\"", "expected": "“‘A’ and ‘b’”" },
+      { "title": "It's \"a 'b' c\"", "expected": "“It’s ‘a “b” c’”" }
+    ]
+  }
+}

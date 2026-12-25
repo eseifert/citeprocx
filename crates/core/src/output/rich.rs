@@ -237,7 +237,8 @@ impl Buffer {
         scratch.read(text, quotes);
         self.mark(MarkKind::Seam { affix: false });
         // The kind of quotation mark that comes first is the outer one.
-        let (mut first, mut first_straight) = (None, None);
+        let mut first_straight = None;
+        let mut depth = 0_u32;
         let mut start = 0;
         for token in &scratch.tokens {
             let is_apostrophe = matches!(token.pair, Pair::Single | Pair::Apostrophe);
@@ -260,11 +261,14 @@ impl Buffer {
             {
                 *language = self.language;
                 let is_inner = matches!(token.pair, Pair::Single | Pair::Inner);
-                *nested_inner = *first.get_or_insert(is_inner) != is_inner;
+                // Within other marks, those next to each other look the same.
+                *nested_inner = depth % 2 == 1;
+                depth += 1;
                 if matches!(token.pair, Pair::Double | Pair::Single) {
                     *inner = *first_straight.get_or_insert(is_inner) != is_inner;
                 }
             }
+            depth = depth.saturating_sub(u32::from(mark == MarkKind::CloseQuote));
             self.mark(mark);
         }
         self.text.push_str(text.get(start..).unwrap_or_default());
