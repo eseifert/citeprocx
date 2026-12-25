@@ -247,7 +247,8 @@ impl Initials<'_> {
                     out.push('-');
                 }
                 let rest = letters.as_str();
-                let capitals = rest.find(char::is_lowercase).unwrap_or(0);
+                // The apostrophe in "D’Arcy" ends them.
+                let capitals = rest.find(|c: char| !c.is_uppercase()).unwrap_or(0);
                 if piece.ends_with('.') {
                     // "Ph." is an abbreviation that somebody chose.
                     out.push_str(name);
@@ -329,6 +330,7 @@ mod tests {
             ("JL", "J.", "J", "JL"),
             ("JL.", "JL.", "JL", "JL."),
             ("TSeren", "Ts.", "Ts", "TSeren"),
+            ("D’Arcy M'Bala", "D. M.", "DM", "D’Arcy M'Bala"),
             (
                 "<b>John</b> Q",
                 "<b>J.</b> Q.",

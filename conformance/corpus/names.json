@@ -27,5 +27,14 @@
       { "translator": [{ "family": "Roe" }], "title": "Tides", "expected": "Roe, trans." },
       { "type": "map", "editor": [{ "family": "Doe" }], "title": "Tides", "expected": "Tides" }
     ]
+  },
+  "InitialInFrontOfAnApostrophe": {
+    "why": "The apostrophe ends the first part of the name. The specification does not mention this, so it follows citeproc-js.",
+    "citation": { "layout": "<names variable='author'><name initialize-with='. '/></names>" },
+    "references": [
+      { "author": [{ "family": "Thompson", "given": "D’Arcy" }], "expected": "D. Thompson" },
+      { "author": [{ "family": "Keita", "given": "M'Bala" }], "expected": "M. Keita" },
+      { "author": [{ "family": "Dorj", "given": "TSeren" }], "expected": "Ts. Dorj" }
+    ]
   }
 }
