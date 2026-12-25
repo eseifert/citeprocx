@@ -291,6 +291,13 @@ impl Buffer {
         }
     }
 
+    /// Whether a closing quotation mark stands at the end.
+    pub fn ends_with_quote(&self) -> bool {
+        let at_end = |mark: &&Mark| mark.at as usize == self.text.len();
+        let mut last = self.marks.iter().rev().take_while(at_end);
+        last.any(|mark| mark.kind == MarkKind::CloseQuote)
+    }
+
     /// Removes spaces at the end.
     pub fn trim_end(&mut self) {
         let length = self.text.trim_end_matches(' ').len();

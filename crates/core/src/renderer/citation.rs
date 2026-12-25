@@ -244,7 +244,15 @@ impl<'a> Renderer<'a> {
         if needs_space_before(cite.suffix) {
             self.buffer.affix(" ");
         }
-        self.affix(cite.suffix)?;
+        let mut suffix = cite.suffix;
+        if suffix.starts_with(['?', '!']) && self.buffer.ends_with_quote() {
+            // This is a question of the user and no part of the title. Without
+            // a seam, the sign does not move into the quotation marks.
+            let (sign, rest) = suffix.split_at(1);
+            self.buffer.text.push_str(sign);
+            suffix = rest;
+        }
+        self.affix(suffix)?;
         // An affix alone says nothing if only the names were left out.
         let from = if authors == Authors::Shown {
             start

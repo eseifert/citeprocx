@@ -65,7 +65,7 @@ Fields whose value makes no sense for their variable, such as a list where a tex
 | Brackets of a style that do not fit together, such as the prefix `[` and the suffix `)` | corrected, but sometimes also where they fit: `(https://example.org/a_b, 10 mars 2021]` | shown as the style has them |
 | `strip-periods="false"` on a text in quotation marks | keeps a comma or period behind it out of the quotation marks | makes no difference, because it is the default |
 | A comma or period from another element behind a text that the style formats and puts in quotation marks, if the locale puts it inside of the marks | stands outside of the marks or of the formatted text, as in `“<i>A</i>”, B` or `“<i>A</i>,” B` | stands inside of both: `“<i>A,</i>” B`. As in citeproc-js, it stands behind markup in a title: `“CO<sub>2</sub>,” B` |
-| The same with a comma at the start of the suffix that the user gives to a cite | stands outside of the marks | stands inside of them, like any other comma |
+| The same with a comma or period at the start of the suffix that the user gives to a cite | stands outside of the marks | stands inside of them, like any other. A `?` or `!` stays outside in both processors, because it is no part of the title |
 | A period or colon behind a `?` or `!` in italics or quotation marks, as in `<i>Why?</i>` and `: ` | both are kept, `<i>Why?</i>: 3`, but without the format only the `?`: `Why? 3` | only the `?` is kept in both cases |
 | `vertical-align="baseline"` within a superscript | `<span style="baseline">` | `<span class="baseline">`, as the test suite expects |
 | `font-weight="light"` | no markup | `font-weight:lighter` |

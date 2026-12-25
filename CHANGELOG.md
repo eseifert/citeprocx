@@ -56,6 +56,7 @@ Changes of the rendered text have a section of their own, because applications m
 - Titles in French quotation marks are sorted by their first letter in 16 styles that write the marks as affixes. They came before all names.
 - A cite shows its locator only once, as in citeproc-js, also if the style asks for it again. `biens-symboliques-symbolic-goods` printed `(Doe 2001: 5 5)`.
 - Affixes in front of a date no longer affect the order, such as `date=` and `year=` in `wikipedia-templates`.
+- A question or exclamation mark that the user writes behind a title in quotation marks stays outside of them.
 
 ## [0.3.1] - 2026-12-25
 

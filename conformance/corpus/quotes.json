@@ -57,5 +57,14 @@
     "why": "punctuation-in-quote moves periods. The dots of an ellipsis are no periods and belong together.",
     "citation": { "layout": "<group delimiter=', '><text variable='title' quotes='true' suffix='...'/><text value='op. cit.'/></group>" },
     "references": [{ "title": "Tides", "expected": "“Tides”..., op. cit.", "citeproc-js": "“Tides.,” op. cit." }]
+  },
+  "QuestionOfTheUser": {
+    "why": "punctuation-in-quote is about commas and periods. A question mark that the user writes behind a title must not become a part of it.",
+    "citation": { "layout": "<text variable='title' quotes='true'/>" },
+    "references": [{ "title": "Tides" }],
+    "citations": [
+      { "cites": [{ "id": "1", "prefix": "Did you like", "suffix": "?" }], "expected": "Did you like “Tides”?" },
+      { "cites": [{ "id": "1", "suffix": ", really" }], "expected": "“Tides,” really", "citeproc-js": "“Tides”, really" }
+    ]
   }
 }
