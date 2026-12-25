@@ -30,6 +30,21 @@ The other languages have the same properties, with names in their usual form, su
 
 If a style has a `second_field_align`, each entry marks the first field and the rest as blocks, as `csl-left-margin` and `csl-right-inline` in HTML.
 
+## Links
+
+A document can turn the addresses and identifiers in its citations and entries into links. This is off until the application asks for it with `set_links`. Only HTML has links so far, all other formats stay as they are.
+
+| Variable | The link leads to | Becomes a link if it is |
+|---|---|---|
+| `URL` | the address itself | an address with `http://` or `https://` |
+| `DOI` | `https://doi.org/` and the DOI | a DOI, which starts with `10.` |
+| `PMID` | `https://www.ncbi.nlm.nih.gov/pubmed/` and the number | a number |
+| `PMCID` | `https://www.ncbi.nlm.nih.gov/pmc/articles/` and the identifier | a number, with or without `PMC` |
+
+The link contains the start of an address from the style, but no other text around it: `doi: <a …>10.1000/xyz</a>`, but `<a …>https://doi.org/10.1000/xyz</a>`. The text is the same as without links, except that a `text-case` of the style does not change the letters of a linked address.
+
+A link always starts with `http://` or `https://`, whatever the data contains, so none can run a script. Characters that do not belong in an address are encoded, such as `%3C` for `<`. Addresses in titles, notes and other text do not become links.
+
 ## LaTeX
 
 The output is for text mode and was tested with pdfLaTeX and LuaLaTeX. With pdfLaTeX, use `\usepackage[T1]{fontenc}`. Styles can put a label into the margin or start new lines within an entry. LaTeX has no commands for this, so the document defines them. The names are those that Pandoc uses, and simple definitions are:

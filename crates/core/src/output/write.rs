@@ -57,6 +57,10 @@ trait Writer {
     fn text(&self, out: &mut String, text: &str);
     fn open(&self, out: &mut String, look: Look);
     fn close(&self, out: &mut String, look: Look);
+    /// Starts a link. See [`Identifier::target`](crate::address::Identifier::target)
+    /// for what the target cannot contain.
+    fn open_link(&self, _out: &mut String, _target: &str) {}
+    fn close_link(&self, _out: &mut String, _target: &str) {}
     /// Keeps blocks apart, for formats in which `open` cannot do it.
     fn gap(&self, _out: &mut String, _gap: Gap) {}
     /// Changes the whole text at the end.
@@ -165,6 +169,7 @@ struct Open {
 pub struct Scratch {
     open: Vec<Open>,
     written: Vec<Look>,
+    target: String,
 }
 
 struct Run<'a, W, Q> {
@@ -178,6 +183,8 @@ struct Run<'a, W, Q> {
     begun: usize,
     /// All looks that must be closed again.
     written: &'a mut Vec<Look>,
+    /// Where the last link leads. No link contains another one.
+    target: &'a mut String,
     /// Number of elements with quotation marks around the current text.
     quoted: usize,
     /// Some text was written.
@@ -238,14 +245,19 @@ fn run<'q, W: Writer>(
         open: &mut scratch.open,
         begun: 0,
         written: &mut scratch.written,
+        target: &mut scratch.target,
         quoted: 0,
         has_text: false,
         gap: None,
     };
     let mut start = 0;
-    for mark in &buffer.marks {
+    for (index, mark) in buffer.marks.iter().enumerate() {
         run.text(buffer.text.get(start..mark.at as usize).unwrap_or_default());
         start = mark.at as usize;
+        if mark.kind == MarkKind::Link {
+            run.target.clear();
+            buffer.add_target(index, run.target);
+        }
         match mark.kind {
             MarkKind::Seam { .. } => {}
             MarkKind::Close | MarkKind::CloseMarkup | MarkKind::CloseQuote => run.close(),
@@ -320,6 +332,7 @@ impl<'q, W: Writer, Q: Fn(u8) -> &'q Quotes> Run<'_, W, Q> {
                 };
                 self.writer.text(self.out, glyph);
             }
+            MarkKind::Link => self.writer.open_link(self.out, self.target),
             _ => {}
         }
         for &look in self.written.get(open.written..).unwrap_or_default() {
@@ -345,6 +358,9 @@ impl<'q, W: Writer, Q: Fn(u8) -> &'q Quotes> Run<'_, W, Q> {
             self.gap = Some(Gap::Line);
         } else if open.kind == MarkKind::Open(Look::Display(Display::LeftMargin)) {
             self.gap = Some(Gap::Margin);
+        }
+        if open.kind == MarkKind::Link {
+            self.writer.close_link(self.out, self.target);
         }
         if let MarkKind::Quote(quote, language) = open.kind {
             self.quoted -= usize::from(quote == Quote::Element);

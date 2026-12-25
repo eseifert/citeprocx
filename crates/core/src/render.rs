@@ -6,7 +6,6 @@
 //! while it is done and not estimated from the size of the style.
 
 mod abbreviation;
-mod address;
 mod alternative;
 mod condition;
 mod date;
@@ -34,6 +33,7 @@ use substitute::{EntryNames, Substitute};
 use trial::{Lead, Verdict};
 
 use crate::abbreviations::{Abbreviations, split};
+use crate::address::{self, Identifier};
 use crate::csl_m::Extra;
 use crate::date::Date;
 use crate::document::{Authors, InContainer, Standing};
@@ -46,7 +46,7 @@ use crate::multilingual::{Multilingual, Wanted};
 use crate::needs::Needs;
 use crate::options::{SortBy, SortKey};
 use crate::output::rich::Quotes;
-use crate::output::{Buffer, MarkKind, Place};
+use crate::output::{Buffer, Place};
 use crate::reference::{Field, Reference};
 use crate::strings::Sym;
 use crate::style::{Kind, Layout, Node, Section, Style};
@@ -95,6 +95,8 @@ pub struct Setup<'a> {
     /// CSL-M: the variants of modules that the style prefers.
     pub preference: Box<str>,
     pub name_orders: NameOrders,
+    /// Addresses and identifiers become links.
+    pub links: bool,
     pub limits: Limits,
     pub needs: Needs,
 }
@@ -118,6 +120,7 @@ impl<'a> Setup<'a> {
             abbreviations: None,
             multilingual: None,
             wanted: Wanted::new(None, &style.tags, lang),
+            links: false,
             limits,
             needs: Needs::of(style),
         }
@@ -728,11 +731,19 @@ impl<'a> Walker<'a> {
                     self.memory.year_suffix = start..self.out.place();
                     return Ok(());
                 }
-                if variable == Variable::Url {
-                    return self.plain(node, text);
-                }
-                if variable == Variable::Doi {
-                    return self.plain(node, &address::doi(text, style.strings.get(node.prefix)));
+                match variable {
+                    Variable::Url => return self.address(node, text, Identifier::Url),
+                    Variable::Doi => {
+                        let text = address::doi(text, style.strings.get(node.prefix));
+                        return self.address(node, &text, Identifier::Doi);
+                    }
+                    Variable::Pmid if self.can_link(text, Identifier::Pmid) => {
+                        return self.address(node, text, Identifier::Pmid);
+                    }
+                    Variable::Pmcid if self.can_link(text, Identifier::Pmcid) => {
+                        return self.address(node, text, Identifier::Pmcid);
+                    }
+                    _ => {}
                 }
                 if style.csl_m && node.format.font_style.is_some() {
                     return self.leaf(&self.without_italics(node, text), text);
@@ -1059,24 +1070,45 @@ impl<'a> Walker<'a> {
         Ok(())
     }
 
+    fn can_link(&self, text: &str, identifier: Identifier) -> bool {
+        self.setup.links && identifier.accepts(text)
+    }
+
+    /// Renders an address or an identifier, in which markup has no meaning.
+    fn address(&mut self, node: &Node, text: &str, identifier: Identifier) -> Result<()> {
+        if !self.can_link(text, identifier) {
+            return self.plain(node, text);
+        }
+        let piece = self.unformatted(node, text, Some(identifier))?;
+        let prefix = self.setup.style.strings.get(node.prefix);
+        self.out.link(piece.content, address::start_in(prefix));
+        Ok(())
+    }
+
     /// Renders text in which markup has no meaning.
     fn plain(&mut self, node: &Node, text: &str) -> Result<()> {
-        if text.is_empty() {
-            return Ok(());
+        if !text.is_empty() {
+            self.unformatted(node, text, None)?;
         }
+        Ok(())
+    }
+
+    fn unformatted(
+        &mut self,
+        node: &Node,
+        text: &str,
+        linked: Option<Identifier>,
+    ) -> Result<Piece> {
         let piece = self.begin(node);
         self.charge(text.len() / BYTES_PER_STEP)?;
         self.check_size(text.len())?;
-        let is_marked = self.setup.needs.strips_periods;
-        if is_marked {
-            self.out.mark(MarkKind::Address);
-        }
-        self.out.content(text);
-        if is_marked {
-            self.out.mark(MarkKind::Close);
+        if linked.is_some() || self.setup.needs.strips_periods {
+            self.out.address(text, linked);
+        } else {
+            self.out.content(text);
         }
         self.end(node, piece);
-        Ok(())
+        Ok(piece)
     }
 
     /// Renders a term, which may be the first word of a footnote or an entry.

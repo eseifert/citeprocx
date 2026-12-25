@@ -162,6 +162,7 @@ impl<'a> Renderer<'a> {
             abbreviations,
             wanted: Wanted::new(multilingual.as_ref(), &style.tags, lang),
             multilingual,
+            links: self.setup.links,
             ..Setup::new(style, lang, merge, self.setup.limits.clone())
         };
     }

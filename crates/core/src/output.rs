@@ -13,6 +13,7 @@ pub use join::join;
 
 use std::ops::Range;
 
+use crate::address::Identifier;
 use crate::format::{
     Display, FontStyle, FontVariant, FontWeight, Format, TextDecoration, VerticalAlign,
 };
@@ -61,8 +62,11 @@ pub enum MarkKind {
     Plain,
     /// Text whose case must stay as it is.
     KeepCase,
-    /// An address, which keeps its periods.
-    Address,
+    /// An address, which keeps its periods. If it is part of a link, it also
+    /// keeps the case of its letters.
+    Address(Option<Identifier>),
+    /// A link. Its target follows from the address within it.
+    Link,
     /// Comes with the number of the language.
     Quote(Quote, u8),
     /// The end of the last mark that is still open, except a quote.
@@ -187,8 +191,8 @@ impl Buffer {
         for mark in self.marks.iter().skip(from.marks) {
             match mark.kind {
                 // No other marks stand within it.
-                MarkKind::Address => address = Some(mark.at as usize),
-                MarkKind::Close => {
+                MarkKind::Address(_) => address = Some(mark.at as usize),
+                MarkKind::CloseMarkup => {
                     let start = address.take();
                     addresses.extend(start.map(|start| start..mark.at as usize));
                 }
@@ -245,6 +249,44 @@ impl Buffer {
                 self.marks.insert(to.marks, mark(to, MarkKind::Close));
                 let open = MarkKind::Open(Look::Display(display));
                 self.marks.insert(from.marks, mark(from, open));
+            }
+        }
+    }
+
+    /// Adds an address or an identifier. If it is linked, call `link` for the
+    /// same place behind the end of its element.
+    pub fn address(&mut self, text: &str, linked: Option<Identifier>) {
+        self.mark(MarkKind::Address(linked));
+        self.content(text);
+        self.mark(MarkKind::CloseMarkup);
+    }
+
+    /// Makes a link of the address at `place`, together with the last `before`
+    /// bytes of the prefix of its element.
+    pub fn link(&mut self, place: Place, before: usize) {
+        // Behind the prefix, the element opens its looks and quotation marks.
+        let opened = self.marks.iter().take(place.marks).rev();
+        let opened = opened.take_while(|mark| !matches!(mark.kind, MarkKind::Seam { .. }));
+        let around = if before == 0 { 0 } else { opened.count() };
+        // The address itself has three marks.
+        let (start, end) = (place.marks - around, place.marks + 3 + around);
+        let last = end.checked_sub(1).and_then(|last| self.marks.get(last));
+        let Some(&Mark { at, .. }) = last else { return };
+        let close = MarkKind::CloseMarkup;
+        self.marks.insert(end, Mark { at, kind: close });
+        let at = place.text.saturating_sub(before) as u32;
+        let link = MarkKind::Link;
+        self.marks.insert(start, Mark { at, kind: link });
+    }
+
+    /// The target of the link that opens with the mark at `index`.
+    pub fn add_target(&self, index: usize, out: &mut String) {
+        let mut marks = self.marks.iter().skip(index);
+        while let Some(mark) = marks.next() {
+            if let MarkKind::Address(Some(identifier)) = mark.kind {
+                let end = marks.next().map_or(self.text.len(), |end| end.at as usize);
+                let text = self.text.get(mark.at as usize..end);
+                return identifier.target(text.unwrap_or_default(), out);
             }
         }
     }

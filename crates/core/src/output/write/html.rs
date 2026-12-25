@@ -183,6 +183,16 @@ impl Writer for Html {
     fn close(&self, out: &mut String, look: Look) {
         out.push_str(tag(look).1);
     }
+
+    fn open_link(&self, out: &mut String, target: &str) {
+        out.push_str("<a href=\"");
+        out.push_str(&target.replace('&', "&#38;"));
+        out.push_str("\">");
+    }
+
+    fn close_link(&self, out: &mut String, _: &str) {
+        out.push_str("</a>");
+    }
 }
 
 #[cfg(test)]

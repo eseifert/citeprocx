@@ -316,6 +316,7 @@ impl Buffer {
                         kind,
                         MarkKind::KeepCase
                             | MarkKind::Plain
+                            | MarkKind::Address(Some(_))
                             | MarkKind::Toggle(
                                 Look::Align(_) | Look::Variant(FontVariant::SmallCaps)
                             )

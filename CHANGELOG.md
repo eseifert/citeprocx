@@ -10,6 +10,7 @@ Changes of the rendered text have a section of their own, because applications m
 
 - Python, JavaScript and Rust: the package `citeprocx-styles` with all styles of the CSL project in 6 MB. It knows former names and is updated every month
 - Rust: `citeprocx-styles` without default features only has the styles that Zotero contains, in 0.2 MB
+- `Document::set_links` turns `URL`, `DOI`, `PMID` and `PMCID` into links in HTML, also a DOI without an address, as in `doi: 10.1000/xyz`
 
 ## [0.4.0] - 2026-12-25
 

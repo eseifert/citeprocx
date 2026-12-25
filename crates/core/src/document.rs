@@ -381,6 +381,18 @@ impl<'a> Document<'a> {
         self.forget();
     }
 
+    /// Sets whether the addresses and identifiers of works become links, in the
+    /// citations and in the bibliography. These are the variables `URL`, `DOI`,
+    /// `PMID` and `PMCID`. Every link starts with `http://` or `https://`.
+    ///
+    /// Documents have no links unless this is called.
+    pub fn set_links(&mut self, links: bool) {
+        if self.renderer.setup.links != links {
+            self.renderer.setup.links = links;
+            self.forget();
+        }
+    }
+
     fn choose_names(&mut self) {
         let wanted = self.renderer.setup.wanted.as_ref();
         for source in self.sources.iter_mut().flatten() {
