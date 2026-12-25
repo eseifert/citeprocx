@@ -56,7 +56,9 @@ A citation is the `id` of a reference, a `Cite` with locator, label, prefix and 
 
 `Document.open` with a block closes the document. If a program forgets it, garbage collection does it some time later.
 
-The [output formats](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md) need different things from the document around them. HTML is escaped, so a Rails view can call `html_safe` on it. Plain text is not, so never do that with it.
+The [output formats](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md) need different things from the document around them. HTML is escaped, so a Rails view can call `html_safe` on it. Plain text is not, so never do that with it. With `links: true`, addresses and identifiers such as a DOI [become links](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md#links).
+
+`document.render_each(references)` renders each reference as if it were the only one, for example for the results of a search. It returns the citation and the bibliography entry of each and does not change the document, so one document is enough for all of them.
 
 ## Styles and locales
 
@@ -64,7 +66,7 @@ The CSL project publishes [styles](https://github.com/citation-style-language/st
 
 Compile a style once and keep it. Many styles for single journals only name another one in `parent`, which you load instead. Pass their `default_locale` as `lang:` to the document.
 
-How the bibliography is laid out is up to the application. The style tells what it wants with `hanging_indent?`, `entry_spacing`, `line_spacing` and `second_field_align`, which [the documentation](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md#layout-of-the-bibliography) explains.
+How the bibliography is laid out is up to the application. The style tells what it wants with `hanging_indent?`, `entry_spacing`, `line_spacing` and `second_field_align`, which [the documentation](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md#layout-of-the-bibliography) explains. Numbers and other labels in the left margin are also in the `label` of each entry, whose length tells how wide the column has to be.
 
 ## Errors and threads
 

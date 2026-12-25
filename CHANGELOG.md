@@ -16,10 +16,11 @@ Changes of the rendered text have a section of their own, because applications m
 - C and C++: `cpx_document_set_links`, `cpx_document_labels`, `cpx_document_render_each` and `cpx_runs_links`
 - Python: `links=True` for `Document` and `render_bibliography`, `Document.render_each`, `Entry.label` and `Run.link`
 - JavaScript: the option `links`, `Document.renderEach`, and `label` and `link` of entries and runs
+- Ruby: the option `links`, `Document#render_each`, `Entry#label` and `Run#link`
 
 ### Changed
 
-- Python: `Entry` and `Run` have a third value, so code that unpacks them, as in `for id, text in …`, needs another name or `entry.text`
+- Python and Ruby: `Entry` and `Run` have a third value, which matters to code that unpacks or makes them, such as `for id, text in …`
 
 ## [0.4.0] - 2026-12-25
 

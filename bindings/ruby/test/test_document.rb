@@ -95,6 +95,41 @@ class TestDocument < Minitest::Test
     end
   end
 
+  def test_links_and_labels
+    # An entry that has blocks of its own has no left margin.
+    linked = Style.parse(file("numeric.csl").sub(' display="block"', ""))
+    data = %w[a b].map { |id| { id:, type: "book", title: id, DOI: "10.1/#{id}" } }
+    [nil, "https://doi.org/10.1/b"].each do |target|
+      options = { locales: @locales, links: !target.nil? }
+      entries = Citeprocx.render_bibliography(linked, data, **options)
+
+      assert_equal %w([1] [2]), entries.map(&:label)
+      assert_equal options[:links], entries.last.text.include?("<a href=\"https://doi.org/10.1/b\">")
+      entry = Document.new(linked, format: :runs, **options).render_each(data).last.entry
+      runs = Citeprocx.parse_runs(entry)
+
+      assert_equal [target], runs.filter_map { |run| [run.link] if run.text == "10.1/b" }.flatten(1)
+    end
+  end
+
+  def test_render_each
+    @document << "doe"
+    references = file("references.json")
+    each = @document.render_each(references)
+
+    # Two works by Doe from 2020 need no letters if they stand alone.
+    assert_equal ["(Doe 2020)", "(Doe 2020)"], each.first(2).map(&:citation)
+    assert_equal Rendered.new("(Doe 2020)", "Doe, Jane. 2020. On Citations.", ""), each.first
+    assert_empty @document.render_each([])
+    # The edit from above still waits for its update.
+    assert_match(/update/, assert_raises(RuntimeError) { @document[0] }.message)
+    @document.update
+    @document.render_each(references)
+
+    assert_equal ["(Doe 2020)", 1], [@document[0], @document.bibliography.size]
+    assert_raises(SyntaxError) { @document.render_each("[") }
+  end
+
   def test_threads
     references = file("references.json")
     render = -> { Citeprocx.render_bibliography(@style, references, locales: @locales) }

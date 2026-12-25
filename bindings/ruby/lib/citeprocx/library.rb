@@ -103,6 +103,7 @@ module Citeprocx
     fallible :document_add_references, %i[pointer pointer], slow: true
     fallible :document_set_abbreviations, [:pointer, *TEXT], slow: true
     fallible :document_set_languages, %i[pointer pointer]
+    fallible :document_set_links, %i[pointer bool]
     fallible :document_remove_reference, [:pointer, *TEXT]
     fallible :document_set_uncited, %i[pointer pointer pointer size_t]
     function :document_citation_count, [:pointer], :size_t
@@ -116,7 +117,10 @@ module Citeprocx
     function :document_citation, %i[pointer size_t pointer], :pointer
     fallible :document_citations, %i[pointer pointer]
     fallible :document_bibliography, %i[pointer pointer pointer]
+    fallible :document_labels, %i[pointer pointer]
     fallible :document_render_citation, %i[pointer pointer pointer], slow: true
+    fallible :document_render_each_json, [:pointer, *TEXT, :pointer, :pointer, :pointer],
+             slow: true
     function :document_free, [:pointer], :void, **SLOW
 
     function :changes_citations, %i[pointer pointer], :pointer
@@ -129,6 +133,7 @@ module Citeprocx
     fallible :runs_parse, [*TEXT, :pointer]
     function :runs_texts, [:pointer], :pointer
     function :runs_looks, [:pointer], :pointer
+    function :runs_links, [:pointer], :pointer
     function :runs_free, [:pointer], :void
 
     # Handles that the garbage collector frees.
@@ -178,6 +183,13 @@ module Citeprocx
         texts(list)
       ensure
         texts_free(list)
+      end
+
+      # Calls a function that makes several lists of texts.
+      def lists(count, name, *values)
+        places = Array.new(count) { FFI::MemoryPointer.new(:pointer) }
+        public_send(name, *values, *places)
+        places.map { |place| take(place.read_pointer) }
       end
 
       # Copies positions that belong to a handle.

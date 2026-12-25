@@ -27,8 +27,9 @@ module Citeprocx
     end
 
     # The locales are those that `Style#locales` lists, in any order. The language is
-    # that of the style unless it is given.
-    def initialize(style, locales:, lang: nil, format: :html, limits: nil)
+    # that of the style unless it is given. With `links`, the variables `URL`, `DOI`,
+    # `PMID` and `PMCID` become links.
+    def initialize(style, locales:, lang: nil, format: :html, links: false, limits: nil)
       @mutex = Mutex.new
       @pending = false
       form = FORMATS.index(format)
@@ -39,6 +40,7 @@ module Citeprocx
         address = Library.make(:document_new, style.handle, *settings, form, raw)
         @handle = Library::DocumentHandle.new(address)
       end
+      Library.document_set_links(@handle, true) if links
     end
 
     # Two objects would have one handle, but two locks.
@@ -178,11 +180,9 @@ module Citeprocx
     # The entries, or none if the style has no bibliography.
     def bibliography
       read do |handle|
-        ids = FFI::MemoryPointer.new(:pointer)
-        texts = FFI::MemoryPointer.new(:pointer)
-        Library.document_bibliography(handle, ids, texts)
-        ids, texts = [ids, texts].map { |place| Library.take(place.read_pointer) }
-        ids.zip(texts).map { |id, text| Entry.new(id, text) }
+        ids, texts = Library.lists(2, :document_bibliography, handle)
+        labels = Library.take(Library.make(:document_labels, handle))
+        ids.zip(texts, labels).map { |values| Entry.new(*values) }
       end
     end
 
@@ -194,6 +194,15 @@ module Citeprocx
           Library.take(Library.make(:document_render_citation, handle, raw)).first
         end
       end
+    end
+
+    # Renders each reference as if it were the only one in a document. This is for
+    # lists whose items stand on their own, such as the results of a search. The
+    # document does not get the references, and those that it has make no difference.
+    def render_each(references)
+      json = Library.text(Citeprocx.send(:json_of, references))
+      citations, *others = open { |raw| Library.lists(3, :document_render_each_json, raw, *json) }
+      citations.zip(*others).map { |values| Rendered.new(*values) }
     end
 
     def inspect = "#<#{self.class}#{" (closed)" if closed?}>"
@@ -270,11 +279,12 @@ module Citeprocx
   end
 
   # Renders a bibliography with all of these references.
-  def self.render_bibliography(style, references, locales:, lang: nil, format: :html, limits: nil)
+  def self.render_bibliography(style, references, locales:, lang: nil, format: :html,
+                               links: false, limits: nil)
     json = Library.text(json_of(references))
     with_limits(limits) do |raw|
       list = Library.make(:references_parse, *json, raw)
-      Document.open(style, locales:, lang:, format:, limits:) do |document|
+      Document.open(style, locales:, lang:, format:, links:, limits:) do |document|
         document.send(:edit, :document_add_references, list)
         document.uncited = Library.take(Library.make(:references_ids, list))
         document.update

@@ -14,7 +14,7 @@ module Citeprocx
   type citable = Citation | cite | Array[cite]
   type version = :original | :transliteration | :translation
 
-  def self.render_bibliography: (Style style, references references, locales: _ToA[Locale], ?lang: String?, ?format: format, ?limits: limits?) -> Array[Entry]
+  def self.render_bibliography: (Style style, references references, locales: _ToA[Locale], ?lang: String?, ?format: format, ?links: bool, ?limits: limits?) -> Array[Entry]
   def self.parse_runs: (String text) -> Array[Run]
 
   class Error < StandardError
@@ -79,7 +79,15 @@ module Citeprocx
   class Entry < Data
     attr_reader id: String
     attr_reader text: String
-    def self.new: (String id, String text) -> Entry
+    attr_reader label: String
+    def self.new: (String id, String text, ?String label) -> Entry
+  end
+
+  class Rendered < Data
+    attr_reader citation: String
+    attr_reader entry: String
+    attr_reader label: String
+    def self.new: (String citation, String entry, String label) -> Rendered
   end
 
   class Changes < Data
@@ -93,7 +101,8 @@ module Citeprocx
   class Run < Data
     attr_reader text: String
     attr_reader looks: Array[Symbol]
-    def self.new: (String text, Array[Symbol] looks) -> Run
+    attr_reader link: String?
+    def self.new: (String text, Array[Symbol] looks, ?String? link) -> Run
   end
 
   class Versions < Data
@@ -123,7 +132,7 @@ module Citeprocx
 
     def self.open: (Style style, locales: _ToA[Locale], ?lang: String?, ?format: format, ?limits: limits?) -> Document
       | [T] (Style style, locales: _ToA[Locale], ?lang: String?, ?format: format, ?limits: limits?) { (Document) -> T } -> T
-    def initialize: (Style style, locales: _ToA[Locale], ?lang: String?, ?format: format, ?limits: limits?) -> void
+    def initialize: (Style style, locales: _ToA[Locale], ?lang: String?, ?format: format, ?links: bool, ?limits: limits?) -> void
     def close: () -> nil
     def closed?: () -> bool
     def set_style: (Style style, locales: _ToA[Locale], ?lang: String?) -> nil
@@ -150,5 +159,6 @@ module Citeprocx
       | () -> Enumerator[String, self]
     def bibliography: () -> Array[Entry]
     def render: (citable citation, ?note: Integer?) -> String
+    def render_each: (references references) -> Array[Rendered]
   end
 end

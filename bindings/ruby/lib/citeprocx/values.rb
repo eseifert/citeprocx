@@ -55,8 +55,16 @@ module Citeprocx
     end
   end
 
-  # An entry of the bibliography.
-  Entry = Data.define(:id, :text)
+  # An entry of the bibliography. The label is what stands in the left margin, for
+  # example `"[1] "`, without markup. It is empty if the style has no such part, and
+  # it is also in the text.
+  Entry = Data.define(:id, :text, :label) do
+    def initialize(id:, text:, label: "") = super
+  end
+
+  # A reference as it looks without any others. The entry of the bibliography is
+  # empty if the style has none.
+  Rendered = Data.define(:citation, :entry, :label)
 
   # What an update has changed. The citations and the entries are hashes with the
   # new texts by their positions. The order is true if entries of the bibliography
@@ -158,16 +166,21 @@ module Citeprocx
     left_margin right_inline indent
   ].freeze
 
-  # A piece of text that looks the same everywhere. The looks are some of LOOKS.
-  Run = Data.define(:text, :looks)
+  # A piece of text that looks the same everywhere. The looks are some of LOOKS, and
+  # the link is the target of the link to which it belongs, or nil.
+  Run = Data.define(:text, :looks, :link) do
+    def initialize(text:, looks:, link: nil) = super
+  end
 
   # Takes a text of a document with the format `:runs` apart.
   def self.parse_runs(text)
     handle = Library.make(:runs_parse, *Library.text(text))
     texts = Library.texts(Library.runs_texts(handle))
     looks = texts.empty? ? [] : Library.runs_looks(handle).read_array_of_uint32(texts.size)
-    texts.zip(looks).map do |run, bits|
-      Run.new(run, LOOKS.each_with_index.filter_map { |look, bit| look if bits[bit] == 1 })
+    links = Library.texts(Library.runs_links(handle))
+    texts.zip(looks, links).map do |run, bits, link|
+      looks = LOOKS.each_with_index.filter_map { |look, bit| look if bits[bit] == 1 }
+      Run.new(run, looks, (link unless link.empty?))
     end
   ensure
     Library.runs_free(handle) if handle
