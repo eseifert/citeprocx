@@ -17,5 +17,12 @@
       { "title": "Why?", "volume": "3", "expected": "<i>Why?</i> 3", "citeproc-js": "<i>Why?</i>: 3" },
       { "type": "chapter", "title": "Why?", "volume": "3", "expected": "“Why?” 3", "citeproc-js": "“Why?”: 3" }
     ]
+  },
+  "NoBreakSpacesMeet": {
+    "why": "Two spaces that come from the style are one space, whether they are plain or not. French styles put a no-break space both behind a label and between label and number.",
+    "citation": { "layout": "<group delimiter='\u00a0'><text variable='title' suffix='.\u00a0'/><text variable='volume'/></group>" },
+    "references": [
+      { "title": "A", "volume": "3", "expected": "A.\u00a03" }
+    ]
   }
 }

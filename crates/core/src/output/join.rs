@@ -67,7 +67,8 @@ impl Buffer {
         };
         let rest = text.get(second.len_utf8()..).unwrap_or_default();
         if matches!(first, ' ' | '\u{a0}') {
-            return if second == ' ' && affixes { rest } else { text };
+            let is_double = second == ' ' || second == first;
+            return if is_double && affixes { rest } else { text };
         }
         if !matches!(second, '.' | ',' | ':' | ';' | '!' | '?') {
             return text;
@@ -167,9 +168,11 @@ mod tests {
             b.content("b");
             b.affix(") ");
             b.affix(" c\u{a0}");
-            b.affix(" d");
+            b.affix(" d\u{a0}");
+            b.affix("\u{a0}e ");
+            b.affix("\u{a0}f");
         };
-        assert_eq!(show(pieces, false), "a  (b) c\u{a0}d");
+        assert_eq!(show(pieces, false), "a  (b) c\u{a0}d\u{a0}e \u{a0}f");
     }
 
     #[test]

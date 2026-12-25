@@ -38,6 +38,7 @@ Changes of the rendered text have a section of their own, because applications m
 - `subsequent-author-substitute` compares full names. `A. Smith` was replaced by a dash behind another `A. Smith`, also if one was Ada and the other Adam.
 - Numeric styles that show no locators, such as Cell and Nature, still join the numbers of cites that have one: `5–7`, not `5,6,7`.
 - Styles that group cites and sort them, such as Harvard Cite Them Right, order cites with equal keys by their names, as in citeproc-js. Before, they kept the order of the user.
+- Two no-break spaces that meet between elements become one, like two plain spaces. Some French styles showed `sect.  3`.
 
 ## [0.3.1] - 2026-12-25
 
