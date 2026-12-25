@@ -207,5 +207,14 @@
       { "author": [{ "family": "Doe" }], "editor": [{ "family": "Roe" }, { "family": "Smith" }, { "family": "Sato" }], "expected": "Doe (Roe et al.)" },
       { "author": [{ "family": "Doe" }, { "family": "King" }], "editor": [{ "family": "Roe" }, { "family": "Smith" }, { "family": "Sato" }], "expected": "Doe, King (Roe et al.)", "citeproc-js": "Doe, King (Roe, Smith, et al.)" }
     ]
+  },
+  "AffixesOfNamesInAShortenedList": {
+    "why": "The affixes of cs:name belong to each name. In citeproc-js, they also stand around the whole list if it ends with et al.",
+    "citation": { "layout": "<names variable='author'><name form='short' prefix='[' suffix=']' et-al-min='3' et-al-use-first='2'/></names>" },
+    "terms": "<term name='et-al'>et al.</term>",
+    "references": [
+      { "author": [{ "family": "Doe" }, { "family": "Roe" }], "expected": "[Doe], [Roe]" },
+      { "author": [{ "family": "Doe" }, { "family": "Roe" }, { "family": "King" }], "expected": "[Doe], [Roe], et al.", "citeproc-js": "[[Doe], [Roe], et al.]" }
+    ]
   }
 }

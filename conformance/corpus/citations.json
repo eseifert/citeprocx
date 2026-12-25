@@ -260,5 +260,16 @@
       { "title": "Rivers", "expected": "Rivers" },
       { "title": "Storms", "author": [{ "family": "Doe" }], "expected": "Doe" }
     ]
+  },
+  "CommaBetweenANumberAndARange": {
+    "why": "The specification of CSL-M says that the test is true behind a number if the group renders a number without a term. A range is a number like any other.",
+    "style": "version='1.1mlz1'",
+    "citation": { "layout": "<group delimiter=', '><group delimiter=' '><text variable='title'/><group reject='comma-safe-numbers-only'><number variable='page'/></group></group><group require='comma-safe-numbers-only'><number variable='page'/></group></group>" },
+    "references": [
+      { "title": "Act 2", "page": "5", "expected": "Act 2, 5" },
+      { "title": "Act 2", "page": "5, 7", "expected": "Act 2, 5, 7" },
+      { "title": "Act 2", "page": "5-7", "expected": "Act 2, 5–7", "citeproc-js": "Act 2 5–7" },
+      { "title": "Act", "page": "5-7", "expected": "Act 5–7" }
+    ]
   }
 }

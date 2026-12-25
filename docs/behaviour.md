@@ -486,6 +486,7 @@ A group that fails its test uses up no variables, so a locator in it can still a
 | Input | citeproc-js | citeprocx |
 |---|---|---|
 | `comma-safe-numbers-only` for a group that only has names | can be true | false, because the group renders no number, as the specification says |
+| `comma-safe-numbers-only` behind a number, for a range such as `5-7` | false, so the comma is missing: `Act 2 5–7` | true, as for `5` and `5, 7`: `Act 2, 5–7` |
 | A number within a `cs:group` with `vertical-align="sup"` in front of the test | is a number | is none, like a number that is raised itself |
 
 ## Names
@@ -497,6 +498,8 @@ A group that fails its test uses up no variables, so a locator in it can still a
 | `et-al-subsequent-min` that is greater than `et-al-min` | also counts for the first cite, which shows more names than the style asks for | only counts for later cites, as the specification says |
 | `form="short"` with `demote-non-dropping-particle="display-and-sort"` | `Beek, van` | `van Beek`, as the specification says |
 | Format and affixes of a `cs:names` without children in `cs:substitute` | ignored, only those of the element around it count | both are used |
+| The same behind a macro or another element that contains a `cs:names` with children, but shows nothing | has the look of that `cs:names` | looks like the element around `cs:substitute` |
+| Affixes of `cs:name` in a list that is shortened to "et al." | stand around the list once more: `! ! A, ! B, et al.` | only stand around each name |
 | Two names with the same initials in one entry of the bibliography, in a style with `disambiguate-add-givenname` | both given names in full | initials, as the style says, because only cites have to be told apart |
 | A term for "et al." that starts with a bracket | stands directly behind the name: `Doe[et al.]` | a space stands between them: `Doe [et al.]` |
 | `et-al` with a format, if the term is in Chinese, Japanese, Korean, Hindi, Armenian or Georgian | no format, so `<et-al font-style="italic"/>` shows `Smith等` | the format of the style: `Smith<i>等</i>` |
@@ -554,6 +557,7 @@ The specification of CSL-M does not describe any of this. These rules follow the
 | Additional transliteration that is missing | a translation into the language of the document takes its place | is left out |
 | Upper and lower case in tags | counts | does not count |
 | Short form of a container title as an additional version | the whole title | `container-title-short` |
+| `container-title` with `form="short"` for a `legal_case` in a CSL-M style | the whole title | `container-title-short` |
 
 ## Abbreviation lists
 
