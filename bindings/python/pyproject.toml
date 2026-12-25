@@ -34,8 +34,12 @@ path = "src/citeprocx/__init__.py"
 packages = ["src/citeprocx"]
 artifacts = ["*.so", "*.dylib", "*.dll"]
 
-# Builds the library, copies it into the package and names the platform.
-[tool.hatch.build.targets.wheel.hooks.custom]
+[tool.hatch.build.targets.sdist]
+only-include = ["src", "build_library.py"]
+
+# Builds the library, copies it into the package and names the platform. The source
+# package gets the source of the library.
+[tool.hatch.build.hooks.custom]
 path = "build_library.py"
 
 [tool.mypy]

@@ -14,7 +14,7 @@ This is an early version. The interface can still change with every new minor ve
 pip install "citeprocx[locales]"
 ```
 
-There are wheels for Linux (x86-64 and ARM64, with glibc 2.28 or musl 1.2), macOS and Windows (x86-64). They work with Python 3.11 and later. For other platforms, `pip install "citeprocx @ git+https://github.com/eseifert/citeprocx#subdirectory=bindings/python"` builds the package if [Rust](https://rustup.rs/) is installed.
+There are wheels for Linux (x86-64 and ARM64, with glibc 2.28 or musl 1.2), macOS and Windows (x86-64). They work with Python 3.11 and later. On other platforms, the same command compiles the library, which needs [Rust](https://rustup.rs/) 1.94 or later and a connection to crates.io.
 
 ## Quick start
 

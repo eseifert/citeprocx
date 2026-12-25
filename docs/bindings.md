@@ -10,7 +10,7 @@
 | Ruby | [bindings/ruby](../bindings/ruby/README.md) | `gem install citeprocx citeprocx-locales` | The `ffi` gem over the library |
 | PHP | [bindings/php](../bindings/php/README.md) | `pie install eseifert/citeprocx` | An extension with the library inside |
 
-Nobody needs a compiler, except for PHP on platforms without a ready package. This page explains what all packages have in common and why they are built this way. Their READMEs explain how to use them.
+Nobody needs a compiler, except for Python and PHP on platforms without a ready package. This page explains what all packages have in common and why they are built this way. Their READMEs explain how to use them.
 
 ## Concepts
 
@@ -43,13 +43,13 @@ The [shared cases](../bindings/cases/README.md) are documents with all the texts
 
 `.github/build-library.sh` builds the library once for each platform, and the packages for Python, Java, Ruby and PHP contain the same file. For Linux it is built in the images of the Python Packaging Authority, so it needs nothing but glibc 2.28 or musl. `bindings/build-wasm.sh` builds the WebAssembly module for JavaScript and Go. Both contain only what the C interface exports, no paths of the computer, and come with the licences of all dependencies.
 
-| Platform | Python, Java, Ruby | PHP | JavaScript, Go |
+| Platform | Python, PHP | Java, Ruby | JavaScript, Go |
 |---|---|---|---|
 | Linux with glibc, x86-64 and ARM | yes | yes | yes |
 | Linux with musl, x86-64 and ARM | yes | yes | yes |
 | macOS, x86-64 and ARM | yes | yes | yes |
 | Windows, x86-64 | yes | yes | yes |
-| Everything else | no | from source | yes, but in Go only amd64 and arm64 have machine code, and other processors are many times slower |
+| Everything else | from source | no | yes, but in Go only amd64 and arm64 have machine code, and other processors are many times slower |
 
 ## Speed
 

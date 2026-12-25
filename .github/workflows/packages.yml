@@ -206,10 +206,22 @@ jobs:
         run: |
           cp dist/linux-x86_64/libciteprocx.so bindings/python/src/citeprocx/
           bindings/python/check.sh
+      - name: Compile the source package
+        env:
+          # The compiler takes minutes for the best code, and this is only a test.
+          CARGO_PROFILE_RELEASE_PACKAGE_LTO: "off"
+          CARGO_PROFILE_RELEASE_PACKAGE_OPT_LEVEL: 1
+        run: |
+          uv build --wheel --out-dir compiled wheels/citeprocx-*.tar.gz
+          uv venv compiled/venv
+          uv pip install --python compiled/venv compiled/*.whl pytest
+          compiled/venv/bin/python -m pytest bindings/python/tests
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wheels
-          path: wheels/citeprocx-*.whl
+          path: |
+            wheels/citeprocx-*.whl
+            wheels/citeprocx-*.tar.gz
           if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -249,7 +261,7 @@ jobs:
           python-version: ${{ matrix.version }}
       - run: python -m pip install pytest
       # Only the wheels, or else a missing one would come from PyPI.
-      - run: python -m pip install --no-index --find-links wheels "citeprocx[locales]"
+      - run: python -m pip install --no-index --only-binary citeprocx,citeprocx-locales --find-links wheels "citeprocx[locales]"
       - run: pytest tests ../locales/python
         working-directory: bindings/python
   java-package:

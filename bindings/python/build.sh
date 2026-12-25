@@ -1,6 +1,6 @@
 #!/bin/sh
-# Builds a wheel for each library that .github/build-library.sh has made, and the
-# one with the locales: build.sh LIBRARIES OUTPUT. It needs uv.
+# Builds a wheel for each library that .github/build-library.sh has made, the source
+# package, and the wheel with the locales: build.sh LIBRARIES OUTPUT. It needs uv.
 set -eu
 libraries=$(cd "$1" && pwd)
 mkdir -p "$2"
@@ -24,4 +24,5 @@ for directory in "$libraries"/*/; do
   cp "$directory"LICENSES-* .
   CITEPROCX_LIBRARY=$found CITEPROCX_PLATFORM=$tag uv build -q --wheel --out-dir "$output" .
 done
+uv build -q --sdist --out-dir "$output" .
 uv build -q --wheel --out-dir "$output" ../locales/python

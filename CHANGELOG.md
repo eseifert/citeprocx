@@ -15,6 +15,7 @@ Changes of the rendered text have a section of their own, because applications m
 - `Document::render_each` renders each reference as if it were the only one, for example for search results
 - C and C++: `cpx_document_set_links`, `cpx_document_labels`, `cpx_document_render_each` and `cpx_runs_links`
 - Python: `links=True` for `Document` and `render_bibliography`, `Document.render_each`, `Entry.label` and `Run.link`
+- Python: a source package, from which `pip` compiles the library on platforms without a wheel
 - JavaScript: the option `links`, `Document.renderEach`, and `label` and `link` of entries and runs
 - Ruby: the option `links`, `Document#render_each`, `Entry#label` and `Run#link`
 - Go: `WithLinks`, `Document.RenderEach`, `Entry.Label` and `Run.Link`
