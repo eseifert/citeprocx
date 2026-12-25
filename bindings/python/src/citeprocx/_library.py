@@ -152,6 +152,7 @@ document_set_style = _fallible(_slow, "document_set_style", c_void_p, c_void_p, 
 document_add_json = _fallible(_slow, "document_add_json", c_void_p, *_TEXT)
 document_add_references = _fallible(_slow, "document_add_references", c_void_p, c_void_p)
 document_set_abbreviations = _fallible(_slow, "document_set_abbreviations", c_void_p, *_TEXT)
+document_set_links = _fallible(_fast, "document_set_links", c_void_p, c_bool)
 document_set_languages = _fallible(_fast, "document_set_languages", c_void_p, c_void_p)
 document_remove_reference = _fallible(_slow, "document_remove_reference", c_void_p, *_TEXT)
 document_set_uncited = _fallible(
@@ -172,7 +173,11 @@ document_update = _fallible(_slow, "document_update", c_void_p, _OUT)
 document_citation = _declare(_fast, "document_citation", c_void_p, c_void_p, c_size_t, _LENGTH)
 document_citations = _fallible(_slow, "document_citations", c_void_p, _OUT)
 document_bibliography = _fallible(_slow, "document_bibliography", c_void_p, _OUT, _OUT)
+document_labels = _fallible(_slow, "document_labels", c_void_p, _OUT)
 document_render_citation = _fallible(_slow, "document_render_citation", c_void_p, c_void_p, _OUT)
+document_render_each_json = _fallible(
+    _slow, "document_render_each_json", c_void_p, *_TEXT, _OUT, _OUT, _OUT
+)
 document_free = _declare(_slow, "document_free", None, c_void_p)
 
 changes_citations = _declare(_fast, "changes_citations", c_void_p, c_void_p, _LENGTH)
@@ -185,6 +190,7 @@ changes_free = _declare(_fast, "changes_free", None, c_void_p)
 runs_parse = _fallible(_slow, "runs_parse", *_TEXT, _OUT)
 runs_texts = _declare(_fast, "runs_texts", c_void_p, c_void_p)
 runs_looks = _declare(_fast, "runs_looks", c_void_p, c_void_p)
+runs_links = _declare(_fast, "runs_links", c_void_p, c_void_p)
 runs_free = _declare(_fast, "runs_free", None, c_void_p)
 
 

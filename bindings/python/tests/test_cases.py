@@ -109,7 +109,7 @@ def test_case(path: Path) -> None:
             assert answer == step.get("expect")
         bibliography = document.bibliography
         assert list(document) == case["citations"]
-        assert [list(entry) for entry in bibliography] == case["bibliography"]
+        assert [[entry.id, entry.text] for entry in bibliography] == case["bibliography"]
         if "runs" in case:
             texts = [*document, *(entry.text for entry in bibliography)]
             assert list(runs(texts)) == case["runs"]

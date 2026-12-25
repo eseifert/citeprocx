@@ -14,6 +14,11 @@ Changes of the rendered text have a section of their own, because applications m
 - The entries of a bibliography have a `label`: what stands in the left margin, such as `[1] `, without markup. Its length tells how wide the column has to be
 - `Document::render_each` renders each reference as if it were the only one, for example for search results
 - C and C++: `cpx_document_set_links`, `cpx_document_labels`, `cpx_document_render_each` and `cpx_runs_links`
+- Python: `links=True` for `Document` and `render_bibliography`, `Document.render_each`, `Entry.label` and `Run.link`
+
+### Changed
+
+- Python: `Entry` and `Run` have a third value, so code that unpacks them, as in `for id, text in …`, needs another name or `entry.text`
 
 ## [0.4.0] - 2026-12-25
 

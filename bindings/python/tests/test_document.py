@@ -127,6 +127,40 @@ def test_render_bibliography(style: Style, locales: list[Locale]) -> None:
     assert caught.value.kind == "limit"
 
 
+def test_links_and_labels(locales: list[Locale]) -> None:
+    xml = (FILES / "numeric.csl").read_text("utf-8")
+    # An entry that has blocks of its own has no left margin.
+    linked = Style.parse(xml.replace(' display="block"', ""))
+    data = [{"id": i, "type": "book", "title": i, "DOI": f"10.1/{i}"} for i in "ab"]
+    target = "https://doi.org/10.1/b"
+    for links in (False, True):
+        entries = citeprocx.render_bibliography(linked, data, locales=locales, links=links)
+        assert [entry.label for entry in entries] == ["[1]", "[2]"]
+        assert (f'<a href="{target}">' in entries[1].text) == links
+        with Document(linked, locales=locales, format="runs", links=links) as document:
+            entry = document.render_each(data)[1].entry
+            found = {run.text: run.link for run in citeprocx.parse_runs(entry)}
+            assert found["10.1/b"] == (target if links else "")
+
+
+def test_render_each(document: Document, locales: list[Locale]) -> None:
+    document.append("doe")
+    each = document.render_each(REFERENCES)
+    # Two works by Doe from 2020 need no letters if they stand alone.
+    assert [item.citation for item in each[:2]] == ["(Doe 2020)", "(Doe 2020)"]
+    assert each[0] == ("(Doe 2020)", "Doe, Jane. 2020. On Citations.", "")
+    assert document.render_each([]) == []
+    # The edit from above still waits for its update.
+    with pytest.raises(RuntimeError, match="update"):
+        document[0]
+    document.update()
+    document.render_each(REFERENCES)
+    assert document[0] == "(Doe 2020)" and len(document.bibliography) == 1
+    with pytest.raises(CiteprocError) as caught:
+        document.render_each("[")
+    assert caught.value.kind == "syntax"
+
+
 def test_threads(style: Style, locales: list[Locale]) -> None:
     """Threads share the style, the locales and one of the documents."""
     shared = Document(style, locales=locales)

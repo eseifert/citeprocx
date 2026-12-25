@@ -73,7 +73,9 @@ def test_errors() -> None:
 
 def test_runs() -> None:
     runs = citeprocx.parse_runs("a\x1bib\x1bbc\x1b/\x1b/")
-    assert runs == [("a", Look.NORMAL), ("b", Look.ITALIC), ("c", Look.ITALIC | Look.BOLD)]
+    looks = [(run.text, run.look) for run in runs]
+    assert looks == [("a", Look.NORMAL), ("b", Look.ITALIC), ("c", Look.ITALIC | Look.BOLD)]
+    assert runs[0] == ("a", Look.NORMAL, "")
 
 
 @pytest.mark.skipif(

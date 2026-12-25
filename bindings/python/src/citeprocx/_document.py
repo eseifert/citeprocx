@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import operator
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from ctypes import byref, c_char_p, c_size_t, c_void_p
 from threading import Lock
 from types import TracebackType
@@ -19,6 +19,7 @@ from ._types import (
     Format,
     Languages,
     Limits,
+    Rendered,
     languages_handle,
     limits_handle,
     new_citation,
@@ -31,6 +32,9 @@ class Document(Sequence[str]):
     It is a sequence with the texts of the citations, which can be edited. Edits
     are cheap and only collected. :meth:`update` renders them and tells which
     texts are new. Reading a text before that is an error.
+
+    With ``links``, the variables ``URL``, ``DOI``, ``PMID`` and ``PMCID`` become
+    links.
 
     A document can be used by several threads, but only one at a time gets to
     work with it.
@@ -45,6 +49,7 @@ class Document(Sequence[str]):
         locales: Iterable[Locale],
         lang: str | None = None,
         format: Format = "html",
+        links: bool = False,
         limits: Limits | None = None,
     ) -> None:
         self._lock = Lock()
@@ -64,6 +69,8 @@ class Document(Sequence[str]):
                 byref(handle),
             )
         self._handle = handle
+        if links:
+            lib.document_set_links(handle, True)
 
     # The caller of these methods has the lock.
 
@@ -267,6 +274,21 @@ class Document(Sequence[str]):
         finally:
             lib.citation_free(new)
 
+    def render_each(self, references: References) -> list[Rendered]:
+        """Renders each reference as if it were the only one in a document.
+
+        This is for lists whose items stand on their own, such as the results of
+        a search. The document does not get the references, and those that it has
+        make no difference.
+        """
+        data = json_of(references)
+        with self._lock:
+            handle = self._open()
+            lists = _lists(
+                3, lambda *out: lib.document_render_each_json(handle, data, len(data), *out)
+            )
+        return list(map(Rendered, *lists))
+
 
 def render_bibliography(
     style: Style,
@@ -275,11 +297,14 @@ def render_bibliography(
     locales: Iterable[Locale],
     lang: str | None = None,
     format: Format = "html",
+    links: bool = False,
     limits: Limits | None = None,
 ) -> list[Entry]:
     """Renders a bibliography with all of these references."""
     data = json_of(references)
-    with Document(style, locales=locales, lang=lang, format=format, limits=limits) as document:
+    with Document(
+        style, locales=locales, lang=lang, format=format, links=links, limits=limits
+    ) as document:
         parsed = c_void_p()
         with limits_handle(limits) as raw_limits:
             lib.references_parse(data, len(data), raw_limits, byref(parsed))
@@ -317,13 +342,19 @@ def _pairs(positions: lib.Function, texts: lib.Function, changes: c_void_p) -> d
 
 
 def _entries(handle: c_void_p) -> list[Entry]:
-    ids, texts = c_void_p(), c_void_p()
+    ids, texts = _lists(2, lambda *out: lib.document_bibliography(handle, *out))
+    return list(map(Entry, ids, texts, lib.list_of(lib.document_labels, handle)))
+
+
+def _lists(count: int, call: Callable[..., None]) -> list[list[str]]:
+    """Calls a function that makes several lists of texts."""
+    lists = [c_void_p() for _ in range(count)]
     try:
-        lib.document_bibliography(handle, byref(ids), byref(texts))
-        return list(map(Entry, lib.texts(ids), lib.texts(texts)))
+        call(*map(byref, lists))
+        return [lib.texts(texts) for texts in lists]
     finally:
-        lib.texts_free(ids)
-        lib.texts_free(texts)
+        for texts in lists:
+            lib.texts_free(texts)
 
 
 def _uncited(ids: Iterable[str]) -> tuple[Any, Any, int]:

@@ -58,6 +58,19 @@ class Entry(NamedTuple):
 
     id: str
     text: str
+    #: What stands in the left margin, for example ``"[1] "``, without markup. It
+    #: is empty if the style has no such part, and it is also in the text.
+    label: str = ""
+
+
+class Rendered(NamedTuple):
+    """A reference as it looks without any others."""
+
+    citation: str
+    #: The entry of the bibliography, or empty if the style has none.
+    entry: str
+    #: The label of the entry.
+    label: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -258,6 +271,8 @@ class Run(NamedTuple):
 
     text: str
     look: Look
+    #: The target of the link to which the run belongs, or empty.
+    link: str = ""
 
 
 def parse_runs(text: str) -> list[Run]:
@@ -267,6 +282,7 @@ def parse_runs(text: str) -> list[Run]:
     try:
         parts = lib.texts(lib.runs_texts(handle))
         looks = lib.numbers(lib.runs_looks(handle), len(parts), c_uint32)
+        links = lib.texts(lib.runs_links(handle))
     finally:
         lib.runs_free(handle)
-    return [Run(part, Look(look)) for part, look in zip(parts, looks, strict=True)]
+    return list(map(Run, parts, map(Look, looks), links))
