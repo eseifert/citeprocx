@@ -15,7 +15,7 @@ use crate::error::{Error, Limits, Result};
 use crate::options::{CitationOptions, GivennameRule};
 use crate::person::Person;
 use crate::reference::{Field, Name, Reference};
-use crate::render::detail::{Detail, Given, NameList, year_suffix};
+use crate::render::detail::{Detail, Given, NameList, has_same_given_names, year_suffix};
 use crate::renderer::{self, Renderer};
 use crate::vocab::Variable;
 
@@ -81,7 +81,7 @@ struct Set<'s> {
 }
 
 /// What names can do to tell cites apart. This does not depend on the order of
-/// the bibliography.
+/// the bibliography, but the order can depend on the names.
 #[derive(Default)]
 pub(super) struct ByNames {
     /// For the reference at each place, the number of the text of its cite,
@@ -94,7 +94,8 @@ pub(super) struct ByNames {
 }
 
 impl Document<'_> {
-    /// Tells references apart by their names.
+    /// Tells references apart by their names. If this changes how they are
+    /// sorted, their sort keys are forgotten.
     pub(super) fn disambiguate_names(&mut self, order: &[u32]) -> Result<ByNames> {
         let options = &self.style.citation_options;
         let has_suffix = options.disambiguate_add_year_suffix;
@@ -139,6 +140,20 @@ impl Document<'_> {
         for member in done {
             if let Some(cite) = cites.get_mut(member.place as usize) {
                 *cite = Some((member.text, member.detail));
+            }
+        }
+        if rules.expands_all && self.style.has_sort_keys() {
+            for (source, cite) in self.sources.iter_mut().zip(&cites) {
+                let detail = cite.as_ref().and_then(|(_, detail)| detail.as_ref());
+                if let Some(source) = source
+                    && !has_same_given_names(source.detail.as_deref(), detail.map(|d| &**d))
+                {
+                    source.keys = [None, None];
+                    source.rank = None;
+                    source.detail = detail.cloned();
+                    self.revision += 1;
+                    source.revision = self.revision;
+                }
             }
         }
         Ok(ByNames {
@@ -383,7 +398,7 @@ impl Rules {
         Rules {
             adds_names: options.disambiguate_add_names,
             adds_given: options.disambiguate_add_givenname,
-            expands_all: options.disambiguate_add_givenname && rule != GivennameRule::ByCite,
+            expands_all: options.expands_all_names(),
             is_primary: matches!(
                 rule,
                 GivennameRule::PrimaryName | GivennameRule::PrimaryNameWithInitials

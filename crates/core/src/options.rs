@@ -149,6 +149,12 @@ impl Default for CitationOptions {
 }
 
 impl CitationOptions {
+    /// Whether names that look the same are told apart in the whole document,
+    /// and not only in ambiguous cites.
+    pub fn expands_all_names(&self) -> bool {
+        self.disambiguate_add_givenname && self.givenname_rule != GivennameRule::ByCite
+    }
+
     pub fn read<'a>(&mut self, a: &mut Attribute<'a>, strings: &mut Interner<'a>) -> Result<()> {
         match a.name {
             "cite-group-delimiter" => self.cite_group_delimiter = Some(add(a, strings)),

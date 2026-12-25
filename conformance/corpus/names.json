@@ -121,5 +121,22 @@
     "references": [
       { "author": [{ "family": "Doe" }, { "family": "Roe" }], "expected": "Doe [et al.]", "citeproc-js": "Doe[et al.]" }
     ]
+  },
+  "SortedByGivenNamesThatAreAdded": {
+    "why": "A key is what the macro would ordinarily render, and that shows the initials here, except behind et al.",
+    "citation": {
+      "attributes": "et-al-min='2' et-al-use-first='1' disambiguate-add-names='true' disambiguate-add-givenname='true' givenname-disambiguation-rule='primary-name'",
+      "sort": "<key macro='names'/><key variable='issued'/>",
+      "layout": "<text macro='names'/><date variable='issued' prefix=' '><date-part name='year'/></date>"
+    },
+    "macros": "<macro name='names'><names variable='author'><name form='short' initialize-with='. '/></names></macro>",
+    "references": [
+      { "author": [{ "family": "Doe", "given": "Zoe" }], "issued": { "date-parts": [[2001]] } },
+      { "author": [{ "family": "Doe", "given": "Adam" }, { "family": "Zed", "given": "Kim" }], "issued": { "date-parts": [[2005]] } },
+      { "author": [{ "family": "Doe", "given": "Adam" }, { "family": "Abel", "given": "Kim" }], "issued": { "date-parts": [[2005]] } }
+    ],
+    "citations": [
+      { "cites": [{ "id": "1" }, { "id": "2" }, { "id": "3" }], "expected": "A. Doe, Zed 2005; A. Doe, Abel 2005; Z. Doe 2001" }
+    ]
   }
 }

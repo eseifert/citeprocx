@@ -302,9 +302,12 @@ impl<'a> Renderer<'a> {
         cite: &Cite,
     ) -> Result<()> {
         let mut number = [0; 10];
+        // Names that are told apart in the whole document are sorted that way.
+        let expands_all = self.setup.style.citation_options.expands_all_names();
         let item = Item {
             citation_number: digits(cite.number, &mut number),
             in_bibliography,
+            detail: cite.detail.filter(|_| expands_all),
             ..Item::new(cite.reference)
         };
         let work = keys.add(

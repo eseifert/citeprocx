@@ -46,6 +46,7 @@ Changes of the rendered text have a section of their own, because applications m
 - Entries and cites come last if the macro they are sorted by finds none of its variables. Before, a term in it such as `[online]` put them first.
 - `capitalize-first` changes words with a capital behind an apostrophe or period: `L’Europe`, `O.O.`. With `capitalize-all`, `n.d.` becomes `N.D.`.
 - An empty `range-delimiter` counts as not set, as in citeproc-js: `2001–2002`. 17 styles showed `20012002`.
+- Given names that a `givenname-disambiguation-rule` other than `by-cite` adds now count in sort keys, so `A. Doe 2005` comes before `Z. Doe 2001`.
 
 ## [0.3.1] - 2026-12-25
 

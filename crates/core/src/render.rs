@@ -225,9 +225,15 @@ impl<'a> Item<'a> {
         }
     }
 
+    /// What tells the cite from others apart from given names. Sort keys never
+    /// have it, because the letters behind the years follow the order.
+    fn own_detail(&self) -> Option<&'a Detail> {
+        self.detail.filter(|_| self.sort.is_none())
+    }
+
     /// The letters behind the year that this document needs.
     fn year_suffix(&self) -> &'a str {
-        self.detail.map_or("", |detail| &detail.year_suffix)
+        self.own_detail().map_or("", |detail| &detail.year_suffix)
     }
 
     /// A date and its text if it could not be read.
@@ -542,7 +548,7 @@ impl<'a> Walker<'a> {
         memory.number_end = 0;
         memory.passed = None;
         memory.entry_names = EntryNames::default();
-        let has_suffix = !item.year_suffix().is_empty() && item.sort.is_none();
+        let has_suffix = !item.year_suffix().is_empty();
         out.language = item.language;
         Walker {
             setup,

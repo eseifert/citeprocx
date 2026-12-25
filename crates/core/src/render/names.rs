@@ -252,12 +252,13 @@ impl<'a> Walker<'a> {
 
     /// The names that must be shown to tell this cite from others.
     fn names_detail(&self, variable: Variable) -> Option<&'a NamesDetail> {
-        let detail = self.item.detail.filter(|_| self.item.sort.is_none());
-        detail.and_then(|detail| detail.names(variable))
+        self.item.detail?.names(variable)
     }
 
     fn shown(&self, options: &NameOptions, list: &List) -> Shown {
-        let detail = self.names_detail(list.variable);
+        // Sort keys leave out what the options hide.
+        let detail = self.item.own_detail();
+        let detail = detail.and_then(|detail| detail.names(list.variable));
         Shown::new(list.names.len(), options, detail)
     }
 

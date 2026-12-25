@@ -249,6 +249,8 @@ Sort keys are compared by the collation rules of the language of the document. T
 
 Names in a key are written with the family name first, without labels, the word for "and" and "et al.". A key for a name variable follows the options for "et al." and initials of its `cs:citation` or `cs:bibliography`. A key that counts names is 0 if there are none, so it does not count as missing. All dates in a key become numbers with the parts that the style shows, so affixes and the order of the parts do not matter.
 
+Where names are told apart in the whole document, which is every `givenname-disambiguation-rule` but `by-cite`, the initials or given names that a cite needs are part of the key. So `A. Doe` comes before `Z. Doe` although the style only asks for the family name. Names that are added in front of "et al." are not part of it.
+
 | Input | citeproc-js | citeprocx |
 |---|---|---|
 | A `term` or `value` that stands in for a missing name or date in a key, for example "Anonymous" or "n.d." | the key counts as missing | sorted by this text |

@@ -204,6 +204,12 @@ impl Style {
         self.bibliography.is_some()
     }
 
+    /// Whether cites or entries are sorted at all.
+    pub(crate) fn has_sort_keys(&self) -> bool {
+        let mut sections = self.bibliography.iter().chain([&self.citation]);
+        sections.any(|section| !section.sort.is_empty())
+    }
+
     /// Whether all lines of a bibliography entry but the first are indented.
     /// Like the other options below, this is for the application, which lays out
     /// the entries.

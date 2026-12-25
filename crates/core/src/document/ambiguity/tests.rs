@@ -10,9 +10,13 @@ const YEAR: &str = "<date variable='issued'><date-part name='year'/></date>";
 const AUTHOR: &str = "<names variable='author'><name form='short'/></names>";
 
 fn style(options: &str, citation: &str, bibliography: &str) -> Box<Style> {
+    style_with(options, citation, bibliography, "")
+}
+
+fn style_with(options: &str, citation: &str, bibliography: &str, macros: &str) -> Box<Style> {
     let xml = format!(
         "<style xmlns='http://purl.org/net/xbiblio/csl' class='in-text' version='1.0'>\
-         <info><title>T</title><id>i</id></info>\
+         <info><title>T</title><id>i</id></info>{macros}\
          <citation {options}><layout delimiter='; '>{citation}</layout></citation>\
          <bibliography>{bibliography}</bibliography></style>"
     );
@@ -521,4 +525,47 @@ fn forgets_long_texts() {
         document.update().unwrap();
         assert!(document.texts.bytes() < 6_000_000);
     }
+}
+
+#[test]
+fn sorts_by_the_given_names_that_are_added() {
+    let name = "<names variable='author'><name form='short' initialize-with='. '/></names>";
+    let layout = format!("{name}{YEAR}<text variable='year-suffix'/>");
+    let sort = format!("<sort><key macro='names'/></sort><layout>{layout}</layout>");
+    let macros = format!("<macro name='names'>{name}</macro>");
+    let with_rule = |rule| {
+        let options = format!(
+            "{SUFFIX} disambiguate-add-givenname='true' givenname-disambiguation-rule='{rule}'"
+        );
+        style_with(&options, &layout, &sort, &macros)
+    };
+    let lines = [
+        "A | Doe Zoe | 2001",
+        "B | Doe Adam | 2001",
+        "C | Doe Zoe | 2001",
+    ];
+    let by_cite = with_rule("by-cite");
+    assert_eq!(
+        entries(&document(&by_cite, &lines)),
+        ["Z. Doe2001a", "A. Doe2001", "Z. Doe2001b"]
+    );
+    let all = with_rule("all-names");
+    let sorted = ["A. Doe2001", "Z. Doe2001a", "Z. Doe2001b"];
+    assert_eq!(entries(&document(&all, &lines)), sorted);
+
+    // One after the other, and without the name that needs the initials.
+    let mut one_by_one = document(&all, &lines[..1]);
+    assert_eq!(entries(&one_by_one), ["Doe2001"]);
+    for (id, line) in lines.iter().enumerate().skip(1) {
+        one_by_one.add_references([reference(id, line)]);
+        let cites = vec![Cite::new(id.to_string())];
+        one_by_one
+            .push_citation(Citation { cites, note: 0 })
+            .unwrap();
+        one_by_one.update().unwrap();
+    }
+    assert_eq!(entries(&one_by_one), sorted);
+    one_by_one.remove_citation(1).unwrap();
+    one_by_one.update().unwrap();
+    assert_eq!(entries(&one_by_one), ["Doe2001a", "Doe2001b"]);
 }

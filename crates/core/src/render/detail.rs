@@ -92,6 +92,16 @@ impl GivenNames {
     }
 }
 
+/// Whether the same is shown of all given names.
+pub fn has_same_given_names(a: Option<&Detail>, b: Option<&Detail>) -> bool {
+    fn changed(detail: Option<&Detail>) -> impl Iterator<Item = (Variable, &GivenNames)> {
+        let names = detail.into_iter().flat_map(|detail| &detail.names);
+        let given = names.map(|names| (names.variable, &names.given));
+        given.filter(|&(_, given)| *given != GivenNames::default())
+    }
+    changed(a).eq(changed(b))
+}
+
 /// A list of names in the short form of a cite.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct NameList {
