@@ -145,7 +145,7 @@ impl<'a> Walker<'a> {
         if csl_m && !is_text && variable == Variable::CollectionNumber {
             self.note_year(text);
         }
-        if csl_m && variable == Variable::Locator {
+        if variable == Variable::Locator {
             // A cite shows it only once.
             self.memory.used.push(variable);
         }

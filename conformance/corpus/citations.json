@@ -165,5 +165,12 @@
     "macros": "<macro name='key'><names variable='author'><name form='short'/><substitute><text variable='title' prefix='«\u00a0' suffix='\u00a0»'/></substitute></names></macro>",
     "references": [{ "title": "Rivières" }, { "author": [{ "family": "Doe" }] }, { "author": [{ "family": "Roy" }] }],
     "citations": [{ "cites": [{ "id": "1" }, { "id": "2" }, { "id": "3" }], "expected": "Doe; «\u00a0Rivières\u00a0»; Roy" }]
+  },
+  "LocatorShownTwice": {
+    "why": "Some styles have a general element for the locator behind a special one for pages. The specification does not say that a locator appears once, but nobody wants to read the same number twice.",
+    "citation": { "delimiter": "; ", "layout": "<group><text variable='title'/><choose><if locator='page'><text variable='locator' prefix=': '/></if></choose><group delimiter=' ' prefix=' '><label variable='locator' form='short'/><text variable='locator'/></group></group>" },
+    "terms": "<term name='page' form='short'>p.</term><term name='note' form='short'>n.</term>",
+    "references": [{ "title": "Winter" }, { "title": "Autumn" }],
+    "citations": [{ "cites": [{ "id": "1", "locator": "5" }, { "id": "2", "locator": "5", "label": "note" }], "expected": "Winter: 5; Autumn n. 5" }]
   }
 }

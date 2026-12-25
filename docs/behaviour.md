@@ -99,7 +99,7 @@ A space is added between a cite and its prefix or suffix where a word would othe
 
 A locator can start with one of the abbreviated labels `app.`, `art.`, `bk.`, `ch.`, `col.`, `fig.`, `fol.`, `l.`, `n.`, `no.`, `op.`, `p.`, `pp.`, `para.`, `pt.`, `r.`, `sec.`, `supp.`, `sv.`, `tbl.`, `tit.`, `vol.` and `vrs.`, which then replaces the given label. In a CSL-M style, it can also start with `rn.`, `sch.`, `subch.`, `subpara.` or `subsec.`, as the specification of CSL-M says, although citeproc-js does not know these. In a plain style, labels further inside are ordinary text.
 
-A CSL-M style shows the locator only the first time it asks for it. The condition `variable="locator"` stays true, as the specification of CSL-M says.
+A cite shows its locator only the first time that the style asks for it, together with labels and other texts in the group around the later ones. The condition `variable="locator"` stays true. The specification of CSL-M says so, and in plain styles this follows citeproc-js, because some of them would repeat it by mistake: `(Doe 2001: 5 5)`.
 
 The locator of a CSL-M style can contain a date and another text behind a `|`, as in `123|2010-12-01 extra`. They become `locator-date` and `locator-extra`. If they differ from those of the cite before, the position is `subsequent` and not `ibid`.
 

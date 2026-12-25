@@ -167,7 +167,7 @@ fn a_number_can_be_cut() {
 fn a_locator_appears_once() {
     let twice = "<number variable='locator'/><text variable='locator'/>";
     assert_eq!(show("5", twice), "5");
-    assert_eq!(cite("1.0", "5", twice).unwrap(), "55");
+    assert_eq!(cite("1.0", "5", twice).unwrap(), "5");
 }
 
 #[test]
