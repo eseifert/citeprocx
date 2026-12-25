@@ -24,6 +24,7 @@ Changes of the rendered text have a section of their own, because applications m
 - Single letters and code keep their small letters in title case, as in `a 5 m Wave`, `$x$`, `&amp;`, `#metoo` and `et al.`.
 - In sentence case, a first word with capitals such as `PhD`, `DNA` or `iPhone` stays as it is. Before, it became `Phd`.
 - References with the `language` `English` or `eng` count as English, so their titles are in title case if the style asks for it.
+- Dates in English words are read, also in `note`: `Sept. 2020`, `4 March 2020`, `March 4–9, 2020`, `Spring 2020`, `44 BC`. Before, they were shown as they are.
 
 ## [0.3.1] - 2026-12-25
 

@@ -1,5 +1,7 @@
 //! The dates of references.
 
+mod words;
+
 use crate::error::Result;
 use crate::json::{Reader, Value};
 
@@ -138,7 +140,7 @@ impl Date {
 
     /// Reads a date from text: a day, month or year, or a range of them such
     /// as `2004/2006`. A `~` or `?` marks an uncertain date. Returns nothing
-    /// if the text is something else, which is then shown as it is.
+    /// if the text is something else.
     pub fn parse(text: &str) -> Option<Self> {
         let marks = ['~', '?'];
         let uncertain = text.contains(marks);
@@ -170,6 +172,19 @@ impl Date {
             start,
             end: RangeEnd::Date(end),
             uncertain,
+        })
+    }
+
+    /// Reads a date like `parse`, or one in English words. A text that is
+    /// something else is shown as it is.
+    pub fn from_text(text: &str) -> Option<Self> {
+        Self::parse(text).or_else(|| {
+            let marks = ['~', '?'];
+            let date = words::parse(text.trim_matches(|c: char| marks.contains(&c)).trim())?;
+            Some(Date {
+                uncertain: date.uncertain || text.contains(marks),
+                ..date
+            })
         })
     }
 }

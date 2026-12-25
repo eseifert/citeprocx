@@ -714,7 +714,7 @@ impl Builder {
     }
 
     fn date_from_text(&mut self, text: &str) -> Option<Field> {
-        match Date::parse(text) {
+        match Date::from_text(text) {
             Some(date) => Some(self.add_date(date, Span::default())),
             None if text.trim().is_empty() => None,
             None => {
