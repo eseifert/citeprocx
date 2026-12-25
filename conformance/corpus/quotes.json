@@ -52,5 +52,10 @@
     "citation": { "layout": "<text macro='journal' strip-periods='true' suffix='.'/>" },
     "macros": "<macro name='journal'><text variable='container-title'/><text variable='edition' prefix='. ' suffix='.'/></macro>",
     "references": [{ "container-title": "J. Sea Res", "edition": "Rev", "expected": "J Sea Res Rev.", "citeproc-js": "J Sea Res. Rev." }]
+  },
+  "EllipsisBehindQuotationMarks": {
+    "why": "punctuation-in-quote moves periods. The dots of an ellipsis are no periods and belong together.",
+    "citation": { "layout": "<group delimiter=', '><text variable='title' quotes='true' suffix='...'/><text value='op. cit.'/></group>" },
+    "references": [{ "title": "Tides", "expected": "“Tides”..., op. cit.", "citeproc-js": "“Tides.,” op. cit." }]
   }
 }

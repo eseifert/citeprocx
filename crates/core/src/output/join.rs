@@ -84,7 +84,9 @@ impl Buffer {
             }
             Kept::Both => {}
         }
-        if !punctuation_in_quote || !matches!(second, '.' | ',' | '!' | '?') {
+        // The dots of an ellipsis stay together.
+        let moves = matches!(second, '.' | ',' | '!' | '?') && !rest.starts_with('.');
+        if !punctuation_in_quote || !moves {
             return text;
         }
         // Everything that ends or starts here moves behind the punctuation,
@@ -192,6 +194,7 @@ mod tests {
         assert_eq!(after(&[",", ". b"], true), "[<A,.>] b");
         assert_eq!(after(&[":", "! b"], true), "[<A!>] b");
         assert_eq!(after(&[")", ". b"], true), "[<A>]). b");
+        assert_eq!(after(&["...", ", b"], true), "[<A>]..., b");
     }
 
     #[test]
