@@ -34,7 +34,7 @@ These rules hold for all languages:
 - A document belongs to one thread at a time. The packages protect it with a lock where threads are common, because two threads at once would corrupt memory.
 - No handle, status or pointer is visible.
 - `Style.locales` lists the locales that a style asks for, so the application can load exactly these files. If one is missing, its terms come from the next one in the list. If there is none of them at all, making the document is an error that points to the locales, because words such as "and" would silently be left out.
-- The packages do not contain the locales, because these are under CC BY-SA 3.0. For Rust, Python, JavaScript, Java and Ruby, a [package of its own](../bindings/locales/README.md) offers them. Go programs embed the files that they need, and PHP programs can use the package of the CSL project. The same applies to the styles, which have [packages](../bindings/styles/README.md) for Python and JavaScript.
+- The packages do not contain the locales, because these are under CC BY-SA 3.0. For Rust, Python, JavaScript, Java and Ruby, a [package of its own](../bindings/locales/README.md) offers them. Go programs embed the files that they need, and PHP programs can use the package of the CSL project. The same applies to the styles, which have [packages](../bindings/styles/README.md) for Python, JavaScript and Rust.
 - One call renders a list of references without a document of its own, because that is all that many web pages need.
 
 The [shared cases](../bindings/cases/README.md) are documents with all the texts that every package has to return for them, byte for byte. They cover the output formats, edits, notes, legal modules, several languages and limits.

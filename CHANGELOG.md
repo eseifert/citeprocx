@@ -8,7 +8,8 @@ Changes of the rendered text have a section of their own, because applications m
 
 ### Added
 
-- Python and JavaScript: the package `citeprocx-styles` with all styles of the CSL project in 6 MB. It knows former names
+- Python, JavaScript and Rust: the package `citeprocx-styles` with all styles of the CSL project in 6 MB. It knows former names
+- Rust: `citeprocx-styles` without default features only has the styles that Zotero contains, in 0.2 MB
 
 ## [0.4.0] - 2026-12-25
 

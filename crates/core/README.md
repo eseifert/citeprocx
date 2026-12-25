@@ -89,6 +89,8 @@ let mut document = Document::new(&style, None, &locales, OutputFormat::Html, lim
 
 A compiled style can be shared by any number of threads and documents, so compile it once.
 
+The crate [`citeprocx-styles`](https://crates.io/crates/citeprocx-styles) contains all styles, or without its default features only those that Zotero contains.
+
 ## More
 
 - [Output formats](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md) and what they need from a document

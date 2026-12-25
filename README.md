@@ -43,7 +43,7 @@ Over all 2,867 published styles that both can render, 94% of the citations and e
 | [Ruby](bindings/ruby/README.md#quick-start) | `gem install citeprocx citeprocx-locales` |
 | [PHP](bindings/php/README.md#quick-start) | `pie install eseifert/citeprocx` |
 
-Each README shows how to render a list of references and a document from a style, a locale and references. These examples are part of the tests. [docs/bindings.md](docs/bindings.md) compares the packages. For Python and JavaScript, [`citeprocx-styles`](bindings/styles/README.md) has all styles of the CSL project.
+Each README shows how to render a list of references and a document from a style, a locale and references. These examples are part of the tests. [docs/bindings.md](docs/bindings.md) compares the packages. For Python, JavaScript and Rust, [`citeprocx-styles`](bindings/styles/README.md) has all styles of the CSL project.
 
 ## Documentation
 

@@ -2,4 +2,7 @@
 /python/src/citeprocx_styles/data
 /js/NOTICE
 /js/data
+/rust/NOTICE
+/rust/data
+/rust/target
 __pycache__

@@ -1,4 +1,7 @@
-"""Puts the styles into the packages: distribute.py SOURCE COMMIT PACKAGES"""
+"""Puts the styles into the packages: distribute.py SOURCE COMMIT BUNDLED PACKAGES
+
+BUNDLED is a file with the names of the styles that Zotero contains.
+"""
 
 import json
 import re
@@ -59,7 +62,7 @@ def entry(path: Path) -> tuple[list[str], str]:
     )
 
 
-def main(source: Path, commit: str, packages: Path) -> None:
+def main(source: Path, commit: str, bundled: Path, packages: Path) -> None:
     files = {style_name(path): path for path in sorted(source.glob("*.csl"))}
     journals = {
         style_name(path): path for path in sorted(source.glob("dependent/*.csl"))
@@ -74,6 +77,10 @@ def main(source: Path, commit: str, packages: Path) -> None:
     for old, new in renamed.items():
         if old in entries or new not in entries:
             sys.exit(f"{old} cannot be renamed to {new}")
+    zotero = {renamed.get(name, name) for name in bundled.read_text("utf-8").split()}
+    if len(zotero) < 10 or not zotero <= files.keys():
+        sys.exit(f"Zotero has other styles: {zotero - files.keys()}")
+
     dictionary = files[DICTIONARY].read_bytes()
 
     def compress(path: Path) -> bytes:
@@ -108,12 +115,15 @@ def main(source: Path, commit: str, packages: Path) -> None:
         return len(content) + len(index)
 
     write(packages / "python/src/citeprocx_styles/data", files.keys())
-    size = write(packages / "js/data", files.keys())
+    write(packages / "js/data", files.keys())
+    size = write(packages / "rust/data/all", files.keys())
+    small = write(packages / "rust/data/zotero", zotero)
     notice = (packages / "NOTICE").read_text("utf-8")
     notice += f"\nThe styles are those of commit {commit}.\n"
-    for package in "python", "js":
+    for package in "python", "js", "rust":
         (packages / package / "NOTICE").write_text(notice, "utf-8", newline="\n")
     print(f"{len(files)} styles and {len(journals)} for journals, {size / 1e6:.1f} MB")
+    print(f"{len(zotero)} styles of Zotero, {small / 1e6:.2f} MB")
 
 
-main(Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]))
+main(Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4]))

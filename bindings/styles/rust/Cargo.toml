@@ -1,0 +1,33 @@
+[package]
+name = "citeprocx-styles"
+description = "The styles of the Citation Style Language (CSL)"
+# The date of the release. The script that builds the package sets it.
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.94"
+license = "CC-BY-SA-3.0 AND (MIT OR Apache-2.0)"
+repository = "https://github.com/eseifert/citeprocx"
+documentation = "https://docs.rs/citeprocx-styles"
+readme = "README.md"
+keywords = ["csl", "citation", "bibliography", "style"]
+categories = ["text-processing", "science"]
+# Git ignores the data, which `../fetch.sh` downloads.
+include = ["/data", "/src", "/tests", "/NOTICE", "/README.md"]
+
+[features]
+default = ["all"]
+# All styles, instead of only those that Zotero contains.
+all = []
+
+[dependencies]
+miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"] }
+
+[dev-dependencies]
+citeprocx = "0.4"
+citeprocx-locales = "0.4"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+# The workspace cannot contain a package that only builds after a download.
+[workspace]

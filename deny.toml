@@ -5,6 +5,8 @@ exceptions = [
   { crate = "libfuzzer-sys", allow = ["NCSA"] },
   # The locale files, which stand apart for this reason.
   { crate = "citeprocx-locales", allow = ["CC-BY-SA-3.0"] },
+  # The same for the styles.
+  { crate = "citeprocx-styles", allow = ["CC-BY-SA-3.0"] },
 ]
 
 [bans]

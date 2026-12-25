@@ -151,6 +151,7 @@ jobs:
       - run: cargo deny check
       - run: cargo deny --manifest-path fuzz/Cargo.toml --config deny.toml check
       - run: cargo deny --manifest-path bindings/locales/rust/Cargo.toml --config deny.toml check
+      - run: cargo deny --manifest-path bindings/styles/rust/Cargo.toml --config deny.toml check
   workflows:
     name: Workflows
     runs-on: ubuntu-latest
