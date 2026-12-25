@@ -103,6 +103,20 @@ export function checkNote(note: number): void {
 export interface Entry {
   readonly id: string;
   readonly text: string;
+  /**
+   * What stands in the left margin, for example `"[1] "`, without markup. It is
+   * empty if the style has no such part, and it is also in the text.
+   */
+  readonly label: string;
+}
+
+/** A reference as it looks without any others. */
+export interface Rendered {
+  readonly citation: string;
+  /** The entry of the bibliography, or empty if the style has none. */
+  readonly entry: string;
+  /** The label of the entry. */
+  readonly label: string;
 }
 
 /** A new text and the position of its citation or bibliography entry. */
@@ -297,6 +311,8 @@ export type Look = (typeof LOOKS)[number];
 export interface Run {
   readonly text: string;
   readonly looks: readonly Look[];
+  /** The target of the link to which the run belongs. */
+  readonly link?: string;
 }
 
 /** Takes a text of a document with the format `"runs"` apart. */
@@ -306,9 +322,11 @@ export function parseRuns(text: string): Run[] {
   try {
     const texts = lib.texts(lib.call("cpx_runs_texts", runs));
     const looks = lib.numbers("cpx_runs_looks", runs, texts.length);
+    const links = lib.texts(lib.call("cpx_runs_links", runs));
     return texts.map((part, i) => ({
       text: part,
       looks: LOOKS.filter((_, bit) => (looks[i]! >> bit) & 1),
+      ...(links[i] && { link: links[i] }),
     }));
   } finally {
     lib.free("cpx_runs_free", runs);

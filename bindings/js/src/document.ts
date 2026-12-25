@@ -10,6 +10,7 @@ import {
   type Format,
   type Languages,
   type Limits,
+  type Rendered,
   withCitation,
   withLanguages,
   withLimits,
@@ -27,6 +28,8 @@ export interface StyleOptions {
 export interface DocumentOptions extends StyleOptions {
   /** The form of all texts, by default `"html"`. */
   readonly format?: Format | undefined;
+  /** Whether `URL`, `DOI`, `PMID` and `PMCID` become links, by default not. */
+  readonly links?: boolean | undefined;
   readonly limits?: Limits | undefined;
 }
 
@@ -73,6 +76,7 @@ export class Document implements Disposable, Iterable<string> {
       }),
     );
     this.#handle = new Handle(this, lib, document, "cpx_document_free");
+    if (options.links) lib.run("cpx_document_set_links", document, 1);
   }
 
   /** Frees the document. It cannot be used any more. */
@@ -299,6 +303,25 @@ export class Document implements Disposable, Iterable<string> {
     );
     return lib.take(list)[0]!;
   }
+
+  /**
+   * Renders each reference as if it were the only one in a document. This is for
+   * lists whose items stand on their own, such as the results of a search. The
+   * document does not get the references, and those that it has make no
+   * difference.
+   */
+  renderEach(references: References): Rendered[] {
+    const { library: lib, address } = this.#open();
+    const json = jsonOf(references);
+    const [citations, entries, labels] = lib.with(() =>
+      lib.lists(3, "cpx_document_render_each_json", address, ...lib.pass(json)),
+    );
+    return citations!.map((citation, i) => ({
+      citation,
+      entry: entries![i]!,
+      label: labels![i]!,
+    }));
+  }
 }
 
 /** Renders a bibliography with all of these references. */
@@ -322,12 +345,7 @@ function pairs(
 }
 
 function entries(lib: Library, document: number): Entry[] {
-  const [ids, texts] = lib.makeBoth("cpx_document_bibliography", document);
-  try {
-    const all = lib.texts(texts);
-    return lib.texts(ids).map((id, i) => ({ id, text: all[i]! }));
-  } finally {
-    lib.free("cpx_texts_free", ids);
-    lib.free("cpx_texts_free", texts);
-  }
+  const [ids, texts] = lib.lists(2, "cpx_document_bibliography", document);
+  const labels = lib.take(lib.make("cpx_document_labels", document));
+  return ids!.map((id, i) => ({ id, text: texts![i]!, label: labels[i]! }));
 }

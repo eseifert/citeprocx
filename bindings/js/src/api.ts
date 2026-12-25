@@ -12,6 +12,7 @@ export {
   type Limits,
   type Look,
   parseRuns,
+  type Rendered,
   type Run,
   type Version,
   type Versions,

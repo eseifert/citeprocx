@@ -40,6 +40,49 @@ test("styles", () => {
   assert.throws(() => dependent.locales(), { name: "TypeError", message: /only names its parent/ });
 });
 
+test("links and labels", () => {
+  // An entry that has blocks of its own has no left margin.
+  const linked = Style.parse(file("numeric.csl").toString().replace(' display="block"', ""));
+  const data = ["a", "b"].map((id) => ({
+    id,
+    type: "book" as const,
+    title: id,
+    DOI: `10.1/${id}`,
+  }));
+  const target = "https://doi.org/10.1/b";
+  for (const links of [false, true]) {
+    const entries = renderBibliography(linked, data, { locales, links });
+    assert.deepEqual(
+      entries.map(({ label }) => label),
+      ["[1]", "[2]"],
+    );
+    assert.equal(entries[1]!.text.includes(`<a href="${target}">`), links);
+    const document = new Document(linked, { locales, links, format: "runs" });
+    const runs = parseRuns(document.renderEach(data)[1]!.entry);
+    assert.equal(runs.find(({ text }) => text === "10.1/b")!.link, links ? target : undefined);
+  }
+});
+
+test("references each for itself", () => {
+  const document = start();
+  document.push("doe");
+  const each = document.renderEach(references);
+  // Two works by Doe from 2020 need no letters if they stand alone.
+  assert.deepEqual(
+    each.slice(0, 2).map(({ citation }) => citation),
+    ["(Doe 2020)", "(Doe 2020)"],
+  );
+  const entry = "Doe, Jane. 2020. On Citations.";
+  assert.deepEqual(each[0], { citation: "(Doe 2020)", entry, label: "" });
+  assert.deepEqual(document.renderEach([]), []);
+  // The edit from above still waits for its update.
+  assert.throws(() => document.citations(), /update/);
+  document.update();
+  document.renderEach(references);
+  assert.deepEqual([document.citation(0), document.bibliography().length], ["(Doe 2020)", 1]);
+  assert.throws(() => document.renderEach("["), coded("syntax"));
+});
+
 test("input as text, bytes and buffers", () => {
   const bytes = new Uint8Array(file("notes.csl"));
   for (const data of [bytes, bytes.buffer, new TextDecoder().decode(bytes)]) {
@@ -135,7 +178,7 @@ test("text that is no Unicode does not break anything", () => {
   document.addReferences({ id: "\ud800", type: "book", title: "a\udc00b\0" });
   document.setUncited(["\ufffd"]);
   document.update();
-  assert.deepEqual(document.bibliography(), [{ id: "\ufffd", text: "“a\ufffdb\0.”" }]);
+  assert.deepEqual(document.bibliography(), [{ id: "\ufffd", text: "“a\ufffdb\0.”", label: "" }]);
 });
 
 test("memory is used again", () => {

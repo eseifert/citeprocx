@@ -33,12 +33,11 @@ const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
 
 const CODES: Record<number, ErrorCode> = { 1: "syntax", 2: "invalid", 3: "limit" };
 
-// The first bytes of the scratch memory are places for results.
+// The first bytes of the scratch memory are places for up to three results.
 const RESULT = 0;
-const SECOND_RESULT = 4;
-const LENGTH = 8;
-const FAILURE = 12;
-const FIRST_ARGUMENT = 16;
+const LENGTH = 12;
+const FAILURE = 16;
+const FIRST_ARGUMENT = 20;
 const SCRATCH = 16 * 1024;
 
 /**
@@ -125,10 +124,16 @@ export class Library {
     return this.#read(RESULT);
   }
 
-  /** Calls a function that makes two handles. */
-  makeBoth(name: `cpx_${string}`, ...values: number[]): [number, number] {
-    this.run(name, ...values, this.#scratch + RESULT, this.#scratch + SECOND_RESULT);
-    return [this.#read(RESULT), this.#read(SECOND_RESULT)];
+  /** Calls a function that makes several lists of texts, up to three. */
+  lists(count: number, name: `cpx_${string}`, ...values: number[]): string[][] {
+    const places = [0, 4, 8].slice(0, count);
+    this.run(name, ...values, ...places.map((place) => this.#scratch + place));
+    const lists = places.map((place) => this.#read(place));
+    try {
+      return lists.map((list) => this.texts(list));
+    } finally {
+      for (const list of lists) this.free("cpx_texts_free", list);
+    }
   }
 
   #read(place: number): number {
