@@ -273,6 +273,7 @@ The specification of CSL-M only describes the last of these rules. The others fo
 | Title case for terms, labels, numbers and other texts of the style in front of a reference in another language, such as `in press` | applied | not applied, because the specification limits title case to English references |
 | Title case for `et al.` at the end of a title | `et Al.` | `et al.`, although the specification capitalizes the last word |
 | Words behind `_`, `*` or `~`, as in `*the* tides` | never capitalized | capitalized like others |
+| Title case for names with a period inside, such as `node.js` or `example.com` | `Node.Js`, `Example.Com` | `Node.js`, `Example.com`, because this is one word |
 | Capitalizing a text that starts with a quotation mark | unchanged | changes the first letter |
 | Sentence case for a text in capitals, such as `THE TIDES` | `THE tides` | `The tides`, as the specification says. A single word such as `DNA` is unchanged |
 | Sentence case for a first word such as `iPhone` | `IPhone` | unchanged, as the specification says |

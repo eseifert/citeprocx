@@ -113,6 +113,17 @@ fn words(text: &str) -> impl Iterator<Item = Range<usize>> + '_ {
     })
 }
 
+/// The parts of an abbreviation such as "n.d.", or the word itself.
+fn initials(text: &str, word: Range<usize>) -> impl Iterator<Item = Range<usize>> + '_ {
+    let content = text.get(word.clone()).unwrap_or_default();
+    let mut start = word.start;
+    content.split('.').map(move |part| {
+        let range = start..start + part.len();
+        start = range.end + 1;
+        range
+    })
+}
+
 fn is_lower(word: &str) -> bool {
     !word.chars().any(char::is_uppercase)
 }
@@ -122,14 +133,16 @@ fn is_lower(word: &str) -> bool {
 const SIGNS: [char; 8] = ['&', '@', '#', '$', '\\', '^', '=', '{'];
 
 /// The range of the first letter of a word that can be capitalized. Words that
-/// contain a capital, such as "iPhone", have the case that they need.
+/// contain a capital, such as "iPhone", have the case that they need. In
+/// "l'Europe" and "o.O.", the capital belongs to another word.
 fn first_letter(text: &str, word: &Range<usize>) -> Option<Range<usize>> {
     let content = text.get(word.clone())?;
+    let start = content.split(['.', '\'', '’']).next()?;
     let first = content.chars().next()?;
     let is_code = text.get(..word.start)?.ends_with(SIGNS);
     // A single Greek letter is a symbol, as in "β-carotene".
     let is_symbol = content.len() == first.len_utf8() && matches!(first, '\u{370}'..='\u{3ff}');
-    let changes = first.is_lowercase() && is_lower(content) && !is_code && !is_symbol;
+    let changes = first.is_lowercase() && is_lower(start) && !is_code && !is_symbol;
     changes.then(|| word.start..word.start + first.len_utf8())
 }
 
@@ -245,7 +258,13 @@ impl Buffer {
             TextCase::Lowercase => changes.push((0..text.len(), Change::Lower)),
             TextCase::Uppercase => changes.push((0..text.len(), Change::Upper)),
             TextCase::CapitalizeFirst => capitalize(text, words(text).take(1), &mut changes),
-            TextCase::CapitalizeAll => capitalize(text, words(text), &mut changes),
+            TextCase::CapitalizeAll => {
+                capitalize(
+                    text,
+                    words(text).flat_map(|w| initials(text, w)),
+                    &mut changes,
+                );
+            }
             TextCase::Title if rules.english => title(text, rules.skip_words, &mut changes),
             TextCase::Title => {}
             TextCase::Sentence => sentence(text, &mut changes),
@@ -505,6 +524,12 @@ mod tests {
             ("the cat's paw", "The cat’s paw", "The Cat’s Paw"),
             ("iPhone x-ray", "iPhone x-ray", "iPhone X-Ray"),
             ("(<i>é</i>a b)", "(|É|a b)", "(|É|a B)"),
+            (
+                "l'Europe d'Avignon",
+                "L’Europe d’Avignon",
+                "L’Europe D’Avignon",
+            ),
+            ("o.O. e.g. eBay.é", "O.O. e.g. eBay.é", "O.O. E.G. eBay.É"),
             ("<span class=\"nocase\">a</span> b", "|a| b", "|a| B"),
         ] {
             assert_eq!(change(text, TextCase::CapitalizeFirst, ENGLISH), first);

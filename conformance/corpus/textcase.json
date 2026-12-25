@@ -49,5 +49,22 @@
       { "title": "the north sea", "expected": "In Press: The North Sea" },
       { "language": "de", "title": "das wattenmeer", "expected": "in press: das wattenmeer", "citeproc-js": "In Press: das wattenmeer" }
     ]
+  },
+  "CapitalBehindApostropheOrPeriod": {
+    "why": "A word with a capital inside keeps its case, as in iPhone. In l'Europe and o.O., the capital belongs to the next word, so the first letter can change.",
+    "citation": { "layout": "<text variable='title' text-case='capitalize-first'/>" },
+    "references": [
+      { "title": "l'Europe et la mer", "expected": "L’Europe et la mer" },
+      { "title": "d'Avignon", "expected": "D’Avignon" },
+      { "title": "o.O. 2020", "expected": "O.O. 2020" },
+      { "title": "iPhone's sea", "expected": "iPhone’s sea" }
+    ]
+  },
+  "AbbreviationInCapitals": {
+    "why": "Each letter of an abbreviation stands for a word. The specification does not define what a word is.",
+    "citation": { "layout": "<text variable='title' text-case='capitalize-all'/>" },
+    "references": [
+      { "title": "n.d. and later", "expected": "N.D. And Later" }
+    ]
   }
 }
