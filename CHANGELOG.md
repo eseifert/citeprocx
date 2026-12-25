@@ -21,6 +21,7 @@ Changes of the rendered text have a section of their own, because applications m
 - A range whose end is not larger than its start, such as `101-101`, is no longer shortened to `101–1`.
 - Labels at the start of `page`, `volume` and `issue` are left out, as in `pp. 101-119`. Before, this became `p. pp. 101-119`.
 - Characters such as `<` and `#` in a DOI are encoded if the style makes an address of it, as in `https://doi.org/10.1/a%3Cb`.
+- Single letters and code keep their small letters in title case, as in `a 5 m Wave`, `$x$`, `&amp;`, `#metoo` and `et al.`.
 
 ## [0.3.1] - 2026-12-25
 

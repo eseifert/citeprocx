@@ -1,0 +1,23 @@
+{
+  "TitleWithSymbols": {
+    "why": "A single letter is mostly a unit or a symbol, and a word behind a sign is code or a name. The specification does not mention them, so this follows citeproc-js.",
+    "citation": { "layout": "<text variable='title' text-case='title'/>" },
+    "references": [
+      { "title": "a 5 m wave with p values", "expected": "A 5 m Wave with p Values" },
+      { "title": "x-ray and n-type: x marks it", "expected": "X-Ray and N-Type: X Marks It", "citeproc-js": "X-Ray and n-Type: X Marks It" },
+      { "title": "the $x$ of #metoo and \\alpha", "expected": "The $x$ of #metoo and \\alpha" },
+      { "title": "tides, e.g. twelve o'clock", "expected": "Tides, e.g. Twelve o’clock" },
+      { "title": "the claims of Smith et al. now", "expected": "The Claims of Smith et al. Now" },
+      { "title": "the claims of Smith et al.", "expected": "The Claims of Smith et al.", "citeproc-js": "The Claims of Smith et Al." }
+    ]
+  },
+  "FirstLetterThatIsASymbol": {
+    "why": "The capital of a Greek letter is another symbol. In other languages, a single letter can be a word.",
+    "citation": { "layout": "<text variable='title' text-case='capitalize-first'/>" },
+    "references": [
+      { "title": "β-carotene", "expected": "β-carotene" },
+      { "title": "à la recherche", "expected": "À la recherche" },
+      { "title": "{the} tides", "expected": "{the} tides" }
+    ]
+  }
+}

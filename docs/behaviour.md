@@ -245,11 +245,12 @@ The specification of CSL-M only describes the last of these rules. The others fo
 | Title case for a capitalized stop word, as in `Cats And Dogs` | unchanged | `Cats and Dogs`, as the specification says. A stop word in capitals, such as the last one in `Vitamin A test`, is unchanged |
 | Title case for `v` and `vs` without a period | lower case | `V` and `Vs`, as the list of stop words in the CSL schema only has `v.` and `vs.` |
 | Title case for stop words of several parts, such as `due to` | only parts that are stop words themselves | the whole phrase is in lower case, as the specification says |
-| Title case for the single letter in `rock 'n' roll` | `Rock “n” Roll` | `Rock “N” Roll` |
+| Title case for `et al.` at the end of a title | `et Al.` | `et al.`, although the specification capitalizes the last word |
+| Words behind `_`, `*` or `~`, as in `*the* tides` | never capitalized | capitalized like others |
 | Capitalizing a text that starts with a quotation mark | unchanged | changes the first letter |
 | Sentence case for a text that starts with a word in capitals | keeps the capitals of the first word | only the first letter stays a capital |
 
-In title case, a word that starts with an apostrophe, as in `rock 'n roll`, keeps its small letter.
+In title case, a word that starts with an apostrophe, as in `rock 'n roll`, keeps its small letter. So does one that is or starts with a single letter, except at the start of a title, behind a colon or in front of a hyphen: `A 5 m Wave, e.g. X-Ray`. Words directly behind one of the signs `&`, `@`, `#`, `$`, `\`, `^`, `=` and `{` never change, because they are code or names, as in `$x$`, `&amp;` and `#metoo`. A single Greek letter is a symbol and does not change either. All of this follows citeproc-js.
 
 `skip-words` on `cs:style-options` of a CSL-M style replaces the English words that stay in lower case, with commas between them. The list comes from the locale in which the reference is rendered. A phrase such as `according to` is recognized by its first two words, while citeproc-js ignores phrases of several words.
 

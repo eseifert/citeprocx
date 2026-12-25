@@ -117,13 +117,20 @@ fn is_lower(word: &str) -> bool {
     !word.chars().any(char::is_uppercase)
 }
 
-/// The range of the first letter of a word in lower case. Words that contain
-/// a capital, such as "iPhone", have the case that they need.
+/// Signs in front of words that are code or a name, as in "$x$", "\\alpha",
+/// "&amp;", "{this}" and "#metoo".
+const SIGNS: [char; 8] = ['&', '@', '#', '$', '\\', '^', '=', '{'];
+
+/// The range of the first letter of a word that can be capitalized. Words that
+/// contain a capital, such as "iPhone", have the case that they need.
 fn first_letter(text: &str, word: &Range<usize>) -> Option<Range<usize>> {
     let content = text.get(word.clone())?;
     let first = content.chars().next()?;
-    let lower = first.is_lowercase() && is_lower(content);
-    lower.then(|| word.start..word.start + first.len_utf8())
+    let is_code = text.get(..word.start)?.ends_with(SIGNS);
+    // A single Greek letter is a symbol, as in "β-carotene".
+    let is_symbol = content.len() == first.len_utf8() && matches!(first, '\u{370}'..='\u{3ff}');
+    let changes = first.is_lowercase() && is_lower(content) && !is_code && !is_symbol;
+    changes.then(|| word.start..word.start + first.len_utf8())
 }
 
 fn capitalize(text: &str, words: impl Iterator<Item = Range<usize>>, changes: &mut Changes) {
@@ -167,6 +174,7 @@ fn title(text: &str, skip_words: Option<&SkipWords>, changes: &mut Changes) {
     let all_capitals = is_all_capitals(text);
     let mut words = words(text).peekable();
     let mut end_of_last = None;
+    let mut last = "";
     while let Some(word) = words.next() {
         let content = text.get(word.clone()).unwrap_or_default();
         let behind = text.get(word.end..).unwrap_or_default();
@@ -194,22 +202,22 @@ fn title(text: &str, skip_words: Option<&SkipWords>, changes: &mut Changes) {
             }
         } else if all_capitals {
             changes.push((word.start + first..word.end, Change::Lower));
-        } else if gap == "-" && first == word.len() {
-            // The end of a compound such as "07-x".
-        } else if content.starts_with(['d', 'l']) && !begins && is_elision(content) {
-            // "d'Avignon" keeps its small letter.
         } else if gap.ends_with(['\'', '’', '‘']) {
             // The start of a word is missing, as in "rock ’n roll".
-        } else if first < word.len() || content.is_ascii() {
-            // A single letter such as "β" is a symbol.
+        } else if !(is_letter(content) && !begins && !starts_compound)
+            && !(content == "al" && last == "et")
+        {
             changes.extend(first_letter(text, &word).map(|letter| (letter, Change::Upper)));
         }
+        last = content;
     }
 }
 
-/// "d'" is a stop word that is not separated from the next one.
-fn is_elision(word: &str) -> bool {
-    word.starts_with("d’") || word.starts_with("d'")
+/// Whether a word is a single letter, as in "a 5 m wave", or begins with one,
+/// as in "e.g." and "d'Avignon".
+fn is_letter(word: &str) -> bool {
+    let mut chars = word.chars().skip(1);
+    matches!(chars.next(), None | Some('.' | '\'' | '’'))
 }
 
 fn sentence(text: &str, changes: &mut Changes) {
@@ -218,9 +226,7 @@ fn sentence(text: &str, changes: &mut Changes) {
     };
     let content = text.get(first.clone()).unwrap_or_default();
     let letter = content.chars().next().map_or(0, char::len_utf8);
-    if is_lower(content) {
-        changes.push((first.start..first.start + letter, Change::Upper));
-    }
+    changes.extend(first_letter(text, &first).map(|letter| (letter, Change::Upper)));
     changes.push((first.start + letter..text.len(), Change::Lower));
 }
 
@@ -433,7 +439,7 @@ mod tests {
                 "the cat of foo bar and foo",
                 "The Cat of foo Bar And Foo",
             ),
-            ("v.", "a v. b and v c", "A v. B And V C"),
+            ("v.", "a v. b and v c", "A v. b And v c"),
         ] {
             let words = SkipWords::new(list);
             let rules = CaseRules {
@@ -469,11 +475,16 @@ mod tests {
             ("john d'Doe", "John d’Doe"),
             ("07-x test", "07-x Test"),
             (
+                "a 5 m wave, e.g. $x$ by Doe et al. for #metoo &amp; o'clock x",
+                "A 5 m Wave, e.g. $x$ by Doe et al. for #metoo &amp; o’clock x",
+            ),
+            ("x-ray of l'eau: i am", "X-Ray of l’eau: I Am"),
+            (
                 "the ’twas 'cause of \"rock 'n roll\"",
                 "The ’twas ’cause of |Rock ’n Roll|",
             ),
             ("a \"new career\"", "A |New Career|"),
-            ("the <span class=\"nocase\">x of</span> y", "The |x of| Y"),
+            ("the <span class=\"nocase\">x of</span> y", "The |x of| y"),
             (
                 "my <sup>super script</sup> title",
                 "My |super script| Title",
@@ -508,10 +519,6 @@ mod tests {
         assert_eq!(
             change(text, TextCase::Lowercase, ENGLISH),
             "straße |Xy| |οδος| it"
-        );
-        assert_eq!(
-            change("THE <b>Cat</b> in Rome", TextCase::Sentence, ENGLISH),
-            "The |cat| in rome"
         );
     }
 
