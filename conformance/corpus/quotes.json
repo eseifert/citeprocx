@@ -46,5 +46,11 @@
     "references": [
       { "title": "The ‘great’ tide", "expected": "The ‘great’ tide", "citeproc-js": "The “great” tide" }
     ]
+  },
+  "PeriodsStrippedFromAMacro": {
+    "why": "Attributes of an element do not affect its own affixes, but those of the elements within it. The specification names this as a way to format affixes.",
+    "citation": { "layout": "<text macro='journal' strip-periods='true' suffix='.'/>" },
+    "macros": "<macro name='journal'><text variable='container-title'/><text variable='edition' prefix='. ' suffix='.'/></macro>",
+    "references": [{ "container-title": "J. Sea Res", "edition": "Rev", "expected": "J Sea Res Rev.", "citeproc-js": "J Sea Res. Rev." }]
   }
 }

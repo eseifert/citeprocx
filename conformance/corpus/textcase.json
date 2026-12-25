@@ -83,5 +83,12 @@
       { "title": "Das kleine Buch", "expected": "Das kleine Buch" },
       { "language": "en", "title": "The small book", "expected": "The Small Book" }
     ]
+  },
+  "TextCaseOfDates": {
+    "why": "The specification allows text-case on cs:date.",
+    "citation": { "layout": "<date variable='issued' text-case='uppercase'><date-part name='month' suffix=' '/><date-part name='year'/></date><text macro='date'/>" },
+    "macros": "<macro name='date'><date variable='issued' form='text' date-parts='year-month' text-case='uppercase' prefix=', '/></macro>",
+    "terms": "<term name='month-03'>March</term>",
+    "references": [{ "issued": { "date-parts": [[2005, 3]] }, "expected": "MARCH 2005, MARCH 2005", "citeproc-js": "March 2005, March 2005" }]
   }
 }

@@ -55,10 +55,11 @@ Fields whose value makes no sense for their variable, such as a list where a tex
 | Input | citeproc-js | citeprocx |
 |---|---|---|
 | `text-case` on `cs:text` with a macro | ignored, so the style `bibtex` makes keys such as `Doe_2020` | applied to the output of the macro, as the specification allows: `doe_2020` |
+| `text-case` on `cs:date` | ignored | applied to the whole date, as the specification allows |
 | Quotation marks of nested elements that both have `quotes="true"` | the same marks twice | outer and inner marks alternate |
 | `strip-periods` for a macro or group with an address | `URL` and `DOI` keep their periods | the same, although the specification speaks of any periods. The address would lead nowhere without them |
 | `strip-periods` for a period between two digits, as in the section `50.1` | kept in `cs:number` and in variables for numbers | always kept, because it belongs to the number |
-| `strip-periods` on a group, for affixes and months within it | removes none of their periods | removes them, as the specification says |
+| `strip-periods` on a macro or group, for affixes and months within it | removes none of their periods | removes them, because the specification says that the attribute of a parent also affects affixes |
 | `quotes="false"` on a title with single quotation marks inside | changes them to double ones | makes no difference, because it is the default |
 | Brackets of a style that do not fit together, such as the prefix `[` and the suffix `)` | corrected, but sometimes also where they fit: `(https://example.org/a_b, 10 mars 2021]` | shown as the style has them |
 | `strip-periods="false"` on a text in quotation marks | keeps a comma or period behind it out of the quotation marks | makes no difference, because it is the default |
@@ -218,6 +219,8 @@ The work for this is limited, and every 8 bytes of text that have to be compared
 | Year suffix with a `givenname-disambiguation-rule` other than `by-cite`, if given names were added to the cite | not shown, so the cites stay ambiguous | shown |
 | Year suffix if `cs:date-part` has the `text-case` `capitalize-first`, `capitalize-all` or `title` | becomes a capital: `1999A` | stays small, because the year in front of it is the first word |
 | Year suffix without `cs:text` for it, if the year has affixes | repeats the affixes of the year: `1999.a.` | stands directly behind the year: `1999a.` |
+| `disambiguate-add-givenname` with the rule `by-cite`, but without `disambiguate-add-names`, if only a later name tells the cites apart | stay ambiguous, or get a year suffix: `Smith & Doe 2005a` | the first name that tells them apart is expanded, as the specification says: `Smith & Jane Doe 2005` |
+| Rules that end in `-with-initials` in a style without `initialize-with` | initials without periods: `A Smith` | no names are expanded, as the specification says |
 | Names that only differ in a suffix such as "Jr." | stay ambiguous | the full name with the suffix is shown |
 | Rules such as `all-names`, and names hidden behind "et al." | also expand names that only look like a hidden one | only compare names that are shown, as the specification says |
 | Rules that end in `-with-initials`, where the initials do not tell all names apart | expand all of them | leave those that stay ambiguous in their original form, as the specification says |
@@ -329,7 +332,7 @@ Only the parts between the first and the last one that differ are written twice 
 | Labels inside of a number in a plain style, such as `7, p. 3-8` | are recognized, which gives `7th, pp. 3–8` as an ordinal | are ordinary text, so the number is not numeric and stays as it is |
 | Roman numerals from 4000 on | `mmmm` | Arabic digits |
 | A label for an empty variable, such as `page` in front of a locator | shown, except in a group without any other text | not shown, as the specification says |
-| `form="symbol"` for a term without a symbol in the language of the document, such as `chapter` in German | the short form of this language: `Kap. 3` | the English symbol, `c. 3`, because the specification looks in all locales for one form before it tries the next form |
+| A short form or symbol that the locale of the document does not have, such as `retrieved` or the symbol for `chapter` in German | another form in this language: `abgerufen`, `Kap. 3` | the English one, `rtvd.` and `c. 3`, because the specification looks in all locales for one form before it tries the next form |
 | Ordinals in a language without neuter forms, for a noun without a gender such as `edição` in the Portuguese locale | the feminine form | the same. The specification does not say it |
 | Ordinals in a style that defines only some of the `ordinal` terms | uses those of the locale file, or the plain `ordinal` of the style for every number | only uses those of the style, because the specification says that they replace all others |
 | Several hyphens, such as `1-2-3` | `1-2–3` | `1-2-3`, because it is not a range |
@@ -466,7 +469,8 @@ A group that fails its test uses up no variables, so a locator in it can still a
 | Input | citeproc-js | citeprocx |
 |---|---|---|
 | `et-al-use-last="true"` if only one name is left in front of the ellipsis | `A Aa … E Ee` | `A Aa, … E Ee`, because the specification asks for the delimiter |
-| `et-al-use-last="true"` with `et-al-min="3"` and `et-al-use-first="2"` | shows only the first name in front of the ellipsis | shows both |
+| `et-al-use-last="true"` with an `et-al-use-first` that is only one less than `et-al-min`, such as 2 and 3 | shows one name less in front of the ellipsis | shows as many as the style asks for. If only one name is hidden, "et al." takes its place, because the specification wants at least two |
+| `et-al-subsequent-min` that is greater than `et-al-min` | also counts for the first cite, which shows more names than the style asks for | only counts for later cites, as the specification says |
 | `form="short"` with `demote-non-dropping-particle="display-and-sort"` | `Beek, van` | `van Beek`, as the specification says |
 | Format and affixes of a `cs:names` without children in `cs:substitute` | ignored, only those of the element around it count | both are used |
 | Two names with the same initials in one entry of the bibliography, in a style with `disambiguate-add-givenname` | both given names in full | initials, as the style says, because only cites have to be told apart |

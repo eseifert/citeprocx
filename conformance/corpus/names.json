@@ -138,5 +138,41 @@
     "citations": [
       { "cites": [{ "id": "1" }, { "id": "2" }, { "id": "3" }], "expected": "A. Doe, Zed 2005; A. Doe, Abel 2005; Z. Doe 2001" }
     ]
+  },
+  "GivenNameOfASecondAuthor": {
+    "why": "The rule by-cite, which is the default, expands names until the first one that eliminates the ambiguity. It does not have to be the first name of the cite.",
+    "citation": {
+      "attributes": "disambiguate-add-givenname='true' disambiguate-add-year-suffix='true'",
+      "layout": "<names variable='author'><name form='short' and='symbol'/></names><date variable='issued' prefix=' '><date-part name='year'/></date>"
+    },
+    "references": [
+      { "author": [{ "family": "Smith", "given": "Adam" }, { "family": "Doe", "given": "Jane" }], "issued": { "date-parts": [[2005]] }, "expected": "Smith &#38; Jane Doe 2005", "citeproc-js": "Smith &#38; Doe 2005a" },
+      { "author": [{ "family": "Smith", "given": "Adam" }, { "family": "Doe", "given": "John" }], "issued": { "date-parts": [[2005]] }, "expected": "Smith &#38; John Doe 2005", "citeproc-js": "Smith &#38; Doe 2005b" }
+    ]
+  },
+  "MoreNamesInLaterCites": {
+    "why": "et-al-subsequent-min replaces et-al-min for cites that refer to an earlier cited item, so it does not affect the first cite.",
+    "citation": {
+      "attributes": "et-al-min='4' et-al-use-first='1' et-al-subsequent-min='6' et-al-subsequent-use-first='1'",
+      "layout": "<names variable='author'><name form='short'/></names>"
+    },
+    "terms": "<term name='et-al'>et al.</term>",
+    "references": [{ "author": [{ "family": "Doe" }, { "family": "Roe" }, { "family": "Smith" }, { "family": "Sato" }] }],
+    "citations": [
+      { "cites": [{ "id": "1" }], "expected": "Doe et al.", "citeproc-js": "Doe, Roe, Smith, Sato" },
+      { "cites": [{ "id": "1" }], "expected": "Doe, Roe, Smith, Sato" }
+    ]
+  },
+  "LastNameBehindTheEllipsis": {
+    "why": "The last name is only shown if the list has at least two more names than the shortened one. Otherwise et al. takes its place. et-al-use-first says how many names stand in front, whatever et-al-min is.",
+    "citation": {
+      "attributes": "et-al-min='4' et-al-use-first='3' et-al-use-last='true'",
+      "layout": "<names variable='author'><name form='short'/></names>"
+    },
+    "terms": "<term name='et-al'>et al.</term>",
+    "references": [
+      { "author": [{ "family": "Doe" }, { "family": "Roe" }, { "family": "Smith" }, { "family": "Sato" }], "expected": "Doe, Roe, Smith, et al.", "citeproc-js": "Doe, Roe, … Sato" },
+      { "author": [{ "family": "Doe" }, { "family": "Roe" }, { "family": "Smith" }, { "family": "Sato" }, { "family": "King" }], "expected": "Doe, Roe, Smith, … King", "citeproc-js": "Doe, Roe, … King" }
+    ]
   }
 }
