@@ -44,11 +44,12 @@ impl<'a> Interner<'a> {
     /// Adds to strings that were finished before. Their symbols stay valid.
     pub fn resume(strings: Strings) -> Self {
         let syms = (1..=strings.ends.len() as u32).map(Sym);
-        let known = syms.map(|sym| (Cow::Owned(strings.get(sym).to_owned()), sym));
-        Interner {
-            known: known.collect(),
-            strings,
+        let mut known = BTreeMap::new();
+        // To collect them would need code that sorts them first.
+        for sym in syms {
+            known.insert(Cow::Owned(strings.get(sym).to_owned()), sym);
         }
+        Interner { strings, known }
     }
 
     /// The text of all inputs together must stay below 4 GiB, which the

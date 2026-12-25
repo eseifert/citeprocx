@@ -8,6 +8,7 @@ use crate::json::{Reader, Value};
 use crate::lang::{Lang, split_language};
 use crate::multilingual::{Purpose, Wanted};
 use crate::note;
+use crate::sorting::sort_by_key;
 use crate::vocab::{ItemType, Variable, VariableKind};
 
 /// A piece of the text of a reference.
@@ -486,19 +487,17 @@ impl Builder {
         let id = id.ok_or_else(|| Error::invalid(offset, "a reference has no id"))?;
         // The last of several equal keys counts.
         self.fields.reverse();
-        self.fields.sort_by_key(|(variable, _)| *variable);
+        sort_by_key(&mut self.fields, |(variable, _)| *variable);
         self.fields.dedup_by_key(|(variable, _)| *variable);
         self.note(&mut item_type);
         let text = self.text.as_str();
-        self.related.sort_unstable_by_key(|span| span.of(text));
+        sort_by_key(&mut self.related, |span| span.of(text));
         self.variants.alternative = self.alternative(id, item_type).map(Box::new);
         let variants = std::mem::take(&mut self.variants);
         let variants = (!variants.is_empty()).then(|| {
             let mut variants = Box::new(variants);
-            variants.texts.sort_by_key(|v| v.of);
-            variants
-                .text_languages
-                .sort_by_key(|(variable, _)| *variable);
+            sort_by_key(&mut variants.texts, |v| v.of);
+            sort_by_key(&mut variants.text_languages, |(variable, _)| *variable);
             variants
         });
         Ok(Reference {
@@ -555,7 +554,7 @@ impl Builder {
         let language = translation.to_owned();
         let language = Field::Text(self.add(&language));
         self.others.push((Variable::Language, language));
-        self.others.sort_by_key(|(variable, _)| *variable);
+        sort_by_key(&mut self.others, |(variable, _)| *variable);
         self.others.dedup_by_key(|(variable, _)| *variable);
         Some(Reference {
             known: Known::new(self.others.iter().map(|(variable, _)| *variable)),
@@ -646,7 +645,7 @@ impl Builder {
             let rest = self.add(&rest);
             self.fields.push((Variable::Note, Field::Text(rest)));
         }
-        self.fields.sort_by_key(|(variable, _)| *variable);
+        sort_by_key(&mut self.fields, |(variable, _)| *variable);
     }
 
     /// Adds a field of a note. Returns false if the variable already has a

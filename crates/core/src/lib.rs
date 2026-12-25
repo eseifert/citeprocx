@@ -34,6 +34,7 @@ mod person;
 mod reference;
 mod render;
 mod renderer;
+mod sorting;
 mod strings;
 mod style;
 mod text_case;

@@ -3,6 +3,7 @@
 
 use crate::error::{Error, Limits, Result};
 use crate::json::{Reader, Value};
+use crate::sorting::sort_by_key;
 use crate::vocab::{Variable, words};
 
 words! {
@@ -130,7 +131,7 @@ impl Abbreviations {
         let key = |entry: &Entry| (get(entry.list), entry.category, get(entry.long));
         // The last of several equal keys counts.
         entries.reverse();
-        entries.sort_by(|a, b| key(a).cmp(&key(b)));
+        sort_by_key(entries, key);
         entries.dedup_by(|a, b| key(a) == key(b));
         entries.shrink_to_fit();
         text.shrink_to_fit();

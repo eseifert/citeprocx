@@ -7,6 +7,7 @@ use crate::error::Result;
 use crate::options::{SortBy, SortKey};
 use crate::render::sort::Sorter;
 use crate::renderer::{self, Renderer};
+use crate::sorting::{sort_by, sort_by_key, sort_numbers};
 use crate::style::Section;
 use crate::vocab::Variable;
 
@@ -259,7 +260,7 @@ impl Document<'_> {
                 self.add_keys(place, index + 1, section, room)?;
             }
             let compare = |a: u32, b: u32| self.compare_by(a, b, section, index);
-            equal.sort_by(|&a, &b| compare(a, b));
+            sort_numbers(equal, &compare);
             let mut start = range.start;
             for part in equal.chunk_by(|&a, &b| compare(a, b).is_eq()) {
                 let end = start + part.len();
@@ -374,7 +375,7 @@ pub(super) fn cites<'s>(
             let keys = source_at(sources, cite.source)?.keys[0].as_deref()?;
             Some((keys, cite.number))
         };
-        out.sort_by(|a, b| {
+        sort_by(out, |a, b| {
             let both = keys(a).zip(keys(b));
             both.map_or(Ordering::Equal, |(a, b)| {
                 sorter.compare(&section.sort, a, b)
@@ -384,7 +385,7 @@ pub(super) fn cites<'s>(
     if out.iter().any(|cite| cite.authors == Authors::Only) {
         // Names stand outside of the affixes of the style, so they come first.
         // The cites without names belong to them.
-        out.sort_by_key(|cite| match cite.authors {
+        sort_by_key(out, |cite| match cite.authors {
             Authors::Only => 0,
             Authors::Hidden => 1,
             Authors::Shown => 2,

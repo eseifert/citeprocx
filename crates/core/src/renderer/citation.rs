@@ -10,6 +10,7 @@ use crate::error::Result;
 use crate::options::Collapse;
 use crate::output::{Buffer, Place};
 use crate::render::detail::suffix_number;
+use crate::sorting::sort_by_key;
 use crate::strings::Sym;
 use crate::style::Layout;
 
@@ -291,7 +292,7 @@ impl<'a> Renderer<'a> {
             };
         }
         if is_wanted && !style.uses_notes() {
-            pieces.sort_by_key(|piece| piece.group);
+            sort_by_key(pieces, |piece| piece.group);
         }
     }
 

@@ -5,6 +5,7 @@ use std::ops::Range;
 
 use crate::format::{FontVariant, TextCase};
 use crate::output::{Buffer, Look, MarkKind, Place};
+use crate::sorting::sort_by;
 
 /// What the language of a reference means for the case of letters.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -32,7 +33,7 @@ impl SkipWords {
             words.join(" ").to_lowercase()
         };
         let mut entries: Vec<_> = list.split(',').map(entry).collect();
-        entries.sort_unstable();
+        sort_by(&mut entries, String::cmp);
         entries.dedup();
         SkipWords(entries)
     }

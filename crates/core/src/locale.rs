@@ -4,6 +4,7 @@ use crate::date_format::{DateForm, DatePart, add};
 use crate::error::{Error, Limits, Result, quote};
 use crate::format::{Format, flag, word};
 use crate::lang::Lang;
+use crate::sorting::sort_by_key;
 use crate::strings::{Interner, Strings, Sym};
 use crate::vocab::{Term, TermForm, words};
 use crate::xml::{Event, Reader};
@@ -426,7 +427,7 @@ impl Locale {
 
     /// The first of several equal definitions counts.
     fn sort_terms(&mut self) {
-        self.terms.sort_by_key(|t| (t.term, t.form));
+        sort_by_key(&mut self.terms, |t| (t.term, t.form));
         self.terms.dedup_by_key(|t| (t.term, t.form));
         self.terms.shrink_to_fit();
         // Each term has a handful of forms at most, so the numbers are small.
@@ -447,8 +448,7 @@ impl Locale {
     fn sort_own_terms(&mut self) {
         let strings = &self.strings;
         let name = |t: &OwnTerm| strings.get(t.name);
-        self.own_terms
-            .sort_by(|a, b| name(a).cmp(name(b)).then(a.form.cmp(&b.form)));
+        sort_by_key(&mut self.own_terms, |t| (name(t), t.form));
         self.own_terms.dedup_by_key(|t| (t.name, t.form));
         self.own_terms.shrink_to_fit();
     }
