@@ -15,5 +15,17 @@
       { "editor": [{ "family": "Doe" }], "translator": [{ "family": "Doe" }], "expected": "Doe", "citeproc-js": "Doe / Doe" },
       { "editor": [{ "family": "Doe" }], "translator": [{ "family": "Roe" }], "expected": "Doe / Roe" }
     ]
+  },
+  "SubstituteStopsWithinChoose": {
+    "why": "The first element of cs:substitute that is not empty stands in for the names. The branches of a cs:choose have no output of their own, so their elements count one by one. The Chicago styles rely on this.",
+    "citation": {
+      "layout": "<group delimiter=' * '><names variable='author'><label form='short' prefix=', '/><substitute><choose><if type='book'><names variable='editor'/><names variable='translator'/></if></choose><text variable='title'/></substitute></names><names variable='translator'><name/></names></group>"
+    },
+    "terms": "<term name='editor' form='short'>ed.</term><term name='translator' form='short'>trans.</term>",
+    "references": [
+      { "editor": [{ "family": "Doe" }], "translator": [{ "family": "Roe" }], "title": "Tides", "expected": "Doe, ed. * Roe" },
+      { "translator": [{ "family": "Roe" }], "title": "Tides", "expected": "Roe, trans." },
+      { "type": "map", "editor": [{ "family": "Doe" }], "title": "Tides", "expected": "Tides" }
+    ]
   }
 }

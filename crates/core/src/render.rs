@@ -336,6 +336,9 @@ struct Frame {
     /// A variable was asked for, and one had a value.
     called: bool,
     valued: bool,
+    /// Ends as soon as there is any text: `cs:substitute`, and each branch of a
+    /// `cs:choose` in it.
+    replaces: bool,
     labels: Labels,
     /// CSL-M: the number of the language around the element.
     language: u8,
@@ -574,6 +577,7 @@ impl<'a> Walker<'a> {
             first: place,
             called: false,
             valued: false,
+            replaces: false,
             labels: Labels::default(),
             language: self.out.language,
         });
@@ -587,8 +591,7 @@ impl<'a> Walker<'a> {
             };
             let index = frame.next;
             let node = self.setup.style.nodes.get(index as usize);
-            let is_replaced = matches!(frame.kind, FrameKind::Substitute)
-                && self.out.has_text_since(frame.piece.content);
+            let is_replaced = frame.replaces && self.out.has_text_since(frame.piece.content);
             match node.filter(|_| index < frame.end && !is_replaced) {
                 Some(node) => {
                     frame.next = node.end.max(index + 1);
@@ -817,6 +820,7 @@ impl<'a> Walker<'a> {
             first: piece.content,
             called: false,
             valued: false,
+            replaces: false,
             labels: self.labels(index),
             language: self.out.language,
         });
@@ -857,6 +861,11 @@ impl<'a> Walker<'a> {
         self.substitutes += usize::from(kind == FrameKind::Substitute);
         if let Some(&outer) = self.memory.frames.last() {
             self.memory.frames.push(Frame {
+                replaces: match kind {
+                    FrameKind::Substitute => true,
+                    FrameKind::Branch => outer.replaces,
+                    _ => false,
+                },
                 kind,
                 node: index,
                 next: children.start,

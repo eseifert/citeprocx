@@ -439,6 +439,22 @@ fn substitutes_empty_names() {
 }
 
 #[test]
+fn the_first_substitute_can_stand_in_a_branch() {
+    let editors = "<names variable='editor'/><names variable='translator'/>";
+    let layout = |inner: &str| {
+        format!(
+            "<names variable='author'><name form='short'/><substitute><choose>\
+             <if type='map'/><else>{inner}</else></choose></substitute></names>"
+        )
+    };
+    let fields: [(&str, &[[&str; 3]]); 2] = [("editor", &[JO]), ("translator", &[XI])];
+    assert_eq!(names(&fields, &layout(editors)), "Doe");
+    assert_eq!(names(&fields[1..], &layout(editors)), "Roe");
+    let group = format!("<group delimiter=', '>{editors}</group>");
+    assert_eq!(names(&fields, &layout(&group)), "Doe, Roe");
+}
+
+#[test]
 fn short_substitutes_look_like_the_names_they_replace() {
     let around = |substitute: &str| {
         let layout = format!(

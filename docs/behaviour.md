@@ -443,6 +443,8 @@ The format and the affixes of `cs:name` apply to each name, as in `[A], [B]`, an
 
 A `cs:names` without children in `cs:substitute` looks like the element around it, with its affixes, format and label. This also holds within `cs:choose` and `cs:group`, but not within a macro. The specification does not mention these cases, so this follows citeproc-js.
 
+The first element in `cs:substitute` with a result ends the search. The elements in a branch of `cs:choose` are tried one by one as well, because the Chicago styles list the editor and the translator there, and citeproc-js agrees. A `cs:group` or a macro is a single element, which is shown as a whole. citeproc-js shows only a part of such a group.
+
 If the names of `editor` and `translator` are the same but the term `editortranslator` is empty, both are shown with their own labels. This follows the test suite.
 
 `require-match="true"` on `cs:names` of a CSL-M style only shows `editor` and `translator` if they are the same and the term exists. Afterwards they are left out in the rest of the cite. If they differ, `cs:substitute` follows, and both stay available. The specification of CSL-M allows any two variables for which the locale has a common term, but `editortranslator` is the only such term in the official locales, so citeprocx supports no other pair.

@@ -14,6 +14,7 @@ Changes of the rendered text have a section of their own, because applications m
 
 - A comma or period that moves into quotation marks stands behind markup at the end of a title, as in `“CO<sub>2</sub>,”`, and no longer within it.
 - A date in `note`, such as `issued: 1999`, replaces the date that the reference already has, as in citeproc-js. Before, it was only used if there was none.
+- Only the first name variable in a `cs:choose` stands in for missing names. The Chicago styles showed an edited translation without an author as `Doe, Jane, ed.Roe, Al, trans.`
 
 ## [0.3.1] - 2026-12-25
 
