@@ -65,13 +65,11 @@ pub(super) struct Entries {
 }
 
 impl Document<'_> {
-    /// Finds the references that are cited or listed, numbers them and returns
-    /// them in the order of the bibliography. The second list has those with an
-    /// entry, unless all have one.
-    pub(super) fn arrange(&mut self, room: &mut Room) -> Result<(Vec<u32>, Option<Vec<u32>>)> {
+    /// Finds the references that are cited or listed, in the order in which
+    /// they appear, and numbers them.
+    pub(super) fn find_cited(&mut self) -> Vec<u32> {
         for source in self.sources.iter_mut().flatten() {
             source.number = 0;
-            room.add(source.keys.iter().flatten().map(|keys| keys.len()).sum())?;
         }
         let mut order = Vec::with_capacity(self.order.len());
         let cited = self.citations.iter().flat_map(|c| &c.cites);
@@ -82,6 +80,19 @@ impl Document<'_> {
                 order.push(place);
                 source.number = order.len() as u32;
             }
+        }
+        order
+    }
+
+    /// Sorts the references by the bibliography and numbers them again.
+    /// Returns those with an entry, unless all have one.
+    pub(super) fn arrange(
+        &mut self,
+        order: &mut Vec<u32>,
+        room: &mut Room,
+    ) -> Result<Option<Vec<u32>>> {
+        for source in self.sources.iter().flatten() {
+            room.add(source.keys.iter().flatten().map(|keys| keys.len()).sum())?;
         }
         if let Some(section) = &self.style.bibliography
             && !section.sort.is_empty()
@@ -98,9 +109,9 @@ impl Document<'_> {
                     source.keys[1] = None;
                 }
             }
-            self.sort(&mut order, section, room)?;
+            self.sort(order, section, room)?;
         }
-        let entries = self.style.csl_m.then(|| self.entries(&order));
+        let entries = self.style.csl_m.then(|| self.entries(order));
         match &entries {
             Some(entries) => {
                 // The numbers of the entries should have no gaps.
@@ -114,7 +125,7 @@ impl Document<'_> {
                     self.set_number(place, number);
                 }
             }
-            None => (1..).zip(&order).for_each(|(n, &p)| self.set_number(p, n)),
+            None => (1..).zip(&*order).for_each(|(n, &p)| self.set_number(p, n)),
         }
         for placed in &self.citations {
             add_cite_keys(
@@ -124,7 +135,7 @@ impl Document<'_> {
                 room,
             )?;
         }
-        Ok((order, entries.map(|entries| entries.listed)))
+        Ok(entries.map(|entries| entries.listed))
     }
 
     fn set_number(&mut self, place: u32, number: u32) {

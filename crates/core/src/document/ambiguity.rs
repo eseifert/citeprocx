@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use std::mem;
 
 use super::{Document, Source, Standing, source_at};
-use crate::error::{Error, Result};
+use crate::error::{Error, Limits, Result};
 use crate::options::{CitationOptions, GivennameRule};
 use crate::person::Person;
 use crate::reference::{Field, Name, Reference};
@@ -80,16 +80,28 @@ struct Set<'s> {
     name: usize,
 }
 
+/// What names can do to tell cites apart. This does not depend on the order of
+/// the bibliography.
+#[derive(Default)]
+pub(super) struct ByNames {
+    /// For the reference at each place, the number of the text of its cite,
+    /// and the detail in it.
+    cites: Vec<Option<(u32, Option<Box<Detail>>)>>,
+    /// The steps that it took.
+    work: usize,
+    /// Whether all texts were rendered again.
+    is_new: bool,
+}
+
 impl Document<'_> {
-    /// Sets the details of all references in the bibliography, whose order is
-    /// also the order of the letters behind the years.
-    pub(super) fn disambiguate(&mut self, order: &[u32]) -> Result<()> {
+    /// Tells references apart by their names.
+    pub(super) fn disambiguate_names(&mut self, order: &[u32]) -> Result<ByNames> {
         let options = &self.style.citation_options;
         let has_suffix = options.disambiguate_add_year_suffix;
         let has_conditions = self.renderer.setup.needs.citation.conditions;
         let rules = Rules::new(options);
         if !(has_suffix || has_conditions || rules.adds_names || rules.adds_given) {
-            return Ok(());
+            return Ok(ByNames::default());
         }
         if self.renderer.setup.needs.citation.first_note {
             self.find_first_notes();
@@ -100,15 +112,8 @@ impl Document<'_> {
         if self.renderer.setup.needs.citation.citation_number {
             self.forms.iter_mut().for_each(Vec::clear);
         }
-        let limits = &self.renderer.setup.limits;
-        let average = limits
-            .average_disambiguation_steps
-            .saturating_mul(order.len());
         let mut splitter = Splitter {
-            work: Work {
-                most: limits.disambiguation_steps.saturating_add(average),
-                done: 0,
-            },
+            work: Work::new(&self.renderer.setup.limits, order),
             renderer: &mut self.renderer,
             texts: &mut self.texts,
             forms: &mut self.forms,
@@ -128,13 +133,56 @@ impl Document<'_> {
             // Names were added that can be ambiguous as well.
             splitter.expand_all(&mut done, &mut names)?;
         }
-        if has_conditions {
+        let work = splitter.work.done;
+        let mut cites = Vec::new();
+        cites.resize_with(self.sources.len(), || None);
+        for member in done {
+            if let Some(cite) = cites.get_mut(member.place as usize) {
+                *cite = Some((member.text, member.detail));
+            }
+        }
+        Ok(ByNames {
+            cites,
+            work,
+            is_new,
+        })
+    }
+
+    /// Sets the details of all references in the bibliography, whose order is
+    /// also the order of the letters behind the years.
+    pub(super) fn disambiguate(&mut self, by_names: ByNames, order: &[u32]) -> Result<()> {
+        let ByNames {
+            mut cites,
+            work,
+            is_new,
+        } = by_names;
+        if cites.is_empty() {
+            return Ok(());
+        }
+        let options = &self.style.citation_options;
+        let mut splitter = Splitter {
+            work: Work {
+                done: work,
+                ..Work::new(&self.renderer.setup.limits, order)
+            },
+            renderer: &mut self.renderer,
+            texts: &mut self.texts,
+            forms: &mut self.forms,
+            rules: Rules::new(options),
+            conditions: 0,
+        };
+        let mut done = members(&self.sources, order);
+        for member in &mut done {
+            let cite = cites.get_mut(member.place as usize).and_then(Option::take);
+            (member.text, member.detail) = cite.unwrap_or((member.text, None));
+        }
+        if splitter.renderer.setup.needs.citation.conditions {
             let members = mem::take(&mut done);
             for set in sets(members, splitter.texts, &mut done) {
                 splitter.by_conditions(set, &mut done)?;
             }
         }
-        if has_suffix {
+        if options.disambiguate_add_year_suffix {
             let members = mem::take(&mut done);
             for mut set in sets(members, splitter.texts, &mut done) {
                 for (index, member) in set.iter_mut().enumerate() {
@@ -363,6 +411,15 @@ struct Work {
 }
 
 impl Work {
+    fn new(limits: &Limits, order: &[u32]) -> Self {
+        let average = limits.average_disambiguation_steps;
+        let average = average.saturating_mul(order.len());
+        Work {
+            most: limits.disambiguation_steps.saturating_add(average),
+            done: 0,
+        }
+    }
+
     fn charge(&mut self, steps: usize) -> Result<()> {
         self.done = self.done.saturating_add(steps);
         if self.done > self.most {

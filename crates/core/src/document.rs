@@ -580,8 +580,10 @@ impl<'a> Document<'a> {
         // Every cite can add an entry.
         self.renderer.allow(2 * cites + self.uncited.len());
         let mut room = Room::new(&self.renderer.setup.limits);
-        let (cited, listed) = self.arrange(&mut room)?;
-        self.disambiguate(&cited)?;
+        let mut cited = self.find_cited();
+        let by_names = self.disambiguate_names(&cited)?;
+        let listed = self.arrange(&mut cited, &mut room)?;
+        self.disambiguate(by_names, &cited)?;
         let citations = self.new_citations(&mut room)?;
         let order = listed.unwrap_or(cited);
         let entries = self.new_entries(&order, &mut room)?;
