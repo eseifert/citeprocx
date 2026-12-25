@@ -13,6 +13,8 @@ cargo run --release -p conformance -- fetch                    # download the pi
 cargo run --release -p conformance -- build                    # build the Rust engine adapters, also that of citeprocx
 cargo run --release -p conformance -- check --warnings         # read all styles, locales and test data with citeprocx
 cargo run --release -p conformance -- cases                    # run the cases for the packages of all languages
+cargo run --release -p conformance -- corpus citeprocx         # run the cases of this project in `corpus`
+cargo run --release -p conformance -- corpus citeproc-js       # check what they say about citeproc-js
 cargo run --release -p conformance -- suite citeprocx          # run the official test suite
 cargo run --release -p conformance -- suite weavon sort_       # show the differences of some tests
 cargo run --release -p conformance -- csl-m citeprocx          # run the tests of CSL-M
@@ -37,6 +39,10 @@ The adapters for engines in other languages render whole documents and single ci
 `upstream.json` pins the exact commits of the test suite, locales, styles, CSL-M styles and modules, and citeproc-js. Update the test suite and the locales together, because locale changes alter expected results. All engines use the same pinned locale files.
 
 A test passes if the text is identical after ignoring white space around block tags, the spelling of character entities (`&#38;` or `&amp;`), and for engines without live editing the marks for changed citations.
+
+## Own test cases
+
+[`corpus`](corpus/README.md) has cases for behaviour that the test suite of CSL does not cover, with the answer of citeproc-js if it differs. They need no downloads, so `cargo test` runs them as well. A commit that settles such a question adds a case.
 
 ## Tests of CSL-M
 

@@ -4,6 +4,7 @@
 mod cases;
 mod check;
 mod compare;
+mod corpus;
 mod engine;
 mod fixture;
 mod known;
@@ -27,6 +28,8 @@ const USAGE: &str = "usage: conformance COMMAND
   check [--warnings]           compile all styles and locales with citeprocx
   cases [--update]             run the cases for the packages of all languages,
                                or write down the answers
+  corpus ENGINE [FILTER]       run the cases of this project, whose files also
+                               say what citeproc-js answers
   suite ENGINE [FILTER]        run the test suite; with FILTER, show differences
   csl-m ENGINE [FILTER]        run the tests of CSL-M in the same way
   styles ENGINE...             compare with citeproc-js over the styles repository
@@ -48,6 +51,8 @@ fn main() -> ExitCode {
         ["check", "--warnings"] => check::run(&paths, true),
         ["cases"] => cases::run(&paths.root, false),
         ["cases", "--update"] => cases::run(&paths.root, true),
+        ["corpus", engine] => corpus::run(&paths, engine, ""),
+        ["corpus", engine, filter] => corpus::run(&paths, engine, filter),
         ["suite", engine] => suite(&paths, Suite::Official, engine, None),
         ["suite", engine, filter] => suite(&paths, Suite::Official, engine, Some(filter)),
         ["csl-m", engine] => suite(&paths, Suite::CslM, engine, None),

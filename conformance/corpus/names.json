@@ -1,0 +1,19 @@
+{
+  "SubstituteShowsAllOfAGroup": {
+    "why": "A group in cs:substitute is one element, so everything in it is shown.",
+    "citation": {
+      "layout": "<names variable='author'><substitute><group delimiter=', '><names variable='editor'/><text variable='publisher'/></group></substitute></names>"
+    },
+    "references": [
+      { "editor": [{ "family": "Doe" }], "publisher": "Sea Press", "expected": "Doe, Sea Press", "citeproc-js": "Sea PressDoe" }
+    ]
+  },
+  "SameEditorAndTranslatorWithoutLabel": {
+    "why": "The specification says that only one of the two variables is rendered if the names are the same. A label only decides about the term.",
+    "citation": { "layout": "<names variable='editor translator' delimiter=' / '/>" },
+    "references": [
+      { "editor": [{ "family": "Doe" }], "translator": [{ "family": "Doe" }], "expected": "Doe", "citeproc-js": "Doe / Doe" },
+      { "editor": [{ "family": "Doe" }], "translator": [{ "family": "Roe" }], "expected": "Doe / Roe" }
+    ]
+  }
+}
