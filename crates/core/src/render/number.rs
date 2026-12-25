@@ -184,11 +184,12 @@ impl<'a> Walker<'a> {
         let is_first_number =
             variable == Variable::CitationNumber && !self.out.has_content_since(self.first_word);
         // Only `cs:text` reads markup behind a number, as the test suite expects.
-        let has_number =
-            self.is_numeric(variable) || !csl_m && text.starts_with(|c: char| c.is_ascii_digit());
+        let has_number = |walker: &Self| {
+            !csl_m && text.starts_with(|c: char| c.is_ascii_digit()) || walker.is_numeric(variable)
+        };
         let result = if around != ("", "") {
             self.surrounded(node, around, &buffer)
-        } else if is_text || !has_number {
+        } else if is_text || !has_number(self) {
             self.leaf(node, &buffer)
         } else {
             // An ordinal is a word of the locale.

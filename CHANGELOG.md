@@ -15,7 +15,7 @@ Changes of the rendered text have a section of their own, because applications m
 ### Changed
 
 - `Cite` in Rust has the new field `authors`. Code that lists all fields can end with `..Cite::default()`.
-- Documents whose bibliography is sorted by names or titles render 4 to 7% faster in most languages, and documents with many ambiguous names need less memory.
+- The library and the WebAssembly module are about 2% smaller, and a document with 5,000 references needs up to 1 MB less memory. The speed is the same as in 0.3.1.
 
 ### Rendered text
 

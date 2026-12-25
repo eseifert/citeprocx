@@ -326,6 +326,9 @@ impl<'a> Item<'a> {
 
 /// Whether a code or name stands for a language that has an i without a dot.
 fn is_turkic(lang: &str) -> bool {
+    if !lang.starts_with(['t', 'T', 'a', 'A']) {
+        return false;
+    }
     let lang = lang.split(['-', '_']).next().unwrap_or_default();
     let names = ["tr", "tur", "turkish", "az", "aze", "azerbaijani"];
     names.iter().any(|name| lang.eq_ignore_ascii_case(name))

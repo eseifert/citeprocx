@@ -58,6 +58,10 @@ fn is_separate(c: char) -> bool {
 fn find_separator<'a>(text: &'a str, and: &str) -> Option<(usize, usize, Separator<'a>)> {
     let mut escaped = false;
     for (at, c) in text.char_indices() {
+        if c.is_ascii_alphanumeric() {
+            escaped = false;
+            continue;
+        }
         let rest = text.get(at..).unwrap_or_default();
         match c {
             ',' if !is_within_number(text, at) => return Some((at, at + 1, Separator::Comma)),
@@ -189,7 +193,9 @@ fn is_number(text: &str) -> bool {
 
 /// Whether a text consists of nothing but numbers and separators.
 pub fn is_numeric(text: &str, and: &str) -> bool {
-    parts(text, and).all(|part| is_number(part.text))
+    // Most are a single number.
+    let is_plain = !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit());
+    is_plain || parts(text, and).all(|part| is_number(part.text))
 }
 
 /// Whether a text has more than one number.
