@@ -28,7 +28,7 @@ A style also says how the list of entries looks. The texts do not contain this, 
 
 The other languages have the same properties, with names in their usual form, such as `hangingIndent` in JavaScript.
 
-If a style has a `second_field_align`, each entry marks the first field and the rest as blocks, as `csl-left-margin` and `csl-right-inline` in HTML.
+If a style has a `second_field_align`, each entry marks the first field and the rest as blocks, as `csl-left-margin` and `csl-right-inline` in HTML. The `label` of an entry has the text of the first field once more, without markup or escaping, such as `[1] `. The longest label of a bibliography tells how wide the column has to be. A few styles have whole sentences there, so an application should set a limit.
 
 ## Links
 

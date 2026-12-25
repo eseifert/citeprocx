@@ -291,6 +291,31 @@ impl Buffer {
         }
     }
 
+    /// The first part that stands in the left margin, if there is one.
+    pub fn left_margin(&self) -> Option<Range<Place>> {
+        let margin = MarkKind::Open(Look::Display(Display::LeftMargin));
+        let start = self.marks.iter().position(|mark| mark.kind == margin)?;
+        let mut depth = 0;
+        let mut marks = self.marks.iter().enumerate().skip(start);
+        let (last, end) = marks.find(|(_, mark)| {
+            match mark.kind {
+                MarkKind::Seam { .. } => {}
+                MarkKind::Close | MarkKind::CloseMarkup | MarkKind::CloseQuote => depth -= 1,
+                _ => depth += 1,
+            }
+            depth == 0
+        })?;
+        let start = Place {
+            text: self.marks.get(start)?.at as usize,
+            marks: start,
+        };
+        let end = Place {
+            text: end.at as usize,
+            marks: last + 1,
+        };
+        Some(start..end)
+    }
+
     /// The place behind the punctuation mark with which an affix starts here.
     fn behind_punctuation(&self, place: Place) -> Place {
         let seam = Mark {

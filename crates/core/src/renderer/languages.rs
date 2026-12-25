@@ -58,7 +58,7 @@ fn cite(content: &str, languages: &[&str]) -> String {
         let (entry, _) = renderer.entry(cite, &[], &EntryNames::default()).unwrap();
         let inner = |text: &str| text.trim_matches(['(', ')', 'f', 'a', 'x']).to_lowercase();
         // An entry starts with a capital.
-        assert_eq!(inner(&entry), inner(&citation).to_lowercase());
+        assert_eq!(inner(entry.text()), inner(&citation).to_lowercase());
     }
     citation
 }

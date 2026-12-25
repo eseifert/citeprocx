@@ -103,6 +103,32 @@ pub struct Renderer<'a> {
     pub count: usize,
 }
 
+/// The text of an entry, with its label behind it, so that both together take
+/// one piece of memory.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct EntryText {
+    whole: Box<str>,
+    /// Where the label starts. The limit on the size of the output is far below
+    /// 4 GiB.
+    label: u32,
+}
+
+impl EntryText {
+    pub fn text(&self) -> &str {
+        self.whole.get(..self.label as usize).unwrap_or_default()
+    }
+
+    /// See [`Entry::label`](crate::Entry::label).
+    pub fn label(&self) -> &str {
+        self.whole.get(self.label as usize..).unwrap_or_default()
+    }
+
+    /// The number of bytes that it takes.
+    pub fn len(&self) -> usize {
+        self.whole.len()
+    }
+}
+
 /// See [`Renderer::short_form`].
 pub struct ShortForm<'r> {
     pub text: &'r str,
@@ -205,7 +231,7 @@ impl<'a> Renderer<'a> {
         cite: &Cite,
         others: &[Cite],
         before: &EntryNames,
-    ) -> Result<(String, EntryNames)> {
+    ) -> Result<(EntryText, EntryNames)> {
         let section = self.setup.style.bibliography.as_ref();
         let layout = section.and_then(|section| self.setup.layout(section, cite.reference));
         let Some((layout, language)) = layout else {
@@ -232,7 +258,7 @@ impl<'a> Renderer<'a> {
             self.add_to_entry(other, first)?;
         }
         if !self.buffer.has_text_since(first) {
-            return Ok((String::new(), names));
+            return Ok((EntryText::default(), names));
         }
         if substitute.is_some_and(|substitute| substitute.with.is_empty()) {
             // What separated the names from the rest would stand alone.
@@ -242,7 +268,12 @@ impl<'a> Renderer<'a> {
         if is_aligned {
             self.buffer.align_second_field(start, first_field_end);
         }
-        Ok((self.finish(layout, layout.suffix, is_aligned), names))
+        self.finish(layout, layout.suffix, is_aligned);
+        let label = self.written.len() as u32;
+        self.add_label();
+        // The caller keeps the text, so it gets no more memory than it needs.
+        let whole = self.written.as_str().into();
+        Ok((EntryText { whole, label }, names))
     }
 
     /// CSL-M: adds another member of a series to an entry that began at `first`.
@@ -333,18 +364,18 @@ impl<'a> Renderer<'a> {
 
     /// `trim` removes spaces at the end. The suffix can come from another
     /// layout than the format.
-    fn finish(&mut self, layout: &Layout, suffix: Sym, trim: bool) -> String {
+    fn finish(&mut self, layout: &Layout, suffix: Sym, trim: bool) {
         let suffix = self.setup.style.strings.get(suffix);
         self.buffer.layout_suffix(suffix);
         if trim {
             self.buffer.trim_end();
         }
         self.buffer.close(&layout.format, "");
-        self.write()
+        self.write();
     }
 
     /// Turns the buffer into the text of a citation or an entry.
-    fn write(&mut self) -> String {
+    fn write(&mut self) {
         let in_quote = self.setup.main.locale.punctuation_in_quote();
         join(&self.buffer, &mut self.joined, in_quote);
         self.written.clear();
@@ -355,8 +386,22 @@ impl<'a> Renderer<'a> {
             &mut self.scratch,
             &mut self.written,
         );
-        // The caller keeps the text, so it gets no more memory than it needs.
-        self.written.as_str().to_owned()
+    }
+
+    /// Adds what stands in the left margin of the entry that was just written.
+    fn add_label(&mut self) {
+        let Some(part) = self.joined.left_margin() else {
+            return;
+        };
+        self.buffer.clear();
+        self.buffer.append(&self.joined, part);
+        write(
+            &self.buffer,
+            |language| &self.setup.localized(language).quotes,
+            OutputFormat::Plain,
+            &mut self.scratch,
+            &mut self.written,
+        );
     }
 
     fn item(
@@ -520,7 +565,8 @@ mod tests {
             ..Cite::new(&references[1])
         };
         let entry = renderer.entry(&cite, &[], &EntryNames::default());
-        (renderer.citation(&cites).unwrap(), entry.unwrap().0)
+        let entry = entry.unwrap().0.text().to_owned();
+        (renderer.citation(&cites).unwrap(), entry)
     }
 
     const TITLE: &str =

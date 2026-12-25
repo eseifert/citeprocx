@@ -128,12 +128,14 @@ impl<'a> Renderer<'a> {
             self.add_range(&mut full_before, &mut before, &mut rest);
         }
         match before {
-            Some(last) => Ok(self.finish(layout, last.layout.suffix, true)),
+            Some(last) => self.finish(layout, last.layout.suffix, true),
             None => {
                 self.buffer.cut(behind_names);
-                Ok(self.write())
+                self.write();
             }
         }
+        // The caller keeps the text, so it gets no more memory than it needs.
+        Ok(self.written.as_str().to_owned())
     }
 
     /// Writes the names of cites that show nothing else.

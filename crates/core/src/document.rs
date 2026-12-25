@@ -23,7 +23,7 @@ use crate::reference::Reference;
 use crate::render::detail::Detail;
 use crate::render::sort::{Keys, Sorter};
 use crate::render::substitute::EntryNames;
-use crate::renderer::Renderer;
+use crate::renderer::{EntryText, Renderer};
 use crate::style::Style;
 use crate::vocab::Term;
 
@@ -103,6 +103,10 @@ pub struct Entry<'a> {
     pub id: &'a str,
     /// Empty if the style renders nothing for the reference.
     pub text: &'a str,
+    /// What stands in the left margin, for example `[1] `, or empty if the style
+    /// has no such part. It has no markup and nothing is escaped, so its length
+    /// tells how wide the column has to be. The text contains it as well.
+    pub label: &'a str,
 }
 
 /// Renders the citations and the bibliography of a document.
@@ -152,7 +156,7 @@ struct Source {
     /// What tells its cites from others, if anything is needed.
     detail: Option<Box<Detail>>,
     /// The entry of the bibliography.
-    text: Option<Box<str>>,
+    text: Option<EntryText>,
     made_from: Option<EntryInput>,
     /// The names of the entry, for the next one.
     names: EntryNames,
@@ -579,9 +583,13 @@ impl<'a> Document<'a> {
         let sources = self.order.iter();
         let sources = sources.filter_map(|&place| source_at(&self.sources, place));
         let sources = sources.filter(|_| self.style.has_bibliography());
-        sources.map(|source| Entry {
-            id: source.reference.id(),
-            text: source.text.as_deref().unwrap_or_default(),
+        sources.map(|source| {
+            let text = source.text.as_ref();
+            Entry {
+                id: source.reference.id(),
+                text: text.map_or("", EntryText::text),
+                label: text.map_or("", EntryText::label),
+            }
         })
     }
 
@@ -627,8 +635,8 @@ impl<'a> Document<'a> {
             if let Some(Some(source)) = source {
                 source.made_from = Some(entry.input);
                 source.names = entry.names;
-                if source.text.as_deref() != Some(&*entry.text) {
-                    source.text = Some(entry.text.into());
+                if source.text.as_ref() != Some(&entry.text) {
+                    source.text = Some(entry.text);
                     changes.entries.push(entry.index);
                 }
             }
@@ -821,7 +829,7 @@ impl<'a> Document<'a> {
                     others: input_of_others,
                 });
             } else {
-                room.add(source.text.as_ref().map_or(0, |text| text.len()) + source.names.len())?;
+                room.add(source.text.as_ref().map_or(0, EntryText::len) + source.names.len())?;
             }
             before = Some((place, source));
         }
@@ -887,7 +895,7 @@ fn language(style: &Style, lang: Option<&str>) -> Lang {
 /// An entry that has to replace the one at this position.
 struct NewEntry {
     index: usize,
-    text: String,
+    text: EntryText,
     names: EntryNames,
     input: EntryInput,
     /// CSL-M: the other members of the series.

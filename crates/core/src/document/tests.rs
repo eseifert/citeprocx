@@ -485,6 +485,40 @@ fn hides_authors_or_shows_nothing_else() {
 }
 
 #[test]
+fn labels_are_separate_values() {
+    let number = "<text variable='citation-number' font-weight='bold' prefix='&lt;' suffix='> '/>";
+    let title = "<text variable='title'/>";
+    let left = number.replace("prefix", "display='left-margin' prefix");
+    for (options, layout, label) in [
+        (
+            "second-field-align='flush'",
+            format!("{number}{title}"),
+            "<1> ",
+        ),
+        ("", format!("{title}{left}"), "<1> "),
+        ("", format!("{number}{title}"), ""),
+        (
+            "second-field-align='margin'",
+            format!("{title}{number}"),
+            "A & B",
+        ),
+    ] {
+        let style = parsed(&format!(
+            "<citation><layout/></citation><bibliography {options}><layout>{layout}</layout></bibliography>"
+        ));
+        for format in [OutputFormat::Html, OutputFormat::Runs, OutputFormat::Latex] {
+            let mut document = Document::new(&style, None, &[], format, Limits::default());
+            document.add_references(references(r#"[{"id": "a", "title": "<i>A</i> & B"}]"#));
+            document.set_uncited(["a"]).unwrap();
+            document.update().unwrap();
+            let entry = document.bibliography().next().unwrap();
+            assert_eq!(entry.label, label, "{layout}");
+            assert!(!entry.text.ends_with(label) || label.is_empty(), "{layout}");
+        }
+    }
+}
+
+#[test]
 fn names_decide_between_equal_cites_in_groups() {
     const LAYOUT: &str = "<layout delimiter=' '><text variable='title' suffix=':'/>\
         <names variable='author'><substitute><text variable='title'/></substitute></names></layout>";
