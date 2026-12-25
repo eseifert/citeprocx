@@ -41,7 +41,7 @@ use crate::error::{Error, Limits, Result};
 use crate::format::{Format, TextCase};
 use crate::lang::{Lang, split_language};
 use crate::locale::{Gender, Locale};
-use crate::modules::{Module, has_jurisdiction};
+use crate::modules::{Module, default_jurisdiction, has_jurisdiction};
 use crate::multilingual::{Multilingual, Wanted};
 use crate::needs::Needs;
 use crate::options::{SortBy, SortKey};
@@ -645,6 +645,12 @@ impl<'a> Walker<'a> {
         let length = text.len() + self.item.length_of_whole(variable);
         if length >= BYTES_PER_STEP {
             self.count(length / BYTES_PER_STEP);
+        }
+        if length == 0
+            && matches!(variable, Variable::Jurisdiction | Variable::Country)
+            && self.setup.style.csl_m
+        {
+            return default_jurisdiction(self.item.reference).unwrap_or("");
         }
         text
     }

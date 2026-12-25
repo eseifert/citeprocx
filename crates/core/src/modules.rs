@@ -113,17 +113,19 @@ fn code_of(reference: &Reference) -> Option<String> {
     if !jurisdiction.is_empty() {
         return code(jurisdiction);
     }
-    is_american(reference).then(|| LAST.to_owned())
+    default_jurisdiction(reference).map(str::to_owned)
 }
 
-fn is_american(reference: &Reference) -> bool {
-    let item_type = reference.item_type;
-    item_type.is_some_and(|t| AMERICAN_TYPES.contains(&t))
+/// The jurisdiction of a reference that does not name one.
+pub fn default_jurisdiction(reference: &Reference) -> Option<&'static str> {
+    let is_american = AMERICAN_TYPES.contains(&reference.item_type?);
+    is_american.then_some(LAST)
 }
 
 /// Whether a reference belongs to a jurisdiction, even if it does not say so.
 pub fn has_jurisdiction(reference: &Reference) -> bool {
-    is_american(reference) || !reference.plain(Variable::Jurisdiction).trim().is_empty()
+    default_jurisdiction(reference).is_some()
+        || !reference.plain(Variable::Jurisdiction).trim().is_empty()
 }
 
 /// The code itself, those of the larger jurisdictions around it, and the one

@@ -364,7 +364,7 @@ Hyphens in ranges become dashes even if the style does not set `page-range-forma
 
 A CSL-M style calls macros such as `juris-main` for the parts of legal cites. For a reference with a `jurisdiction`, a style module can replace them. `Style::modules` names the modules that a list of references could need, and `Style::add_module` adds one of them. The names are those of the published files without `juris-` and `.csl`, for example `us+ny` for `us:ny`. citeprocx loads nothing itself. An open document gets a new module with `Document::set_style` and a copy of the style.
 
-- For `us:ny`, the module `us+ny` comes first, then `us`. The module `us` is also the last choice for all other jurisdictions. References with the types `bill`, `gazette`, `legal_case`, `legislation` and `regulation` belong to `us` if they name no jurisdiction.
+- For `us:ny`, the module `us+ny` comes first, then `us`. The module `us` is also the last choice for all other jurisdictions. References with the types `bill`, `gazette`, `legal_case`, `legislation` and `regulation` belong to `us` if they name no jurisdiction. As in citeproc-js, the variables `jurisdiction` and `country` then have this value, and the conditions for them are true. The specification of CSL-M says nothing about such references, but most published styles only use the modules if the variable has a value.
 - With `jurisdiction-preference="de deAT"`, `at-deAT` comes before `at-de` and `at`. The specification of CSL-M wants the first variant to come first, but published styles and citeproc-js do it this way.
 - Only a module whose `types` contain that of the reference is used. If it has no such list, it is for `bill`, `gazette`, `hearing`, `legal_case`, `legislation`, `patent`, `regulation` and `report`. If the module does not fit, the one that it names as `fallback` comes next.
 - A module replaces all of `juris-pretitle`, `juris-title`, `juris-main` and `juris-tail`, the same with `-short` behind them, and `juris-locator`. What it does not define stays empty. If it calls other macros, those of the style come before its own.
@@ -426,7 +426,6 @@ The specification of CSL-M lists these elements as withdrawn, but published styl
 
 | Input | citeproc-js | citeprocx |
 |---|---|---|
-| `country="us"` for a reference without a jurisdiction | true | false, as the specification of CSL-M says |
 | `genre` | true for every value, and the text behind it is broken | compares the value |
 | `has-year-only` for a date that is only a text | true | false, because it has no year |
 | `is-plural="author editor" match="any"` | false if one of them has a single name | true if one of them has several names |

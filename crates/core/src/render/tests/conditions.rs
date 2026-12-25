@@ -58,7 +58,11 @@ fn tests_what_csl_m_adds() {
             "{condition}"
         );
     }
-    assert!(!holds(r#""title": "T""#, "<if country='us'>"));
+    // A case without a jurisdiction is American.
+    for condition in ["country='us'", "jurisdiction='us'", "variable='country'"] {
+        assert!(holds(r#""title": "T""#, &format!("<if {condition}>")));
+    }
+    assert!(!holds(r#""jurisdiction": "de""#, "<if country='us'>"));
 }
 
 #[test]

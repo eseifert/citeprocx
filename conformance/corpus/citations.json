@@ -231,5 +231,15 @@
       { "author": [{ "family": "Doe" }] }
     ],
     "citations": [{ "cites": [{ "id": "1" }, { "id": "2" }, { "id": "3" }], "expected": "Roe 2005, 1999; Doe", "citeproc-js": "Doe; Roe 1999, 2005" }]
+  },
+  "LawsWithoutAJurisdiction": {
+    "why": "The specification of CSL-M does not say what happens. Published styles expect that these types always have a jurisdiction, as in Jurism, and show less without one.",
+    "style": "version='1.1mlz1'",
+    "citation": { "layout": "<text variable='title'/><choose><if variable='jurisdiction'><text variable='jurisdiction' prefix=' (' suffix=')'/></if></choose>" },
+    "references": [
+      { "type": "legislation", "title": "Act", "expected": "Act (us)" },
+      { "type": "legislation", "title": "Act", "jurisdiction": "de", "expected": "Act (de)" },
+      { "type": "treaty", "title": "Treaty", "expected": "Treaty" }
+    ]
   }
 }

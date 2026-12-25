@@ -62,6 +62,7 @@ Changes of the rendered text have a section of their own, because applications m
 - Quotation marks, apostrophes and markup are read in `cs:number` if the text does not start with a digit, as in `Reader's edition`.
 - Months, eras and ordinals with an apostrophe, as in Hebrew and Ukrainian, use the typographic one.
 - Dates that are only a text, such as `early 1996`, are sorted by their year, and without one like missing dates.
+- In styles of CSL-M, laws and cases without a `jurisdiction` count as American in conditions, too, and not only for the choice of the module.
 
 ## [0.3.1] - 2026-12-25
 
