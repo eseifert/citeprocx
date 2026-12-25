@@ -41,6 +41,7 @@ Changes of the rendered text have a section of their own, because applications m
 - Two no-break spaces that meet between elements become one, like two plain spaces. Some French styles showed `sect.  3`.
 - No space is added in front of a term for "et al." that starts with a space or comma itself, as in seven styles. They showed two spaces.
 - Characters that a style escapes twice, such as `&amp;#160;` for a no-break space, are shown as what they mean. 21 styles showed `&#160;` in the text.
+- The letter behind a year stays small if the style shows the date in capitals. The bibliography had `2005A` for `2005a` in the text.
 
 ## [0.3.1] - 2026-12-25
 

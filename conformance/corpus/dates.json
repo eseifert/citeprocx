@@ -40,5 +40,13 @@
     "why": "Users write dates in the field Extra of Zotero, which becomes the note.",
     "citation": { "layout": "<date variable='original-date'><date-part name='year'/><date-part name='month' form='numeric' prefix='-'/></date>" },
     "references": [{ "note": "original-date: May 1968", "expected": "1968-5" }]
+  },
+  "YearSuffixInUppercaseDate": {
+    "why": "The bibliography has to show the same letter as the cite, also in a style that shows the names of months in capitals.",
+    "citation": { "attributes": "disambiguate-add-year-suffix='true'", "layout": "<group delimiter=' '><names variable='author'><name form='short'/></names><date variable='issued' text-case='uppercase'><date-part name='year'/></date></group>" },
+    "references": [
+      { "title": "A", "author": [{ "family": "Doe" }], "issued": { "date-parts": [[2005]] }, "expected": "Doe 2005a" },
+      { "title": "B", "author": [{ "family": "Doe" }], "issued": { "date-parts": [[2005]] }, "expected": "Doe 2005b" }
+    ]
   }
 }

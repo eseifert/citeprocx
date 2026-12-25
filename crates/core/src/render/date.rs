@@ -7,7 +7,7 @@ use super::Walker;
 use crate::date::{Date as Value, DatePoint, RangeEnd};
 use crate::date_format::{Date, DateForm, DatePart, DatePartForm, DatePartName, DateParts};
 use crate::error::Result;
-use crate::format::Format;
+use crate::format::{Format, TextCase};
 use crate::locale::{DateFormat, Locale};
 use crate::number::write_end;
 use crate::options::PageRangeFormat;
@@ -267,6 +267,14 @@ impl Walker<'_> {
         self.wants_suffix |= is_visit && wants_suffix;
         // A date without any of the parts that the style shows is empty.
         let has_value = self.end(&node, piece);
+        if node.format.text_case == Some(TextCase::Uppercase) {
+            // Cites and entries must show the same letter for a work.
+            let suffix = &self.memory.year_suffix;
+            let suffix = suffix.start.text.max(piece.start.text)..suffix.end.text;
+            if let Some(suffix) = self.out.text.get_mut(suffix) {
+                suffix.make_ascii_lowercase();
+            }
+        }
         // The name of a season is no value of its own, as in citeproc-js. It can
         // be anything that Zotero has not understood, such as "-June 2004".
         let counts = value.start.season != DatePoint::NAMED_SEASON || {
