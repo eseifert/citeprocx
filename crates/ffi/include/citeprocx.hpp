@@ -510,6 +510,17 @@ struct Changes {
 struct Entry {
     std::string id;
     std::string text;
+    /// What stands in the left margin, for example `[1] `, without markup.
+    std::string label;
+};
+
+/// A reference as it looks without any others.
+struct Rendered {
+    std::string citation;
+    /// The entry of the bibliography.
+    std::string entry;
+    /// The label of the entry.
+    std::string label;
 };
 
 /// The citations and the bibliography of a document. It keeps what it needs of
@@ -548,6 +559,11 @@ public:
     void set_languages(const Languages &languages) {
         detail::call(cpx_document_set_languages, handle_.get(),
                      languages.c_handle());
+    }
+
+    /// Sets whether `URL`, `DOI`, `PMID` and `PMCID` become links.
+    void set_links(bool links) {
+        detail::call(cpx_document_set_links, handle_.get(), links);
     }
 
     /// Adds references. One with a known `id` replaces the old one.
@@ -632,13 +648,23 @@ public:
                      &raw_ids, &raw_texts);
         const detail::Texts id_list(raw_ids);
         const detail::Texts text_list(raw_texts);
-        auto ids = detail::copy(raw_ids);
-        auto texts = detail::copy(raw_texts);
-        std::vector<Entry> entries;
-        for (std::size_t i = 0; i < ids.size() && i < texts.size(); ++i) {
-            entries.push_back({std::move(ids[i]), std::move(texts[i])});
-        }
-        return entries;
+        cpx_texts *raw_labels = nullptr;
+        detail::call(cpx_document_labels,
+                     static_cast<const cpx_document *>(handle_.get()),
+                     &raw_labels);
+        const detail::Texts label_list(raw_labels);
+        return combine<Entry>(raw_ids, raw_texts, raw_labels);
+    }
+    /// Renders each reference as if it were the only one in a document that
+    /// cites it once. The references are not added. See
+    /// cpx_document_render_each.
+    std::vector<Rendered> render_each(const References &references) {
+        return rendered(cpx_document_render_each, references.c_handle());
+    }
+    /// The same with references from CSL-JSON.
+    std::vector<Rendered> render_each_json(std::string_view json) {
+        return rendered(cpx_document_render_each_json, json.data(),
+                        json.size());
     }
     /// Renders a citation without adding it, for example for a preview.
     std::string render(const Citation &citation) {
@@ -663,6 +689,34 @@ private:
     static const cpx_citation *constant(const Handle &handle) {
         return handle.get();
     }
+    /// `source` is what the function expects behind the document.
+    template <typename Function, typename... Source>
+    std::vector<Rendered> rendered(Function function, Source... source) {
+        cpx_texts *raw_citations = nullptr;
+        cpx_texts *raw_entries = nullptr;
+        cpx_texts *raw_labels = nullptr;
+        detail::call(function, handle_.get(), source..., &raw_citations,
+                     &raw_entries, &raw_labels);
+        const detail::Texts citation_list(raw_citations);
+        const detail::Texts entry_list(raw_entries);
+        const detail::Texts label_list(raw_labels);
+        return combine<Rendered>(raw_citations, raw_entries, raw_labels);
+    }
+    /// Makes an item of the texts at each place of three lists.
+    template <typename Item>
+    static std::vector<Item> combine(const cpx_texts *a, const cpx_texts *b,
+                                     const cpx_texts *c) {
+        auto first = detail::copy(a);
+        auto second = detail::copy(b);
+        auto third = detail::copy(c);
+        std::vector<Item> items;
+        for (std::size_t i = 0;
+             i < first.size() && i < second.size() && i < third.size(); ++i) {
+            items.push_back({std::move(first[i]), std::move(second[i]),
+                             std::move(third[i])});
+        }
+        return items;
+    }
     template <typename Positions, typename List>
     static std::vector<Change> pair(Positions positions, List list,
                                     const cpx_changes *changes) {
@@ -684,6 +738,8 @@ struct Run {
     std::string text;
     /// Put together from CPX_LOOK_...
     std::uint32_t look = 0;
+    /// The target of the link to which it belongs, or empty.
+    std::string link;
 };
 
 /// Takes a text of a document with Format::runs apart.
@@ -693,9 +749,10 @@ inline std::vector<Run> parse_runs(std::string_view text) {
     const detail::Handle<cpx_runs, cpx_runs_free> handle(raw);
     auto texts = detail::copy(cpx_runs_texts(raw));
     const std::uint32_t *looks = cpx_runs_looks(raw);
+    auto links = detail::copy(cpx_runs_links(raw));
     std::vector<Run> runs;
     for (std::size_t i = 0; i < texts.size(); ++i) {
-        runs.push_back({std::move(texts[i]), looks[i]});
+        runs.push_back({std::move(texts[i]), looks[i], std::move(links[i])});
     }
     return runs;
 }

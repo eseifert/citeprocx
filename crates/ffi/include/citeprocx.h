@@ -436,6 +436,19 @@ cpx_status cpx_document_set_style(cpx_document *document,
                                   size_t locale_count,
                                   cpx_error **error);
 
+// Sets whether the variables `URL`, `DOI`, `PMID` and `PMCID` become links, in
+// the citations and in the bibliography. Every link starts with `http://` or
+// `https://`. Documents have none unless this is called, and
+// `CPX_FORMAT_PLAIN` never has any.
+//
+// # Safety
+//
+// `document` must be a document that was not freed, and `error` null or valid
+// for writing.
+cpx_status cpx_document_set_links(cpx_document *document,
+                                  bool links,
+                                  cpx_error **error);
+
 // Adds the references of a list. One with a known `id` replaces the old one.
 // They only appear in the bibliography if they are cited or listed as uncited.
 //
@@ -624,6 +637,54 @@ cpx_status cpx_document_bibliography(const cpx_document *document,
                                      cpx_texts **ids,
                                      cpx_texts **texts,
                                      cpx_error **error);
+
+// Gives what stands in the left margin of each entry of the bibliography, for
+// example `[1] `, without any markup. A label is empty if the style has no such
+// part. The longest one tells how wide the column has to be. The texts of the
+// entries contain them as well.
+//
+// # Safety
+//
+// `document` must be a document that was not freed, `labels` valid for
+// writing, and `error` null or valid for writing.
+cpx_status cpx_document_labels(const cpx_document *document,
+                               cpx_texts **labels,
+                               cpx_error **error);
+
+// Renders each reference of a list as if it were the only one in a document
+// that cites it once, for example for the results of a search. Only the style
+// and the settings of the document count. It does not get the references, and
+// those that it has make no difference.
+//
+// Each list has one text for each reference, in the same order: a citation,
+// the entry of the bibliography, and the label as in `cpx_document_labels`.
+// Pass null for a list that you do not need.
+//
+// # Safety
+//
+// `document` must be a document and `references` a list that were not freed,
+// and `citations`, `entries`, `labels` and `error` null or valid for writing.
+cpx_status cpx_document_render_each(cpx_document *document,
+                                    const cpx_references *references,
+                                    cpx_texts **citations,
+                                    cpx_texts **entries,
+                                    cpx_texts **labels,
+                                    cpx_error **error);
+
+// The same for CSL-JSON, without a list. The limits of the document apply.
+//
+// # Safety
+//
+// `document` must be a document that was not freed, `json` must point to
+// `length` bytes, and `citations`, `entries`, `labels` and `error` must be null
+// or valid for writing.
+cpx_status cpx_document_render_each_json(cpx_document *document,
+                                         const char *json,
+                                         size_t length,
+                                         cpx_texts **citations,
+                                         cpx_texts **entries,
+                                         cpx_texts **labels,
+                                         cpx_error **error);
 
 // Renders a citation without adding it to the document, for example for a
 // preview. The references must belong to the bibliography since the last
@@ -980,6 +1041,14 @@ const cpx_texts *cpx_runs_texts(const cpx_runs *runs);
 //
 // `runs` must be null or runs that were not freed.
 const uint32_t *cpx_runs_looks(const cpx_runs *runs);
+
+// Returns the target of the link to which each run belongs, or an empty text.
+// There are as many as texts. The list belongs to the runs, so do not free it.
+//
+// # Safety
+//
+// `runs` must be null or runs that were not freed.
+const cpx_texts *cpx_runs_links(const cpx_runs *runs);
 
 // Frees runs. Null is ignored.
 //

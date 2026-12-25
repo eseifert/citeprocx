@@ -144,6 +144,34 @@ static void documents() {
     CHECK(moved.citation_count() == 1 && document.citation_count() == 0);
 }
 
+static void separate_references() {
+    std::string xml(STYLE);
+    const std::string start = R"(entry-spacing="0"><layout>)";
+    xml.replace(xml.find(start), start.size(),
+                R"(entry-spacing="0" second-field-align="flush"><layout>)"
+                R"(<text variable="citation-number" suffix=". "/>)"
+                R"(<text variable="DOI" prefix="doi:" suffix=" "/>)");
+    cpx::Document document(cpx::Style(xml), {}, cpx::Format::runs);
+    document.set_links(true);
+    const auto data = cpx::References::parse(
+        R"([{"id":"a","type":"book","title":"A","DOI":"10.1/a"},{"id":"b","type":"book","title":"B"}])");
+    const auto rendered = document.render_each(data);
+    CHECK(rendered.size() == 2 && rendered[1].label == "1. ");
+    std::string link;
+    for (const cpx::Run &run : cpx::parse_runs(rendered[0].entry)) {
+        link += run.text == "10.1/a" ? run.link : "";
+    }
+    CHECK(link == "https://doi.org/10.1/a");
+    document.add(data);
+    document.set_uncited({"a", "b"});
+    document.update();
+    const auto entries = document.bibliography();
+    CHECK(entries.size() == 2 && entries[1].id == "b" && entries[1].label == "2. ");
+    CHECK(cpx::parse_runs(rendered[1].citation)[0].text == "B");
+    CHECK(document.render_each_json(R"({"id":"c","title":"C"})")[0].label == "1. ");
+    CHECK(document.citation_count() == 0);
+}
+
 static void languages() {
     cpx::Document document(cpx::Style(STYLE), {}, cpx::Format::runs);
     document.add_json(
@@ -185,6 +213,7 @@ int main() {
     styles();
     errors();
     documents();
+    separate_references();
     languages();
     threads();
 }

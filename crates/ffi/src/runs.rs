@@ -10,6 +10,7 @@ use crate::texts::cpx_texts;
 pub struct cpx_runs {
     texts: cpx_texts,
     looks: Vec<u32>,
+    links: cpx_texts,
 }
 
 /// Italic letters.
@@ -93,6 +94,9 @@ pub unsafe extern "C" fn cpx_runs_parse(
             out.set(cpx_runs {
                 texts: citeprocx::runs(data).map(|run| run.text).collect(),
                 looks: citeprocx::runs(data).map(|run| look(&run)).collect(),
+                links: citeprocx::runs(data)
+                    .map(|run| run.link.unwrap_or_default())
+                    .collect(),
             });
             Ok(())
         })
@@ -121,6 +125,18 @@ pub unsafe extern "C" fn cpx_runs_texts(runs: *const cpx_runs) -> *const cpx_tex
 pub unsafe extern "C" fn cpx_runs_looks(runs: *const cpx_runs) -> *const u32 {
     // SAFETY: the caller guarantees it.
     unsafe { runs.as_ref() }.map_or(std::ptr::null(), |runs| runs.looks.as_ptr())
+}
+
+/// Returns the target of the link to which each run belongs, or an empty text.
+/// There are as many as texts. The list belongs to the runs, so do not free it.
+///
+/// # Safety
+///
+/// `runs` must be null or runs that were not freed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cpx_runs_links(runs: *const cpx_runs) -> *const cpx_texts {
+    // SAFETY: the caller guarantees it.
+    unsafe { runs.as_ref() }.map_or(std::ptr::null(), |runs| &raw const runs.links)
 }
 
 /// Frees runs. Null is ignored.

@@ -337,6 +337,7 @@ fn accepts_null_handles() {
         assert!(cpx_changes_citation_texts(null()).is_null());
         assert!(cpx_changes_entry_texts(null()).is_null());
         assert!(cpx_runs_texts(null()).is_null() && cpx_runs_looks(null()).is_null());
+        assert!(cpx_runs_links(null()).is_null());
         assert_eq!(cpx_document_citation_count(null()), 0);
     }
 }
@@ -584,6 +585,79 @@ fn takes_runs_apart() {
     let last = texts.iter().zip(looks).next_back();
     assert_eq!(last, Some((&"Zwei".to_owned(), &CPX_LOOK_ITALIC)));
     unsafe { cpx_runs_free(runs) };
+    unsafe { cpx_document_free(document) };
+}
+
+#[test]
+fn links_identifiers() {
+    let document = document(CPX_FORMAT_RUNS);
+    add_data(
+        document,
+        r#"{"id":"x","type":"book","title":"A","DOI":"10.1/b"}"#,
+    );
+    let style = style(&STYLE.replace("variable=\"locator\"", "variable=\"DOI\""));
+    ok(|e| unsafe { cpx_document_set_style(document, style, null(), 0, null(), 0, e) });
+    unsafe { cpx_style_free(style) };
+    push(document, "x", 0);
+    for (links, target) in [(false, ""), (true, "https://doi.org/10.1/b")] {
+        ok(|e| unsafe { cpx_document_set_links(document, links, e) });
+        update(document);
+        let (mut runs, text) = (null_mut(), citations(document).remove(0));
+        let (data, length) = c(&text);
+        ok(|e| unsafe { cpx_runs_parse(data, length, &raw mut runs, e) });
+        let texts = list(unsafe { cpx_runs_texts(runs) });
+        let links = list(unsafe { cpx_runs_links(runs) });
+        assert_eq!(texts.len(), links.len());
+        assert!(texts.concat().ends_with(" 10.1/b"));
+        assert_eq!(links.last().map(String::as_str), Some(target));
+        assert_eq!(links[0], "");
+        unsafe { cpx_runs_free(runs) };
+    }
+    fails(CPX_ERROR_ARGUMENT, |e| unsafe {
+        cpx_document_set_links(null_mut(), true, e)
+    });
+    unsafe { cpx_document_free(document) };
+}
+
+#[test]
+fn renders_references_each_for_itself() {
+    let document = document(CPX_FORMAT_HTML);
+    let style = style(&STYLE.replace(
+        "<layout><names",
+        "<layout><text variable=\"citation-number\" display=\"left-margin\" suffix=\">\"/><names",
+    ));
+    ok(|e| unsafe { cpx_document_set_style(document, style, null(), 0, null(), 0, e) });
+    unsafe { cpx_style_free(style) };
+    let (mut references, (data, length)) = (null_mut(), c(DATA));
+    ok(|e| unsafe { cpx_references_parse(data, length, null(), &raw mut references, e) });
+    let [mut first, mut second, mut third] = [null_mut(); 3];
+    ok(|e| unsafe {
+        let (first, second, third) = (&raw mut first, &raw mut second, &raw mut third);
+        cpx_document_render_each(document, references, first, second, third, e)
+    });
+    assert_eq!(owned(first), ["Doe <i>Zwei</i>", " <i>Eins</i>"]);
+    assert!(owned(second)[1].ends_with("1&#62;</div> Eins"));
+    assert_eq!(owned(third), ["1>", "1>"]);
+    let mut from_json = null_mut();
+    ok(|e| unsafe {
+        let labels = &raw mut from_json;
+        cpx_document_render_each_json(document, data, length, null_mut(), null_mut(), labels, e)
+    });
+    assert_eq!(owned(from_json), ["1>", "1>"]);
+    // Nothing was added to the document, and lists can be left out.
+    ok(|e| unsafe {
+        cpx_document_render_each(document, references, null_mut(), null_mut(), null_mut(), e)
+    });
+    assert_eq!(entries(document)[0].len(), 0);
+
+    ok(|e| unsafe { cpx_document_add_references(document, references, e) });
+    unsafe { cpx_references_free(references) };
+    push(document, "x", 0);
+    push(document, "y", 0);
+    update(document);
+    let mut labels = null_mut();
+    ok(|e| unsafe { cpx_document_labels(document, &raw mut labels, e) });
+    assert_eq!(owned(labels), ["1>", "2>"]);
     unsafe { cpx_document_free(document) };
 }
 

@@ -3,7 +3,7 @@ use std::ffi::c_char;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 
-use citeprocx::{Abbreviations, Document, Limits, OutputFormat, Reference, Style};
+use citeprocx::{Abbreviations, Document, Limits, OutputFormat, Reference, Rendered, Style};
 
 use crate::boundary::{Out, array, bytes, free, give, guard, handle, handle_mut, optional, text};
 use crate::changes::cpx_changes;
@@ -210,6 +210,30 @@ pub unsafe extern "C" fn cpx_document_set_style(
         // Only now does nothing borrow from it any more.
         drop(old);
         status
+    }
+}
+
+/// Sets whether the variables `URL`, `DOI`, `PMID` and `PMCID` become links, in
+/// the citations and in the bibliography. Every link starts with `http://` or
+/// `https://`. Documents have none unless this is called, and
+/// `CPX_FORMAT_PLAIN` never has any.
+///
+/// # Safety
+///
+/// `document` must be a document that was not freed, and `error` null or valid
+/// for writing.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cpx_document_set_links(
+    document: *mut cpx_document,
+    links: bool,
+    error: *mut *mut cpx_error,
+) -> cpx_status {
+    // SAFETY: the caller guarantees it for all arguments.
+    unsafe {
+        change(document, error, |document, _| {
+            document.set_links(links);
+            Ok(())
+        })
     }
 }
 
@@ -605,6 +629,111 @@ pub unsafe extern "C" fn cpx_document_bibliography(
             }
             Ok(())
         })
+    }
+}
+
+/// Gives what stands in the left margin of each entry of the bibliography, for
+/// example `[1] `, without any markup. A label is empty if the style has no such
+/// part. The longest one tells how wide the column has to be. The texts of the
+/// entries contain them as well.
+///
+/// # Safety
+///
+/// `document` must be a document that was not freed, `labels` valid for
+/// writing, and `error` null or valid for writing.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cpx_document_labels(
+    document: *const cpx_document,
+    labels: *mut *mut cpx_texts,
+    error: *mut *mut cpx_error,
+) -> cpx_status {
+    // SAFETY: the caller guarantees it for all arguments.
+    unsafe {
+        guard(error, || {
+            let out = Out::new(labels)?;
+            let whole = handle(document)?;
+            let all = whole.watch(|| {
+                let entries = whole.document.bibliography();
+                Ok(entries.map(|entry| entry.label).collect())
+            })?;
+            out.set(all);
+            Ok(())
+        })
+    }
+}
+
+/// Renders each reference of a list as if it were the only one in a document
+/// that cites it once, for example for the results of a search. Only the style
+/// and the settings of the document count. It does not get the references, and
+/// those that it has make no difference.
+///
+/// Each list has one text for each reference, in the same order: a citation,
+/// the entry of the bibliography, and the label as in `cpx_document_labels`.
+/// Pass null for a list that you do not need.
+///
+/// # Safety
+///
+/// `document` must be a document and `references` a list that were not freed,
+/// and `citations`, `entries`, `labels` and `error` null or valid for writing.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cpx_document_render_each(
+    document: *mut cpx_document,
+    references: *const cpx_references,
+    citations: *mut *mut cpx_texts,
+    entries: *mut *mut cpx_texts,
+    labels: *mut *mut cpx_texts,
+    error: *mut *mut cpx_error,
+) -> cpx_status {
+    // SAFETY: the caller guarantees it for all arguments.
+    unsafe {
+        let lists = [citations, entries, labels].map(|list| Out::new(list).ok());
+        change(document, error, |document, _| {
+            let references = handle(references)?.list.iter().cloned();
+            give_each(&document.render_each(references)?, lists);
+            Ok(())
+        })
+    }
+}
+
+/// The same for CSL-JSON, without a list. The limits of the document apply.
+///
+/// # Safety
+///
+/// `document` must be a document that was not freed, `json` must point to
+/// `length` bytes, and `citations`, `entries`, `labels` and `error` must be null
+/// or valid for writing.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cpx_document_render_each_json(
+    document: *mut cpx_document,
+    json: *const c_char,
+    length: usize,
+    citations: *mut *mut cpx_texts,
+    entries: *mut *mut cpx_texts,
+    labels: *mut *mut cpx_texts,
+    error: *mut *mut cpx_error,
+) -> cpx_status {
+    // SAFETY: the caller guarantees it for all arguments.
+    unsafe {
+        let lists = [citations, entries, labels].map(|list| Out::new(list).ok());
+        change(document, error, |document, limits| {
+            let references = Reference::parse_all(bytes(json, length)?, limits)?;
+            give_each(&document.render_each(references)?, lists);
+            Ok(())
+        })
+    }
+}
+
+/// Gives the texts to those who want them.
+fn give_each(all: &[Rendered], lists: [Option<Out<cpx_texts>>; 3]) {
+    let parts: [fn(&Rendered) -> &str; 3] = [
+        |rendered| &rendered.citation,
+        |rendered| &rendered.entry,
+        |rendered| &rendered.label,
+    ];
+    for (list, part) in lists.into_iter().zip(parts) {
+        if let Some(list) = list {
+            list.set(all.iter().map(part).collect());
+        }
     }
 }
 
