@@ -7,5 +7,15 @@
       { "title": "'A' and \"b\"", "expected": "“‘A’ and ‘b’”" },
       { "title": "It's \"a 'b' c\"", "expected": "“It’s ‘a “b” c’”" }
     ]
+  },
+  "MarksMeetBehindFormats": {
+    "why": "Whether a colon is left out behind a question mark should not depend on the font or on quotation marks.",
+    "citation": { "layout": "<group delimiter=': '><choose><if type='book'><text variable='title' font-style='italic'/></if><else-if type='chapter'><text variable='title' quotes='true'/></else-if><else><text variable='title'/></else></choose><text variable='volume'/></group>" },
+    "terms": "<term name='open-quote'>“</term><term name='close-quote'>”</term>",
+    "references": [
+      { "type": "report", "title": "Why?", "volume": "3", "expected": "Why? 3" },
+      { "title": "Why?", "volume": "3", "expected": "<i>Why?</i> 3", "citeproc-js": "<i>Why?</i>: 3" },
+      { "type": "chapter", "title": "Why?", "volume": "3", "expected": "“Why?” 3", "citeproc-js": "“Why?”: 3" }
+    ]
   }
 }

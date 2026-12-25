@@ -60,6 +60,7 @@ Fields whose value makes no sense for their variable, such as a list where a tex
 | `strip-periods="false"` on a text in quotation marks | keeps a comma or period behind it out of the quotation marks | makes no difference, because it is the default |
 | A comma or period from another element behind a text that the style formats and puts in quotation marks, if the locale puts it inside of the marks | stands outside of the marks or of the formatted text, as in `“<i>A</i>”, B` or `“<i>A</i>,” B` | stands inside of both: `“<i>A,</i>” B`. As in citeproc-js, it stands behind markup in a title: `“CO<sub>2</sub>,” B` |
 | The same with a comma at the start of the suffix that the user gives to a cite | stands outside of the marks | stands inside of them, like any other comma |
+| A period or colon behind a `?` or `!` in italics or quotation marks, as in `<i>Why?</i>` and `: ` | both are kept, `<i>Why?</i>: 3`, but without the format only the `?`: `Why? 3` | only the `?` is kept in both cases |
 | `vertical-align="baseline"` within a superscript | `<span style="baseline">` | `<span class="baseline">`, as the test suite expects |
 | `font-weight="light"` | no markup | `font-weight:lighter` |
 | `DOI` with characters such as `<` or `#`, which old ones have, behind the prefix `https://dx.doi.org/` or `http://doi.org/` | shown as they are, which breaks the address | become `%3C` or `%23`, as in both processors behind `https://doi.org/`. What is encoded already stays as it is |
