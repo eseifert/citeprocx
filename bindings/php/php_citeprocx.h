@@ -84,7 +84,7 @@ typedef struct {
 extern zend_class_entry *citeprocx_ce_invalid;
 void *citeprocx_hold(citeprocx_kind kind, void *handle);
 void citeprocx_drop(uint32_t count);
-bool citeprocx_ok(cpx_status status, cpx_error *error);
+bool citeprocx_ok(cpx_status status, cpx_error *const *error);
 void citeprocx_list(const cpx_texts *texts, zval *list);
 bool citeprocx_read_limits(HashTable *given, uint32_t argument, citeprocx_limits *limits);
 cpx_limits *citeprocx_new_limits(const citeprocx_limits *limits);

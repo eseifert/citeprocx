@@ -275,7 +275,7 @@ static bool add_cite(cpx_citation *citation, zval *cite)
 	cpx_error *error = NULL;
 	if (Z_TYPE_P(cite) == IS_STRING) {
 		return citeprocx_ok(
-			cpx_citation_add(citation, Z_STRVAL_P(cite), Z_STRLEN_P(cite), &error), error);
+			cpx_citation_add(citation, Z_STRVAL_P(cite), Z_STRLEN_P(cite), &error), &error);
 	}
 	zval *id = OBJ_PROP_NUM(Z_OBJ_P(cite), 0);
 	if (Z_TYPE_P(id) != IS_STRING) {
@@ -283,21 +283,21 @@ static bool add_cite(cpx_citation *citation, zval *cite)
 		return false;
 	}
 	if (!citeprocx_ok(
-			cpx_citation_add(citation, Z_STRVAL_P(id), Z_STRLEN_P(id), &error), error)) {
+			cpx_citation_add(citation, Z_STRVAL_P(id), Z_STRLEN_P(id), &error), &error)) {
 		return false;
 	}
 	/* The other properties have the order of CPX_CITE_... */
 	for (int32_t part = 0; part < 4; part++) {
 		zval *value = OBJ_PROP_NUM(Z_OBJ_P(cite), part + 1);
 		if (Z_TYPE_P(value) == IS_STRING && !citeprocx_ok(cpx_citation_set(citation, part,
-				Z_STRVAL_P(value), Z_STRLEN_P(value), &error), error)) {
+				Z_STRVAL_P(value), Z_STRLEN_P(value), &error), &error)) {
 			return false;
 		}
 	}
 	zval *authors = OBJ_PROP_NUM(Z_OBJ_P(cite), 5);
 	return Z_TYPE_P(authors) != IS_OBJECT
 		|| citeprocx_ok(
-			cpx_citation_set_authors(citation, case_number(Z_OBJ_P(authors)), &error), error);
+			cpx_citation_set_authors(citation, case_number(Z_OBJ_P(authors)), &error), &error);
 }
 
 /* Makes a handle and holds it, or throws and returns null. */
@@ -356,7 +356,7 @@ static bool show_versions(cpx_languages *handle, int32_t fields, zend_object *ve
 	}
 	cpx_status status =
 		cpx_languages_set_main(handle, fields, case_number(Z_OBJ_P(main)), &error);
-	if (!citeprocx_ok(status, error)) {
+	if (!citeprocx_ok(status, &error)) {
 		return false;
 	}
 	for (int32_t version = 0; version < 3; version++) {
@@ -368,7 +368,7 @@ static bool show_versions(cpx_languages *handle, int32_t fields, zend_object *ve
 		zval *suffix = zend_hash_index_find(Z_ARRVAL_P(around), 1);
 		status = cpx_languages_show(handle, fields, version, Z_STRVAL_P(prefix),
 			Z_STRLEN_P(prefix), Z_STRVAL_P(suffix), Z_STRLEN_P(suffix), &error);
-		if (!citeprocx_ok(status, error)) {
+		if (!citeprocx_ok(status, &error)) {
 			return false;
 		}
 	}
@@ -389,7 +389,7 @@ cpx_languages *citeprocx_new_languages(zval *languages)
 			cpx_error *error = NULL;
 			cpx_status status = cpx_languages_add(
 				handle, i + 1, Z_STRVAL_P(tag), Z_STRLEN_P(tag), &error);
-			if (!citeprocx_ok(status, error)) {
+			if (!citeprocx_ok(status, &error)) {
 				return NULL;
 			}
 		} ZEND_HASH_FOREACH_END();
@@ -412,7 +412,7 @@ ZEND_FUNCTION(Citeprocx_parse_runs)
 	ZEND_PARSE_PARAMETERS_END();
 	cpx_runs *runs = NULL;
 	cpx_error *error = NULL;
-	if (!citeprocx_ok(cpx_runs_parse(ZSTR_VAL(text), ZSTR_LEN(text), &runs, &error), error)) {
+	if (!citeprocx_ok(cpx_runs_parse(ZSTR_VAL(text), ZSTR_LEN(text), &runs, &error), &error)) {
 		return;
 	}
 	uint32_t held = CITEPROCX_G(held_count);

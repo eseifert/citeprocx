@@ -64,7 +64,7 @@ static document_object *current(zval *object)
 /* For the end of every edit. Without success, nothing has changed. */
 static void finish_edit(document_object *document, cpx_status status, cpx_error *error)
 {
-	if (citeprocx_ok(status, error)) {
+	if (citeprocx_ok(status, &error)) {
 		document->is_pending = true;
 	}
 }
@@ -133,7 +133,7 @@ static const cpx_locale **read_locales(const settings *given)
 	cpx_error *error = NULL;
 	cpx_status status = cpx_style_locales(
 		citeprocx_style(given->style), given->lang, given->lang_length, &wanted, &error);
-	if (!citeprocx_ok(status, error)) {
+	if (!citeprocx_ok(status, &error)) {
 		return NULL;
 	}
 	uint32_t held = CITEPROCX_G(held_count);
@@ -183,7 +183,7 @@ static cpx_document *new_document(
 		citeprocx_new_limits(limits), &document, &error);
 	citeprocx_drop(held);
 	efree(locales);
-	return citeprocx_ok(status, error) ? document : NULL;
+	return citeprocx_ok(status, &error) ? document : NULL;
 }
 
 ZEND_METHOD(Citeprocx_Document, __construct)
@@ -466,7 +466,7 @@ ZEND_METHOD(Citeprocx_Document, update)
 	}
 	cpx_changes *changes = NULL;
 	cpx_error *error = NULL;
-	if (!citeprocx_ok(cpx_document_update(document->handle, &changes, &error), error)) {
+	if (!citeprocx_ok(cpx_document_update(document->handle, &changes, &error), &error)) {
 		return;
 	}
 	document->is_pending = false;
@@ -508,7 +508,7 @@ static void new_citations(zval *list, zval *object)
 	cpx_texts *texts = NULL;
 	cpx_error *error = NULL;
 	if (document != NULL && citeprocx_ok(
-			cpx_document_citations(document->handle, &texts, &error), error)) {
+			cpx_document_citations(document->handle, &texts, &error), &error)) {
 		uint32_t held = CITEPROCX_G(held_count);
 		citeprocx_list(citeprocx_hold(HELD_TEXTS, texts), list);
 		citeprocx_drop(held);
@@ -540,7 +540,7 @@ static void return_bibliography(zval *return_value, const cpx_document *document
 {
 	cpx_texts *ids = NULL, *texts = NULL;
 	cpx_error *error = NULL;
-	if (!citeprocx_ok(cpx_document_bibliography(document, &ids, &texts, &error), error)) {
+	if (!citeprocx_ok(cpx_document_bibliography(document, &ids, &texts, &error), &error)) {
 		return;
 	}
 	uint32_t held = CITEPROCX_G(held_count);
@@ -591,7 +591,7 @@ ZEND_METHOD(Citeprocx_Document, render)
 		cpx_error *error = NULL;
 		cpx_status status =
 			cpx_document_render_citation(document->handle, citation, &text, &error);
-		if (citeprocx_ok(status, error)) {
+		if (citeprocx_ok(status, &error)) {
 			citeprocx_hold(HELD_TEXTS, text);
 			const size_t *ends = cpx_texts_offsets(text);
 			RETVAL_STRINGL(cpx_texts_data(text, NULL) + ends[0], ends[1] - ends[0]);
@@ -676,11 +676,11 @@ ZEND_METHOD(Citeprocx_Document, offsetUnset)
 static bool add_all(cpx_document *document, const cpx_references *references)
 {
 	cpx_error *error = NULL;
-	if (!citeprocx_ok(cpx_document_add_references(document, references, &error), error)) {
+	if (!citeprocx_ok(cpx_document_add_references(document, references, &error), &error)) {
 		return false;
 	}
 	cpx_texts *ids = NULL;
-	if (!citeprocx_ok(cpx_references_ids(references, &ids, &error), error)) {
+	if (!citeprocx_ok(cpx_references_ids(references, &ids, &error), &error)) {
 		return false;
 	}
 	uint32_t held = CITEPROCX_G(held_count);
@@ -698,7 +698,7 @@ static bool add_all(cpx_document *document, const cpx_references *references)
 	efree(texts);
 	efree(lengths);
 	citeprocx_drop(held);
-	return citeprocx_ok(status, error);
+	return citeprocx_ok(status, &error);
 }
 
 ZEND_FUNCTION(Citeprocx_render_bibliography)
@@ -731,7 +731,7 @@ ZEND_FUNCTION(Citeprocx_render_bibliography)
 		ZSTR_VAL(json), ZSTR_LEN(json), citeprocx_new_limits(&limits), &references, &error);
 	zend_string_release(json);
 	citeprocx_drop(held);
-	if (!citeprocx_ok(status, error)) {
+	if (!citeprocx_ok(status, &error)) {
 		return;
 	}
 	citeprocx_hold(HELD_REFERENCES, references);
@@ -740,7 +740,7 @@ ZEND_FUNCTION(Citeprocx_render_bibliography)
 		citeprocx_hold(HELD_DOCUMENT, document);
 		cpx_changes *changes = NULL;
 		if (add_all(document, references)
-				&& citeprocx_ok(cpx_document_update(document, &changes, &error), error)) {
+				&& citeprocx_ok(cpx_document_update(document, &changes, &error), &error)) {
 			cpx_changes_free(changes);
 			return_bibliography(return_value, document);
 		}

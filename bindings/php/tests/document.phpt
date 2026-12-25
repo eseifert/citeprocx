@@ -59,6 +59,13 @@ fails(fn () => $cite->__construct("x"));
 fails(fn () => new Citation([1]));
 fails(fn () => new Citeprocx\Versions(original: ["("]));
 
+fails(fn () => $document->add("\xff"));
+fails(fn () => Citeprocx\parse_runs("\xff"));
+$long = new Document($style, $locales);
+$long->addReferences([["id" => "a", "title" => "A"]]);
+$long[] = new Cite("a", suffix: str_repeat("x", 10_000_000));
+fails(fn () => $long->update());
+
 echo "== References of PHP\n";
 $ids = ["doe"];
 $id = &$ids[0];
@@ -117,6 +124,9 @@ Error: Cannot modify readonly property Citeprocx\Cite::$id
 Error: The Citeprocx\Cite object is already initialized
 TypeError: Citeprocx\Citation::__construct(): Argument #1 ($cites) must only contain strings and Citeprocx\Cite objects, int given
 ValueError: Citeprocx\Versions::__construct(): Argument #2 ($original) must contain the text in front and the one behind
+ValueError: the text is not UTF-8
+ValueError: the text is not UTF-8
+Citeprocx\LimitException: citation "0": more than 1048576 bytes of output
 == References of PHP
 (Doe 2020)
 == Bibliography

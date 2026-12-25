@@ -29,6 +29,7 @@ Changes of the rendered text have a section of their own, because applications m
 ### Fixed
 
 - Go: `RenderBibliography` and `Document.AddReferences` failed if they got no references
+- PHP: some errors, for example of `update`, had the message `(null)`, and each of them took 0.1 kB of memory until the process ended
 
 ## [0.4.0] - 2026-12-25
 

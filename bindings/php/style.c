@@ -94,7 +94,7 @@ static void parse(zval *object, bool is_style, zend_string *xml, const citeprocx
 			? cpx_style_parse(ZSTR_VAL(xml), ZSTR_LEN(xml), raw, &style, &error)
 			: cpx_locale_parse(ZSTR_VAL(xml), ZSTR_LEN(xml), raw, &locale, &error);
 		citeprocx_drop(held);
-		if (citeprocx_ok(status, error)) {
+		if (citeprocx_ok(status, &error)) {
 			void *handle = is_style ? (void *) style : (void *) locale;
 			shared = citeprocx_cache_add(is_style, handle, ZSTR_LEN(xml), key);
 		}
@@ -273,7 +273,7 @@ ZEND_METHOD(Citeprocx_Style, secondFieldAlign)
 /* Returns the texts of a new list or throws. */
 static void return_texts(zval *return_value, cpx_status status, cpx_texts *texts, cpx_error *error)
 {
-	if (citeprocx_ok(status, error)) {
+	if (citeprocx_ok(status, &error)) {
 		uint32_t held = CITEPROCX_G(held_count);
 		citeprocx_list(citeprocx_hold(HELD_TEXTS, texts), return_value);
 		citeprocx_drop(held);
@@ -328,7 +328,7 @@ ZEND_METHOD(Citeprocx_Style, modules)
 	if (written != NULL) {
 		zend_string_release(written);
 	}
-	if (citeprocx_ok(status, error)) {
+	if (citeprocx_ok(status, &error)) {
 		citeprocx_hold(HELD_REFERENCES, references);
 		cpx_texts *texts = NULL;
 		status = cpx_style_modules(
@@ -389,7 +389,7 @@ ZEND_METHOD(Citeprocx_Style, withModules)
 			}
 		} ZEND_HASH_FOREACH_END();
 		citeprocx_drop(held);
-		if (citeprocx_ok(status, error)) {
+		if (citeprocx_ok(status, &error)) {
 			shared = citeprocx_cache_add(true, style, bytes, key);
 		}
 	}

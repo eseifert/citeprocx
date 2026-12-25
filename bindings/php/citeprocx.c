@@ -90,12 +90,15 @@ void citeprocx_drop(uint32_t count)
 	}
 }
 
-/* Throws an exception if a function failed, and frees the error. */
-bool citeprocx_ok(cpx_status status, cpx_error *error)
+/* Throws an exception if a function failed, and frees the error. This takes the address
+ * of the error because the call that sets it can be the first argument: C does not say
+ * which one it evaluates first. */
+bool citeprocx_ok(cpx_status status, cpx_error *const *place)
 {
 	if (EXPECTED(status == CPX_OK)) {
 		return true;
 	}
+	cpx_error *error = *place;
 	uint32_t count = CITEPROCX_G(held_count);
 	citeprocx_hold(HELD_ERROR, error);
 	size_t length = 0, offset = 0;
