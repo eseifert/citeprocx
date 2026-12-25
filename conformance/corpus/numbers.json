@@ -10,5 +10,17 @@
       { "page": "12, 145", "expected": "pp. 12, 145" },
       { "page": "12,14", "expected": "pp. 12, 14", "citeproc-js": "p. 12,14" }
     ]
+  },
+  "RangeThatDoesNotAscend": {
+    "why": "The rules for shorter ranges leave out digits that both ends share. If the end is not larger, nothing would tell what is missing.",
+    "style": "page-range-format='minimal'",
+    "citation": { "layout": "<text variable='page'/>" },
+    "terms": "<term name='page-range-delimiter'>–</term>",
+    "references": [
+      { "page": "101-101", "expected": "101–101" },
+      { "page": "119-101", "expected": "119–101" },
+      { "page": "e12-e12", "expected": "e12–e12" },
+      { "page": "101-119", "expected": "101–19" }
+    ]
   }
 }

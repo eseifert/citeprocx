@@ -315,6 +315,11 @@ pub fn write_end(first: &str, last: &str, format: PageRangeFormat, out: &mut Str
     let missing = a.digits.len().saturating_sub(b.digits.len());
     let mut full = a.digits.get(..missing).unwrap_or_default().to_owned();
     full.push_str(b.digits);
+    // Without its first digits, the end of "101-101" could not be understood.
+    if full.len() == a.digits.len() && full.as_str() <= a.digits {
+        out.push_str(last);
+        return;
+    }
     if format == PageRangeFormat::Expanded {
         out.push_str(b.prefix);
     }
@@ -499,6 +504,8 @@ mod tests {
                 ["1496–1504", "1496–504", "1496–504", "1496–1504", "1496–504"],
             ),
             ("12a-12c", ["12a–12c"; 5]),
+            ("101-101", ["101–101"; 5]),
+            ("e19-e12", ["e19–e12"; 5]),
             ("1,012-1,019", ["1,012–1,019"; 5]),
         ] {
             assert_eq!(formats.map(|f| ranges(text, Some(f))), expected);
