@@ -308,7 +308,7 @@ impl<'a> Item<'a> {
         let is_legal = setup.style.csl_m && has_jurisdiction(self.reference);
         CaseRules {
             english: is(&["en", "eng", "english"]) && !is_legal,
-            turkic: is(&["tr", "tur", "turkish", "az", "aze", "azerbaijani"]),
+            turkic: is_turkic(lang),
             skip_words: if setup.style.csl_m {
                 setup.localized(self.language).skip_words.as_ref()
             } else {
@@ -316,6 +316,13 @@ impl<'a> Item<'a> {
             },
         }
     }
+}
+
+/// Whether a code or name stands for a language that has an i without a dot.
+fn is_turkic(lang: &str) -> bool {
+    let lang = lang.split(['-', '_']).next().unwrap_or_default();
+    let names = ["tr", "tur", "turkish", "az", "aze", "azerbaijani"];
+    names.iter().any(|name| lang.eq_ignore_ascii_case(name))
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -747,7 +754,7 @@ impl<'a> Walker<'a> {
             }
             Kind::Value(text) => {
                 self.lead(Lead::Value);
-                self.leaf(node, style.strings.get(text))
+                self.in_own_case(|own| own.leaf(node, style.strings.get(text)))
             }
             Kind::Group { delimiter } => {
                 if !style.extras.is_empty()
@@ -1005,6 +1012,21 @@ impl<'a> Walker<'a> {
         }
     }
 
+    /// Renders what the style and the locale say themselves. The case of its
+    /// letters depends on the language of the locale, and not on that of the
+    /// reference. Where they want title case, they have it in any language.
+    fn in_own_case<T>(&mut self, render: impl FnOnce(&mut Self) -> T) -> T {
+        let own = CaseRules {
+            english: true,
+            turkic: self.locale.lang().is_some_and(is_turkic),
+            ..self.case_rules
+        };
+        let of_reference = std::mem::replace(&mut self.case_rules, own);
+        let result = render(self);
+        self.case_rules = of_reference;
+        result
+    }
+
     /// Renders an element without children.
     fn leaf(&mut self, node: &Node, text: &str) -> Result<()> {
         if text.is_empty() {
@@ -1046,12 +1068,14 @@ impl<'a> Walker<'a> {
         }
         let is_first = !self.out.has_content_since(self.first_word);
         let start = self.out.place();
-        self.leaf(node, text)?;
-        if self.item.capitalize && is_first && node.format.text_case.is_none() {
-            let case = TextCase::CapitalizeFirst;
-            self.out.change_case(start, case, self.case_rules);
-        }
-        Ok(())
+        self.in_own_case(|own| {
+            own.leaf(node, text)?;
+            if own.item.capitalize && is_first && node.format.text_case.is_none() {
+                let case = TextCase::CapitalizeFirst;
+                own.out.change_case(start, case, own.case_rules);
+            }
+            Ok(())
+        })
     }
 
     /// Adds text that can contain markup and quotation marks.

@@ -188,6 +188,9 @@ impl<'a> Walker<'a> {
             self.surrounded(node, around, &buffer)
         } else if is_text || (csl_m && !self.is_numeric(variable)) {
             self.leaf(node, &buffer)
+        } else if self.is_numeric(variable) {
+            // An ordinal is a word of the locale.
+            self.in_own_case(|own| own.plain(node, &buffer))
         } else {
             self.plain(node, &buffer)
         };
@@ -444,11 +447,13 @@ impl<'a> Walker<'a> {
             return Ok(());
         }
         let start = self.out.place();
-        self.leaf(node, term)?;
-        if labels.capitalize {
-            let case = TextCase::CapitalizeFirst;
-            self.out.change_case(start, case, self.case_rules);
-        }
-        Ok(())
+        self.in_own_case(|own| {
+            own.leaf(node, term)?;
+            if labels.capitalize {
+                let case = TextCase::CapitalizeFirst;
+                own.out.change_case(start, case, own.case_rules);
+            }
+            Ok(())
+        })
     }
 }

@@ -464,7 +464,8 @@ impl<'a> Walker<'a> {
             Plural::Contextual => list.names.len() > 1,
         };
         let form = self.current_labels().form.unwrap_or(label.form);
-        self.styled(&label.look, self.locale.term(term, form, plural))
+        let text = self.locale.term(term, form, plural);
+        self.in_own_case(|own| own.styled(&label.look, text))
     }
 
     /// Adds text with a look of its own. Empty text leaves nothing behind.

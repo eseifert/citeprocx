@@ -255,18 +255,25 @@ impl Walker<'_> {
         // The suffix belongs to the date of the work itself.
         let wants_suffix = self.wants_suffix;
         self.wants_suffix &= !is_visit;
-        let piece = self.begin(&node);
-        if self.item.sort.is_some() {
-            let has = |name| pattern.parts.iter().any(|p| p.name == name) && pattern.shows(name);
-            self.date_key(&value, has);
-        } else if is_literal {
-            self.date_parts(&pattern, &value.start, 0..pattern.parts.len(), Side::Both)?;
-        } else {
-            self.date_or_range(&pattern, &value)?;
-        }
-        self.wants_suffix |= is_visit && wants_suffix;
+        let write = |walker: &mut Self| {
+            let piece = walker.begin(&node);
+            if walker.item.sort.is_some() {
+                let has =
+                    |name| pattern.parts.iter().any(|p| p.name == name) && pattern.shows(name);
+                walker.date_key(&value, has);
+            } else if is_literal {
+                walker.date_parts(&pattern, &value.start, 0..pattern.parts.len(), Side::Both)?;
+            } else {
+                walker.date_or_range(&pattern, &value)?;
+            }
+            Ok((piece, walker.end(&node, piece)))
+        };
         // A date without any of the parts that the style shows is empty.
-        let has_value = self.end(&node, piece);
+        let (piece, has_value) = match is_literal {
+            true => write(self),
+            false => self.in_own_case(write),
+        }?;
+        self.wants_suffix |= is_visit && wants_suffix;
         if node.format.text_case == Some(TextCase::Uppercase) {
             // Cites and entries must show the same letter for a work.
             let suffix = &self.memory.year_suffix;
