@@ -23,6 +23,7 @@ type settings struct {
 	lang    string
 	locales fs.FS
 	format  Format
+	links   bool
 	limits  Limits
 }
 
@@ -59,6 +60,11 @@ func WithLang(lang string) DocumentOption {
 // WithFormat sets the form of all texts, by default [HTML].
 func WithFormat(format Format) DocumentOption {
 	return documentOption(func(s *settings) { s.format = format })
+}
+
+// WithLinks makes links of the variables URL, DOI, PMID and PMCID.
+func WithLinks() DocumentOption {
+	return documentOption(func(s *settings) { s.links = true })
 }
 
 type limitsOption Limits

@@ -96,7 +96,9 @@ func run() error {
 
 `Append`, `Insert`, `Replace`, `Remove` and `Move` edit the citations of a document. They are cheap and only collected. `Update` renders what they change and returns the new texts with their positions, so an editor only has to replace these. Reading a text before the update is an error, because it could be out of date.
 
-The [output formats](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md) need different things from the document around them. HTML is escaped, so it can become a `template.HTML`. Plain text is not, so leave it a `string` and let `html/template` escape it.
+The [output formats](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md) need different things from the document around them. HTML is escaped, so it can become a `template.HTML`. Plain text is not, so leave it a `string` and let `html/template` escape it. With `WithLinks()`, addresses and identifiers such as a DOI [become links](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md#links).
+
+`RenderEach` renders each reference as if it were the only one, for example for the results of a search. It returns the citation and the bibliography entry of each and does not change the document, so one document is enough for all of them.
 
 ## Styles and locales
 
@@ -104,7 +106,7 @@ The CSL project publishes [styles](https://github.com/citation-style-language/st
 
 Many styles for single journals only name another one in `Parent`, which you load instead. Pass their `DefaultLocale` to `WithLang`.
 
-How the bibliography is laid out is up to the application. The style tells what it wants with `HangingIndent`, `EntrySpacing`, `LineSpacing` and `SecondFieldAlign`, which [the documentation](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md#layout-of-the-bibliography) explains.
+How the bibliography is laid out is up to the application. The style tells what it wants with `HangingIndent`, `EntrySpacing`, `LineSpacing` and `SecondFieldAlign`, which [the documentation](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md#layout-of-the-bibliography) explains. Numbers and other labels in the left margin are also in the `Label` of each entry, whose length tells how wide the column has to be.
 
 ## Speed and memory
 

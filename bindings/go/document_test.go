@@ -59,6 +59,61 @@ func TestErrorsOfFileSystem(t *testing.T) {
 	}
 }
 
+func TestLinksAndLabels(t *testing.T) {
+	// An entry that has blocks of its own has no left margin.
+	xml := strings.Replace(string(file(t, "numeric.csl")), ` display="block"`, "", 1)
+	style := must[*Style](t)(ParseStyle([]byte(xml)))
+	references := []Reference{
+		{ID: "a", Type: "book", Title: "a", DOI: "10.1/a"},
+		{ID: "b", Type: "book", Title: "b", DOI: "10.1/b"},
+	}
+	for _, target := range []string{"", "https://doi.org/10.1/b"} {
+		options := []DocumentOption{WithLocales(files), WithFormat(Runs)}
+		if target != "" {
+			options = append(options, WithLinks())
+		}
+		entries := must[[]Entry](t)(RenderBibliography(style, references, options...))
+		if entries[0].Label != "[1]" || entries[1].Label != "[2]" {
+			t.Errorf("got the labels %q and %q", entries[0].Label, entries[1].Label)
+		}
+		d := must[*Document](t)(NewDocument(style, options...))
+		each := must[[]Rendered](t)(d.RenderEach(references...))
+		d.Close()
+		for _, text := range []string{entries[1].Text, each[1].Entry} {
+			runs := must[[]Run](t)(ParseRuns(text))
+			n := slices.IndexFunc(runs, func(r Run) bool { return r.Text == "10.1/b" })
+			if n < 0 || runs[n].Link != target {
+				t.Errorf("got %+v, want the link %q", runs, target)
+			}
+		}
+	}
+}
+
+func TestRenderEach(t *testing.T) {
+	d := start(t)
+	d.Append(Cited("doe"))
+	references := file(t, "references.json")
+	each := must[[]Rendered](t)(d.RenderEachJSON(references))
+	// Two works by Doe from 2020 need no letters if they stand alone.
+	want := Rendered{"(Doe 2020)", "Doe, Jane. 2020. On Citations.", ""}
+	if each[0] != want || each[1].Citation != "(Doe 2020)" {
+		t.Errorf("got %+v", each[:2])
+	}
+	if each := must[[]Rendered](t)(d.RenderEach()); len(each) != 0 {
+		t.Errorf("got %+v", each)
+	}
+	// The edit from above still waits for its update.
+	_, err := d.Citation(0)
+	expect(t, err, ErrPending, "Update")
+	must[*Changes](t)(d.Update())
+	must[[]Rendered](t)(d.RenderEachJSON(references))
+	if entries := must[[]Entry](t)(d.Bibliography()); len(entries) != 1 {
+		t.Errorf("got %+v", entries)
+	}
+	_, err = d.RenderEachJSON([]byte("["))
+	expect(t, err, ErrSyntax, "")
+}
+
 func TestPendingEdits(t *testing.T) {
 	d := start(t)
 	_, err := d.Bibliography()
@@ -94,8 +149,8 @@ func TestTypedReferences(t *testing.T) {
 		{ID: "b", Type: "report", Title: "A Report", Author: []Name{{Literal: "An Institute"}}},
 	}, WithLocales(files), WithFormat(Plain)))
 	want := []Entry{
-		{"b", "An Institute. A Report."},
-		{"a", "Beethoven, Ludwig van. 2020. A Book."},
+		{ID: "b", Text: "An Institute. A Report."},
+		{ID: "a", Text: "Beethoven, Ludwig van. 2020. A Book."},
 	}
 	if !slices.Equal(entries, want) {
 		t.Errorf("got %q", entries)

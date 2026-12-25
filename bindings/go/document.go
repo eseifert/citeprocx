@@ -63,8 +63,12 @@ func (i *instance) document(style *Style, s *settings) (uint32, error) {
 	defer i.call("cpx_limits_free", limits)
 	lang, length := pass(i, s.lang)
 	list, count := i.passNumbers(locales)
-	return i.make("cpx_document_new", compiled, lang, length, list, count,
+	document, err := i.make("cpx_document_new", compiled, lang, length, list, count,
 		uint32(s.format), limits)
+	if err == nil && s.links {
+		err = i.run("cpx_document_set_links", document, 1)
+	}
+	return document, err
 }
 
 // Close frees the memory of the document. It is an error to use it afterwards,
@@ -164,6 +168,14 @@ func (d *Document) AddReferences(references ...Reference) error {
 		return err
 	}
 	return d.AddJSON(raw)
+}
+
+// listOf writes references as CSL-JSON, for which an empty slice may be nil.
+func listOf(references []Reference) ([]byte, error) {
+	if len(references) == 0 {
+		return []byte("[]"), nil
+	}
+	return json.Marshal(references)
 }
 
 // AddJSON adds references in CSL-JSON.
@@ -375,18 +387,17 @@ func (d *Document) Citations() ([]string, error) {
 // Bibliography returns the entries, or none if the style has no bibliography.
 func (d *Document) Bibliography() ([]Entry, error) {
 	return read(d, func(i *instance) ([]Entry, error) {
-		err := i.run("cpx_document_bibliography", d.handle, i.scratch+result, i.scratch+secondResult)
+		lists, err := i.lists(2, "cpx_document_bibliography", d.handle)
 		if err != nil {
 			return nil, err
 		}
-		first, second := i.read(result), i.read(secondResult)
-		ids, texts := i.take(first), i.take(second)
-		if i.broken != nil {
-			return nil, i.broken
+		labels, err := i.lists(1, "cpx_document_labels", d.handle)
+		if err != nil {
+			return nil, err
 		}
-		entries := make([]Entry, len(ids))
+		entries := make([]Entry, len(lists[0]))
 		for n := range entries {
-			entries[n] = Entry{ids[n], texts[n]}
+			entries[n] = Entry{ID: lists[0][n], Text: lists[1][n], Label: labels[0][n]}
 		}
 		return entries, nil
 	})
@@ -410,6 +421,33 @@ func (d *Document) Render(citation Citation) (string, error) {
 			return "", i.broken
 		}
 		return texts[0], nil
+	})
+}
+
+// RenderEach renders each reference as if it were the only one in a document. This
+// is for lists whose items stand on their own, such as the results of a search. The
+// document does not get the references, and those that it has make no difference.
+func (d *Document) RenderEach(references ...Reference) ([]Rendered, error) {
+	raw, err := listOf(references)
+	if err != nil {
+		return nil, err
+	}
+	return d.RenderEachJSON(raw)
+}
+
+// RenderEachJSON is like [Document.RenderEach] for references in CSL-JSON.
+func (d *Document) RenderEachJSON(references []byte) ([]Rendered, error) {
+	return use(d, func(i *instance) ([]Rendered, error) {
+		text, length := pass(i, references)
+		lists, err := i.lists(3, "cpx_document_render_each_json", d.handle, text, length)
+		if err != nil {
+			return nil, err
+		}
+		all := make([]Rendered, len(lists[0]))
+		for n := range all {
+			all[n] = Rendered{Citation: lists[0][n], Entry: lists[1][n], Label: lists[2][n]}
+		}
+		return all, nil
 	})
 }
 

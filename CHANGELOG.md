@@ -17,10 +17,12 @@ Changes of the rendered text have a section of their own, because applications m
 - Python: `links=True` for `Document` and `render_bibliography`, `Document.render_each`, `Entry.label` and `Run.link`
 - JavaScript: the option `links`, `Document.renderEach`, and `label` and `link` of entries and runs
 - Ruby: the option `links`, `Document#render_each`, `Entry#label` and `Run#link`
+- Go: `WithLinks`, `Document.RenderEach`, `Entry.Label` and `Run.Link`
 
 ### Changed
 
-- Python and Ruby: `Entry` and `Run` have a third value, which matters to code that unpacks or makes them, such as `for id, text in …`
+- Python: `Entry` and `Run` have a third value, so code that unpacks them, as in `for id, text in …`, needs another name or `entry.text`
+- Go: `Entry` and `Run` have a third field, so literals without the names of the fields need it as well
 
 ## [0.4.0] - 2026-12-25
 

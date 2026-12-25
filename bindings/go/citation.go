@@ -88,6 +88,18 @@ func (i *instance) citation(c Citation) (uint32, error) {
 type Entry struct {
 	ID   string
 	Text string
+	// Label is what stands in the left margin, for example "[1] ", without
+	// markup. It is empty if the style has no such part, and it is also in Text.
+	Label string
+}
+
+// Rendered is a reference as it looks without any others.
+type Rendered struct {
+	Citation string
+	// Entry is the entry of the bibliography, or empty if the style has none.
+	Entry string
+	// Label is the label of the entry.
+	Label string
 }
 
 // A Change is a new text and the position of its citation or bibliography entry.
@@ -130,6 +142,8 @@ const (
 type Run struct {
 	Text string
 	Look Look
+	// Link is the target of the link to which the run belongs, or empty.
+	Link string
 }
 
 // ParseRuns takes a text of a document with the format [Runs] apart.
@@ -143,12 +157,13 @@ func ParseRuns(text string) ([]Run, error) {
 		defer i.call("cpx_runs_free", handle)
 		texts := i.texts(i.call("cpx_runs_texts", handle))
 		looks := i.numbers(i.call("cpx_runs_looks", handle), uint32(len(texts)))
+		links := i.texts(i.call("cpx_runs_links", handle))
 		if i.broken != nil {
 			return nil, i.broken
 		}
 		runs := make([]Run, len(texts))
 		for n := range runs {
-			runs[n] = Run{texts[n], Look(looks[n])}
+			runs[n] = Run{texts[n], Look(looks[n]), links[n]}
 		}
 		return runs, nil
 	})

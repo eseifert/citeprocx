@@ -60,13 +60,12 @@ func compile() (compiled, error) {
 
 const scratchSize = 16 * 1024
 
-// The first bytes of the scratch memory are places for results.
+// The first bytes of the scratch memory are places for up to three results.
 const (
 	result        = 0
-	secondResult  = 4
-	resultLength  = 8
-	failure       = 12
-	firstArgument = 16
+	resultLength  = 12
+	failure       = 16
+	firstArgument = 20
 )
 
 type span struct{ address, size uint32 }
@@ -295,6 +294,26 @@ func (i *instance) take(list uint32) []string {
 	texts := i.texts(list)
 	i.call("cpx_texts_free", list)
 	return texts
+}
+
+// lists calls a function that makes several lists of texts, up to three.
+func (i *instance) lists(count int, name string, values ...uint32) ([][]string, error) {
+	places := []uint32{result, result + 4, result + 8}[:count]
+	for _, place := range places {
+		values = append(values, i.scratch+place)
+	}
+	if err := i.run(name, values...); err != nil {
+		return nil, err
+	}
+	handles := make([]uint32, count)
+	for n, place := range places {
+		handles[n] = i.read(place)
+	}
+	lists := make([][]string, count)
+	for n, handle := range handles {
+		lists[n] = i.take(handle)
+	}
+	return lists, i.broken
 }
 
 // Memory of an instance never shrinks. Larger ones are not kept.
