@@ -85,6 +85,23 @@ fn find_separator<'a>(text: &'a str, and: &str) -> Option<(usize, usize, Separat
     None
 }
 
+/// The start of a range or list of pages. This can be anything that people
+/// write as a page, such as "1,012", "12:1" or "xii".
+pub fn first_page(pages: &str) -> &str {
+    let mut before = ' ';
+    let end = pages.char_indices().find_map(|(at, c)| {
+        let is_end = match c {
+            ',' => !is_within_number(pages, at),
+            '-' => before != '\\',
+            _ => matches!(c, '–' | '—' | '\u{2011}' | '&' | ';'),
+        };
+        before = c;
+        is_end.then_some(at)
+    });
+    let first = end.and_then(|end| pages.get(..end));
+    first.unwrap_or(pages).trim()
+}
+
 /// Whether the comma at this place stands in front of thousands, as in "1,012".
 fn is_within_number(text: &str, at: usize) -> bool {
     let (front, behind) = text.as_bytes().split_at_checked(at).unwrap_or_default();
@@ -394,6 +411,29 @@ pub fn write_roman(number: u32, out: &mut String) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_the_first_page() {
+        for (pages, expected) in [
+            ("101-119", "101"),
+            (" 101 – 119", "101"),
+            ("101—119", "101"),
+            ("101, 105", "101"),
+            ("101,105", "101,105"),
+            ("1,012-1,019", "1,012"),
+            ("1.1–1.5", "1.1"),
+            ("12:1-12:9", "12:1"),
+            ("123.e1-123.e5", "123.e1"),
+            ("101a-c", "101a"),
+            ("101 ff.", "101 ff."),
+            ("Article 5", "Article 5"),
+            ("7\\-3 & 8", "7\\-3"),
+            ("-5", ""),
+            ("", ""),
+        ] {
+            assert_eq!(first_page(pages), expected, "{pages}");
+        }
+    }
 
     #[test]
     fn knows_what_is_numeric() {

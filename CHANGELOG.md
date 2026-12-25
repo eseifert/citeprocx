@@ -28,6 +28,7 @@ Changes of the rendered text have a section of their own, because applications m
 - `15/12/2005` is read as a date, because 15 cannot be a month. `4/3/2005` still is April 3.
 - The affixes of `cs:name-part` are left out around the names of institutions and given names that stand alone: `Survey Group, 2020`, not `Survey Group, , 2020`.
 - Ranges of volumes and other numbers use the dash that the style or locale has for pages. French and AMA styles mixed two kinds of dashes in one reference.
+- `page-first` is found for pages such as `1,012-1,019`, `1.1-1.5`, `12:1-12:9` and `123.e1`, of which only the first digits were shown.
 
 ## [0.3.1] - 2026-12-25
 

@@ -307,6 +307,8 @@ Only the parts between the first and the last one that differ are written twice 
 
 A dash between single letters behind digits is part of the number, as in `12a-c`, and so is a colon in front of letters, as in `12:xx`. This follows the test suite.
 
+The variable `page-first` is the text in front of the first dash, comma, semicolon or `&` in `page`, as in `1,012` for `1,012-1,019`. citeproc-js does not end it at `;` and at rare dashes such as `—`, and ignores a `page-first` in the data.
+
 Hyphens in ranges become dashes even if the style does not set `page-range-format`. The specification asks for this only with that option, but the test suite and citeproc-js do it always. The term `page-range-delimiter` also stands in ranges of volumes and other numbers, as in citeproc-js, so that a reference does not mix two kinds of dashes. The `number` of a reference with the type `legal_case` keeps its hyphens as in citeproc-js, because docket numbers such as `12-345` are no ranges.
 
 ### Modules for jurisdictions in CSL-M

@@ -264,7 +264,7 @@ impl<'a> Item<'a> {
             // A suffix in the data was made for another document.
             Variable::YearSuffix => self.year_suffix(),
             Variable::PageFirst if field(variable).is_empty() => {
-                number::first_page(field(Variable::Page))
+                crate::number::first_page(field(Variable::Page))
             }
             _ => field(variable),
         }

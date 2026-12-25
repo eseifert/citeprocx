@@ -378,7 +378,7 @@ impl<'a> Walker<'a> {
         if variable == Variable::PageFirst
             && let (own @ Some(_), pages) = labels::split_first(self.read(Variable::Page), true)
         {
-            return (own, first_page(pages));
+            return (own, number::first_page(pages));
         }
         let (own, rest) = labels::split_first(text, true);
         if own.is_some() && own != default && !can_replace_label(variable) {
@@ -451,11 +451,4 @@ impl<'a> Walker<'a> {
         }
         Ok(())
     }
-}
-
-/// The start of a range of pages.
-pub(super) fn first_page(pages: &str) -> &str {
-    let pages = pages.trim_start();
-    let end = pages.find(|c: char| !c.is_alphanumeric());
-    pages.get(..end.unwrap_or(pages.len())).unwrap_or_default()
 }

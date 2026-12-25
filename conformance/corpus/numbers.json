@@ -38,5 +38,18 @@
     "terms": "<term name='page-range-delimiter'>~</term>",
     "citation": { "layout": "<group delimiter=', '><text variable='volume'/><number variable='issue'/><text variable='page'/></group>" },
     "references": [{ "volume": "12-13", "issue": "3-4", "page": "101-119", "expected": "12~13, 3~4, 101~119" }]
+  },
+  "FirstPage": {
+    "why": "Styles such as OSCOLA only cite the first page. The specification calls it the first page of a range, so it ends at whatever separates pages.",
+    "citation": { "layout": "<text variable='page-first'/>" },
+    "references": [
+      { "page": "101-119", "expected": "101" },
+      { "page": "1,012-1,019", "expected": "1,012" },
+      { "page": "12:1-12:9", "expected": "12:1" },
+      { "page": "123.e1-123.e5", "expected": "123.e1" },
+      { "page": "101 ff.", "expected": "101 ff." },
+      { "page": "101; 105", "expected": "101", "citeproc-js": "101; 105" },
+      { "page": "5-9", "page-first": "4", "expected": "4", "citeproc-js": "5" }
+    ]
   }
 }
