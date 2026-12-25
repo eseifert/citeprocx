@@ -248,7 +248,8 @@ The specification of CSL-M only describes the last of these rules. The others fo
 | Title case for `et al.` at the end of a title | `et Al.` | `et al.`, although the specification capitalizes the last word |
 | Words behind `_`, `*` or `~`, as in `*the* tides` | never capitalized | capitalized like others |
 | Capitalizing a text that starts with a quotation mark | unchanged | changes the first letter |
-| Sentence case for a text that starts with a word in capitals | keeps the capitals of the first word | only the first letter stays a capital |
+| Sentence case for a text in capitals, such as `THE TIDES` | `THE tides` | `The tides`, as the specification says. A single word such as `DNA` is unchanged |
+| Sentence case for a first word such as `iPhone` | `IPhone` | unchanged, as the specification says |
 
 In title case, a word that starts with an apostrophe, as in `rock 'n roll`, keeps its small letter. So does one that is or starts with a single letter, except at the start of a title, behind a colon or in front of a hyphen: `A 5 m Wave, e.g. X-Ray`. Words directly behind one of the signs `&`, `@`, `#`, `$`, `\`, `^`, `=` and `{` never change, because they are code or names, as in `$x$`, `&amp;` and `#metoo`. A single Greek letter is a symbol and does not change either. All of this follows citeproc-js.
 

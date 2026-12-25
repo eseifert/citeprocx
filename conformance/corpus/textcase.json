@@ -19,5 +19,15 @@
       { "title": "à la recherche", "expected": "À la recherche" },
       { "title": "{the} tides", "expected": "{the} tides" }
     ]
+  },
+  "SentenceStartsWithCapitals": {
+    "why": "The specification capitalizes the first letter if the first word is in lower case, and changes nothing otherwise. Only a text that is in capitals as a whole keeps no more than its first letter.",
+    "citation": { "layout": "<text variable='title' text-case='sentence'/>" },
+    "references": [
+      { "title": "PhD theses", "expected": "PhD theses" },
+      { "title": "DNA", "expected": "DNA" },
+      { "title": "iPhone apps", "expected": "iPhone apps", "citeproc-js": "IPhone apps" },
+      { "title": "THE TIDES", "expected": "The tides", "citeproc-js": "THE tides" }
+    ]
   }
 }

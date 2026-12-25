@@ -225,9 +225,12 @@ fn sentence(text: &str, changes: &mut Changes) {
         return;
     };
     let content = text.get(first.clone()).unwrap_or_default();
-    let letter = content.chars().next().map_or(0, char::len_utf8);
+    let mut kept = first.end;
+    if is_all_capitals(text) {
+        kept = first.start + content.chars().next().map_or(0, char::len_utf8);
+    }
     changes.extend(first_letter(text, &first).map(|letter| (letter, Change::Upper)));
-    changes.push((first.start + letter..text.len(), Change::Lower));
+    changes.push((kept..text.len(), Change::Lower));
 }
 
 impl Buffer {
@@ -520,6 +523,23 @@ mod tests {
             change(text, TextCase::Lowercase, ENGLISH),
             "straße |Xy| |οδος| it"
         );
+    }
+
+    #[test]
+    fn writes_sentences() {
+        for (text, expected) in [
+            ("the Cat In Rome", "The cat in rome"),
+            ("THE CAT IN ROME", "The cat in rome"),
+            ("THE <b>Cat</b> in Rome", "THE |cat| in rome"),
+            ("PhD thesis", "PhD thesis"),
+            ("iPhone Apps", "iPhone apps"),
+            ("DNA", "DNA"),
+            ("β-Carotene", "β-carotene"),
+            ("{the} Thing", "{the} thing"),
+            ("", ""),
+        ] {
+            assert_eq!(change(text, TextCase::Sentence, ENGLISH), expected);
+        }
     }
 
     #[test]
