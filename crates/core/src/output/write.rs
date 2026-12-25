@@ -26,7 +26,8 @@ pub enum OutputFormat {
     ///
     /// It needs LaTeX from 2020 or later. Entries of some styles have parts in
     /// `\CSLLeftMargin`, `\CSLRightInline`, `\CSLBlock` or `\CSLIndent`, which
-    /// the document has to define. The templates of Pandoc do so.
+    /// the document has to define. The templates of Pandoc do so. Links are for
+    /// the package `hyperref`.
     Latex,
     /// Typst markup. Text is escaped, so it cannot run any code.
     Typst,

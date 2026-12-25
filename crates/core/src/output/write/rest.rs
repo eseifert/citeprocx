@@ -10,6 +10,7 @@ pub fn convert(text: &str) -> String {
     let mut writer = Rest {
         out: String::with_capacity(text.len() + text.len() / 4),
         is_behind_markup: false,
+        is_in_link: false,
     };
     let mut runs = runs(text).peekable();
     let mut whole = String::new();
@@ -28,8 +29,12 @@ pub fn convert(text: &str) -> String {
     writer.finish()
 }
 
-/// Whether a run looks like the one before and belongs to the same block.
+/// Whether a run looks like the one before and belongs to the same block. All
+/// runs of a link belong together, because it has no other look.
 fn continues(before: &Run, run: &Run) -> bool {
+    if before.link.is_some() && before.link == run.link {
+        return !run.starts_block;
+    }
     let same = Run {
         text: before.text,
         starts_block: before.starts_block,
@@ -42,6 +47,8 @@ struct Rest {
     out: String,
     /// Markup ends here. It only counts as such in front of some characters.
     is_behind_markup: bool,
+    /// Angle brackets within a link stand around its target.
+    is_in_link: bool,
 }
 
 impl Rest {
@@ -49,7 +56,7 @@ impl Rest {
         // Markup must not start or end with a space.
         let is_space = |c: char| c.is_whitespace() || c.is_control();
         let inner = text.trim_matches(is_space);
-        let Some(role) = role(run).filter(|_| !inner.is_empty()) else {
+        let Some((open, close)) = markup(run).filter(|_| !inner.is_empty()) else {
             self.text(text);
             return;
         };
@@ -64,21 +71,11 @@ impl Rest {
             self.out.push_str("\\ ");
         }
         self.is_behind_markup = false;
-        let mark = match &*role {
-            "italic" => "*",
-            "bold" => "**",
-            "sup" | "sub" => {
-                self.out.extend([":", &role, ":"]);
-                "`"
-            }
-            _ => {
-                self.out.extend([":csl-", &role, ":"]);
-                "`"
-            }
-        };
-        self.out.push_str(mark);
+        self.out.push_str(&open);
+        self.is_in_link = run.link.is_some();
         self.text(inner);
-        self.out.push_str(mark);
+        self.is_in_link = false;
+        self.out.push_str(&close);
         self.is_behind_markup = true;
         let end = start + inner.len();
         self.text(text.get(end..).unwrap_or_default());
@@ -104,6 +101,7 @@ impl Rest {
             }
             let is_special = match c {
                 '\\' | '*' | '`' | '_' | '|' => true,
+                '<' => self.is_in_link,
                 // Part of an address or a role, or the start of a block of code.
                 ':' => chars.peek() != Some(&' '),
                 // Lists and other blocks.
@@ -124,6 +122,26 @@ impl Rest {
         }
         self.out
     }
+}
+
+/// What stands around a run, or nothing if it needs no markup.
+fn markup(run: &Run) -> Option<(String, String)> {
+    if let Some(target) = run.link {
+        // An underscore at the end would make it the name of another target.
+        let (target, end) = match target.strip_suffix('_') {
+            Some(target) => (target, "%5F>`__"),
+            None => (target, ">`__"),
+        };
+        return Some(("`".to_owned(), format!(" <{target}{end}")));
+    }
+    let role = role(run)?;
+    let same = |mark: &str| (mark.to_owned(), mark.to_owned());
+    Some(match &*role {
+        "italic" => same("*"),
+        "bold" => same("**"),
+        "sup" | "sub" => (format!(":{role}:`"), "`".to_owned()),
+        _ => (format!(":csl-{role}:`"), "`".to_owned()),
+    })
 }
 
 /// The words for all parts of a look, or nothing if there is none.
@@ -186,6 +204,10 @@ mod tests {
             ("\x1bcA\x1bu\x1b/B\x1b/", ":csl-small-caps:`AB`"),
             ("\x1biA\x1b/\x1bbB\x1b/", "*A*\\ **B**"),
             ("\x1bM[1]\x1b/\x1bRA\x1b/\x1bBB\x1b/", "\\[1] A B"),
+            (
+                "a:\x1b@https://a.org/b_\x1b>a_\x1bi<B>\x1b/\x1b/<c>",
+                "a\\:\\ `a\\_\\<B> <https://a.org/b%5F>`__\\ <c>",
+            ),
         ] {
             assert_eq!(convert(text), expected, "{text:?}");
         }

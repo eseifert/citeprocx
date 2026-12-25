@@ -32,7 +32,7 @@ If a style has a `second_field_align`, each entry marks the first field and the 
 
 ## Links
 
-A document can turn the addresses and identifiers in its citations and entries into links. This is off until the application asks for it with `set_links`. Only HTML has links so far, all other formats stay as they are.
+A document can turn the addresses and identifiers in its citations and entries into links. This is off until the application asks for it with `set_links`. All formats but plain text have links. In LaTeX they need `\usepackage{hyperref}`, and in reStructuredText the text of a link has no other look. The runs of text have the address as their `link`.
 
 | Variable | The link leads to | Becomes a link if it is |
 |---|---|---|

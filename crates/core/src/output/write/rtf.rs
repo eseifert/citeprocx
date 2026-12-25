@@ -55,6 +55,17 @@ impl Writer for Rtf {
         out.push('}');
     }
 
+    fn open_link(&self, out: &mut String, target: &str) {
+        // The target has no quotation marks or backslashes.
+        out.push_str("{\\field{\\*\\fldinst{HYPERLINK \"");
+        self.text(out, target);
+        out.push_str("\"}}{\\fldrslt{");
+    }
+
+    fn close_link(&self, out: &mut String, _: &str) {
+        out.push_str("}}}");
+    }
+
     fn gap(&self, out: &mut String, gap: Gap) {
         out.push_str(match gap {
             Gap::Margin => "\\tab ",

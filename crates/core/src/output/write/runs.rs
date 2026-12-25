@@ -15,6 +15,12 @@ const ESCAPE: char = '\u{1b}';
 /// Stands behind the escape character at the end of a look.
 const CLOSE: char = '/';
 
+/// Stands behind the escape character in front of the target of a link.
+const LINK: char = '@';
+
+/// Stands behind the escape character between the target and the text.
+const LINKED: char = '>';
+
 /// All looks with the letter for each.
 const LOOKS: [(char, Look); 17] = [
     ('B', Look::Display(Display::Block)),
@@ -49,8 +55,17 @@ impl Writer for Runs {
     }
 
     fn close(&self, out: &mut String, _: Look) {
-        out.push(ESCAPE);
-        out.push(CLOSE);
+        out.extend([ESCAPE, CLOSE]);
+    }
+
+    fn open_link(&self, out: &mut String, target: &str) {
+        out.extend([ESCAPE, LINK]);
+        out.push_str(target);
+        out.extend([ESCAPE, LINKED]);
+    }
+
+    fn close_link(&self, out: &mut String, _: &str) {
+        out.extend([ESCAPE, CLOSE]);
     }
 }
 
@@ -123,6 +138,9 @@ pub struct Run<'a> {
     pub block: Option<Block>,
     /// The run is the first one in its part or behind one.
     pub starts_block: bool,
+    /// Where the text leads, if the document has
+    /// [links](crate::Document::set_links) and it is part of one.
+    pub link: Option<&'a str>,
 }
 
 impl Run<'_> {
@@ -197,6 +215,12 @@ pub fn runs(text: &str) -> impl Iterator<Item = Run<'_>> {
                         around.push(now);
                         now.set(*look);
                     }
+                    None if letter == LINK => {
+                        around.push(now);
+                        now.link = Some(chars.as_str());
+                        return None;
+                    }
+                    None if letter == LINKED => {}
                     None => now = around.pop().unwrap_or_default(),
                 }
                 starts_block |= now.block != block;
@@ -219,7 +243,7 @@ mod tests {
         for (index, (letter, look)) in LOOKS.iter().enumerate() {
             let others = LOOKS.iter().skip(index + 1);
             assert!(others.clone().all(|(l, o)| l != letter && o != look));
-            assert_ne!(*letter, CLOSE);
+            assert!(![CLOSE, LINK, LINKED].contains(letter));
         }
     }
 
@@ -265,8 +289,33 @@ mod tests {
     }
 
     #[test]
+    fn links_reach_over_several_runs() {
+        let mut text = String::new();
+        let italic = Look::Style(FontStyle::Italic);
+        Runs.text(&mut text, "a");
+        Runs.open_link(&mut text, "https://b.org");
+        Runs.text(&mut text, "b");
+        Runs.open(&mut text, italic);
+        Runs.text(&mut text, "c");
+        Runs.close(&mut text, italic);
+        Runs.close_link(&mut text, "https://b.org");
+        Runs.text(&mut text, "d");
+        let found: Vec<_> = runs(&text).map(|run| (run.text, run.link)).collect();
+        let link = Some("https://b.org");
+        assert_eq!(found, [("a", None), ("b", link), ("c", link), ("d", None)]);
+    }
+
+    #[test]
     fn reads_any_text() {
-        for text in ["", "\u{1b}", "\u{1b}\u{1b}", "\u{1b}/\u{1b}?x", "\u{1b}é"] {
+        for text in [
+            "",
+            "\u{1b}",
+            "\u{1b}\u{1b}",
+            "\u{1b}/\u{1b}?x",
+            "\u{1b}é",
+            "\u{1b}@",
+            "\u{1b}>",
+        ] {
             let text: String = runs(text).map(|run| run.text).collect();
             assert!(!text.contains(ESCAPE));
         }

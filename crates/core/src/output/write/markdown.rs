@@ -77,6 +77,15 @@ impl Writer for Markdown {
         }
     }
 
+    fn open_link(&self, out: &mut String, _: &str) {
+        out.push('[');
+    }
+
+    fn close_link(&self, out: &mut String, target: &str) {
+        // Without the backslash, `&amp;` would be another character.
+        out.extend(["](<", &target.replace('&', "\\&"), ">)"]);
+    }
+
     fn gap(&self, out: &mut String, gap: Gap) {
         out.push_str(match gap {
             Gap::Margin if out.ends_with(' ') => "",
@@ -187,6 +196,8 @@ mod tests {
             "/i" => Markdown.close(&mut out, MARKS[0].0),
             "b" => Markdown.open(&mut out, MARKS[1].0),
             "/b" => Markdown.close(&mut out, MARKS[1].0),
+            "a" => Markdown.open_link(&mut out, ""),
+            "/a" => Markdown.close_link(&mut out, "https://a.org/_*&amp;(#"),
             piece => Markdown.text(&mut out, piece),
         });
         Markdown.finish(&mut out);
@@ -208,6 +219,10 @@ mod tests {
             (&["- a - b"], "\\- a - b"),
             (&["  # a # b"], "\\# a # b"),
             (&["a\n\n- b\u{1}"], "a  - b"),
+            (
+                &["a", "i", "12", "/i", ". [b]", "/a", "c"],
+                "[*12*. \\[b\\]](<https://a.org/_*\\&amp;(#>)c",
+            ),
         ] {
             assert_eq!(written(pieces), expected);
         }

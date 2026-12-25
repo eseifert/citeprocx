@@ -83,6 +83,33 @@ impl Writer for Latex {
     fn close(&self, out: &mut String, _: Look) {
         out.push('}');
     }
+
+    /// The target is not text for `hyperref`, so other rules apply to it.
+    fn open_link(&self, out: &mut String, target: &str) {
+        out.push_str("\\href{");
+        let mut has_fragment = false;
+        for c in target.chars() {
+            match c {
+                // A second one would end the address.
+                '#' if has_fragment => out.push_str("\\%23"),
+                '#' | '%' | '&' => {
+                    out.extend(['\\', c]);
+                    has_fragment |= c == '#';
+                }
+                _ if c.is_ascii() => out.push(c),
+                _ => {
+                    for byte in c.encode_utf8(&mut [0; 4]).bytes() {
+                        out.push_str(&format!("\\%{byte:02X}"));
+                    }
+                }
+            }
+        }
+        out.push_str("}{");
+    }
+
+    fn close_link(&self, out: &mut String, _: &str) {
+        out.push('}');
+    }
 }
 
 #[cfg(test)]
@@ -93,6 +120,18 @@ mod tests {
         let mut out = String::new();
         pieces.iter().for_each(|piece| Latex.text(&mut out, piece));
         out
+    }
+
+    #[test]
+    fn writes_the_targets_of_links() {
+        let mut out = String::new();
+        Latex.open_link(&mut out, "https://a.org/x_$~é?b=%20&c#d#e");
+        Latex.text(&mut out, "x_");
+        Latex.close_link(&mut out, "");
+        assert_eq!(
+            out,
+            "\\href{https://a.org/x_$~\\%C3\\%A9?b=\\%20\\&c\\#d\\%23e}{x\\_}"
+        );
     }
 
     #[test]

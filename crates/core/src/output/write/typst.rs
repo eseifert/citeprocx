@@ -68,12 +68,16 @@ impl Writer for Typst {
     }
 
     fn close(&self, out: &mut String, _: Look) {
-        if out.ends_with(' ') {
-            out.pop();
-            out.push_str(SPACE);
-        }
-        // Without the semicolon, the text behind it could belong to the call.
-        out.push_str("];");
+        end_call(out);
+    }
+
+    fn open_link(&self, out: &mut String, target: &str) {
+        // It has no quotation marks or backslashes.
+        out.extend(["#link(\"", target, "\")["]);
+    }
+
+    fn close_link(&self, out: &mut String, _: &str) {
+        end_call(out);
     }
 
     fn gap(&self, out: &mut String, gap: Gap) {
@@ -82,6 +86,15 @@ impl Writer for Typst {
             out.push(' ');
         }
     }
+}
+
+fn end_call(out: &mut String) {
+    if out.ends_with(' ') {
+        out.pop();
+        out.push_str(SPACE);
+    }
+    // Without the semicolon, the text behind it could belong to the call.
+    out.push_str("];");
 }
 
 /// Typst ignores plain spaces at the start and at the end of a call.
@@ -112,6 +125,11 @@ mod tests {
         Typst.close(&mut out, italic);
         Typst.text(&mut out, "(c)");
         assert_eq!(out, "a\\[#emph[\\u{20}b\\u{20}];(c)");
+        out.clear();
+        Typst.open_link(&mut out, "https://a.org");
+        Typst.text(&mut out, "d ");
+        Typst.close_link(&mut out, "");
+        assert_eq!(out, "#link(\"https://a.org\")[d\\u{20}];");
     }
 
     #[test]

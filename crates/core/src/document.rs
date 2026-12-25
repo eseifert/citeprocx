@@ -384,6 +384,7 @@ impl<'a> Document<'a> {
     /// Sets whether the addresses and identifiers of works become links, in the
     /// citations and in the bibliography. These are the variables `URL`, `DOI`,
     /// `PMID` and `PMCID`. Every link starts with `http://` or `https://`.
+    /// [`OutputFormat::Plain`] has no links.
     ///
     /// Documents have no links unless this is called.
     pub fn set_links(&mut self, links: bool) {
