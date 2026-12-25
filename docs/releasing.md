@@ -16,17 +16,17 @@ A signed tag on `main` is all that it takes. The [workflow](../.github/workflows
 ## Before the tag
 
 1. Run the checks and all `conformance` commands. No fewer tests may pass than in the last release.
-2. Refresh the benchmarks in [engine-comparison.md](engine-comparison.md) on an idle machine.
+2. Compare the time, the memory and the size of the library with the last release, by running the engines of both versions in turns. An increase of more than a few percent needs a reason. Refresh the tables in [engine-comparison.md](engine-comparison.md) if they are no longer right, on an idle machine at its full clock speed. `cpupower frequency-info` shows whether it is limited.
 3. Run all fuzzers for an hour, see [fuzz](../fuzz/README.md).
-4. Set the version of all packages with `python3 .github/version.py 0.3.0`.
+4. Set the version of all packages with `python3 .github/version.py X.Y.Z`.
 5. Give the section in [CHANGELOG.md](../CHANGELOG.md) the version and the date. It becomes the text of the release.
 6. Commit, push, and wait for CI.
 
 ## The tag
 
 ```sh
-git tag --sign v0.3.0 --message "citeprocx 0.3.0"
-git push origin v0.3.0
+git tag --sign vX.Y.Z --message "citeprocx X.Y.Z"
+git push origin vX.Y.Z
 ```
 
 The tag has to be signed with a key in [allowed_signers](../.github/allowed_signers), and its name has to be the version of the packages.
