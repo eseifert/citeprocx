@@ -78,7 +78,7 @@ impl DatePoint {
         Ok(Self::new(year, month, day))
     }
 
-    /// Reads `2005-12-15`, `2005/12`, `12/15/2005` and the like.
+    /// Reads `2005-12-15`, `2005/12`, `12/15/2005`, `15/12/2005` and the like.
     fn parse(text: &str) -> Option<Self> {
         let text = text.trim();
         let (sign, digits) = match text.strip_prefix('-') {
@@ -102,6 +102,8 @@ impl DatePoint {
             3 if is_year(first) && second <= 2 && third <= 2 => Self::new(a, b, c),
             // citeproc-js reads such dates in American order.
             3 if first <= 2 && second <= 2 && third == 4 && american_month(a) => Self::new(c, a, b),
+            // The other order if the first number cannot be a month.
+            3 if first <= 2 && second <= 2 && third == 4 && american_month(b) => Self::new(c, b, a),
             _ => return None,
         };
         // Do not drop a part without a notice, as in month 45.
@@ -162,7 +164,7 @@ impl Date {
             });
         }
         let (start, end) = text.split_once('/')?;
-        // Fewer digits are the start of a date such as 15/12/2005.
+        // Fewer digits are the start of a date such as 15/13/2005.
         let trim = |part: &str| {
             let part = part.trim_matches(marks);
             (part.len() >= 3).then(|| DatePoint::parse(part)).flatten()
@@ -274,6 +276,7 @@ mod tests {
             "2005-12-15",
             "2005/12/15",
             "12/15/2005",
+            "15/12/2005",
             "2005-12-15T10:00:00Z",
             " 2005-12-15 10:10:56",
         ] {
@@ -294,7 +297,7 @@ mod tests {
             "~",
             "in press",
             "2005-13-40",
-            "15/12/2005",
+            "15/13/2005",
             "1999-",
             "1-2-3-4",
             "é",

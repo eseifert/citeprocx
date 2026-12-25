@@ -10,6 +10,14 @@
       { "issued": { "raw": "2020a" }, "expected": "2020a", "citeproc-js": "2020" }
     ]
   },
+  "RawDayFirst": {
+    "why": "Numbers with slashes are in American order, except if the first one cannot be a month.",
+    "citation": { "layout": "<date variable='issued'><date-part name='year'/><date-part name='month' form='numeric' prefix='-'/><date-part name='day' prefix='-'/></date>" },
+    "references": [
+      { "issued": { "raw": "15/12/2005" }, "expected": "2005-12-15" },
+      { "issued": { "raw": "4/3/2005" }, "expected": "2005-4-3" }
+    ]
+  },
   "RawRangeInWords": {
     "why": "Both ends of a range share what only one of them has. En dashes and hyphens mean the same.",
     "terms": "<term name='month-03'>March</term><term name='month-04'>April</term>",
