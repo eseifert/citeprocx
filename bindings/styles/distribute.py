@@ -107,10 +107,11 @@ def main(source: Path, commit: str, packages: Path) -> None:
         (directory / "index.bin").write_bytes(index)
         return len(content) + len(index)
 
-    size = write(packages / "python/src/citeprocx_styles/data", files.keys())
+    write(packages / "python/src/citeprocx_styles/data", files.keys())
+    size = write(packages / "js/data", files.keys())
     notice = (packages / "NOTICE").read_text("utf-8")
     notice += f"\nThe styles are those of commit {commit}.\n"
-    for package in ("python",):
+    for package in "python", "js":
         (packages / package / "NOTICE").write_text(notice, "utf-8", newline="\n")
     print(f"{len(files)} styles and {len(journals)} for journals, {size / 1e6:.1f} MB")
 

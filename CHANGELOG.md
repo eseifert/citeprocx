@@ -8,7 +8,7 @@ Changes of the rendered text have a section of their own, because applications m
 
 ### Added
 
-- Python: the package `citeprocx-styles` with all styles of the CSL project in 6 MB. It knows former names
+- Python and JavaScript: the package `citeprocx-styles` with all styles of the CSL project in 6 MB. It knows former names
 
 ## [0.4.0] - 2026-12-25
 

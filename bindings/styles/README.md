@@ -1,6 +1,6 @@
 # Packages with the styles
 
-This package contains the [styles of the CSL project](https://github.com/citation-style-language/styles) for [Python](python/README.md). It is meant for servers and tools that offer any style and work without a network. It returns XML and does not need citeprocx. Like the [locales](../locales/README.md), it stands apart because the styles are under the [Creative Commons Attribution-ShareAlike 3.0 Unported licence](https://creativecommons.org/licenses/by-sa/3.0/).
+These packages contain the [styles of the CSL project](https://github.com/citation-style-language/styles) for [Python](python/README.md) and [JavaScript](js/README.md). They are meant for servers and tools that offer any style and work without a network. They return XML and do not need citeprocx. Like the [locales](../locales/README.md), they stand apart because the styles are under the [Creative Commons Attribution-ShareAlike 3.0 Unported licence](https://creativecommons.org/licenses/by-sa/3.0/).
 
 For the other languages:
 
@@ -11,7 +11,7 @@ For the other languages:
 
 All styles are in one file, `styles.bin`, each compressed for itself, so that reading one is fast. One style serves as the dictionary for all, because they have much in common. The index, `index.bin`, has the names, titles, languages, citation formats, scientific fields and parents, the former names, and the commit of the CSL project. Both files together have 6 MB. Uncompressed, the styles have 62 MB.
 
-The files are not in this repository. `fetch.sh` downloads the styles at the commit in [`conformance/upstream.json`](../../conformance/upstream.json), or with `latest` the current ones, and checks them. Then `build.sh` makes the package:
+The files are not in this repository. `fetch.sh` downloads the styles at the commit in [`conformance/upstream.json`](../../conformance/upstream.json), or with `latest` the current ones, and checks them. Then `build.sh` makes the packages:
 
 ```sh
 bindings/styles/fetch.sh

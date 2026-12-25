@@ -1,0 +1,19 @@
+{
+  "name": "citeprocx-styles",
+  "version": "0.0.0",
+  "description": "The styles of the Citation Style Language (CSL)",
+  "keywords": ["csl", "citation", "bibliography", "style"],
+  "license": "CC-BY-SA-3.0 AND (MIT OR Apache-2.0)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eseifert/citeprocx.git",
+    "directory": "bindings/styles/js"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": { "types": "./index.d.ts", "default": "./index.js" }
+  },
+  "files": ["index.js", "index.d.ts", "data", "NOTICE"],
+  "engines": { "node": ">=22" }
+}

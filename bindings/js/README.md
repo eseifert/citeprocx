@@ -72,7 +72,7 @@ The [output formats](https://github.com/eseifert/citeprocx/blob/main/docs/output
 
 ## Styles and locales
 
-The CSL project publishes [styles](https://github.com/citation-style-language/styles) and [locales](https://github.com/citation-style-language/locales) under CC BY-SA 3.0. This package does not contain them. `citeprocx-locales` has all locales and loads only those that a style needs. Without it, load the files that `style.locales()` lists and pass them to `Locale.parse`.
+The CSL project publishes [styles](https://github.com/citation-style-language/styles) and [locales](https://github.com/citation-style-language/locales) under CC BY-SA 3.0. This package does not contain them. `citeprocx-locales` has all locales and loads only those that a style needs. Without it, load the files that `style.locales()` lists and pass them to `Locale.parse`. For servers that offer any style, [`citeprocx-styles`](https://www.npmjs.com/package/citeprocx-styles) has all of them.
 
 Compile a style once and keep it. Many styles for single journals only name another one in `parent`, which you load instead. Pass their `defaultLocale` as `lang` to the document.
 
