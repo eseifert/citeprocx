@@ -16,7 +16,9 @@ class TestCases < Minitest::Test
     @references = JSON.parse(file(value[:references]))
     @limits = value[:limits]
     format = value.fetch(:format, "html").to_sym
-    document = Citeprocx::Document.new(style(value), format:, limits: @limits, **options(value))
+    links = value.fetch(:links, false)
+    document = Citeprocx::Document.new(style(value), format:, links:, limits: @limits,
+                                                     **options(value))
     document.add_references(@references)
     document.languages = languages(value[:languages]) if value[:languages]
     document.abbreviations = value[:abbreviations] if value[:abbreviations]
@@ -24,7 +26,7 @@ class TestCases < Minitest::Test
     entries = document.bibliography
 
     assert_equal value[:citations], document.to_a
-    assert_equal(value[:bibliography], entries.map { |entry| [entry.id, entry.text] })
+    assert_equal(value[:bibliography], entries.map { |entry| entry.to_h.values })
     texts = document.to_a + entries.map(&:text)
     assert_equal(value[:runs], texts.map { |text| runs(text) }) if value[:runs]
   end
@@ -66,6 +68,8 @@ class TestCases < Minitest::Test
     when "set_note" then document.set_note(index, step[:note])
     when "set_style" then document.set_style(style(step), **options(step))
     when "render" then return { text: document.render(citation) }
+    when "render_each"
+      return { each: document.render_each(step[:references]).map { |item| item.to_h.values } }
     when "update" then return changes(document.update)
     else flunk("unknown step #{step[:do]}")
     end
@@ -102,6 +106,6 @@ class TestCases < Minitest::Test
   end
 
   def runs(text)
-    Citeprocx.parse_runs(text).map { |run| [run.text, run.looks.map(&:to_s)] }
+    Citeprocx.parse_runs(text).map { |run| [run.text, run.looks.map(&:to_s), run.link.to_s] }
   end
 end

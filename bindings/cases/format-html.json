@@ -79,19 +79,23 @@
   "bibliography": [
     [
       "doe-b",
-      "<div class=\"csl-left-margin\">[1]</div><div class=\"csl-right-inline\">J. Doe, <i><span style=\"font-style:normal;\">Homo sapiens</span> &#38; “quotes”</i> <sup>12</sup>.</div>"
+      "<div class=\"csl-left-margin\">[1]</div><div class=\"csl-right-inline\">J. Doe, <i><span style=\"font-style:normal;\">Homo sapiens</span> &#38; “quotes”</i> <sup>12</sup>.</div>",
+      "[1]"
     ],
     [
       "tanaka",
-      "<div class=\"csl-left-margin\">[2]</div><div class=\"csl-right-inline\">田中太郎, <i>引用について 𝒳 #let $x_1$ \\input{a} *b* `c` {d}</i>.</div>"
+      "<div class=\"csl-left-margin\">[2]</div><div class=\"csl-right-inline\">田中太郎, <i>引用について 𝒳 #let $x_1$ \\input{a} *b* `c` {d}</i>.</div>",
+      "[2]"
     ],
     [
       "none",
-      "<div class=\"csl-left-margin\">[3]</div><div class=\"csl-right-inline\"><i>A &#60;script&#62;alert(1)&#60;/script&#62; page</i>.</div>"
+      "<div class=\"csl-left-margin\">[3]</div><div class=\"csl-right-inline\"><i>A &#60;script&#62;alert(1)&#60;/script&#62; page</i>.</div>",
+      "[3]"
     ],
     [
       "mueller",
-      "<div class=\"csl-left-margin\">[4]</div><div class=\"csl-right-inline\">Ä. Müller, L. van Beethoven, and ACME &#38; Söhne, <i>Zitieren: eine Einführung</i>.</div>"
+      "<div class=\"csl-left-margin\">[4]</div><div class=\"csl-right-inline\">Ä. Müller, L. van Beethoven, and ACME &#38; Söhne, <i>Zitieren: eine Einführung</i>.</div>",
+      "[4]"
     ]
   ]
 }

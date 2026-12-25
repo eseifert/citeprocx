@@ -133,11 +133,13 @@
   "bibliography": [
     [
       "doe",
-      "Doe, Jane. 2020. <i>On Citations</i>."
+      "Doe, Jane. 2020. <i>On Citations</i>.",
+      ""
     ],
     [
       "mueller",
-      "Müller, Änne, Ludwig van Beethoven, and ACME &#38; Söhne. 2019. <i>Zitieren: eine Einführung</i>."
+      "Müller, Änne, Ludwig van Beethoven, and ACME &#38; Söhne. 2019. <i>Zitieren: eine Einführung</i>.",
+      ""
     ]
   ]
 }

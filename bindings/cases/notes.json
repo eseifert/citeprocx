@@ -193,11 +193,13 @@
   "bibliography": [
     [
       "mueller",
-      "<div class=\"csl-left-margin\">[1]</div><div class=\"csl-right-inline\">Ä. Müller, L. van Beethoven, and ACME &#38; Söhne, <i>Zitieren: eine Einführung</i>.</div>"
+      "<div class=\"csl-left-margin\">[1]</div><div class=\"csl-right-inline\">Ä. Müller, L. van Beethoven, and ACME &#38; Söhne, <i>Zitieren: eine Einführung</i>.</div>",
+      "[1]"
     ],
     [
       "doe",
-      "[2]J. Doe, <i>On Citations</i><div class=\"csl-block\"><span style=\"text-decoration:underline;\">10.1000/doe</span>.</div>"
+      "[2]J. Doe, <i>On Citations</i><div class=\"csl-block\"><span style=\"text-decoration:underline;\">10.1000/doe</span>.</div>",
+      ""
     ]
   ]
 }

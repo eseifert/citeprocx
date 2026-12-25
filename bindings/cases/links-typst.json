@@ -1,0 +1,198 @@
+{
+  "description": "Links of addresses and identifiers, and references each for itself, as typst",
+  "style": "links.csl",
+  "locales": [
+    "locales-en-US.xml"
+  ],
+  "references": "references.json",
+  "format": "typst",
+  "links": true,
+  "steps": [
+    {
+      "do": "render_each",
+      "references": [
+        {
+          "id": "doi",
+          "type": "book",
+          "title": "A & B",
+          "DOI": "10.1000/a<b>c&d;e"
+        },
+        {
+          "id": "pubmed",
+          "type": "article-journal",
+          "title": "Pubmed",
+          "PMID": "123",
+          "PMCID": "PMC456"
+        },
+        {
+          "id": "url",
+          "type": "webpage",
+          "title": "Ä",
+          "URL": "https://example.org/ü?a=1&b=\"2\"#c_"
+        },
+        {
+          "id": "none",
+          "type": "webpage",
+          "title": "None",
+          "URL": "javascript:alert(1)",
+          "DOI": "none"
+        }
+      ],
+      "expect": {
+        "each": [
+          [
+            "\\[1\\]",
+            "#[1\\.\\u{20}]; #[#emph[A & B];, #link(\"https://doi.org/10.1000/a%3Cb%3Ec&d;e\")[https:\\/\\/doi.org\\/10.1000\\/a%3Cb%3Ec&d;e];.];",
+            "1. "
+          ],
+          [
+            "\\[1\\]",
+            "#[1\\.\\u{20}]; #[#emph[Pubmed];, PMID #link(\"https://www.ncbi.nlm.nih.gov/pubmed/123\")[123];, #link(\"https://www.ncbi.nlm.nih.gov/pmc/articles/PMC456\")[PMC456];.];",
+            "1. "
+          ],
+          [
+            "\\[1\\]",
+            "#[1\\.\\u{20}]; #[#emph[Ä];, \\<#link(\"https://example.org/ü?a=1&b=%222%22#c_\")[https:\\/\\/example.org\\/ü?a=1&b=\\\"2\\\"\\#c\\_];\\>.];",
+            "1. "
+          ],
+          [
+            "\\[1\\]",
+            "#[1\\.\\u{20}]; #[#emph[None];, https:\\/\\/doi.org\\/none, \\<javascript:alert(1)\\>.];",
+            "1. "
+          ]
+        ]
+      }
+    },
+    {
+      "do": "add_references",
+      "references": [
+        {
+          "id": "doi",
+          "type": "book",
+          "title": "A & B",
+          "DOI": "10.1000/a<b>c&d;e"
+        },
+        {
+          "id": "pubmed",
+          "type": "article-journal",
+          "title": "Pubmed",
+          "PMID": "123",
+          "PMCID": "PMC456"
+        },
+        {
+          "id": "url",
+          "type": "webpage",
+          "title": "Ä",
+          "URL": "https://example.org/ü?a=1&b=\"2\"#c_"
+        },
+        {
+          "id": "none",
+          "type": "webpage",
+          "title": "None",
+          "URL": "javascript:alert(1)",
+          "DOI": "none"
+        }
+      ]
+    },
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "doi"
+          },
+          {
+            "id": "pubmed"
+          },
+          {
+            "id": "url"
+          },
+          {
+            "id": "none"
+          }
+        ],
+        "note": 0
+      }
+    },
+    {
+      "do": "update",
+      "expect": {
+        "citations": [
+          [
+            0,
+            "\\[1, 2, 3, 4\\]"
+          ]
+        ],
+        "entries": [
+          [
+            0,
+            "#[1\\.\\u{20}]; #[#emph[A & B];, #link(\"https://doi.org/10.1000/a%3Cb%3Ec&d;e\")[https:\\/\\/doi.org\\/10.1000\\/a%3Cb%3Ec&d;e];.];"
+          ],
+          [
+            1,
+            "#[2\\.\\u{20}]; #[#emph[Pubmed];, PMID #link(\"https://www.ncbi.nlm.nih.gov/pubmed/123\")[123];, #link(\"https://www.ncbi.nlm.nih.gov/pmc/articles/PMC456\")[PMC456];.];"
+          ],
+          [
+            2,
+            "#[3\\.\\u{20}]; #[#emph[Ä];, \\<#link(\"https://example.org/ü?a=1&b=%222%22#c_\")[https:\\/\\/example.org\\/ü?a=1&b=\\\"2\\\"\\#c\\_];\\>.];"
+          ],
+          [
+            3,
+            "#[4\\.\\u{20}]; #[#emph[None];, https:\\/\\/doi.org\\/none, \\<javascript:alert(1)\\>.];"
+          ]
+        ],
+        "order": true
+      }
+    },
+    {
+      "do": "render_each",
+      "references": [],
+      "expect": {
+        "each": []
+      }
+    },
+    {
+      "do": "render_each",
+      "references": [
+        {
+          "id": "a",
+          "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "expect": {
+        "each": [
+          [
+            "\\[1\\]",
+            "#[1\\.\\u{20}]; #[#emph[xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx];.];",
+            "1. "
+          ]
+        ]
+      }
+    }
+  ],
+  "citations": [
+    "\\[1, 2, 3, 4\\]"
+  ],
+  "bibliography": [
+    [
+      "doi",
+      "#[1\\.\\u{20}]; #[#emph[A & B];, #link(\"https://doi.org/10.1000/a%3Cb%3Ec&d;e\")[https:\\/\\/doi.org\\/10.1000\\/a%3Cb%3Ec&d;e];.];",
+      "1. "
+    ],
+    [
+      "pubmed",
+      "#[2\\.\\u{20}]; #[#emph[Pubmed];, PMID #link(\"https://www.ncbi.nlm.nih.gov/pubmed/123\")[123];, #link(\"https://www.ncbi.nlm.nih.gov/pmc/articles/PMC456\")[PMC456];.];",
+      "2. "
+    ],
+    [
+      "url",
+      "#[3\\.\\u{20}]; #[#emph[Ä];, \\<#link(\"https://example.org/ü?a=1&b=%222%22#c_\")[https:\\/\\/example.org\\/ü?a=1&b=\\\"2\\\"\\#c\\_];\\>.];",
+      "3. "
+    ],
+    [
+      "none",
+      "#[4\\.\\u{20}]; #[#emph[None];, https:\\/\\/doi.org\\/none, \\<javascript:alert(1)\\>.];",
+      "4. "
+    ]
+  ]
+}

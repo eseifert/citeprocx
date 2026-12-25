@@ -79,19 +79,23 @@
   "bibliography": [
     [
       "doe-b",
-      "\\CSLLeftMargin{{[}1{]}}\\CSLRightInline{J. Doe, \\textit{\\textup{Homo sapiens} \\& “quotes”} \\textsuperscript{12}.}"
+      "\\CSLLeftMargin{{[}1{]}}\\CSLRightInline{J. Doe, \\textit{\\textup{Homo sapiens} \\& “quotes”} \\textsuperscript{12}.}",
+      "[1]"
     ],
     [
       "tanaka",
-      "\\CSLLeftMargin{{[}2{]}}\\CSLRightInline{田中太郎, \\textit{引用について 𝒳 \\#let \\$x\\_1\\$ \\textbackslash{}input\\{a\\} {*}b{*} \\textasciigrave{}c\\textasciigrave{} \\{d\\}}.}"
+      "\\CSLLeftMargin{{[}2{]}}\\CSLRightInline{田中太郎, \\textit{引用について 𝒳 \\#let \\$x\\_1\\$ \\textbackslash{}input\\{a\\} {*}b{*} \\textasciigrave{}c\\textasciigrave{} \\{d\\}}.}",
+      "[2]"
     ],
     [
       "none",
-      "\\CSLLeftMargin{{[}3{]}}\\CSLRightInline{\\textit{A \\textless{}script\\textgreater{}alert(1)\\textless{}/script\\textgreater{} page}.}"
+      "\\CSLLeftMargin{{[}3{]}}\\CSLRightInline{\\textit{A \\textless{}script\\textgreater{}alert(1)\\textless{}/script\\textgreater{} page}.}",
+      "[3]"
     ],
     [
       "mueller",
-      "\\CSLLeftMargin{{[}4{]}}\\CSLRightInline{Ä. Müller, L. van Beethoven, and ACME \\& Söhne, \\textit{Zitieren: eine Einführung}.}"
+      "\\CSLLeftMargin{{[}4{]}}\\CSLRightInline{Ä. Müller, L. van Beethoven, and ACME \\& Söhne, \\textit{Zitieren: eine Einführung}.}",
+      "[4]"
     ]
   ]
 }

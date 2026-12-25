@@ -243,11 +243,13 @@
   "bibliography": [
     [
       "tanaka",
-      "Tanaka, T. 2021. <i>New</i>."
+      "Tanaka, T. 2021. <i>New</i>.",
+      ""
     ],
     [
       "none",
-      "“A &#60;script&#62;alert(1)&#60;/script&#62; page.” https://example.org/?a=1&#38;b=\"2\"."
+      "“A &#60;script&#62;alert(1)&#60;/script&#62; page.” https://example.org/?a=1&#38;b=\"2\".",
+      ""
     ]
   ]
 }

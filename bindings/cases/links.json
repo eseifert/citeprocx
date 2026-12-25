@@ -1,0 +1,195 @@
+{
+  "description": "Links of addresses and identifiers, and references each for itself, as html",
+  "style": "links.csl",
+  "locales": [
+    "locales-en-US.xml"
+  ],
+  "references": "references.json",
+  "format": "html",
+  "links": true,
+  "steps": [
+    {
+      "do": "render_each",
+      "references": [
+        {
+          "id": "doi",
+          "type": "book",
+          "title": "A & B",
+          "DOI": "10.1000/a<b>c&d;e"
+        },
+        {
+          "id": "pubmed",
+          "type": "article-journal",
+          "title": "Pubmed",
+          "PMID": "123",
+          "PMCID": "PMC456"
+        },
+        {
+          "id": "url",
+          "type": "webpage",
+          "title": "Ä",
+          "URL": "https://example.org/ü?a=1&b=\"2\"#c_"
+        },
+        {
+          "id": "none",
+          "type": "webpage",
+          "title": "None",
+          "URL": "javascript:alert(1)",
+          "DOI": "none"
+        }
+      ],
+      "expect": {
+        "each": [
+          [
+            "[1]",
+            "<div class=\"csl-left-margin\">1. </div><div class=\"csl-right-inline\"><i>A &#38; B</i>, <a href=\"https://doi.org/10.1000/a%3Cb%3Ec&#38;d;e\">https://doi.org/10.1000/a%3Cb%3Ec&#38;d;e</a>.</div>",
+            "1. "
+          ],
+          [
+            "[1]",
+            "<div class=\"csl-left-margin\">1. </div><div class=\"csl-right-inline\"><i>Pubmed</i>, PMID <a href=\"https://www.ncbi.nlm.nih.gov/pubmed/123\">123</a>, <a href=\"https://www.ncbi.nlm.nih.gov/pmc/articles/PMC456\">PMC456</a>.</div>",
+            "1. "
+          ],
+          [
+            "[1]",
+            "<div class=\"csl-left-margin\">1. </div><div class=\"csl-right-inline\"><i>Ä</i>, &#60;<a href=\"https://example.org/ü?a=1&#38;b=%222%22#c_\">https://example.org/ü?a=1&#38;b=\"2\"#c_</a>&#62;.</div>",
+            "1. "
+          ],
+          [
+            "[1]",
+            "<div class=\"csl-left-margin\">1. </div><div class=\"csl-right-inline\"><i>None</i>, https://doi.org/none, &#60;javascript:alert(1)&#62;.</div>",
+            "1. "
+          ]
+        ]
+      }
+    },
+    {
+      "do": "add_references",
+      "references": [
+        {
+          "id": "doi",
+          "type": "book",
+          "title": "A & B",
+          "DOI": "10.1000/a<b>c&d;e"
+        },
+        {
+          "id": "pubmed",
+          "type": "article-journal",
+          "title": "Pubmed",
+          "PMID": "123",
+          "PMCID": "PMC456"
+        },
+        {
+          "id": "url",
+          "type": "webpage",
+          "title": "Ä",
+          "URL": "https://example.org/ü?a=1&b=\"2\"#c_"
+        },
+        {
+          "id": "none",
+          "type": "webpage",
+          "title": "None",
+          "URL": "javascript:alert(1)",
+          "DOI": "none"
+        }
+      ]
+    },
+    {
+      "do": "append",
+      "citation": {
+        "cites": [
+          {
+            "id": "doi"
+          },
+          {
+            "id": "pubmed"
+          },
+          {
+            "id": "url"
+          },
+          {
+            "id": "none"
+          }
+        ],
+        "note": 0
+      }
+    },
+    {
+      "do": "update",
+      "expect": {
+        "citations": [
+          [
+            0,
+            "[1, 2, 3, 4]"
+          ]
+        ],
+        "entries": [
+          [
+            0,
+            "<div class=\"csl-left-margin\">1. </div><div class=\"csl-right-inline\"><i>A &#38; B</i>, <a href=\"https://doi.org/10.1000/a%3Cb%3Ec&#38;d;e\">https://doi.org/10.1000/a%3Cb%3Ec&#38;d;e</a>.</div>"
+          ],
+          [
+            1,
+            "<div class=\"csl-left-margin\">2. </div><div class=\"csl-right-inline\"><i>Pubmed</i>, PMID <a href=\"https://www.ncbi.nlm.nih.gov/pubmed/123\">123</a>, <a href=\"https://www.ncbi.nlm.nih.gov/pmc/articles/PMC456\">PMC456</a>.</div>"
+          ],
+          [
+            2,
+            "<div class=\"csl-left-margin\">3. </div><div class=\"csl-right-inline\"><i>Ä</i>, &#60;<a href=\"https://example.org/ü?a=1&#38;b=%222%22#c_\">https://example.org/ü?a=1&#38;b=\"2\"#c_</a>&#62;.</div>"
+          ],
+          [
+            3,
+            "<div class=\"csl-left-margin\">4. </div><div class=\"csl-right-inline\"><i>None</i>, https://doi.org/none, &#60;javascript:alert(1)&#62;.</div>"
+          ]
+        ],
+        "order": true
+      }
+    },
+    {
+      "do": "render_each",
+      "references": [],
+      "expect": {
+        "each": []
+      }
+    },
+    {
+      "do": "render_each",
+      "references": [
+        {
+          "id": "a",
+          "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      ],
+      "expect": {
+        "error": "limit"
+      }
+    }
+  ],
+  "limits": {
+    "output_bytes": 150
+  },
+  "citations": [
+    "[1, 2, 3, 4]"
+  ],
+  "bibliography": [
+    [
+      "doi",
+      "<div class=\"csl-left-margin\">1. </div><div class=\"csl-right-inline\"><i>A &#38; B</i>, <a href=\"https://doi.org/10.1000/a%3Cb%3Ec&#38;d;e\">https://doi.org/10.1000/a%3Cb%3Ec&#38;d;e</a>.</div>",
+      "1. "
+    ],
+    [
+      "pubmed",
+      "<div class=\"csl-left-margin\">2. </div><div class=\"csl-right-inline\"><i>Pubmed</i>, PMID <a href=\"https://www.ncbi.nlm.nih.gov/pubmed/123\">123</a>, <a href=\"https://www.ncbi.nlm.nih.gov/pmc/articles/PMC456\">PMC456</a>.</div>",
+      "2. "
+    ],
+    [
+      "url",
+      "<div class=\"csl-left-margin\">3. </div><div class=\"csl-right-inline\"><i>Ä</i>, &#60;<a href=\"https://example.org/ü?a=1&#38;b=%222%22#c_\">https://example.org/ü?a=1&#38;b=\"2\"#c_</a>&#62;.</div>",
+      "3. "
+    ],
+    [
+      "none",
+      "<div class=\"csl-left-margin\">4. </div><div class=\"csl-right-inline\"><i>None</i>, https://doi.org/none, &#60;javascript:alert(1)&#62;.</div>",
+      "4. "
+    ]
+  ]
+}

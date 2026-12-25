@@ -93,11 +93,13 @@
   "bibliography": [
     [
       "roe",
-      "Doe v. Roe, United States Reports."
+      "Doe v. Roe, United States Reports.",
+      ""
     ],
     [
       "civil",
-      "Taro Yamada, Minpo [Civil Law], Reports."
+      "Taro Yamada, Minpo [Civil Law], Reports.",
+      ""
     ]
   ]
 }

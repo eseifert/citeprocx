@@ -79,19 +79,23 @@
   "bibliography": [
     [
       "doe-b",
-      "{[1]}\\tab {J. Doe, {\\i {\\i0 Homo sapiens} & \\u8220?quotes\\u8221?} {\\super 12}.}"
+      "{[1]}\\tab {J. Doe, {\\i {\\i0 Homo sapiens} & \\u8220?quotes\\u8221?} {\\super 12}.}",
+      "[1]"
     ],
     [
       "tanaka",
-      "{[2]}\\tab {\\u30000?\\u20013?\\u22826?\\u-28466?, {\\i \\u24341?\\u29992?\\u12395?\\u12388?\\u12356?\\u12390? \\u-10187?\\u-9037? #let $x_1$ \\\\input\\{a\\} *b* `c` \\{d\\}}.}"
+      "{[2]}\\tab {\\u30000?\\u20013?\\u22826?\\u-28466?, {\\i \\u24341?\\u29992?\\u12395?\\u12388?\\u12356?\\u12390? \\u-10187?\\u-9037? #let $x_1$ \\\\input\\{a\\} *b* `c` \\{d\\}}.}",
+      "[2]"
     ],
     [
       "none",
-      "{[3]}\\tab {{\\i A <script>alert(1)</script> page}.}"
+      "{[3]}\\tab {{\\i A <script>alert(1)</script> page}.}",
+      "[3]"
     ],
     [
       "mueller",
-      "{[4]}\\tab {\\u196?. M\\u252?ller, L. van Beethoven, and ACME & S\\u246?hne, {\\i Zitieren: eine Einf\\u252?hrung}.}"
+      "{[4]}\\tab {\\u196?. M\\u252?ller, L. van Beethoven, and ACME & S\\u246?hne, {\\i Zitieren: eine Einf\\u252?hrung}.}",
+      "[4]"
     ]
   ]
 }

@@ -64,6 +64,8 @@ def act(document: Document, step: dict[str, Any], references: Any, limits: Limit
             document.set_style(style, locales=locales_of(step), lang=step.get("lang"))
         case {"do": "render", "citation": citation}:
             return {"text": document.render(citation_of(citation))}
+        case {"do": "render_each", "references": more}:
+            return {"each": [list(item) for item in document.render_each(more)]}
         case {"do": "update"}:
             changes = document.update()
             return {
@@ -79,7 +81,7 @@ def act(document: Document, step: dict[str, Any], references: Any, limits: Limit
 def runs(texts: list[str]) -> Iterator[list[Any]]:
     for text in texts:
         yield [
-            [run.text, [str(look.name).lower() for look in run.look]]
+            [run.text, [str(look.name).lower() for look in run.look], run.link]
             for run in citeprocx.parse_runs(text)
         ]
 
@@ -94,6 +96,7 @@ def test_case(path: Path) -> None:
         locales=locales_of(case),
         lang=case.get("lang"),
         format=case.get("format", "html"),
+        links=case.get("links", False),
         limits=limits,
     ) as document:
         document.add_references(references)
@@ -109,7 +112,7 @@ def test_case(path: Path) -> None:
             assert answer == step.get("expect")
         bibliography = document.bibliography
         assert list(document) == case["citations"]
-        assert [[entry.id, entry.text] for entry in bibliography] == case["bibliography"]
+        assert [list(entry) for entry in bibliography] == case["bibliography"]
         if "runs" in case:
             texts = [*document, *(entry.text for entry in bibliography)]
             assert list(runs(texts)) == case["runs"]

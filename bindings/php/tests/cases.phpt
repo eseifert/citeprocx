@@ -74,6 +74,11 @@ function act(Document $document, array $step, array $case, array $limits): ?arra
                 $document->setStyle(style($step, $limits), locales($step), $step["lang"] ?? null);
                 break;
             case "render": return ["text" => $document->render($citation)];
+            case "render_each":
+                return ["each" => array_map(
+                    fn ($item) => [$item->citation, $item->entry, $item->label],
+                    $document->renderEach($step["references"]),
+                )];
             case "update":
                 $changes = $document->update();
                 return [
@@ -104,7 +109,7 @@ foreach ($files as $path) {
     $case = json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
     $limits = $case["limits"] ?? [];
     $format = Format::from($case["format"] ?? "html");
-    $document = new Document(style($case, $limits), locales($case), $case["lang"] ?? null, $format, $limits);
+    $document = new Document(style($case, $limits), locales($case), $case["lang"] ?? null, $format, $limits, $case["links"] ?? false);
     $document->addReferences(content($case["references"]));
     if (isset($case["languages"])) {
         $document->setLanguages(languages($case["languages"]));
@@ -117,11 +122,11 @@ foreach ($files as $path) {
     }
     $entries = $document->bibliography();
     same("$name, citations", $case["citations"], $document->citations());
-    same("$name, bibliography", $case["bibliography"], array_map(fn ($entry) => [$entry->id, $entry->text], $entries));
+    same("$name, bibliography", $case["bibliography"], array_map(fn ($entry) => [$entry->id, $entry->text, $entry->label], $entries));
     if (isset($case["runs"])) {
         $texts = [...$document->citations(), ...array_column($entries, "text")];
         same("$name, runs", $case["runs"], array_map(fn ($text) => array_map(
-            fn ($run) => [$run->text, array_column($run->looks, "value")],
+            fn ($run) => [$run->text, array_column($run->looks, "value"), $run->link],
             Citeprocx\parse_runs($text),
         ), $texts));
     }

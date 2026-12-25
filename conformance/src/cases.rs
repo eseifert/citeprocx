@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 
 use citeprocx::{
     Abbreviations, Authors, Block, Changes, Citation, Cite, Document, Error, ErrorKind, Limits,
-    Locale, Multilingual, OutputFormat, Reference, Run, Script, Slant, Style, StyleFile, Version,
-    Versions, Weight, runs,
+    Locale, Multilingual, OutputFormat, Reference, Rendered, Run, Script, Slant, Style, StyleFile,
+    Version, Versions, Weight, runs,
 };
 use serde_json::{Map, Value, json};
 
@@ -239,6 +239,7 @@ fn answer(dir: &Path, mut case: Value) -> Result<Value> {
     let output = format(case["format"].as_str().unwrap_or("html"))?;
     let lang = case["lang"].as_str();
     let mut document = Document::new(&style, lang, &locales, output, files.limits.clone());
+    document.set_links(case["links"] == true);
     document.add_references(references.iter().cloned());
     if !case["languages"].is_null() {
         document.set_multilingual(languages(&case["languages"]));
@@ -258,12 +259,14 @@ fn answer(dir: &Path, mut case: Value) -> Result<Value> {
     let count = document.citation_count();
     let citations: Vec<&str> = (0..count).filter_map(|i| document.citation(i)).collect();
     let entries = document.bibliography();
-    let entries: Vec<Value> = entries.map(|e| json!([e.id, e.text])).collect();
+    let entries: Vec<Value> = entries.map(|e| json!([e.id, e.text, e.label])).collect();
     let taken_apart = (case["format"] == "runs").then(|| {
         let entries = document.bibliography().map(|entry| entry.text);
         let all = citations.iter().copied().chain(entries);
-        let looks = |text| runs(text).map(|r| json!([r.text, look(&r)])).collect();
-        all.map(looks).collect::<Vec<Value>>().into()
+        let apart = |r: Run<'_>| json!([r.text, look(&r), r.link.unwrap_or_default()]);
+        all.map(|text| runs(text).map(apart).collect())
+            .collect::<Vec<Value>>()
+            .into()
     });
     let (citations, entries) = (json!(citations), json!(entries));
     let case_object = case.as_object_mut().ok_or("the case is no object")?;
@@ -312,6 +315,14 @@ fn act<'a>(
         "render" => {
             let rendered = document.render_citation(&cited()?);
             return Ok(rendered.map(|text| Some(json!({ "text": text }))));
+        }
+        "render_each" => {
+            let rendered = document.render_each(parse(&step["references"].to_string())?);
+            let texts = |all: Vec<Rendered>| {
+                let all = all.iter().map(|r| json!([r.citation, r.entry, r.label]));
+                json!({ "each": all.collect::<Vec<_>>() })
+            };
+            return Ok(rendered.map(|all| Some(texts(all))));
         }
         "update" => {
             return Ok(document

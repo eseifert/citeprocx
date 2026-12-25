@@ -100,6 +100,7 @@ final class Cases {
                             .locales(locales(value))
                             .lang(lang(value))
                             .format(constant(Format.class, format))
+                            .links(get("links", false))
                             .limits(limits())
                             .build()) {
                 document.addReferences(references());
@@ -124,7 +125,7 @@ final class Cases {
                 var entries = document.bibliography();
                 Tests.equal(
                         value.get("bibliography"),
-                        entries.stream().map(e -> List.of(e.id(), e.text())).toList());
+                        entries.stream().map(e -> List.of(e.id(), e.text(), e.label())).toList());
                 if (value.containsKey("runs")) {
                     entries.forEach(entry -> texts.add(entry.text()));
                     Tests.equal(value.get("runs"), texts.stream().map(Case::runs).toList());
@@ -152,6 +153,15 @@ final class Cases {
                 case "set_style" -> document.setStyle(style(step), locales(step), lang(step));
                 case "render" -> {
                     return Map.of("text", document.render(citation(step.get("citation"))));
+                }
+                case "render_each" -> {
+                    var references = (List<Map<String, Object>>) step.get("references");
+                    var each = document.renderEach(References.ofMaps(references));
+                    return Map.of(
+                            "each",
+                            each.stream()
+                                    .map(r -> List.of(r.citation(), r.entry(), r.label()))
+                                    .toList());
                 }
                 case "update" -> {
                     Changes changes = document.update();
@@ -199,7 +209,10 @@ final class Cases {
         private static List<Object> runs(String text) {
             return Run.parse(text).stream()
                     .<Object>map(run ->
-                            List.of(run.text(), run.looks().stream().map(Case::lower).toList()))
+                            List.of(
+                                    run.text(),
+                                    run.looks().stream().map(Case::lower).toList(),
+                                    run.link()))
                     .toList();
         }
 

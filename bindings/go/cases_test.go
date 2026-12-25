@@ -39,13 +39,14 @@ type sharedCase struct {
 	styleOfCase
 	References    string
 	Format        string
+	Links         bool
 	Limits        map[string]uint32
 	Languages     *languagesOfCase
 	Abbreviations Abbreviations
 	Steps         []step
 	Citations     []string
-	Bibliography  [][2]string
-	Runs          [][][2]any
+	Bibliography  [][3]string
+	Runs          [][][3]any
 }
 
 // anyCitation reads all forms that a citation has in the cases.
@@ -171,6 +172,13 @@ func (s *step) act(t *testing.T, d *Document, references []byte, limits Limits) 
 	case "render":
 		text, err := d.Render(citation)
 		return map[string]any{"text": text}, err
+	case "render_each":
+		each, err := d.RenderEachJSON(s.References)
+		texts := make([][3]string, len(each))
+		for n, r := range each {
+			texts[n] = [3]string{r.Citation, r.Entry, r.Label}
+		}
+		return map[string]any{"each": texts}, err
 	case "update":
 		changes, err := d.Update()
 		if err != nil {
@@ -205,8 +213,8 @@ var looks = []string{
 	"starts_part", "paragraph", "left_margin", "right_inline", "indent",
 }
 
-func runsOf(t *testing.T, text string) [][2]any {
-	runs := [][2]any{}
+func runsOf(t *testing.T, text string) [][3]any {
+	runs := [][3]any{}
 	for _, run := range must[[]Run](t)(ParseRuns(text)) {
 		names := []any{}
 		for bit, name := range looks {
@@ -214,7 +222,7 @@ func runsOf(t *testing.T, text string) [][2]any {
 				names = append(names, name)
 			}
 		}
-		runs = append(runs, [2]any{run.Text, names})
+		runs = append(runs, [3]any{run.Text, names, run.Link})
 	}
 	return runs
 }
@@ -249,6 +257,9 @@ func (c *sharedCase) run(t *testing.T) {
 	format := Format(max(0, slices.Index(formats, c.Format)))
 	style, options := c.load(t, references, limits)
 	options = append(options, WithFormat(format), WithLimits(limits))
+	if c.Links {
+		options = append(options, WithLinks())
+	}
 	d := must[*Document](t)(NewDocument(style, options...))
 	defer d.Close()
 	check := func(err error) {
@@ -279,17 +290,17 @@ func (c *sharedCase) run(t *testing.T) {
 	if !slices.Equal(citations, c.Citations) {
 		t.Errorf("got  %q\nwant %q", citations, c.Citations)
 	}
-	entries := [][2]string{}
+	entries := [][3]string{}
 	texts := citations
 	for _, entry := range must[[]Entry](t)(d.Bibliography()) {
-		entries = append(entries, [2]string{entry.ID, entry.Text})
+		entries = append(entries, [3]string{entry.ID, entry.Text, entry.Label})
 		texts = append(texts, entry.Text)
 	}
 	if !slices.Equal(entries, c.Bibliography) {
 		t.Errorf("got  %q\nwant %q", entries, c.Bibliography)
 	}
 	if c.Runs != nil {
-		all := [][][2]any{}
+		all := [][][3]any{}
 		for _, text := range texts {
 			all = append(all, runsOf(t, text))
 		}

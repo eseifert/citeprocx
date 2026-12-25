@@ -55,6 +55,10 @@ function act(
       return document.setStyle(styleOf(step, references, limits), optionsOf(step));
     case "render":
       return { text: document.render(step.citation) };
+    case "render_each": {
+      const each = document.renderEach(step.references);
+      return { each: each.map(({ citation, entry, label }) => [citation, entry, label]) };
+    }
     case "update": {
       const { citations, entries, order } = document.update();
       const pairs = (list: readonly citeprocx.Change[]) => list.map((c) => [c.index, c.text]);
@@ -71,6 +75,7 @@ const runs = (text: string) =>
     .map((run) => [
       run.text,
       run.looks.map((look) => look.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)),
+      run.link ?? "",
     ]);
 
 for (const name of readdirSync(new URL("../../cases/", import.meta.url))) {
@@ -83,6 +88,7 @@ for (const name of readdirSync(new URL("../../cases/", import.meta.url))) {
     const document = new citeprocx.Document(styleOf(value, references, limits), {
       ...optionsOf(value),
       format: value.format,
+      links: value.links,
       limits,
     });
     document.addReferences(references);
@@ -101,7 +107,7 @@ for (const name of readdirSync(new URL("../../cases/", import.meta.url))) {
     const entries = document.bibliography();
     assert.deepEqual([...document], value.citations);
     assert.deepEqual(
-      entries.map(({ id, text }) => [id, text]),
+      entries.map(({ id, text, label }) => [id, text, label]),
       value.bibliography,
     );
     if (value.runs) {

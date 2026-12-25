@@ -79,19 +79,23 @@
   "bibliography": [
     [
       "doe-b",
-      "[1] J. Doe, Homo sapiens & “quotes” 12."
+      "[1] J. Doe, Homo sapiens & “quotes” 12.",
+      "[1]"
     ],
     [
       "tanaka",
-      "[2] 田中太郎, 引用について 𝒳 #let $x_1$ \\input{a} *b* `c` {d}."
+      "[2] 田中太郎, 引用について 𝒳 #let $x_1$ \\input{a} *b* `c` {d}.",
+      "[2]"
     ],
     [
       "none",
-      "[3] A <script>alert(1)</script> page."
+      "[3] A <script>alert(1)</script> page.",
+      "[3]"
     ],
     [
       "mueller",
-      "[4] Ä. Müller, L. van Beethoven, and ACME & Söhne, Zitieren: eine Einführung."
+      "[4] Ä. Müller, L. van Beethoven, and ACME & Söhne, Zitieren: eine Einführung.",
+      "[4]"
     ]
   ]
 }
