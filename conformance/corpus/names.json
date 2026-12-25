@@ -46,5 +46,10 @@
       { "author": [{ "given": "Prince" }], "expected": "Prince" },
       { "author": [{ "literal": "Survey Group" }], "expected": "Survey Group" }
     ]
+  },
+  "ShortFormOfAGivenName": {
+    "why": "A given name alone is all there is to show, also in the short form.",
+    "citation": { "layout": "<names variable='author'><name form='short'/></names>" },
+    "references": [{ "author": [{ "given": "Prince" }], "expected": "Prince", "citeproc-js": "[CSL STYLE ERROR: reference with no printed form.]" }]
   }
 }

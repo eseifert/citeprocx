@@ -32,5 +32,11 @@
       { "page": "p. xii", "expected": "p. xii" },
       { "volume": "Vol. 12", "page": "Pp 101", "expected": "vol. 12, p. 101", "citeproc-js": "vol. Vol. 12, p. Pp 101" }
     ]
+  },
+  "RangeDelimiterOfAllNumbers": {
+    "why": "The specification only mentions the term page-range-delimiter for pages. Another dash between volumes would look wrong next to it, so this follows citeproc-js.",
+    "terms": "<term name='page-range-delimiter'>~</term>",
+    "citation": { "layout": "<group delimiter=', '><text variable='volume'/><number variable='issue'/><text variable='page'/></group>" },
+    "references": [{ "volume": "12-13", "issue": "3-4", "page": "101-119", "expected": "12~13, 3~4, 101~119" }]
   }
 }

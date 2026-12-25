@@ -307,7 +307,7 @@ Only the parts between the first and the last one that differ are written twice 
 
 A dash between single letters behind digits is part of the number, as in `12a-c`, and so is a colon in front of letters, as in `12:xx`. This follows the test suite.
 
-Hyphens in ranges become dashes even if the style does not set `page-range-format`. The specification asks for this only with that option, but the test suite and citeproc-js do it always. The `number` of a reference with the type `legal_case` keeps its hyphens as in citeproc-js, because docket numbers such as `12-345` are no ranges.
+Hyphens in ranges become dashes even if the style does not set `page-range-format`. The specification asks for this only with that option, but the test suite and citeproc-js do it always. The term `page-range-delimiter` also stands in ranges of volumes and other numbers, as in citeproc-js, so that a reference does not mix two kinds of dashes. The `number` of a reference with the type `legal_case` keeps its hyphens as in citeproc-js, because docket numbers such as `12-345` are no ranges.
 
 ### Modules for jurisdictions in CSL-M
 
@@ -438,6 +438,7 @@ A group that fails its test uses up no variables, so a locator in it can still a
 | `et-al-use-last="true"` with `et-al-min="3"` and `et-al-use-first="2"` | shows only the first name in front of the ellipsis | shows both |
 | `form="short"` with `demote-non-dropping-particle="display-and-sort"` | `Beek, van` | `van Beek`, as the specification says |
 | Format and affixes of a `cs:names` without children in `cs:substitute` | ignored, only those of the element around it count | both are used |
+| `form="short"` for a name that only has a given name | nothing | the given name |
 | Affixes of `cs:name` around an institution or another `literal` name | left out | are shown, because the specification has them for every name |
 | `editor translator` with the same names for both and no `cs:label` | the names twice | the names once, as the specification says |
 | A term in `cs:substitute` that is defined as an empty text | ends the search, so nothing is shown | the next element is tried, because the specification asks for the first result that is not empty |

@@ -216,11 +216,7 @@ impl<'a> Walker<'a> {
         Joiner {
             and: self.locale.and(),
             ampersand: or("&", term(Term::And, TermForm::Symbol)),
-            dash: if is_page {
-                or("–", term(Term::PageRangeDelimiter, TermForm::Long))
-            } else {
-                "–"
-            },
+            dash: or("–", term(Term::PageRangeDelimiter, TermForm::Long)),
             format,
             affixes: ("", ""),
             closes_dashes: self.setup.style.csl_m,
