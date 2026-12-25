@@ -9,6 +9,7 @@ Styles, locales and references stay as they are, because all processors read CSL
 - **Edits are collected.** Nothing is rendered before `update`, so a whole document costs one update. The result has only the texts that differ from before.
 - **Citations have positions.** The document keeps the list of all citations. Inserting one moves the others, and an application that identifies citations in another way keeps its own list in the same order.
 - **Texts come without a frame.** An entry of the bibliography is only its content. The element around it, such as `<div class="csl-entry">`, belongs to the application.
+- **References that stand alone have a call of their own.** For search results or a preview of each work, `render_each` returns a citation and an entry for every reference, as if it were the only one. It takes one document for the style, and the content of that does not matter.
 - **An unknown `id` is an error**, at the call that uses it.
 - **The language is a choice.** If the application gives one, it is used, also for a style that has its own in `default-locale`. Without it, the style decides.
 
@@ -29,9 +30,10 @@ The names on the right are those of the [package for JavaScript](../bindings/js/
 | `makeCitationCluster(items)`, `previewCitationCluster(…)` | `render(citation)` after an `update()`. The references have to be cited or listed with `setUncited`. The text is that of a first citation, so never `ibid.` |
 | `makeBibliography()` | `bibliography()` |
 | `hangingindent`, `entryspacing`, `linespacing`, `second-field-align` in its result | `style.hangingIndent`, `entrySpacing`, `lineSpacing`, `secondFieldAlign` |
-| `maxoffset` in its result | Nothing. Measure the elements with the class `csl-left-margin`, or use a table |
+| `maxoffset` in its result | The length of the longest `label` of the entries, which is what stands in the left margin |
 | `makeBibliography(filter)` | Nothing. Each entry has the `id` of its reference, so the application can filter them |
 | `setOutputFormat("text")` | The option `format: "plain"`. A document has one format. [More formats](output-formats.md) are LaTeX, Typst, Markdown and others |
+| `opt.development_extensions.wrap_url_and_doi` | The option `links: true`. [All formats](output-formats.md#links) but plain text have links, also from `PMID` and `PMCID` |
 | `noteIndex` in `properties` | `note` of a citation |
 | `"suppress-author": true`, `"author-only": true` | `authors: "hidden"`, `authors: "only"` |
 | `near-note`, `position` and `first-reference-note-number` in a cite | Nothing. The document finds them out by itself |
