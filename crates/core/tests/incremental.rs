@@ -1,7 +1,8 @@
 //! An edited document must look exactly like a new one with the same content.
 
 use citeprocx::{
-    Abbreviations, Citation, Cite, Document, Limits, OutputFormat, Reference, Style, StyleFile,
+    Abbreviations, Authors, Citation, Cite, Document, Limits, OutputFormat, Reference, Style,
+    StyleFile,
 };
 
 /// Everything that depends on other cites, in different combinations.
@@ -180,6 +181,11 @@ fn citation(note: u32, random: &mut Random) -> Citation {
     let cites = (0..random.below(3) + 1).map(|_| Cite {
         locator: random.pick(&["", "", "", "5"]).to_owned(),
         prefix: random.pick(&["", "", "", "see"]).to_owned(),
+        authors: match random.below(8) {
+            0 => Authors::Hidden,
+            1 => Authors::Only,
+            _ => Authors::Shown,
+        },
         ..Cite::new(random.below(REFERENCES).to_string())
     });
     Citation {

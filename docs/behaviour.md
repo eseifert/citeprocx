@@ -147,6 +147,20 @@ With `exclude-types` on `cs:bibliography`, references of these types have no ent
 |---|---|---|
 | `citation-number` if some references have no entry | the numbers of the entries have gaps | the numbers of the entries have no gaps, and references without an entry come behind them |
 
+### Authors in the text
+
+A cite can leave out its first names or show nothing else, for a sentence such as "Doe (1999) says". In the citation data of CSL these are the properties `suppress-author` and `author-only`, in citeprocx they are the values `Hidden` and `Only` for the authors of a cite. The names include what the style puts in their place, for example an editor or a title. In styles that cite with numbers, a cite with nothing but names is empty.
+
+| Input | citeproc-js | citeprocx |
+|---|---|---|
+| Two cites of one citation, the first with only the names and the second without them | the second one is left out: `Doe` | both are shown, so that one citation is enough for a sentence: `Doe (1999)`. In a citation with such names, the cites without names come first, in whatever order the style sorts |
+| Several cites with only the names | the first one | all of them, with the delimiter of the style: `Doe; Roe` |
+| Only the names, if `cs:names` has affixes, such as `: ` behind the names | shown: `Doe: ` | left out: `Doe`, because they separate the names from the rest of the cite |
+| Only the names, if a title in italics stands in for them | the title without its format | the title with its format |
+| A cite in a note behind one with only the names | counts as a repeated cite and is short | is a first cite, because the names alone do not tell the reader which work is meant |
+
+If all cites of a citation leave out the names and the style shows nothing else, as the MLA style does, the citation is empty.
+
 ## Groups of cites
 
 | Input | citeproc-js | citeprocx |

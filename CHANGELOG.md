@@ -9,6 +9,7 @@ Changes of the rendered text have a section of their own, because applications m
 ### Added
 
 - `Style` tells how the bibliography is laid out: hanging indent, spacing of entries and lines, and `second-field-align`. In all languages.
+- A cite can leave out its author, as in `(1999)`, or show nothing else, for sentences such as `Doe (1999)`: `Cite::authors`, like `suppress-author` and `author-only` in CSL.
 
 ### Rendered text
 

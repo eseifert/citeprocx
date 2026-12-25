@@ -117,6 +117,27 @@ impl Buffer {
         self.marks.truncate(to.marks);
     }
 
+    /// Removes everything behind `from` except for this part, in which
+    /// everything that is opened is closed again. Returns its new place.
+    pub fn keep(&mut self, from: Place, part: Range<Place>) -> Range<Place> {
+        let (start, end) = (part.start, part.end);
+        let is_behind = from.text <= start.text && from.marks <= start.marks;
+        if !is_behind
+            || self.text.get(start.text..end.text).is_none()
+            || end.marks > self.marks.len()
+        {
+            self.cut(from);
+            return from..from;
+        }
+        self.cut(end);
+        self.text.replace_range(from.text..start.text, "");
+        self.marks.drain(from.marks..start.marks);
+        for mark in self.marks.iter_mut().skip(from.marks) {
+            mark.at = mark.at.saturating_sub(start.text as u32) + from.text as u32;
+        }
+        from..self.place()
+    }
+
     /// Adds a part of another buffer.
     pub fn append(&mut self, other: &Buffer, part: Range<Place>) {
         let (start, end) = (part.start, part.end);

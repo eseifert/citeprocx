@@ -2,7 +2,7 @@
 
 mod citation;
 
-use crate::document::Standing;
+use crate::document::{Authors, Standing};
 use crate::error::{Error, Limits, Result};
 use crate::lang::Lang;
 use crate::locale::Locale;
@@ -37,6 +37,7 @@ pub struct Cite<'a> {
     pub locator_extra: &'a str,
     pub prefix: &'a str,
     pub suffix: &'a str,
+    pub authors: Authors,
     /// The number of the reference in the bibliography, starting with one.
     pub number: u32,
     pub detail: Option<&'a Detail>,
@@ -59,6 +60,7 @@ impl<'a> Cite<'a> {
             locator_extra: "",
             prefix: "",
             suffix: "",
+            authors: Authors::Shown,
             number: 0,
             detail: None,
             container: None,
@@ -71,6 +73,14 @@ impl<'a> Cite<'a> {
             .iter()
             .any(|text| !text.is_empty())
     }
+}
+
+/// Splits the cites of a citation behind those that only show names.
+pub fn split_names_mut<'c, 'a>(
+    cites: &'c mut [Cite<'a>],
+) -> (&'c mut [Cite<'a>], &'c mut [Cite<'a>]) {
+    let count = cites.partition_point(|cite| cite.authors == Authors::Only);
+    cites.split_at_mut(count)
 }
 
 /// Renders citations and bibliography entries, each one for itself.
@@ -107,7 +117,7 @@ pub struct ShortForm<'r> {
 enum Part<'p> {
     Cite {
         capitalize: bool,
-        without_names: bool,
+        authors: Authors,
     },
     Entry {
         substitute: Option<Substitute<'p>>,
@@ -200,6 +210,7 @@ impl<'a> Renderer<'a> {
         let Some((layout, language)) = layout else {
             return Ok(Default::default());
         };
+        self.buffer.clear();
         let start = self.start(layout);
         let first = self.buffer.place();
         let options = &self.setup.style.bibliography_options;
@@ -309,7 +320,6 @@ impl<'a> Renderer<'a> {
 
     /// Returns the place behind the format and in front of the prefix.
     fn start(&mut self, layout: &Layout) -> Place {
-        self.buffer.clear();
         self.buffer.open(&layout.format, "");
         let start = self.buffer.place();
         let prefix = self.setup.style.strings.get(layout.prefix);
@@ -326,6 +336,11 @@ impl<'a> Renderer<'a> {
             self.buffer.trim_end();
         }
         self.buffer.close(&layout.format, "");
+        self.write()
+    }
+
+    /// Turns the buffer into the text of a citation or an entry.
+    fn write(&mut self) -> String {
         let in_quote = self.setup.main.locale.punctuation_in_quote();
         join(&self.buffer, &mut self.joined, in_quote);
         self.written.clear();
@@ -371,12 +386,12 @@ impl<'a> Renderer<'a> {
         let item = match part {
             Part::Cite {
                 capitalize,
-                without_names,
+                authors,
             } => Item {
                 standing: Some(cite.standing),
                 near: cite.near,
                 capitalize,
-                without_names,
+                authors,
                 ..item
             },
             Part::ShortForm => Item {

@@ -351,7 +351,9 @@ pub fn export(paths: &Paths, dir: &str) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use citeprocx::{Citation, Cite, Document, Limits, Locale, OutputFormat, Reference, StyleFile};
+    use citeprocx::{
+        Authors, Citation, Cite, Document, Limits, Locale, OutputFormat, Reference, StyleFile,
+    };
 
     use super::*;
 
@@ -376,6 +378,11 @@ mod tests {
                 label: text(&cite["label"]),
                 prefix: text(&cite["prefix"]),
                 suffix: text(&cite["suffix"]),
+                authors: match (&cite["suppress-author"], &cite["author-only"]) {
+                    (Value::Bool(true), _) => Authors::Hidden,
+                    (_, Value::Bool(true)) => Authors::Only,
+                    _ => Authors::Shown,
+                },
             };
             let cites = cites.as_array().into_iter().flatten().map(cite).collect();
             document

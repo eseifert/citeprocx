@@ -8,6 +8,7 @@ use super::versions::{NameVersion, main_institution};
 use super::{FirstNames, FrameKind, Walker, language};
 use crate::condition::Position;
 use crate::csl_m::Extra;
+use crate::document::Authors;
 use crate::error::Result;
 use crate::lang::Lang;
 use crate::locale::Locale;
@@ -17,6 +18,7 @@ use crate::names::{
 use crate::options::DemoteParticle;
 use crate::person::{Initials, Person, is_east_asian};
 use crate::reference::{Field, Name, Reference};
+use crate::strings::Sym;
 use crate::style::{Node, Plural};
 use crate::vocab::{Term, TermForm, Variable};
 
@@ -121,6 +123,18 @@ impl<'a> Walker<'a> {
         let options = &self.name_options(&names.options);
         // Names that stand in for others also get the look of these.
         let outer = names.outer.and_then(|o| style.nodes.get(o as usize));
+        // Affixes such as ": " only separate the names from the rest.
+        let bare = |node: &Node| Node {
+            prefix: Sym::default(),
+            suffix: Sym::default(),
+            ..*node
+        };
+        let (own, outer) = if self.item.authors == Authors::Only {
+            (bare(node), outer.map(bare))
+        } else {
+            (*node, outer.copied())
+        };
+        let (node, outer) = (&own, outer.as_ref());
 
         self.begin_names(names);
         let mut piece = self.begin(outer.unwrap_or(node));
@@ -198,7 +212,7 @@ impl<'a> Walker<'a> {
         if depth != self.memory.frames.len() {
             return;
         }
-        if self.item.without_names {
+        if self.item.authors == Authors::Hidden {
             self.out.cut(start);
         }
         if let Some(substitute) = &self.item.substitute
@@ -209,6 +223,10 @@ impl<'a> Walker<'a> {
         }
         let end = self.out.place();
         self.memory.first_names = FirstNames::Done { content, end };
+        if self.item.authors == Authors::Only {
+            // This ends the cite.
+            self.memory.frames.clear();
+        }
     }
 
     /// The options for this item, out of those for citations and those for the

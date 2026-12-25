@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use citeprocx::{
-    Abbreviations, Cite, Document, Limits, Locale, Multilingual, OutputFormat, Reference, Style,
-    StyleFile, Version, Versions,
+    Abbreviations, Authors, Cite, Document, Limits, Locale, Multilingual, OutputFormat, Reference,
+    Style, StyleFile, Version, Versions,
 };
 use conformance_adapter::{
     Citation, Engine, Job, Output, Value, Work, final_document, serve, text,
@@ -31,6 +31,13 @@ fn citation(citation: &Citation) -> citeprocx::Citation {
             label: get("label"),
             prefix: get("prefix"),
             suffix: get("suffix"),
+            authors: if value["author-only"] == true {
+                Authors::Only
+            } else if value["suppress-author"] == true {
+                Authors::Hidden
+            } else {
+                Authors::Shown
+            },
         }
     };
     citeprocx::Citation {

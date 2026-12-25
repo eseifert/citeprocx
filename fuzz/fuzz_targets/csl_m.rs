@@ -3,8 +3,8 @@
 use std::sync::OnceLock;
 
 use citeprocx::{
-    Abbreviations, Citation, Cite, Document, Limits, Locale, Multilingual, OutputFormat, Reference,
-    Style, StyleFile, Version, Versions,
+    Abbreviations, Authors, Citation, Cite, Document, Limits, Locale, Multilingual, OutputFormat,
+    Reference, Style, StyleFile, Version, Versions,
 };
 use citeprocx_fuzz::{check_html, texts};
 use libfuzzer_sys::fuzz_target;
@@ -104,7 +104,14 @@ fuzz_target!(|data: &[u8]| {
             ..Cite::new(id)
         };
         let single = ids.iter().map(|id| vec![Cite::new(id)]);
-        let all = [ids.iter().map(cite).collect()];
+        let authors = [Authors::Hidden, Authors::Shown, Authors::Only]
+            .into_iter()
+            .cycle();
+        let mixed = ids.iter().zip(authors).map(|(id, authors)| Cite {
+            authors,
+            ..cite(id)
+        });
+        let all = [ids.iter().map(cite).collect(), mixed.collect()];
         for (cites, note) in single.chain(all).zip(1..) {
             document
                 .push_citation(Citation { cites, note })

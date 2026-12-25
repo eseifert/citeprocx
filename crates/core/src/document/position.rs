@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use super::container::InContainer;
 use crate::condition::Position;
 use crate::number::labels;
-use crate::renderer::Cite;
+use crate::renderer::{Cite, split_names_mut};
 use crate::vocab::Term;
 
 /// Where a cite stands in relation to earlier ones.
@@ -117,6 +117,10 @@ impl<'s> Tracker<'s> {
 
     /// Sets the positions of the cites of the next citation.
     pub fn assign(&mut self, note: u32, cites: &mut [Cite<'s>]) {
+        let (names, cites) = split_names_mut(cites);
+        for cite in names {
+            cite.standing.position = self.position_of_names(cite.work);
+        }
         let Some(first) = cites.first() else {
             return;
         };
@@ -154,6 +158,18 @@ impl<'s> Tracker<'s> {
         let stream = self.stream(note);
         let last = stream.next(note, Some(cite));
         stream.standing(note, near, [last, None], &cite)
+    }
+
+    /// Names in the text are no cite for an "ibid.", but they can be short if
+    /// the reference was cited before.
+    fn position_of_names(&self, work: u32) -> Position {
+        let mut streams = [&self.text, &self.notes].into_iter();
+        let is_known = streams.any(|s| s.seen.get(work as usize).is_some_and(Option::is_some));
+        if is_known {
+            Position::Subsequent
+        } else {
+            Position::First
+        }
     }
 
     fn stream(&mut self, note: u32) -> &mut Stream<'s> {

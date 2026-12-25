@@ -2,7 +2,7 @@
 
 use std::cmp::Ordering;
 
-use super::{Document, Placed, Room, Source, Standing, source_at};
+use super::{Authors, Document, Placed, Room, Source, Standing, source_at};
 use crate::error::Result;
 use crate::options::{SortBy, SortKey};
 use crate::render::sort::Sorter;
@@ -354,6 +354,7 @@ pub(super) fn cites<'s>(
             locator_extra,
             prefix,
             suffix,
+            authors: known.authors(),
             ..source.cite()
         })
     }));
@@ -369,8 +370,18 @@ pub(super) fn cites<'s>(
             })
         });
     }
+    if out.iter().any(|cite| cite.authors == Authors::Only) {
+        // Names stand outside of the affixes of the style, so they come first.
+        // The cites without names belong to them.
+        out.sort_by_key(|cite| match cite.authors {
+            Authors::Only => 0,
+            Authors::Hidden => 1,
+            Authors::Shown => 2,
+        });
+    }
     if needs_near {
-        add_near(out);
+        let (_, others) = renderer::split_names_mut(out);
+        add_near(others);
     }
 }
 

@@ -41,6 +41,27 @@ pub struct Cite {
     pub prefix: String,
     /// Text behind the cite, also with markup.
     pub suffix: String,
+    /// Whether the names of the authors are shown.
+    pub authors: Authors,
+}
+
+/// What a cite shows of the authors, or of what the style puts in their place.
+///
+/// For "Doe (1999)", cite the reference twice in one citation: first with
+/// `Only`, then with `Hidden`. In a style with notes, the names belong into the
+/// text, so they are a citation of their own with the note number zero.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Authors {
+    /// As the style wants it.
+    #[default]
+    Shown,
+    /// Leaves out the first names of the cite, as in "(1999)". They are
+    /// expected to stand in the text.
+    Hidden,
+    /// Shows nothing but the first names, in front of the other cites and
+    /// without the affixes of the style. The result is empty in styles that
+    /// cite with numbers.
+    Only,
 }
 
 impl Cite {
@@ -246,6 +267,11 @@ impl Known {
             locator_extra,
             section: "",
         }
+    }
+
+    fn authors(&self) -> Authors {
+        let written = self.written.as_ref();
+        written.map_or(Authors::Shown, |written| written.cite.authors)
     }
 }
 
@@ -650,7 +676,7 @@ impl<'a> Document<'a> {
                 continue;
             }
             let only = match &*placed.cites {
-                [known] if is_plain => {
+                [known] if is_plain && known.authors() != Authors::Only => {
                     source_at(&self.sources, known.source).map(|source| (known, source))
                 }
                 _ => None,

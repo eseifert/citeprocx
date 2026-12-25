@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use std::ops::Range;
 
 use super::{Cite, Part, Renderer};
+use crate::document::Authors;
 use crate::error::Result;
 use crate::options::Collapse;
 use crate::output::{Buffer, Place};
@@ -48,17 +49,27 @@ impl<'a> Renderer<'a> {
     pub fn citation(&mut self, cites: &[Cite]) -> Result<String> {
         let style = self.setup.style;
         self.cites.clear();
+        self.buffer.clear();
+        let count = cites.partition_point(|cite| cite.authors == Authors::Only);
+        let (names, cites) = cites.split_at(count);
+        self.names(names)?;
+        let behind_names = self.buffer.place();
+        let has_names = self.buffer.has_text_since(Place::default());
         let mut pieces = Vec::with_capacity(cites.len());
         for (index, cite) in cites.iter().enumerate() {
-            let is_first = pieces.is_empty();
-            let piece = self.piece(cite, is_first, false)?;
+            let is_first = pieces.is_empty() && !has_names;
+            // Cites belong together because of their names, also hidden ones.
+            let piece = self.piece(cite, is_first, Authors::Shown)?;
             pieces.extend(piece.map(|piece| Piece { index, ..piece }));
         }
-        let (Some(layout), false) = (style.citation.layouts.last(), pieces.is_empty()) else {
-            return Ok(String::new());
-        };
         self.group(&mut pieces);
 
+        if has_names {
+            self.buffer.affix(" ");
+        }
+        let Some(layout) = style.citation.layouts.last() else {
+            return Ok(String::new());
+        };
         self.start(layout);
         let collapse = style.citation_options.collapse;
         let mut before: Option<Piece> = None;
@@ -85,6 +96,7 @@ impl<'a> Renderer<'a> {
                 continue;
             }
             let mut piece = full;
+            let hides = piece.cite.authors == Authors::Hidden;
             let is_member = before.is_some_and(|before| before.group == piece.group);
             let joint = if is_member {
                 Joint::Member
@@ -94,9 +106,11 @@ impl<'a> Renderer<'a> {
                 }
             };
             let in_series = piece.cite.near.is_in_series();
-            if is_member && !in_series && collapse.is_some_and(Collapse::is_by_year) {
-                is_collapsed = true;
-                match self.piece(piece.cite, false, true)? {
+            let collapses = is_member && !in_series && collapse.is_some_and(Collapse::is_by_year);
+            if collapses || hides {
+                is_collapsed |= collapses;
+                let is_first = before.is_none() && !has_names;
+                match self.piece(piece.cite, is_first, Authors::Hidden)? {
                     Some(shorter) => {
                         piece = Piece {
                             group: piece.group,
@@ -112,8 +126,28 @@ impl<'a> Renderer<'a> {
             before = Some(piece);
             self.add_range(&mut full_before, &mut before, &mut rest);
         }
-        let last = before.map_or(layout, |before| before.layout);
-        Ok(self.finish(layout, last.suffix, true))
+        match before {
+            Some(last) => Ok(self.finish(layout, last.layout.suffix, true)),
+            None => {
+                self.buffer.cut(behind_names);
+                Ok(self.write())
+            }
+        }
+    }
+
+    /// Writes the names of cites that show nothing else.
+    fn names(&mut self, cites: &[Cite]) -> Result<()> {
+        for cite in cites {
+            let Some(piece) = self.piece(cite, false, Authors::Only)? else {
+                continue;
+            };
+            if self.buffer.has_text_since(Place::default()) {
+                let delimiter = self.setup.style.strings.get(piece.layout.delimiter);
+                self.buffer.affix(delimiter);
+            }
+            self.buffer.append(&self.cites, piece.all.0..piece.all.1);
+        }
+        Ok(())
     }
 
     /// Adds the end of a range that begins with the last cite, if there is one.
@@ -156,14 +190,14 @@ impl<'a> Renderer<'a> {
         &mut self,
         cite: &'c Cite<'r>,
         is_first: bool,
-        without_names: bool,
+        authors: Authors,
     ) -> Result<Option<Piece<'c, 'r>>>
     where
         'a: 'c,
     {
         // The output functions of the renderer write to its buffer.
         std::mem::swap(&mut self.cites, &mut self.buffer);
-        let result = self.write_piece(cite, is_first, without_names);
+        let result = self.write_piece(cite, is_first, authors);
         std::mem::swap(&mut self.cites, &mut self.buffer);
         result
     }
@@ -172,7 +206,7 @@ impl<'a> Renderer<'a> {
         &mut self,
         cite: &'c Cite<'r>,
         is_first: bool,
-        without_names: bool,
+        authors: Authors,
     ) -> Result<Option<Piece<'c, 'r>>>
     where
         'a: 'c,
@@ -197,19 +231,26 @@ impl<'a> Renderer<'a> {
         let own = self.buffer.place();
         let part = Part::Cite {
             capitalize: starts_sentence && self.setup.style.uses_notes(),
-            without_names,
+            authors,
         };
         self.memory.start_cite(&cite.near);
         self.item(cite, (layout, language), part)?;
+        let mut names = self.memory.names();
+        if authors == Authors::Only {
+            names = self.buffer.keep(own, names);
+        }
         let end = self.buffer.place();
-        let names = self.memory.names();
         let year_suffix = self.memory.year_suffix.clone();
         if needs_space_before(cite.suffix) {
             self.buffer.affix(" ");
         }
         self.affix(cite.suffix)?;
         // An affix alone says nothing if only the names were left out.
-        let from = if without_names { own } else { start };
+        let from = if authors == Authors::Shown {
+            start
+        } else {
+            own
+        };
         if !self.buffer.has_text_since(from) {
             self.buffer.cut(start);
             return Ok(None);

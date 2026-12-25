@@ -15,5 +15,56 @@
     "citations": [
       { "cites": [{ "id": "1" }, { "id": "2" }, { "id": "3" }, { "id": "4", "locator": "5" }], "expected": "1–3,4:5" }
     ]
+  },
+  "SuppressAuthor": {
+    "why": "suppress-author belongs to the citation data of CSL. The names stand in the text, so the cite leaves them out, together with everything that stands in for them. The other names stay.",
+    "citation": { "attributes": "collapse='year' cite-group-delimiter=', '", "delimiter": "; ", "layout": "<group delimiter=', '><names variable='author'><name form='short'/><substitute><names variable='editor'/><text variable='title'/></substitute></names><date variable='issued'><date-part name='year'/></date><names variable='translator'/><group><text term='page' form='short' suffix=' '/><text variable='locator'/></group></group>" },
+    "terms": "<term name='page' form='short'>p.</term>",
+    "references": [
+      { "author": [{ "family": "Doe" }], "issued": { "date-parts": [[2001]] }, "translator": [{ "family": "Poe" }] },
+      { "author": [{ "family": "Doe" }], "issued": { "date-parts": [[2002]] } },
+      { "editor": [{ "family": "Roe" }], "issued": { "date-parts": [[2003]] } },
+      { "title": "Tides", "issued": { "date-parts": [[2004]] } },
+      { "author": [{ "family": "Doe" }], "issued": { "date-parts": [[2005]] } }
+    ],
+    "citations": [
+      { "cites": [{ "id": "1", "suppress-author": true }], "expected": "2001, Poe" },
+      { "cites": [{ "id": "2", "suppress-author": true, "locator": "5", "prefix": "see " }], "expected": "see 2002, p. 5" },
+      { "cites": [{ "id": "3", "suppress-author": true }], "expected": "2003" },
+      { "cites": [{ "id": "4", "suppress-author": true }], "expected": "2004" },
+      { "cites": [{ "id": "2", "suppress-author": true }, { "id": "5" }], "expected": "2002, 2005" },
+      { "cites": [{ "id": "2", "suppress-author": true }, { "id": "3" }], "expected": "2002; Roe, 2003" }
+    ]
+  },
+  "AuthorOnly": {
+    "why": "author-only is the other half of suppress-author: only the names, for a sentence such as 'Doe (1999) says'. The format of a title that stands in for the names stays.",
+    "citation": { "delimiter": "; ", "layout": "<group delimiter=', '><names variable='author'><name form='short'/><substitute><text variable='title' font-style='italic'/></substitute></names><text variable='volume'/><text variable='locator'/></group>" },
+    "references": [
+      { "author": [{ "family": "Doe", "given": "Jane" }], "volume": "1" },
+      { "author": [{ "family": "Roe" }], "volume": "2" },
+      { "title": "Tides", "volume": "3" }
+    ],
+    "citations": [
+      { "cites": [{ "id": "1", "author-only": true, "locator": "5" }], "expected": "Doe" },
+      { "cites": [{ "id": "3", "author-only": true }], "expected": "<i>Tides</i>", "citeproc-js": "Tides" },
+      { "cites": [{ "id": "1", "author-only": true }, { "id": "2", "author-only": true }], "expected": "Doe; Roe", "citeproc-js": "Doe" },
+      { "cites": [{ "id": "1", "author-only": true }, { "id": "1", "suppress-author": true }], "expected": "Doe 1", "citeproc-js": "Doe" }
+    ]
+  },
+  "AuthorOnlyWithoutAffixes": {
+    "why": "The affixes of cs:names separate the names from the rest of the cite, so they make no sense without it.",
+    "citation": { "layout": "<names variable='author' suffix=': '/><text variable='volume'/>" },
+    "references": [{ "author": [{ "family": "Doe" }], "volume": "1" }],
+    "citations": [{ "cites": [{ "id": "1", "author-only": true }], "expected": "Doe", "citeproc-js": "Doe: " }]
+  },
+  "AuthorOnlyIsNoCite": {
+    "why": "The author in the text does not tell which work is meant, so the first note behind it still needs the full cite.",
+    "class": "note",
+    "citation": { "layout": "<names variable='author'/><choose><if position='subsequent'><text value=', again'/></if><else><text variable='title' prefix=', '/></else></choose>" },
+    "references": [{ "author": [{ "family": "Doe" }], "title": "Tides" }],
+    "citations": [
+      { "cites": [{ "id": "1", "author-only": true }], "expected": "Doe" },
+      { "cites": [{ "id": "1" }], "expected": "Doe, Tides", "citeproc-js": "Doe, again" }
+    ]
   }
 }

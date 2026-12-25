@@ -9,11 +9,15 @@ fn style(citation: &str, bibliography: &str) -> Box<Style> {
 }
 
 fn style_with(citation: &str, bibliography: &str, macros: &str) -> Box<Style> {
+    parsed(&format!(
+        "{macros}<citation>{citation}</citation><bibliography>{bibliography}</bibliography>"
+    ))
+}
+
+fn parsed(content: &str) -> Box<Style> {
     let xml = format!(
         "<style xmlns='http://purl.org/net/xbiblio/csl' class='note' version='1.0'>\
-         <info><title>T</title><id>i</id></info>{macros}\
-         <citation>{citation}</citation>\
-         <bibliography>{bibliography}</bibliography></style>"
+         <info><title>T</title><id>i</id></info>{content}</style>"
     );
     match StyleFile::parse(xml.as_bytes(), &Limits::default()) {
         Ok(StyleFile::Independent(style)) => style,
@@ -413,9 +417,130 @@ fn returns_removed_citations_as_they_were() {
         label: "page".to_owned(),
         prefix: "see ".to_owned(),
         suffix: ".".to_owned(),
+        authors: Authors::Hidden,
     };
     document.push_citation(citation.clone()).unwrap();
     assert_eq!(document.remove_citation(0), Ok(citation));
+}
+
+/// Cites such as "a" or, with a sign in front, "-a" without and "+a" with
+/// nothing but the names.
+fn signed(cites: &str, note: u32) -> Citation {
+    let cite = |text: &str| {
+        let (authors, id) = match text.split_at(1) {
+            ("-", id) => (Authors::Hidden, id),
+            ("+", id) => (Authors::Only, id),
+            _ => (Authors::Shown, text),
+        };
+        Cite {
+            authors,
+            ..Cite::new(id)
+        }
+    };
+    Citation {
+        cites: cites.split(' ').map(cite).collect(),
+        note,
+    }
+}
+
+const WORKS: &str = r#"[
+    {"id": "a", "title": "A", "author": [{"family": "Doe"}], "issued": "1999"},
+    {"id": "b", "title": "B", "author": [{"family": "Doe"}], "issued": "2001"},
+    {"id": "c", "title": "C", "author": [{"family": "Roe"}], "issued": "2002"},
+    {"id": "n", "title": "N", "issued": "2003"}]"#;
+
+#[test]
+fn hides_authors_or_shows_nothing_else() {
+    const LAYOUT: &str = "<layout prefix='(' suffix=')' delimiter='; '><group delimiter=', '>\
+        <names variable='author'><name form='short'/>\
+        <substitute><text variable='title' font-style='italic'/></substitute></names>\
+        <date variable='issued'><date-part name='year'/></date></group></layout>";
+    const YEARS: &str = "collapse='year' cite-group-delimiter=', '";
+    for (options, cites, expected) in [
+        ("", "-a", "(1999)"),
+        ("", "-n", "(2003)"),
+        ("", "-a b", "(1999; Doe, 2001)"),
+        ("", "+a", "Doe"),
+        ("", "+n", "<i>N</i>"),
+        ("", "+a -a", "Doe (1999)"),
+        // Names come first, since the rest has the affixes of the style.
+        ("", "-a -c +a +c", "Doe; Roe (1999; 2002)"),
+        ("", "a -c +c", "Roe (2002; Doe, 1999)"),
+        (YEARS, "-a b", "(1999, 2001)"),
+        (YEARS, "a -b", "(Doe, 1999, 2001)"),
+        (YEARS, "-a c", "(1999; Roe, 2002)"),
+        (YEARS, "+a -a -b", "Doe (1999, 2001)"),
+    ] {
+        let style = parsed(&format!("<citation {options}>{LAYOUT}</citation>"));
+        let mut document = Document::new(&style, None, &[], OutputFormat::Html, Limits::default());
+        document.add_references(references(WORKS));
+        document.push_citation(signed(cites, 0)).unwrap();
+        document.update().unwrap();
+        assert_eq!(document.citation(0), Some(expected), "{options} {cites}");
+    }
+}
+
+#[test]
+fn authors_do_not_show_in_every_style() {
+    for (layout, cites, expected) in [
+        (
+            "<names variable='author' prefix='[' suffix=': '/>",
+            "+a",
+            "Doe",
+        ),
+        (
+            "<names variable='author' suffix=': '/><text variable='title'/>",
+            "+a -a",
+            "Doe (A)",
+        ),
+        (NUMBER, "+a", ""),
+        (NUMBER, "+a -a", "(1)"),
+        (NUMBER, "-a", "(1)"),
+        ("<names variable='author'/>", "-a", ""),
+        ("<names variable='author'/>", "+a -a", "Doe"),
+        ("<names variable='author'/>", "+n -n", ""),
+    ] {
+        let layout = format!("<layout prefix='(' suffix=')'>{layout}</layout>");
+        let style = parsed(&format!("<citation>{layout}</citation>"));
+        let mut document = Document::new(&style, None, &[], OutputFormat::Html, Limits::default());
+        document.add_references(references(WORKS));
+        document.push_citation(signed(cites, 0)).unwrap();
+        document.update().unwrap();
+        assert_eq!(document.citation(0), Some(expected), "{layout} {cites}");
+    }
+}
+
+#[test]
+fn authors_in_the_text_are_no_cite() {
+    let style = parsed(
+        "<citation><layout><choose>\
+        <if position='ibid'><names variable='author'/><text value=' ibid'/></if>\
+        <else-if position='subsequent'><names variable='author'/><text value=' again'/></else-if>\
+        <else><names variable='author'><name><name-part name='family' suffix='!'/></name></names>\
+         <text variable='title' prefix=' '/></else>\
+        </choose></layout></citation>",
+    );
+    let mut document = Document::new(&style, None, &[], OutputFormat::Html, Limits::default());
+    document.add_references(references(WORKS));
+    for (cites, note) in [
+        ("+a", 0),
+        ("a", 1),
+        ("+a", 0),
+        ("a", 2),
+        ("+a -a", 3),
+        ("c", 4),
+        ("-a", 5),
+    ] {
+        document.push_citation(signed(cites, note)).unwrap();
+    }
+    document.update().unwrap();
+    let expected = "Doe!; Doe! A; Doe; Doe ibid; Doe  ibid; Roe! C;  again / ";
+    assert_eq!(show(&document), expected);
+    // A change of nothing but the names is a change of the text.
+    document.replace_citation(5, signed("+c", 4)).unwrap();
+    let changed = document.update().unwrap().citations;
+    assert_eq!(changed, [5]);
+    assert_eq!(document.citation(5), Some("Roe!"));
 }
 
 #[test]

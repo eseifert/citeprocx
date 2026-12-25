@@ -53,7 +53,7 @@ Most of these tests do not say which version of a translated field they want, al
 
 citeproc-js itself passes 294 of them. Of the other 15, at least two need the abbreviation lists of Jurism, which are not part of the tests, and several expect older versions of the locale files, such as "tran." instead of "trans.".
 
-The tests use small styles written for them. `csl-m-styles` renders one document with cases, statutes, treaties and Japanese references in the 45 published styles for Jurism, with the style modules. 30 of these styles are written in CSL-M, the others in plain CSL. citeprocx agrees with citeproc-js on 1,096 of 1,170 citations and 876 of 944 entries. A part of the differences comes from the data of Jurism in plain styles, where citeprocx only does what CSL 1.0.2 says. Most of the others are listed in [docs/behaviour.md](../docs/behaviour.md), or depend in citeproc-js on what it has rendered before. Not explained is why citeproc-js hides the text that `jm-vis-moot-1` shows for treaties without a style module.
+The tests use small styles written for them. `csl-m-styles` renders one document with cases, statutes, treaties and Japanese references in the 45 published styles for Jurism, with the style modules. 30 of these styles are written in CSL-M, the others in plain CSL. citeprocx agrees with citeproc-js on 1,097 of 1,170 citations and 881 of 944 entries. A part of the differences comes from the data of Jurism in plain styles, where citeprocx only does what CSL 1.0.2 says. Most of the others are listed in [docs/behaviour.md](../docs/behaviour.md), or depend in citeproc-js on what it has rendered before. Not explained is why citeproc-js hides the text that `jm-vis-moot-1` shows for treaties without a style module.
 
 ## Known failures
 

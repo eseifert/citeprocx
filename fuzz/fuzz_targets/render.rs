@@ -2,7 +2,9 @@
 
 use std::sync::OnceLock;
 
-use citeprocx::{Citation, Cite, Document, Limits, Locale, OutputFormat, Reference, StyleFile};
+use citeprocx::{
+    Authors, Citation, Cite, Document, Limits, Locale, OutputFormat, Reference, StyleFile,
+};
 use citeprocx_fuzz::{FORMATS, check, check_html, texts};
 use libfuzzer_sys::fuzz_target;
 
@@ -19,7 +21,11 @@ fn edit(document: &mut Document, content: &mut Content, ids: &[String], bytes: [
     let [kind, first, second] = bytes.map(usize::from);
     let count = content.citations.len();
     let id = &ids[second % ids.len()];
-    let cite = Cite { locator: if second >= 128 { id.clone() } else { String::new() }, ..Cite::new(id) };
+    let cite = Cite {
+        locator: if second >= 128 { id.clone() } else { String::new() },
+        authors: [Authors::Shown, Authors::Hidden, Authors::Shown, Authors::Only][first / 32 % 4],
+        ..Cite::new(id)
+    };
     match kind % 7 {
         0 => {
             let index = first % (count + 1);

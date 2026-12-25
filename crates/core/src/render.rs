@@ -36,7 +36,7 @@ use trial::{Lead, Verdict};
 use crate::abbreviations::{Abbreviations, split};
 use crate::csl_m::Extra;
 use crate::date::Date;
-use crate::document::{InContainer, Standing};
+use crate::document::{Authors, InContainer, Standing};
 use crate::error::{Error, Limits, Result};
 use crate::format::{Format, TextCase};
 use crate::lang::{Lang, split_language};
@@ -184,8 +184,9 @@ pub struct Item<'a> {
     pub in_bibliography: bool,
     /// Replaces names that the entry before has as well.
     pub substitute: Option<Substitute<'a>>,
-    /// Leaves out the first names, which stand in an earlier cite.
-    pub without_names: bool,
+    /// Whether the first names are left out, for example because they stand in
+    /// an earlier cite, or are all that is rendered.
+    pub authors: Authors,
     /// The result is compared with other cites. The date of a visit to a
     /// website tells no works apart, so it is left out.
     pub is_compared: bool,
@@ -215,7 +216,7 @@ impl<'a> Item<'a> {
             detail: None,
             in_bibliography: false,
             substitute: None,
-            without_names: false,
+            authors: Authors::Shown,
             is_compared: false,
             capitalize: false,
             sort: None,
