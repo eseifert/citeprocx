@@ -64,5 +64,15 @@
       { "issued": { "date-parts": [[-50]] }, "expected": "(50 BC)", "citeproc-js": "(50) BC" },
       { "issued": { "date-parts": [[79]] }, "expected": "(79 AD)", "citeproc-js": "(79) AD" }
     ]
+  },
+  "NoDateWithAnEmptyOriginalDate": {
+    "why": "Styles put the year suffix next to the term for no date. If an empty suffix counted as an empty variable, or not at all, the empty original date would hide the term.",
+    "citation": { "layout": "<group delimiter=' '><names variable='author'><name form='short'/></names><text macro='year'/></group>" },
+    "macros": "<macro name='year'><choose><if variable='issued'><date variable='issued'><date-part name='year'/></date></if><else><text term='no date' form='short'/><text variable='year-suffix' prefix='-'/></else></choose><date variable='original-date' prefix=' [' suffix=']'><date-part name='year'/></date></macro>",
+    "terms": "<term name='no date' form='short'>n.d.</term>",
+    "references": [
+      { "author": [{ "family": "Doe" }], "expected": "Doe n.d." },
+      { "author": [{ "family": "Doe" }], "original-date": { "date-parts": [[1888]] }, "expected": "Doe n.d. [1888]" }
+    ]
   }
 }

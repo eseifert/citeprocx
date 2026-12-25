@@ -57,6 +57,7 @@ Changes of the rendered text have a section of their own, because applications m
 - A cite shows its locator only once, as in citeproc-js, also if the style asks for it again. `biens-symboliques-symbolic-goods` printed `(Doe 2001: 5 5)`.
 - Affixes in front of a date no longer affect the order, such as `date=` and `year=` in `wikipedia-templates`.
 - A question or exclamation mark that the user writes behind a title in quotation marks stays outside of them.
+- “n.d.” is no longer missing in styles that look for an `original-date` behind it, such as `cambridge-university-press-author-date-cambridge-a`.
 
 ## [0.3.1] - 2026-12-25
 

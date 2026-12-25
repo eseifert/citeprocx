@@ -930,8 +930,9 @@ impl<'a> Walker<'a> {
                 } else if !is_empty {
                     let node = self.setup.style.nodes.get(frame.node as usize);
                     // For the element around it, a group is like a variable.
-                    valued = node.is_some_and(|node| self.end(node, frame.piece));
-                    called |= valued;
+                    let has_text = node.is_some_and(|node| self.end(node, frame.piece));
+                    valued |= has_text;
+                    called |= has_text;
                 }
                 if let (Verdict::Passes { follows_number }, true) = (verdict, valued) {
                     self.memory.passed = Some((self.out.text.len(), follows_number));
@@ -1121,12 +1122,11 @@ impl<'a> Walker<'a> {
     /// rendered.
     fn call(&mut self, variable: Variable, has_value: bool) -> bool {
         let has_value = has_value && !self.memory.used.contains(&variable);
-        // The suffix comes from the processor. Without this exception, common
-        // styles would lose the "n.d." that they put in front of it.
-        let counts = has_value || variable != Variable::YearSuffix;
-        if let Some(frame) = self.memory.frames.last_mut().filter(|_| counts) {
+        if let Some(frame) = self.memory.frames.last_mut() {
             frame.called = true;
-            frame.valued |= has_value;
+            // The suffix comes from the processor. Without this exception,
+            // common styles would lose the "n.d." that they put next to it.
+            frame.valued |= has_value || variable == Variable::YearSuffix;
         }
         if has_value && self.substitutes > 0 {
             self.memory.used.push(variable);

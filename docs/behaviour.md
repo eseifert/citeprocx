@@ -510,7 +510,7 @@ If the names of `editor` and `translator` are the same but the term `editortrans
 
 `require-match="true"` on `cs:names` of a CSL-M style only shows `editor` and `translator` if they are the same and the term exists. Afterwards they are left out in the rest of the cite. If they differ, `cs:substitute` follows, and both stay available. The specification of CSL-M allows any two variables for which the locale has a common term, but `editortranslator` is the only such term in the official locales, so citeprocx supports no other pair.
 
-`year-suffix` does not count as an empty variable when `cs:group` decides whether it is left out. The specification makes no exception, but many styles put it behind the term for "no date", which would never appear. The test suite and citeproc-js agree.
+`year-suffix` counts as a variable with a value when `cs:group` decides whether it is left out, also if there is no letter. The specification makes no exception, but many styles put it behind the term for "no date", which would never appear. A group or macro therefore keeps this term, even if other variables in it are empty, such as the `original-date` behind it. This follows the test suite and citeproc-js.
 
 ## Fields in several languages
 
