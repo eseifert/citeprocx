@@ -185,6 +185,12 @@ mod tests {
                      <text variable='title' prefix='[' suffix=']'/></substitute></names>";
         let shown = entries("", title, &["", "", "A", ""]);
         assert_eq!(shown, ["[T]", "[-]", "A", "[T]"]);
+        // Two anonymous works need not have the same author.
+        let value = title.replace("variable='title'", "value='Anon'");
+        let shown = entries("", &value, &["", "", "A", "A", ""]);
+        assert_eq!(shown, ["[Anon]", "[Anon]", "A", "-", "[Anon]"]);
+        let editor = title.replace("text variable='title'", "names variable='author'");
+        assert_eq!(entries("", &editor, &["A", "A"]), ["A", "-"]);
     }
 
     #[test]

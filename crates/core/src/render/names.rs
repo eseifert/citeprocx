@@ -140,7 +140,7 @@ impl<'a> Walker<'a> {
                 self.change(&node.format, piece.content);
                 self.out.close(&node.format, style.strings.get(node.suffix));
             }
-            self.end_names();
+            self.end_names(true);
             return Ok(());
         }
         self.out.cut(piece.start);
@@ -148,7 +148,7 @@ impl<'a> Walker<'a> {
             // The only child is `cs:substitute`.
             self.transparent(FrameKind::Substitute, index, index + 2..node.end);
         } else {
-            self.end_names();
+            self.end_names(true);
         }
         Ok(())
     }
@@ -184,8 +184,9 @@ impl<'a> Walker<'a> {
     }
 
     /// Notes where the first `cs:names` ends, if that is the element that was
-    /// just rendered and not one of its substitutes.
-    pub(super) fn end_names(&mut self) {
+    /// just rendered and not one of its substitutes. A term that stands in for
+    /// them, such as "Anonymous", says nothing about who wrote the work.
+    pub(super) fn end_names(&mut self, comes_from_data: bool) {
         let FirstNames::Open {
             depth,
             start,
@@ -201,6 +202,7 @@ impl<'a> Walker<'a> {
             self.out.cut(start);
         }
         if let Some(substitute) = &self.item.substitute
+            && comes_from_data
             && self.out.has_text_since(content)
         {
             self.substitute_names(substitute, content);

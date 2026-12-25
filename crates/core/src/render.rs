@@ -923,7 +923,7 @@ impl<'a> Walker<'a> {
             }
             FrameKind::Substitute => {
                 self.substitutes -= 1;
-                self.end_names();
+                self.end_names(valued);
             }
             FrameKind::Alternative => self.in_alternative = false,
             _ => {}

@@ -119,7 +119,7 @@ With `second-field-align`, the first element of the layout goes into the left ma
 
 Spaces at the end are left out in citations and in entries with `second-field-align`, but kept in other entries.
 
-If the names of an entry repeat those of the entry before, `subsequent-author-substitute` takes their place. Only the names count, not a label such as "ed.", which stays, or "et al.", which is replaced as well. Another element that stands in for missing names is treated like one name.
+If the names of an entry repeat those of the entry before, `subsequent-author-substitute` takes their place. Only the names count, not a label such as "ed.", which stays, or "et al.", which is replaced as well. A variable that stands in for missing names, such as the title, is treated like one name. A term such as "Anonymous" is never replaced, because two such works need not have the same author. All of this follows citeproc-js.
 
 In CSL-M the court of a case is a name, `authority`. It is only replaced at the start of an entry, not in the middle as in `Doe v. Roe 93 S. Ct. 705 (Supreme Court 1973)`. citeproc-js replaces no names at all if another text stands in front of them, but the specification speaks of the first `cs:names` that is rendered.
 
@@ -440,6 +440,8 @@ A group that fails its test uses up no variables, so a locator in it can still a
 | `et-al-use-last="true"` with `et-al-min="3"` and `et-al-use-first="2"` | shows only the first name in front of the ellipsis | shows both |
 | `form="short"` with `demote-non-dropping-particle="display-and-sort"` | `Beek, van` | `van Beek`, as the specification says |
 | Format and affixes of a `cs:names` without children in `cs:substitute` | ignored, only those of the element around it count | both are used |
+| Two names with the same initials in one entry of the bibliography, in a style with `disambiguate-add-givenname` | both given names in full | initials, as the style says, because only cites have to be told apart |
+| Names in Latin letters in a reference whose `language` is Chinese, Hungarian, Japanese or Vietnamese | `Doe Jane`, also with `name-as-sort-order` | as in all other references, because the specification lets only the style and the letters of the name decide |
 | `form="short"` for a name that only has a given name | nothing | the given name |
 | Affixes of `cs:name` around an institution or another `literal` name | left out | are shown, because the specification has them for every name |
 | `editor translator` with the same names for both and no `cs:label` | the names twice | the names once, as the specification says |

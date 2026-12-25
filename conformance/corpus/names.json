@@ -51,5 +51,29 @@
     "why": "A given name alone is all there is to show, also in the short form.",
     "citation": { "layout": "<names variable='author'><name form='short'/></names>" },
     "references": [{ "author": [{ "given": "Prince" }], "expected": "Prince", "citeproc-js": "[CSL STYLE ERROR: reference with no printed form.]" }]
+  },
+  "LanguageDoesNotTurnNames": {
+    "why": "The specification has no rule for names that depends on the language of an item. Only names in scripts such as Chinese have the family name first.",
+    "citation": { "layout": "<names variable='author'><name/></names>" },
+    "references": [
+      { "language": "ja", "author": [{ "family": "Doe", "given": "Jane" }], "expected": "Jane Doe", "citeproc-js": "Doe Jane" },
+      { "language": "en", "author": [{ "family": "村上", "given": "春樹" }], "expected": "村上春樹" }
+    ]
+  },
+  "AnonymousIsNotReplaced": {
+    "why": "The specification replaces names. A term is no name, and two anonymous works need not have the same author. A repeated title is replaced, as the test suite expects.",
+    "terms": "<term name='anonymous'>Anonymous</term>",
+    "citation": { "layout": "<text variable='title'/>" },
+    "bibliography": {
+      "attributes": "subsequent-author-substitute='---'",
+      "layout": "<names variable='author'><name/><substitute><text term='anonymous'/></substitute></names><text variable='title' prefix=', '/>",
+      "expected": ["Doe, A", "---, B", "Anonymous, C", "Anonymous, D"]
+    },
+    "references": [
+      { "title": "A", "author": [{ "family": "Doe" }], "expected": "A" },
+      { "title": "B", "author": [{ "family": "Doe" }], "expected": "B" },
+      { "title": "C", "expected": "C" },
+      { "title": "D", "expected": "D" }
+    ]
   }
 }
