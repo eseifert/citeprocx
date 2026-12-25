@@ -14,21 +14,21 @@
 
 A processor for the [Citation Style Language](https://citationstyles.org/) in Rust. It turns bibliographic data and a citation style into formatted citations and bibliographies.
 
-**Status:** version 0.3, whose interface can still change. It can be used from Rust, C, C++, Python, JavaScript, TypeScript, Go, Java, Ruby and PHP. It supports CSL 1.0.2 and the CSL-M extensions, renders whole documents, and after an edit only what has changed. The [output](docs/output-formats.md) is HTML, plain text, LaTeX, Typst, RTF, Markdown or reStructuredText.
+**Status:** version 0.4, whose interface can still change. It can be used from Rust, C, C++, Python, JavaScript, TypeScript, Go, Java, Ruby and PHP. It supports CSL 1.0.2 and the CSL-M extensions, renders whole documents, and after an edit only what has changed. The [output](docs/output-formats.md) is HTML, plain text, LaTeX, Typst, RTF, Markdown or reStructuredText.
 
 ## How it compares
 
 [citeproc-js](https://github.com/zotero/citeproc-js) is the implementation that the results are measured against. The [comparison](docs/engine-comparison.md) has the conditions and ten more engines: [citeproc-go](https://github.com/signalridge/citeproc-go), [citeproc-java](https://github.com/michel-kraemer/citeproc-java), [citeproc-php](https://github.com/pkp/citeproc-php), [citeproc-py](https://github.com/citeproc-py/citeproc-py), [citeproc-rs](https://github.com/zotero/citeproc-rs) and [a fork of it](https://github.com/ABorakati/citeproc-rs), [citeproc-ruby](https://github.com/inukshuk/citeproc-ruby), [citeproc-ts](https://codeberg.org/fiduswriter/citeproc-ts), [hayagriva](https://github.com/typst/hayagriva) and [weavon-citeproc](https://github.com/weavon/weavon).
 
-| | citeprocx 0.3.0 | citeproc-js 2.5.0 |
+| | citeprocx 0.4.0 | citeproc-js 2.5.0 |
 |---|---:|---:|
-| Tests of the CSL project passed | 833 of 845 | 841 of 845 |
+| Tests of the CSL project passed | 832 of 845 | 841 of 845 |
 | Tests of CSL-M passed | 284 of 309 | 294 of 309 |
 | 1,000 references in APA | 39 ms | 4.3 s |
-| Peak memory for them | 6.6 MB | 200 MB |
+| Peak memory for them | 6.4 MB | 200 MB |
 | One more citation in a document with 500, APA | 0.24 ms | 3.9 ms |
 
-Over all 2,867 published styles that both can render, 94% of the citations and entries are the same. Nine of the failed tests differ on purpose, mostly because the specification says something else than the test. [docs/behaviour.md](docs/behaviour.md) lists the differences.
+Over all 2,867 published styles that both can render, 94% of the citations and entries are the same. Ten of the failed tests differ on purpose, mostly because the specification says something else than the test. [docs/behaviour.md](docs/behaviour.md) lists the differences.
 
 ## Quick start
 

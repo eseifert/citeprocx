@@ -64,7 +64,7 @@ Milliseconds for a document with 1,000 references and 1,000 citations: reading t
 | Node 24 | 62 | 28 |
 | Go 1.27 | 135 | 55 |
 
-The fastest of twelve runs on an AMD Ryzen 7 4800H with 16 threads, measured on 2026-12-24 with other programs running. They show the order of magnitude, not differences of a few percent. Java was measured after its compiler had warmed up. Its first bibliography appears about 0.3 s after the program starts.
+The fastest of twelve runs of version 0.3.0 on an AMD Ryzen 7 4800H with 16 threads, measured on 2026-12-24 with other programs running. They show the order of magnitude, not differences of a few percent. Java was measured after its compiler had warmed up. Its first bibliography appears about 0.3 s after the program starts.
 
 Rendering takes most of the time. What the languages add is mainly the conversion of references and one call for each citation, so references that are already JSON should be passed as they are.
 
@@ -78,7 +78,7 @@ Rendering takes most of the time. What the languages add is mainly the conversio
 ## Memory and security
 
 - Styles, locales and references can come from strangers. The core has no `unsafe` code, does not touch files or the network, and bounds the work and the size of the output. The limits have the same names in all languages.
-- The library has its own memory, which limits such as `memory_limit` in PHP or `-Xmx` in Java do not count. A compiled style takes 10 kB in the median and at most 216 kB, and a document with 1,000 references in APA has a peak of 6.6 MB.
+- The library has its own memory, which limits such as `memory_limit` in PHP or `-Xmx` in Java do not count. A compiled style takes 10 kB in the median and at most 216 kB, and a document with 1,000 references in APA has a peak of 6.4 MB.
 - In Go and JavaScript, the processor can only reach the memory of its module.
 - The packages for Python and Ruby load the library from their own directory, and Java unpacks it from the archive into a new directory that only the user can read. None of them searches for it elsewhere. A property of Java can name another file.
 - PHP keeps compiled styles for later requests and finds them by the SHA-256 of their content, so nobody can make a style that is taken for another one. A setting bounds the size of this cache.
