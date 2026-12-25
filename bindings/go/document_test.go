@@ -148,6 +148,10 @@ func TestTypedReferences(t *testing.T) {
 		},
 		{ID: "b", Type: "report", Title: "A Report", Author: []Name{{Literal: "An Institute"}}},
 	}, WithLocales(files), WithFormat(Plain)))
+	none := must[[]Entry](t)(RenderBibliography(parse(t, "author-date.csl"), nil, WithLocales(files)))
+	if len(none) != 0 {
+		t.Errorf("got %q", none)
+	}
 	want := []Entry{
 		{ID: "b", Text: "An Institute. A Report."},
 		{ID: "a", Text: "Beethoven, Ludwig van. 2020. A Book."},

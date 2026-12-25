@@ -24,6 +24,10 @@ Changes of the rendered text have a section of their own, because applications m
 - Python: `Entry` and `Run` have a third value, so code that unpacks them, as in `for id, text in …`, needs another name or `entry.text`
 - Go: `Entry` and `Run` have a third field, so literals without the names of the fields need it as well
 
+### Fixed
+
+- Go: `RenderBibliography` and `Document.AddReferences` failed if they got no references
+
 ## [0.4.0] - 2026-12-25
 
 Many texts are closer to what their styles want. Applications that store citations should render them again.

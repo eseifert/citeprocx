@@ -163,7 +163,7 @@ func (d *Document) SetStyle(style *Style, options ...DocumentOption) error {
 // AddReferences adds references. One with a known ID replaces the old one. They
 // only appear in the bibliography if they are cited or listed as uncited.
 func (d *Document) AddReferences(references ...Reference) error {
-	raw, err := json.Marshal(references)
+	raw, err := listOf(references)
 	if err != nil {
 		return err
 	}
@@ -455,7 +455,7 @@ func (d *Document) RenderEachJSON(references []byte) ([]Rendered, error) {
 func RenderBibliography(
 	style *Style, references []Reference, options ...DocumentOption,
 ) ([]Entry, error) {
-	raw, err := json.Marshal(references)
+	raw, err := listOf(references)
 	if err != nil {
 		return nil, err
 	}
