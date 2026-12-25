@@ -2,6 +2,26 @@
 
 use citeprocx::{Document, OutputFormat, runs};
 
+/// Checks that a link leads to a website, so it cannot run a script, and that it
+/// has no character that could end it.
+fn check_target(target: &str) {
+    let is_web = target.starts_with("http://") || target.starts_with("https://");
+    let is_unsafe = |c: char| c <= ' ' || c.is_control() || "\"<>\\^`{|}".contains(c);
+    assert!(is_web && !target.contains(is_unsafe), "{target:?}");
+}
+
+/// The length of a link up to its text, if one starts here. Its target stands
+/// between `start` and `end`, with a backslash in front of some characters.
+fn link(text: &str, start: &str, end: &str) -> Option<usize> {
+    let (target, _) = text.strip_prefix(start)?.split_once(end)?;
+    let plain = target
+        .replace("\\#", "#")
+        .replace("\\%", "%")
+        .replace("\\&", "&");
+    check_target(&plain);
+    Some(start.len() + target.len() + end.len())
+}
+
 /// Checks that the text only has the tags of the writer, that they are nested
 /// properly, and that nothing from the input could be read as markup.
 pub fn check_html(html: &str) {
@@ -31,6 +51,7 @@ pub fn check_html(html: &str) {
                     || ["<span class=\"nocase\">", "<span class=\"baseline\">"].contains(&tag)
             }
             "div" => tag.starts_with("<div class=\"csl-"),
+            "a" => link(tag, "<a href=\"", "\">") == Some(tag.len()) && !open.contains(&"a"),
             _ => false,
         };
         assert!(known, "{tag} in {html}");
@@ -48,7 +69,10 @@ pub fn check(format: OutputFormat, text: &str) {
         OutputFormat::Rtf => check_rtf(text),
         OutputFormat::Markdown => check_markdown(text),
         OutputFormat::ReStructuredText => check_rest(text),
-        OutputFormat::Runs => assert!(runs(text).all(|run| !run.text.is_empty())),
+        OutputFormat::Runs => runs(text).for_each(|run| {
+            assert!(!run.text.is_empty());
+            run.link.into_iter().for_each(check_target);
+        }),
         _ => {}
     }
 }
@@ -113,7 +137,9 @@ fn check_latex(text: &str) {
         "\\textmd{", "\\textsc{", "\\textulc{", "\\textup{", "\\textit{", "\\textsl{",
     ];
     scan(text, "\\$&#%^_~<>|\"'`", |rest| {
-        one_of(rest, &commands).or_else(|| escaped(rest, "{}$&#%_"))
+        one_of(rest, &commands)
+            .or_else(|| escaped(rest, "{}$&#%_"))
+            .or_else(|| link(rest, "\\href{", "}{"))
     });
     check_braces(text);
 }
@@ -125,7 +151,9 @@ fn check_typst(text: &str) {
         "#smallcaps[", "#text(style: \"normal\")[", "#emph[", "#text(style: \"oblique\")[",
     ];
     scan(text, "\\*_`$#[]<>@~\"'/", |rest| {
-        one_of(rest, &calls).or_else(|| escaped(rest, "\\*_`$#[]<>@~\"'/-.=+"))
+        one_of(rest, &calls)
+            .or_else(|| escaped(rest, "\\*_`$#[]<>@~\"'/-.=+"))
+            .or_else(|| link(rest, "#link(\"", "\")["))
     });
 }
 
@@ -140,7 +168,18 @@ fn check_rtf(text: &str) {
             let (digits, _) = rest.strip_prefix("\\u")?.split_once('?')?;
             digits.parse::<i16>().ok().map(|_| digits.len() + 3)
         };
-        one_of(rest, &words).or_else(|| escaped(rest, "\\{}")).or_else(unicode)
+        // The bracket in front of it is like any other.
+        let field = || {
+            let (start, end) = ("\\field{\\*\\fldinst{HYPERLINK \"", "\"}}{\\fldrslt{");
+            let (target, _) = rest.strip_prefix(start)?.split_once(end)?;
+            // What is not ASCII looks like `\u233?` there.
+            check_target(&target.replace("\\u", ""));
+            Some(start.len() + target.len() + end.len())
+        };
+        one_of(rest, &words)
+            .or_else(|| escaped(rest, "\\{}"))
+            .or_else(unicode)
+            .or_else(field)
     });
     check_braces(text);
 }
@@ -153,12 +192,27 @@ fn check_markdown(text: &str) {
             let end = rest.find('>')?;
             return Some(end + 1);
         }
-        one_of(rest, &["\\\n"]).or_else(|| escaped(rest, "\\`*_[]<>&~^$|@#+-=:.)"))
+        one_of(rest, &["\\\n", "["])
+            .or_else(|| escaped(rest, "\\`*_[]<>&~^$|@#+-=:.)"))
+            .or_else(|| link(rest, "](<", ">)"))
     });
+    let mut is_in_link = false;
     let mut rest = text;
-    while let Some(at) = rest.find(['<', '\\']) {
+    while let Some(at) = rest.find(['<', '\\', '[']) {
         if rest[at..].starts_with('\\') {
             rest = &rest[at + 2..];
+            continue;
+        }
+        if rest[at..].starts_with('[') {
+            assert!(!is_in_link, "{text}");
+            is_in_link = true;
+            rest = &rest[at + 1..];
+            continue;
+        }
+        if rest[..at].ends_with("](") {
+            assert!(is_in_link, "{text}");
+            is_in_link = false;
+            rest = rest[at..].split_once(">)").expect("checked before").1;
             continue;
         }
         let end = at + rest[at..].find('>').expect("a tag without an end") + 1;
@@ -166,15 +220,23 @@ fn check_markdown(text: &str) {
         tags.push_str(&rest[at..end].replace("strong>", "b>"));
         rest = &rest[end..];
     }
+    assert!(!is_in_link, "{text}");
     check_html(&tags);
 }
 
 fn check_rest(text: &str) {
     scan(text, "\\_|", |rest| {
+        if rest.starts_with("<http") {
+            // Outside of a link, this is text. The underscores at the end of one
+            // are only allowed here.
+            let (target, _) = rest.split_once(">`__")?;
+            let is_link = !target.contains([' ', '`']);
+            return is_link.then(|| link(rest, "<", ">`__"))?;
+        }
         // A backslash can protect any character at the start.
         let c = rest.strip_prefix('\\')?.chars().next()?;
         let is_start = rest.len() == text.len();
-        (is_start || "\\*`_|: ".contains(c)).then_some(1 + c.len_utf8())
+        (is_start || "\\*`_|:< ".contains(c)).then_some(1 + c.len_utf8())
     });
 }
 

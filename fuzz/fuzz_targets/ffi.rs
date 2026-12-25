@@ -134,7 +134,7 @@ unsafe fn step(input: &mut Input, state: &mut State) {
     } = state;
     let mut texts = null_mut();
     unsafe {
-        match input.byte() % 40 {
+        match input.byte() % 42 {
             0 => {
                 let xml = STYLES.get(usize::from(input.byte()));
                 let (data, length) = match xml {
@@ -322,6 +322,30 @@ unsafe fn step(input: &mut Input, state: &mut State) {
                 call(|e| cpx_document_render_citation(*document, *citation, &raw mut texts, e));
                 take(texts);
             }
+            37 => _ = call(|e| cpx_document_set_links(*document, input.byte() % 2 == 1, e)),
+            38 => {
+                let (mut citations, mut entries, mut labels) = (null_mut(), null_mut(), null_mut());
+                let all = (&raw mut citations, &raw mut entries, &raw mut labels);
+                let is_ok = match input.byte() % 2 {
+                    0 => call(|e| {
+                        cpx_document_render_each(*document, *references, all.0, all.1, all.2, e)
+                    }),
+                    _ => {
+                        let (json, length) = input.text();
+                        call(|e| {
+                            cpx_document_render_each_json(
+                                *document, json, length, all.0, all.1, all.2, e,
+                            )
+                        })
+                    }
+                };
+                assert_eq!(is_ok, !citations.is_null());
+                assert_eq!(cpx_texts_count(citations), cpx_texts_count(entries));
+                assert_eq!(cpx_texts_count(citations), cpx_texts_count(labels));
+                take(citations);
+                take(entries);
+                take(labels);
+            }
             _ => update(*document),
         }
     }
@@ -362,9 +386,12 @@ unsafe fn update(document: *mut cpx_document) {
         }
         cpx_changes_free(changes);
 
-        let (mut ids, mut texts) = (null_mut(), null_mut());
+        let (mut ids, mut texts, mut labels) = (null_mut(), null_mut(), null_mut());
         call(|e| cpx_document_bibliography(document, &raw mut ids, &raw mut texts, e));
         assert_eq!(cpx_texts_count(ids), cpx_texts_count(texts));
+        call(|e| cpx_document_labels(document, &raw mut labels, e));
+        assert_eq!(cpx_texts_count(ids), cpx_texts_count(labels));
+        take(labels);
         take(ids);
         take(texts);
         let mut texts = null_mut();
@@ -377,6 +404,7 @@ unsafe fn update(document: *mut cpx_document) {
         let data = cpx_texts_data(texts, &raw mut length);
         call(|e| cpx_runs_parse(data, length, &raw mut runs, e));
         read_texts(cpx_runs_texts(runs));
+        read_texts(cpx_runs_links(runs));
         let looks = cpx_runs_looks(runs);
         for index in 0..cpx_texts_count(cpx_runs_texts(runs)) {
             assert!(looks.add(index).read() < 1 << 13);

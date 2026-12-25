@@ -93,9 +93,12 @@ fuzz_target!(|data: &[u8]| {
         ..Cite::new(id)
     });
     let citation = Citation { cites: cites.collect(), note: 1 };
+    // Each format is tried with links and without them.
+    let links = data.len() / FORMATS.len() % 2 == 1;
     let new = || {
         let mut document =
             Document::new(&style, Some("de"), &[locale], OutputFormat::Html, limits.clone());
+        document.set_links(links);
         document.add_references(Reference::parse_all(json, &limits).expect("parsed before"));
         document
     };
@@ -112,11 +115,21 @@ fuzz_target!(|data: &[u8]| {
     // One of the other formats, so that each run stays short.
     let format = FORMATS[data.len() % FORMATS.len()];
     let mut other = Document::new(&style, Some("de"), &[locale], format, limits.clone());
+    other.set_links(links);
     other.add_references(Reference::parse_all(json, &limits).expect("parsed before"));
     other.push_citation(citation.clone()).expect("known references");
     if other.update().is_ok() {
         other.bibliography().for_each(|entry| check(format, entry.text));
         check(format, other.citation(0).expect("a text"));
+    }
+    // This must not change the document, which is compared below.
+    let count = references.len();
+    if let Ok(each) = document.render_each(references) {
+        assert_eq!(each.len(), count);
+        for rendered in each {
+            check_html(&rendered.citation);
+            check_html(&rendered.entry);
+        }
     }
     if ids.is_empty() || edits.is_empty() {
         return;
