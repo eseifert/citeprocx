@@ -3,7 +3,7 @@
 use std::fmt::Write;
 
 use super::trial::Lead;
-use super::{BYTES_PER_STEP, Labels, Walker};
+use super::{BYTES_PER_STEP, Labels, Walker, typeset};
 use crate::error::Result;
 use crate::format::TextCase;
 use crate::number::labels::{self, Label, Section};
@@ -138,6 +138,7 @@ impl<'a> Walker<'a> {
         let form_of_labels = self.memory.form_in_number.take();
         let form = form.unwrap_or(NumberForm::Numeric);
         let (label, text) = self.labeled(variable);
+        let text = text.trim();
         if !self.call(variable, !text.is_empty()) {
             return Ok(());
         }
@@ -182,17 +183,16 @@ impl<'a> Walker<'a> {
         }
         let is_first_number =
             variable == Variable::CitationNumber && !self.out.has_content_since(self.first_word);
-        // Only `cs:text` reads markup, as the test suite expects. That of CSL-M
-        // also expects it for texts that are no numbers.
+        // Only `cs:text` reads markup behind a number, as the test suite expects.
+        let has_number =
+            self.is_numeric(variable) || !csl_m && text.starts_with(|c: char| c.is_ascii_digit());
         let result = if around != ("", "") {
             self.surrounded(node, around, &buffer)
-        } else if is_text || (csl_m && !self.is_numeric(variable)) {
+        } else if is_text || !has_number {
             self.leaf(node, &buffer)
-        } else if self.is_numeric(variable) {
+        } else {
             // An ordinal is a word of the locale.
             self.in_own_case(|own| own.plain(node, &buffer))
-        } else {
-            self.plain(node, &buffer)
         };
         self.memory.text = buffer;
         if csl_m && self.is_numeric(variable) {
@@ -237,12 +237,12 @@ impl<'a> Walker<'a> {
         match (number::value(text), form) {
             (Some(value), NumberForm::Ordinal) => {
                 // Writing to a string cannot fail.
-                _ = write!(out, "{value}{}", locale.ordinal(value, gender()));
+                _ = write!(out, "{value}{}", typeset(locale.ordinal(value, gender())));
             }
             (Some(value), NumberForm::LongOrdinal) => {
-                out.push_str(locale.long_ordinal(value, gender()));
+                out.push_str(&typeset(locale.long_ordinal(value, gender())));
                 if out.len() == start {
-                    _ = write!(out, "{value}{}", locale.ordinal(value, gender()));
+                    _ = write!(out, "{value}{}", typeset(locale.ordinal(value, gender())));
                 }
             }
             (Some(value), NumberForm::Roman) if number::write_roman(value, out) => {}

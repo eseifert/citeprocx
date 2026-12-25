@@ -116,8 +116,10 @@ fn texts_that_are_no_numbers_have_markup() {
     ] {
         assert_eq!(show(volume, number), expected);
     }
-    let plain = cite("1.0", "<i>a</i> 1 - 6", number).unwrap();
-    assert_eq!(plain, "&#60;i&#62;a&#60;/i&#62; 1 - 6");
+    // Without the extensions, a digit at the start is enough for a number.
+    let show = |volume| cite("1.0", volume, number).unwrap();
+    assert_eq!(show("<i>a</i> 1 - 6"), "<i>a</i> 1 - 6");
+    assert_eq!(show("1<i>a</i>"), "1&#60;i&#62;a&#60;/i&#62;");
 }
 
 #[test]

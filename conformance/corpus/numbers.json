@@ -68,5 +68,25 @@
     "citation": { "layout": "<group delimiter=', '><text variable='page'/><text variable='volume'/><text variable='locator'/></group>" },
     "references": [{ "page": "5–9", "volume": "12–15" }],
     "citations": [{ "cites": [{ "id": "1", "locator": "5–6" }], "expected": "5~9, 12~15, 5~6", "citeproc-js": "5~9, 12–15, 5–6" }]
+  },
+  "MarkupInNumberFields": {
+    "why": "Users write words into fields for numbers, which need typographic marks like all other text. A text that starts with a digit stays as it is, as flipflop_NumericField of the test suite expects.",
+    "citation": { "layout": "<number variable='edition'/>" },
+    "references": [
+      { "edition": "Reader's", "expected": "Reader’s" },
+      { "edition": "\"revised\" <i>ed.</i>", "expected": "“revised” <i>ed.</i>" },
+      { "edition": "1<sup>er</sup>", "expected": "1&#60;sup&#62;er&#60;/sup&#62;" },
+      { "edition": " 2 ", "expected": "2" }
+    ]
+  },
+  "QuotesBehindANumber": {
+    "why": "Quotation marks look the same in the whole entry, no matter how the field is called.",
+    "citation": { "layout": "<text variable='volume'/>" },
+    "references": [{ "volume": "2 \"new\"", "expected": "2 “new”", "citeproc-js": "2 \"new\"" }]
+  },
+  "SpacesAroundAHyphenBetweenWords": {
+    "why": "Without the spaces, a dash between two parts of a sentence would join two words.",
+    "citation": { "layout": "<number variable='volume'/>" },
+    "references": [{ "volume": "Part A - Revised", "expected": "Part A - Revised", "citeproc-js": "Part A-Revised" }]
   }
 }

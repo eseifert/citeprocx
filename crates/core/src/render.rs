@@ -1213,6 +1213,16 @@ fn without_span(text: &str) -> &str {
     tags.find_map(|tag| text.strip_prefix(tag)).unwrap_or(text)
 }
 
+/// A word of the locale that is added without looking for markup, with
+/// typographic apostrophes as in all other text.
+fn typeset(word: &str) -> Cow<'_, str> {
+    if word.contains('\'') {
+        Cow::Owned(word.replace('\'', "’"))
+    } else {
+        Cow::Borrowed(word)
+    }
+}
+
 /// CSL-M: narrows the spaces that French puts in front of some marks and inside
 /// of its quotation marks, so that no line ends there. Of two spaces in a row,
 /// the first one becomes a no-break space, or HTML would only show one.

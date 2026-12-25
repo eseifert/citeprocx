@@ -5,7 +5,7 @@ use std::slice;
 
 use super::detail::{Given, NameList, NamesDetail};
 use super::versions::{NameVersion, main_institution};
-use super::{FirstNames, FrameKind, Walker, language};
+use super::{FirstNames, FrameKind, Walker, language, typeset};
 use crate::condition::Position;
 use crate::csl_m::Extra;
 use crate::document::Authors;
@@ -605,7 +605,7 @@ impl<'a> Walker<'a> {
         };
         self.out
             .affix(if has_delimiter { delimiter } else { space });
-        self.out.content(and);
+        self.out.content(&typeset(and));
         self.out.affix(space);
     }
 

@@ -59,6 +59,8 @@ Changes of the rendered text have a section of their own, because applications m
 - A question or exclamation mark that the user writes behind a title in quotation marks stays outside of them.
 - “n.d.” is no longer missing in styles that look for an `original-date` behind it, such as `cambridge-university-press-author-date-cambridge-a`.
 - Title case capitalizes words in ‘single’ quotation marks also in documents in other languages than English.
+- Quotation marks, apostrophes and markup are read in `cs:number` if the text does not start with a digit, as in `Reader's edition`.
+- Months, eras and ordinals with an apostrophe, as in Hebrew and Ukrainian, use the typographic one.
 
 ## [0.3.1] - 2026-12-25
 

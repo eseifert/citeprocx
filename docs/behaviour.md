@@ -59,6 +59,7 @@ Fields whose value makes no sense for their variable, such as a list where a tex
 | `text-case` on `cs:date` | ignored | applied to the whole date, as the specification allows |
 | Quotation marks of nested elements that both have `quotes="true"` | the same marks twice | outer and inner marks alternate |
 | `strip-periods` for a macro or group with an address | `URL` and `DOI` keep their periods | the same, although the specification speaks of any periods. The address would lead nowhere without them |
+| Quotation marks and apostrophes in a number variable that starts with a digit, with `cs:text`, as in `2nd "revised" edition` | stay straight, except in `edition` | become typographic as in all other text |
 | `strip-periods` for a period between two digits, as in the section `50.1` | kept in `cs:number` and in variables for numbers | always kept, because it belongs to the number |
 | `strip-periods` on a macro or group, for affixes and months within it | removes none of their periods | removes them, because the specification says that the attribute of a parent also affects affixes |
 | `quotes="false"` on a title with single quotation marks inside | changes them to double ones | makes no difference, because it is the default |
@@ -80,7 +81,7 @@ Fields whose value makes no sense for their variable, such as a list where a tex
 | Two spaces in a row | become a no-break space and a space | are kept. In a CSL-M style the first one becomes a no-break space, as the tests of CSL-M expect |
 | A plain space inside of French quotation marks or in front of `;`, `:`, `?` and `!` in the text of a reference or in a `term` or `value` | becomes a narrow no-break space in most cases | is kept, because the text belongs to the user or the author of the style. In a CSL-M style it becomes narrow, as the tests of CSL-M expect |
 
-`cs:text` reads the markup in a number variable, `cs:number` shows it as it is. This follows the test suite. In a CSL-M style, `cs:number` reads the markup of a text that is not numeric, and removes the space around single hyphens in it, as the tests of CSL-M expect.
+`cs:text` reads the markup and quotation marks in a number variable, while `cs:number` shows them as they are if the text starts with a digit, as in `1<sup>er</sup>`. This follows the test suite and citeproc-js. In a CSL-M style, `cs:number` reads the markup of a text that is not numeric, and removes the space around single hyphens in it, as the tests of CSL-M expect.
 
 A macro is treated like `cs:group`: it is left out if it asks for variables and all of them are empty.
 
@@ -343,6 +344,7 @@ Only the parts between the first and the last one that differ are written twice 
 | A short form or symbol that the locale of the document does not have, such as `retrieved` or the symbol for `chapter` in German | another form in this language: `abgerufen`, `Kap. 3` | the English one, `rtvd.` and `c. 3`, because the specification looks in all locales for one form before it tries the next form |
 | Ordinals in a language without neuter forms, for a noun without a gender such as `edição` in the Portuguese locale | the feminine form | the same. The specification does not say it |
 | Ordinals in a style that defines only some of the `ordinal` terms | uses those of the locale file, or the plain `ordinal` of the style for every number | only uses those of the style, because the specification says that they replace all others |
+| Spaces around a hyphen in a number variable that starts with a word, such as `Suppl. 1 - 6` or `Part A - Revised` | are removed: `Part A-Revised` | stay, because the hyphen can be a dash between words |
 | Several hyphens, such as `1-2-3` | `1-2–3` | `1-2-3`, because it is not a range |
 | A dash typed by the user, as in `12–15`, for a locator or a volume in a language whose ranges have another sign, such as French or Chinese | stays, while a hyphen and the dashes of `page` become the sign of the language | becomes this sign as well, so that all ranges look the same |
 

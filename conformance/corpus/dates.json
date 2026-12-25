@@ -74,5 +74,11 @@
       { "author": [{ "family": "Doe" }], "expected": "Doe n.d." },
       { "author": [{ "family": "Doe" }], "original-date": { "date-parts": [[1888]] }, "expected": "Doe n.d. [1888]" }
     ]
+  },
+  "ApostropheInMonth": {
+    "why": "The Hebrew locale shortens months with an apostrophe, which looks like all others in the text.",
+    "terms": "<term name='month-09' form='short'>ספט'</term>",
+    "citation": { "layout": "<date variable='issued'><date-part name='month' form='short'/></date>" },
+    "references": [{ "issued": { "date-parts": [[2001, 9]] }, "expected": "ספט’" }]
   }
 }

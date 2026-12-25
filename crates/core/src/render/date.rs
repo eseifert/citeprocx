@@ -3,7 +3,7 @@
 use std::fmt::Write;
 use std::ops::Range;
 
-use super::Walker;
+use super::{Walker, typeset};
 use crate::date::{Date as Value, DatePoint, RangeEnd};
 use crate::date_format::{Date, DateForm, DatePart, DatePartForm, DatePartName, DateParts};
 use crate::error::Result;
@@ -435,7 +435,7 @@ impl Walker<'_> {
             DatePartName::Year => {
                 write_year(&mut text, date, form);
                 if let Some(era) = era(date).filter(|_| has_era) {
-                    text.push_str(locale.term(era, TermForm::Long, false));
+                    text.push_str(&typeset(locale.term(era, TermForm::Long, false)));
                 }
             }
             DatePartName::Month => write_month(&mut text, date, form, locale),
@@ -503,7 +503,8 @@ fn write_month(out: &mut String, date: &DatePoint, form: Option<DatePartForm>, l
                 Some(DatePartForm::Short) => TermForm::Short,
                 _ => TermForm::Long,
             };
-            out.push_str(month(date).map_or("", |month| locale.term(month, form, false)));
+            let name = month(date).map_or("", |month| locale.term(month, form, false));
+            out.push_str(&typeset(name));
         }
     }
 }
@@ -517,7 +518,7 @@ fn write_day(out: &mut String, date: &DatePoint, form: Option<DatePartForm>, loc
                 out,
                 "{}{}",
                 date.day,
-                locale.ordinal(date.day.into(), gender)
+                typeset(locale.ordinal(date.day.into(), gender))
             );
         }
         _ => _ = write!(out, "{}", date.day),
