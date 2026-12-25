@@ -22,5 +22,15 @@
       { "page": "e12-e12", "expected": "e12–e12" },
       { "page": "101-119", "expected": "101–19" }
     ]
+  },
+  "LabelInTheField": {
+    "why": "Many programs store pages with their label. The style decides whether and how a label is shown, so the one in the data would come twice or not fit.",
+    "citation": { "layout": "<group delimiter=', '><group delimiter=' '><label variable='volume' form='short'/><text variable='volume'/></group><text variable='issue'/><group delimiter=' '><label variable='page' form='short'/><text variable='page'/></group></group>" },
+    "terms": "<term name='page' form='short'><single>p.</single><multiple>pp.</multiple></term><term name='page-range-delimiter'>–</term><term name='volume' form='short'>vol.</term><term name='issue' form='short'>no.</term>",
+    "references": [
+      { "volume": "vol. 12", "issue": "no. 3", "page": "pp. 101-119", "expected": "vol. 12, 3, pp. 101–119" },
+      { "page": "p. xii", "expected": "p. xii" },
+      { "volume": "Vol. 12", "page": "Pp 101", "expected": "vol. 12, p. 101", "citeproc-js": "vol. Vol. 12, p. Pp 101" }
+    ]
   }
 }

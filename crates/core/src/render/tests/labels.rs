@@ -103,7 +103,7 @@ fn a_volume_is_always_a_volume() {
     ] {
         assert_eq!(show(volume, &format!("{number}{numeric}")), expected);
     }
-    assert_eq!(cite("1.0", "vol. 5", number).unwrap(), "vol. 5");
+    assert_eq!(cite("1.0", "vol. 5", number).unwrap(), "5");
 }
 
 #[test]

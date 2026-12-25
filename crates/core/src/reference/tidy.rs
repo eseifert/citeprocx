@@ -1,0 +1,69 @@
+//! Leaves out what many programs and people store in front of a value.
+
+use crate::vocab::Variable;
+
+/// The part of a text that belongs to the variable.
+pub fn value(variable: Variable, text: &str) -> &str {
+    let labels: &[&str] = match variable {
+        Variable::Page => &["pp", "p"],
+        Variable::Volume => &["vol"],
+        Variable::Issue => &["no"],
+        _ => return text,
+    };
+    let labels = labels.iter();
+    let mut found = labels.filter_map(|label| behind_label(text.trim_start(), label));
+    found.next().unwrap_or(text)
+}
+
+/// The number behind this label. A period may be missing, and so may a space
+/// behind it, if a digit follows.
+fn behind_label<'a>(text: &'a str, label: &str) -> Option<&'a str> {
+    let rest = strip_prefix(text, label)?;
+    let without_period = rest.strip_prefix('.').unwrap_or(rest);
+    let number = without_period.trim_start();
+    let has_period = without_period.len() < rest.len();
+    let has_space = number.len() < without_period.len();
+    let is_certain = match number.chars().next()? {
+        '0'..='9' => has_period || has_space,
+        _ => has_period && has_space,
+    };
+    is_certain.then_some(number)
+}
+
+fn strip_prefix<'a>(text: &'a str, prefix: &str) -> Option<&'a str> {
+    let (start, rest) = text.split_at_checked(prefix.len())?;
+    start.eq_ignore_ascii_case(prefix).then_some(rest)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn removes_labels() {
+        for (variable, text, expected) in [
+            (Variable::Page, "pp. 101-119", "101-119"),
+            (Variable::Page, "p. xii", "xii"),
+            (Variable::Page, "Pp 5", "5"),
+            (Variable::Page, " p.5", "5"),
+            (Variable::Page, "p. 5, p. 7", "5, p. 7"),
+            (Variable::Volume, "Vol. 3", "3"),
+            (Variable::Issue, "no. 4", "4"),
+        ] {
+            assert_eq!(value(variable, text), expected, "{text}");
+        }
+        for (variable, text) in [
+            (Variable::Page, "p5"),
+            (Variable::Page, "p."),
+            (Variable::Page, "p. "),
+            (Variable::Page, "pp passim"),
+            (Variable::Page, "é"),
+            (Variable::Page, "vol. 5"),
+            (Variable::Volume, "vol. "),
+            (Variable::Issue, "November"),
+            (Variable::Title, "p. 5"),
+        ] {
+            assert_eq!(value(variable, text), text);
+        }
+    }
+}

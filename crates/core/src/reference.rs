@@ -1,5 +1,7 @@
 //! References as they come in CSL-JSON.
 
+mod tidy;
+
 use crate::date::{Date, DatePoint, integer};
 use crate::error::{Error, Limits, Result};
 use crate::json::{Reader, Value};
@@ -588,7 +590,10 @@ impl Builder {
         let is_date = variable.kind() == VariableKind::Date;
         let field = match value {
             Value::String(text) if is_date => self.date_from_text(&text),
-            Value::String(text) => (!text.is_empty()).then(|| Field::Text(self.add(&text))),
+            Value::String(text) => {
+                let text = tidy::value(variable, &text);
+                (!text.is_empty()).then(|| Field::Text(self.add(text)))
+            }
             Value::Number(text) if !is_date => Some(Field::Text(self.add(text))),
             Value::Object if is_date => self.date(reader)?,
             Value::Array if !is_date => self.name_list(reader)?,
@@ -664,7 +669,7 @@ impl Builder {
         if self.fields.iter().any(is_known) {
             return false;
         }
-        let field = Field::Text(self.add(text));
+        let field = Field::Text(self.add(tidy::value(variable, text)));
         self.fields.push((variable, field));
         true
     }

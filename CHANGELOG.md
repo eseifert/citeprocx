@@ -19,6 +19,7 @@ Changes of the rendered text have a section of their own, because applications m
 - Quotation marks next to each other in a title that stands in quotation marks look the same: `“The ‘great’ tide of ‘old’ men”`.
 - Numbers with a comma in front of thousands stay together: `pp. 1,012–1,019` and no longer `pp. 1, 012–1, 019`.
 - A range whose end is not larger than its start, such as `101-101`, is no longer shortened to `101–1`.
+- Labels at the start of `page`, `volume` and `issue` are left out, as in `pp. 101-119`. Before, this became `p. pp. 101-119`.
 
 ## [0.3.1] - 2026-12-25
 

@@ -37,6 +37,8 @@ Names that are unknown today may come from a later version of CSL, so they do no
 | `circa` with the text `"0"` | uncertain | not uncertain |
 | `season` with a number other than 1 to 4 | shows the number | ignored |
 
+The labels `p.` and `pp.` at the start of `page`, `vol.` at the start of `volume` and `no.` at the start of `issue` are left out, because the style decides about them. Otherwise, `pp. 5-7` would become `p. pp. 5-7`. citeproc-js does the same, but only in lower case and with both the period and a space.
+
 Numeric dates, ranges such as `2004/2006`, the marks `~` and `?`, open ranges and seasons as months 13 to 24 are read as in citeproc-js.
 
 Variables in the text of `note` are read, because Zotero and other programs store what they have no field for there. They stand at the start as lines such as `event-date: 2004-10-01`, with at most one line of other text in front, or anywhere as `{:event-date: 2004-10-01}`. A name is written as `Family || Given`, and several names of a variable stand on consecutive lines. A date in the note replaces the one that the variable has, and `type` replaces the type. Any other variable that already has a value of its own keeps it. What was read is no longer part of the note. citeproc-js does the same, except that it also removes lines with unknown names, which citeprocx leaves in the note.
