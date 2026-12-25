@@ -246,6 +246,7 @@ unsafe fn step(input: &mut Input, state: &mut State) {
             21 => {
                 let (part, (value, length)) = (input.number(), input.text());
                 call(|e| cpx_citation_set(*citation, part, value, length, e));
+                call(|e| cpx_citation_set_authors(*citation, part, e));
             }
             22 => {
                 let (which, value) = (input.number(), usize::from(input.byte()) * 16);

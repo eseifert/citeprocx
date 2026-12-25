@@ -51,6 +51,18 @@
 // Part of a cite: the text behind it, also with markup.
 #define CPX_CITE_SUFFIX 3
 
+// The names of the authors, or what stands in for them, are shown as the style
+// wants it.
+#define CPX_AUTHORS_SHOWN 0
+
+// The authors are left out, as in "(1999)", because they stand in the text.
+#define CPX_AUTHORS_HIDDEN 1
+
+// Nothing but the authors is shown, in front of the other cites and without
+// the affixes of the style. For "Doe (1999)", add the same reference twice:
+// first with this value, then with `CPX_AUTHORS_HIDDEN`.
+#define CPX_AUTHORS_ONLY 2
+
 // HTML. Text is escaped.
 #define CPX_FORMAT_HTML 0
 
@@ -365,6 +377,17 @@ cpx_status cpx_citation_set(cpx_citation *citation,
                             const char *value,
                             size_t length,
                             cpx_error **error);
+
+// Sets what the cite that was added last shows of its authors, which is a
+// `CPX_AUTHORS_...`.
+//
+// # Safety
+//
+// `citation` must be a citation that was not freed, and `error` must be null or
+// valid for writing.
+cpx_status cpx_citation_set_authors(cpx_citation *citation,
+                                    int32_t authors,
+                                    cpx_error **error);
 
 // Frees a citation. Documents to which it was added do not need it any more.
 // Null is ignored.

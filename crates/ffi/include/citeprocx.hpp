@@ -410,6 +410,8 @@ struct Cite {
     std::string label;
     std::string prefix;
     std::string suffix;
+    /// One of CPX_AUTHORS_..., for a cite whose authors stand in the text.
+    std::int32_t authors = CPX_AUTHORS_SHOWN;
 };
 
 /// One or more references that are cited at the same place.
@@ -438,6 +440,9 @@ convert(const Citation &citation) {
                 call(cpx_citation_set, handle.get(), part, value.data(),
                      value.size());
             }
+        }
+        if (cite.authors != CPX_AUTHORS_SHOWN) {
+            call(cpx_citation_set_authors, handle.get(), cite.authors);
         }
     }
     return handle;

@@ -121,6 +121,10 @@ static void documents() {
 
     const cpx::Citation c{{{"c", "", "", "", ""}}, 2};
     CHECK(document.render(c) == "<i>Drei</i>");
+    const cpx::Citation text{{{"a", "", "", "", "", CPX_AUTHORS_ONLY},
+                              {"a", "3", "", "", "", CPX_AUTHORS_HIDDEN}},
+                             0};
+    CHECK(document.render(text) == "Ludwig van Beethoven, ACME <i>Eins</i>, 3");
     document.insert(0, c);
     document.move(0, 1);
     document.set_note(1, 3);

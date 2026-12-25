@@ -292,6 +292,9 @@ fn reports_misuse() {
     fails(error, |e| unsafe {
         cpx_citation_set(citation, 0, id, 1, e)
     });
+    fails(error, |e| unsafe {
+        cpx_citation_set_authors(citation, CPX_AUTHORS_ONLY, e)
+    });
     unsafe { cpx_citation_free(citation) };
     unsafe { cpx_document_free(document) };
 
@@ -399,6 +402,22 @@ fn edits_citations() {
     assert_eq!(unsafe { cpx_document_citation_count(document) }, 2);
     update(document);
     assert_eq!(citations(document), ["Doe Zwei", "see Eins 3 etc."]);
+
+    let x = cite("x", 0);
+    for (authors, expected) in [
+        (CPX_AUTHORS_ONLY, "Doe"),
+        (CPX_AUTHORS_HIDDEN, " Zwei"),
+        (CPX_AUTHORS_SHOWN, "Doe Zwei"),
+    ] {
+        ok(|e| unsafe { cpx_citation_set_authors(x, authors, e) });
+        let mut text = null_mut();
+        ok(|e| unsafe { cpx_document_render_citation(document, x, &raw mut text, e) });
+        assert_eq!(owned(text), [expected]);
+    }
+    fails(CPX_ERROR_ARGUMENT, |e| unsafe {
+        cpx_citation_set_authors(x, 3, e)
+    });
+    unsafe { cpx_citation_free(x) };
 
     ok(|e| unsafe { cpx_document_replace_citation(document, 0, y, e) });
     update(document);

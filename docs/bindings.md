@@ -21,7 +21,7 @@ The concepts are the same everywhere, while names and habits are those of each l
 | Style | `cpx_style` | A compiled style. It never changes and can be shared by all threads. Its parent, locales and warnings are plain data |
 | Locale | `cpx_locale` | A locale file. The application loads it, because the library opens no files |
 | Document | `cpx_document` | References, citations and the bibliography in one style, language and format |
-| Citation, cite | `cpx_citation` | A place in the document with a note number, and the references that are cited there with locator, label, prefix and suffix |
+| Citation, cite | `cpx_citation` | A place in the document with a note number, and the references that are cited there with locator, label, prefix and suffix. A cite can leave out its authors or show nothing else |
 | Changes | `cpx_changes` | The new texts after an update with their positions |
 | Limits | `cpx_limits` | Upper bounds for untrusted input |
 
