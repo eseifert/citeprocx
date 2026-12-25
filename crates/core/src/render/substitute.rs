@@ -1,16 +1,15 @@
 //! Replaces names that an entry has in common with the entry before.
 
-use std::ops::Range;
-
-use super::Walker;
+use super::{FirstNames, Walker};
 use crate::options::SubstituteRule;
 use crate::output::Place;
 
-/// The first names of a bibliography entry as the style shows them.
+/// The first names of a bibliography entry that the style shows. They are kept
+/// as they are in the data, because "A. Smith" can be Ada or Adam.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct EntryNames {
-    text: Box<str>,
-    ends: Box<[u32]>,
+    text: String,
+    ends: Vec<u32>,
 }
 
 impl EntryNames {
@@ -19,18 +18,13 @@ impl EntryNames {
         self.text.len()
     }
 
-    fn new(text: &str, names: &[Range<Place>]) -> Self {
-        let mut all = String::new();
-        let mut ends = Vec::with_capacity(names.len());
-        for name in names {
-            all.push_str(text.get(name.start.text..name.end.text).unwrap_or_default());
-            // The limit on the size of the output is far below 4 GiB.
-            ends.push(all.len() as u32);
+    fn push(&mut self, parts: &[&str]) {
+        for part in parts {
+            self.text.push_str(part);
+            self.text.push('\0');
         }
-        EntryNames {
-            text: all.into(),
-            ends: ends.into(),
-        }
+        // References are far smaller than 4 GiB.
+        self.ends.push(self.text.len() as u32);
     }
 
     fn iter(&self) -> impl Iterator<Item = &str> {
@@ -51,6 +45,21 @@ pub struct Substitute<'a> {
 }
 
 impl Walker<'_> {
+    /// Whether the names that are being rendered may have to be replaced.
+    pub(super) fn records_names(&self) -> bool {
+        let is_open = matches!(self.memory.first_names, FirstNames::Open { .. });
+        is_open && self.item.substitute.is_some()
+    }
+
+    /// Notes a name that begins at `content` and ends here. The parts are
+    /// those in the data.
+    pub(super) fn record_name(&mut self, content: Place, parts: &[&str]) {
+        if self.records_names() {
+            self.memory.shown_names.push(content..self.out.place());
+            self.memory.entry_names.push(parts);
+        }
+    }
+
     /// Replaces the first names, which start at `content` and end here.
     pub(super) fn substitute_names(&mut self, substitute: &Substitute, content: Place) {
         let mut shown = std::mem::take(&mut self.memory.shown_names);
@@ -61,16 +70,19 @@ impl Walker<'_> {
             (None, [only]) => only.clone(),
             (None, _) => {
                 let all = content..self.out.place();
+                let text = self.out.text.get(all.start.text..all.end.text);
+                self.memory.entry_names = EntryNames::default();
+                self.memory.entry_names.push(&[text.unwrap_or_default()]);
                 shown.clear();
                 shown.push(all.clone());
                 all
             }
         };
-        let own = EntryNames::new(&self.out.text, &shown);
+        let own = &self.memory.entry_names;
         let before = substitute.before;
         let first_same = own.iter().zip(before.iter());
         let first_same = first_same.take_while(|(own, before)| own == before).count();
-        let is_same = !shown.is_empty() && own == *before;
+        let is_same = !shown.is_empty() && own == before;
         let count = match substitute.rule {
             SubstituteRule::CompleteAll if is_same => {
                 self.out.replace(list, substitute.with);
@@ -87,7 +99,6 @@ impl Walker<'_> {
         }
         shown.clear();
         self.memory.shown_names = shown;
-        self.memory.entry_names = own;
     }
 }
 
@@ -101,6 +112,13 @@ mod tests {
 
     /// Renders entries with these authors, each of them a list of letters.
     fn entries(rule: &str, content: &str, authors: &[&str]) -> Vec<String> {
+        let name = |author| format!(r#"{{"family": "{author}"}}"#);
+        let list = |authors: &&str| authors.chars().map(name).collect::<Vec<_>>().join(",");
+        let lists: Vec<_> = authors.iter().map(|a| format!("[{}]", list(a))).collect();
+        entries_of(rule, content, &lists)
+    }
+
+    fn entries_of(rule: &str, content: &str, authors: &[String]) -> Vec<String> {
         let style = format!(
             "<style xmlns='http://purl.org/net/xbiblio/csl' class='note' version='1.0'>\
              <info><title>T</title><id>i</id></info><citation><layout/></citation>\
@@ -122,12 +140,8 @@ mod tests {
         let mut document = Document::new(&style, None, &[], OutputFormat::Plain, limits.clone());
         let mut ids = Vec::new();
         for (id, authors) in authors.iter().enumerate() {
-            let names: Vec<String> = authors
-                .chars()
-                .map(|author| format!(r#"{{"family": "{author}"}}"#))
-                .collect();
-            let names = names.join(",");
-            let json = format!(r#"{{"id": {id}, "title": "T", "author": [{names}]}}"#);
+            let fields = format!(r#""title": "T", "URL": "u{id}", "volume": "{id}""#);
+            let json = format!(r#"{{"id": {id}, {fields}, "author": {authors}}}"#);
             document.add_references(Reference::parse_all(json.as_bytes(), &limits).unwrap());
             ids.push(id.to_string());
         }
@@ -191,6 +205,32 @@ mod tests {
         assert_eq!(shown, ["[Anon]", "[Anon]", "A", "-", "[Anon]"]);
         let editor = title.replace("text variable='title'", "names variable='author'");
         assert_eq!(entries("", &editor, &["A", "A"]), ["A", "-"]);
+    }
+
+    #[test]
+    fn compares_whole_names() {
+        let entries = |name: &str, authors: [&str; 4]| {
+            let content = format!("<names variable='author'>{name}</names>");
+            let given = |given: &str| format!(r#"[{{"family": "Doe", "given": "{given}"}}]"#);
+            entries_of("", &content, &authors.map(given))
+        };
+        let names = ["Ada", "Adam", "Adam", "A."];
+        let initials = entries("<name initialize-with='.'/>", names);
+        assert_eq!(initials, ["A. Doe", "A. Doe", "-", "A. Doe"]);
+        let short = entries("<name form='short'/>", names);
+        assert_eq!(short, ["Doe", "Doe", "-", "Doe"]);
+    }
+
+    #[test]
+    fn compares_other_elements_as_a_whole() {
+        let group = "<names variable='author'><name/><substitute><group delimiter=' '>\
+                     <text variable='title'/><text variable='volume'/></group></substitute></names>";
+        let link = group.replace("<text variable='title'/>", "");
+        assert_eq!(entries("", group, &["", ""]), ["T 0", "T 1"]);
+        assert_eq!(
+            entries("", &link.replace("'volume'", "'URL'"), &["", ""]),
+            ["u0", "u1"]
+        );
     }
 
     #[test]

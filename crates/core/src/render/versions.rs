@@ -216,9 +216,8 @@ impl<'a> Walker<'a> {
         self.out.open(&own, strings.get(node.prefix));
         let content = self.out.place();
         self.text(&main.text)?;
-        if self.substitutes > 0 && self.records_names() {
-            let shown = content..self.out.place();
-            self.memory.shown_names.push(shown);
+        if self.substitutes > 0 {
+            self.record_name(content, &[&main.text]);
         }
         self.change(&own, content);
         self.out.close(&own, if is_last { "" } else { suffix });

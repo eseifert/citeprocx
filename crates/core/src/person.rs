@@ -20,6 +20,18 @@ pub struct Person<'a> {
 }
 
 impl<'a> Person<'a> {
+    /// All that tells this name from others. The name of an institution can
+    /// be stored as `literal` or as `family`.
+    pub fn parts(&self) -> [&'a str; 5] {
+        [
+            self.family,
+            self.given,
+            self.dropping,
+            self.non_dropping,
+            self.suffix,
+        ]
+    }
+
     /// Reads a name. Many programs only store a family and a given name, so
     /// particles in lower case and a suffix behind a comma are split off.
     pub fn new(reference: &'a Reference, name: &Name) -> Self {

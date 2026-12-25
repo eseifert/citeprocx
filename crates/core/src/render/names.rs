@@ -583,12 +583,6 @@ impl<'a> Walker<'a> {
         self.out.affix(space);
     }
 
-    /// Whether the names that are being rendered may have to be replaced.
-    pub(super) fn records_names(&self) -> bool {
-        let is_open = matches!(self.memory.first_names, FirstNames::Open { .. });
-        is_open && self.item.substitute.is_some()
-    }
-
     /// Renders one name. Returns whether the family name was put first.
     fn name(
         &mut self,
@@ -627,8 +621,8 @@ impl<'a> Walker<'a> {
         }
         self.change(&look.format, content);
         if self.records_names() {
-            let end = self.out.place();
-            self.memory.shown_names.push(content..end);
+            let person = Person::new(self.item.reference, name);
+            self.record_name(content, &person.parts());
         }
         self.out.close(&look.format, strings.get(look.suffix));
         Ok(is_inverted)

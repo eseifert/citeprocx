@@ -423,7 +423,7 @@ pub struct Memory {
     /// The place of each of these names, and of the list with all of them.
     shown_names: Vec<Range<Place>>,
     name_list: Option<Range<Place>>,
-    /// The same names as text, for the next entry.
+    /// The same names as they are in the data, for the next entry.
     pub entry_names: EntryNames,
     /// The place of the year suffix, with its format but without a delimiter.
     pub year_suffix: Range<Place>,
@@ -996,9 +996,8 @@ impl<'a> Walker<'a> {
         }
         let piece = self.begin(node);
         self.text(text)?;
-        if self.substitutes > 0 && self.records_names() {
-            let shown = piece.content..self.out.place();
-            self.memory.shown_names.push(shown);
+        if self.substitutes > 0 {
+            self.record_name(piece.content, &[text]);
         }
         self.end(node, piece);
         Ok(())

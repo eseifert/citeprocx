@@ -75,5 +75,27 @@
       { "title": "C", "expected": "C" },
       { "title": "D", "expected": "D" }
     ]
+  },
+  "OnlyTheSamePersonIsReplaced": {
+    "why": "The specification asks for matching names. Two people with the same initials or family name are not the same author.",
+    "citation": { "layout": "<text variable='title'/>" },
+    "bibliography": {
+      "attributes": "subsequent-author-substitute='---'",
+      "layout": "<names variable='author'><name initialize-with='. '/></names><text variable='title' prefix=', '/>",
+      "expected": ["A. Smith, A", "A. Smith, B", "---, C"]
+    },
+    "references": [
+      { "title": "A", "author": [{ "family": "Smith", "given": "Ada" }], "expected": "A" },
+      { "title": "B", "author": [{ "family": "Smith", "given": "Adam" }], "expected": "B" },
+      { "title": "C", "author": [{ "family": "Smith", "given": "Adam" }], "expected": "C" }
+    ]
+  },
+  "DelimiterBehindAnInstitution": {
+    "why": "The specification uses the delimiter only behind a name that name-as-sort-order has inverted. The name of an institution has nothing to invert.",
+    "citation": { "layout": "<names variable='author'><name and='symbol' name-as-sort-order='first' delimiter-precedes-last='after-inverted-name'/></names>" },
+    "references": [
+      { "author": [{ "family": "Doe", "given": "Jane" }, { "family": "Roe", "given": "Al" }], "expected": "Doe, Jane, & Al Roe" },
+      { "author": [{ "literal": "Survey Group" }, { "family": "Roe", "given": "Al" }], "expected": "Survey Group & Al Roe", "citeproc-js": "Survey Group, & Al Roe" }
+    ]
   }
 }
