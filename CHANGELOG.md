@@ -6,6 +6,10 @@ Changes of the rendered text have a section of their own, because applications m
 
 ## [Unreleased]
 
+### Added
+
+- Python: the package `citeprocx-styles` with all styles of the CSL project in 6 MB. It knows former names
+
 ## [0.4.0] - 2026-12-25
 
 Many texts are closer to what their styles want. Applications that store citations should render them again.

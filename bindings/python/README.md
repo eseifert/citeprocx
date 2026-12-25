@@ -61,7 +61,7 @@ The [output formats](https://github.com/eseifert/citeprocx/blob/main/docs/output
 
 ## Styles and locales
 
-The CSL project publishes [styles](https://github.com/citation-style-language/styles) and [locales](https://github.com/citation-style-language/locales) under CC BY-SA 3.0. This package does not contain them. `citeprocx[locales]` also installs `citeprocx-locales`, which has all locales. Without it, load the files that `style.locales()` lists with `Locale.from_path`.
+The CSL project publishes [styles](https://github.com/citation-style-language/styles) and [locales](https://github.com/citation-style-language/locales) under CC BY-SA 3.0. This package does not contain them. `citeprocx[locales]` also installs `citeprocx-locales`, which has all locales. Without it, load the files that `style.locales()` lists with `Locale.from_path`. For applications that offer any style, [`citeprocx-styles`](https://pypi.org/project/citeprocx-styles/) has all of them.
 
 Compile a style once and keep it. It never changes, and any number of threads and documents can use it at the same time. Many styles for single journals only name another one in `parent`, which you load instead. Pass their `default_locale` as `lang` to the document.
 

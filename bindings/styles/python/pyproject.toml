@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling>=1.27,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "citeprocx-styles"
+description = "The styles of the Citation Style Language (CSL)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "CC-BY-SA-3.0 AND (MIT OR Apache-2.0)"
+license-files = ["NOTICE"]
+keywords = ["csl", "citation", "bibliography", "style"]
+dynamic = ["version"]
+
+[project.urls]
+Repository = "https://github.com/eseifert/citeprocx"
+Styles = "https://github.com/citation-style-language/styles"
+
+[tool.hatch.version]
+path = "src/citeprocx_styles/__init__.py"
+
+[tool.hatch.build]
+artifacts = ["src/citeprocx_styles/data", "NOTICE"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/citeprocx_styles"]
+
+[tool.ruff]
+extend = "../../python/pyproject.toml"

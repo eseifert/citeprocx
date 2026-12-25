@@ -58,7 +58,7 @@ target.innerHTML = entries.map(({ text }) => `<div class="csl-entry">${text}</di
 
 | citeproc-py | citeprocx for [Python](../bindings/python/README.md) |
 |---|---|
-| `CitationStylesStyle("apa")` | `Style.from_path("apa.csl")`. The package contains no styles |
+| `CitationStylesStyle("apa")` | `Style.from_path("apa.csl")`, or `Style.parse(citeprocx_styles.read("apa"))` with the [package `citeprocx-styles`](../bindings/styles/python/README.md) instead of `citeproc-py-styles` |
 | `CiteProcJSON(references)` | The list itself, or a string with JSON |
 | `CitationStylesBibliography(style, source, formatter.html)` | `Document(style, locales=locales)`, then `add_references(references)` |
 | `formatter.plain`, `formatter.rst` | `format="plain"`, `format="restructuredtext"` |

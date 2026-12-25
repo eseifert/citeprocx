@@ -1,0 +1,14 @@
+This package contains the styles of the Citation Style Language (CSL) project,
+https://citationstyles.org/, from
+https://github.com/citation-style-language/styles. They are compressed, but not
+changed. Their authors are listed in each file. Styles that only name another one
+are not included as files. Their names, titles, languages and parents are in the
+index.
+
+The styles and the index are licensed under the Creative Commons
+Attribution-ShareAlike 3.0 Unported licence,
+https://creativecommons.org/licenses/by-sa/3.0/.
+
+The code of this package is licensed under either of the Apache License, Version
+2.0, https://www.apache.org/licenses/LICENSE-2.0, or the MIT licence,
+https://opensource.org/license/mit, at your option.
