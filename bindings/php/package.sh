@@ -10,7 +10,16 @@ cd "$(dirname "$0")"
 machine=$(uname -m)
 if [ "$machine" = arm64 ]; then machine=aarch64; fi
 case $(uname -s) in
-  Darwin) platform=macos-$machine system=darwin-bsdlibc ;;
+  Darwin)
+    platform=macos-$machine system=darwin-bsdlibc
+    # The oldest versions that the library is for. Without this, the extension is only
+    # for the version of the computer that builds it.
+    if [ "$machine" = aarch64 ]; then
+      export MACOSX_DEPLOYMENT_TARGET=11.0
+    else
+      export MACOSX_DEPLOYMENT_TARGET=10.12
+    fi
+    ;;
   *)
     if [ -e "/lib/ld-musl-$machine.so.1" ]; then
       platform=linux-$machine-musl system=linux-musl
@@ -30,7 +39,15 @@ trap 'rm -rf "${work:?}"' EXIT
 mkdir "$work/package"
 cp "$work/bindings/php/modules/citeprocx.so" "$work/package/"
 case $system in
-  darwin-*) strip -x "$work/package/citeprocx.so" && codesign -f -s - "$work/package/citeprocx.so" ;;
+  darwin-*)
+    strip -x "$work/package/citeprocx.so"
+    codesign -f -s - "$work/package/citeprocx.so"
+    if ! otool -l "$work/package/citeprocx.so" |
+      grep -Eq "^ *(minos|version) $MACOSX_DEPLOYMENT_TARGET\$"; then
+      echo "the extension is not for macOS $MACOSX_DEPLOYMENT_TARGET" >&2
+      exit 1
+    fi
+    ;;
   *) strip --strip-unneeded "$work/package/citeprocx.so" ;;
 esac
 cp LICENSE-* citeprocx.stub.php "$libraries/$platform/LICENSES-THIRD-PARTY.txt" "$work/package/"

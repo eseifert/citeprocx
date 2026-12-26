@@ -6,6 +6,10 @@ Changes of the rendered text have a section of their own, because applications m
 
 ## [Unreleased]
 
+### Fixed
+
+- PHP on macOS: the prebuilt extension needed macOS 26 on Apple silicon and macOS 15 on Intel. Now it works from 11 and 10.12 on, like the library
+
 ## [0.5.0] - 2026-12-26
 
 New functions for links, labels and single references. The rendered text is the same as in 0.4.0.
