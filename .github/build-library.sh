@@ -34,6 +34,8 @@ flags=()
 case $target in
   # A shared library must use the C library of the program.
   *-linux-musl) name=-musl flags=(-C target-feature=-crt-static) ;;
+  # A fresh Windows has no vcruntime140.dll, and neither has Ruby for Windows.
+  *-windows-msvc) flags=(-C target-feature=+crt-static) ;;
 esac
 case $target in
   *-linux-*) name=linux-${target%%-*}${name:-} shared=libciteprocx_ffi.so to=libciteprocx.so ;;
@@ -68,6 +70,13 @@ if [[ $target = *-linux-* ]] && objdump -p "$dist/$name/$to" | grep 'NEEDED.*lib
   exit 1
 fi
 case $target in
+  *-windows-msvc)
+    # The computer that builds has the file, so tests would not notice.
+    if grep -aqi vcruntime "$dist/$name/$to"; then
+      echo "the library needs the Visual C++ runtime" >&2
+      exit 1
+    fi
+    ;;
   *-linux-gnu)
     # The READMEs promise that this version is enough.
     needed=$(objdump -T "$dist/$name/$to" | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -n 1)

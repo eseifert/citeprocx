@@ -8,6 +8,7 @@ Changes of the rendered text have a section of their own, because applications m
 
 ### Fixed
 
+- Windows: the prebuilt library and the Ruby gem no longer need the Visual C++ runtime, which a fresh Windows does not have
 - PHP on macOS: the prebuilt extension needed macOS 26 on Apple silicon and macOS 15 on Intel. Now it works from 11 and 10.12 on, like the library
 
 ## [0.5.0] - 2026-12-26
