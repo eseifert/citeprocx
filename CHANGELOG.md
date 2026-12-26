@@ -6,11 +6,6 @@ Changes of the rendered text have a section of their own, because applications m
 
 ## [Unreleased]
 
-### Fixed
-
-- Windows: the prebuilt library and the Ruby gem no longer need the Visual C++ runtime, which a fresh Windows does not have
-- PHP on macOS: the prebuilt extension needed macOS 26 on Apple silicon and macOS 15 on Intel. Now it works from 11 and 10.12 on, like the library
-
 ## [0.5.0] - 2026-12-26
 
 New functions for links, labels and single references. The rendered text is the same as in 0.4.0.
@@ -42,6 +37,8 @@ New functions for links, labels and single references. The rendered text is the 
 
 ### Fixed
 
+- Ruby on Windows: the gem no longer needs the Visual C++ runtime, which a fresh Windows does not have. Only the archive for C and C++ still does
+- PHP on macOS: the prebuilt extension needed macOS 26 on Apple silicon and macOS 15 on Intel. Now it works from 11 and 10.12 on, like the library
 - Go: `RenderBibliography` and `Document.AddReferences` failed if they got no references
 - PHP: some errors, for example of `update`, had the message `(null)`, and each of them took 0.1 kB of memory until the process ended
 
