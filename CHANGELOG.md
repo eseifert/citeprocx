@@ -6,6 +6,10 @@ Changes of the rendered text have a section of their own, because applications m
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-26
+
+New functions for links, labels and single references. The rendered text is the same as in 0.4.0.
+
 ### Added
 
 - Python, JavaScript and Rust: the package `citeprocx-styles` with all styles of the CSL project in 6 MB. It knows former names and is updated every month
@@ -15,13 +19,13 @@ Changes of the rendered text have a section of their own, because applications m
 - `Document::render_each` renders each reference as if it were the only one, for example for search results
 - C and C++: `cpx_document_set_links`, `cpx_document_labels`, `cpx_document_render_each` and `cpx_runs_links`
 - Python: `links=True` for `Document` and `render_bibliography`, `Document.render_each`, `Entry.label` and `Run.link`
-- `conformance` runs citeproc for Haskell, the library that pandoc uses, as a twelfth engine to compare with
 - Python: a source package, from which `pip` compiles the library on platforms without a wheel
 - JavaScript: the option `links`, `Document.renderEach`, and `label` and `link` of entries and runs
 - Ruby: the option `links`, `Document#render_each`, `Entry#label` and `Run#link`
 - Go: `WithLinks`, `Document.RenderEach`, `Entry.Label` and `Run.Link`
 - Java: `links(true)` for the builder of a document, `Document.renderEach`, `Entry.label` and `Run.link`
 - PHP: the argument `links`, `Document::renderEach`, `Entry::$label` and `Run::$link`
+- `conformance` runs citeproc for Haskell, the library that pandoc uses, as a twelfth engine to compare with
 
 ### Changed
 
@@ -29,6 +33,7 @@ Changes of the rendered text have a section of their own, because applications m
 - Python: `citeprocx[locales]` asks for locales that are at least as new as the processor, so an update no longer leaves old ones behind
 - Go: `Entry` and `Run` have a third field, so literals without the names of the fields need it as well
 - Java: the records `Entry` and `Run` have a third component, which matters to patterns that take them apart
+- The library is 1.5% larger, and documents and edits take up to 1% more instructions. The memory is the same
 
 ### Fixed
 
@@ -251,7 +256,8 @@ The first release: the processor as a Rust crate.
 - The size of everything that a document keeps is limited, because a long title that is cited often could fill the memory.
 - Vulnerabilities can be reported in private, see the [security policy](https://github.com/eseifert/citeprocx/blob/main/SECURITY.md).
 
-[Unreleased]: https://github.com/eseifert/citeprocx/compare/v0.4.0...main
+[Unreleased]: https://github.com/eseifert/citeprocx/compare/v0.5.0...main
+[0.5.0]: https://github.com/eseifert/citeprocx/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/eseifert/citeprocx/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/eseifert/citeprocx/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/eseifert/citeprocx/compare/v0.2.0...v0.3.0

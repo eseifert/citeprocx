@@ -14,7 +14,7 @@ This is an early version. The interface can still change with every new minor ve
 
 ```toml
 [dependencies]
-citeprocx = "0.4"
+citeprocx = "0.5"
 ```
 
 ```rust

@@ -14,12 +14,12 @@ This is an early version. The interface can still change with every new minor ve
 <dependency>
   <groupId>de.erichseifert</groupId>
   <artifactId>citeprocx</artifactId>
-  <version>0.4.0</version>
+  <version>0.5.0</version>
 </dependency>
 <dependency>
   <groupId>de.erichseifert</groupId>
   <artifactId>citeprocx-locales</artifactId>
-  <version>0.4.0</version>
+  <version>0.5.0</version>
 </dependency>
 ```
 

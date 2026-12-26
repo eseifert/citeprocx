@@ -47,4 +47,4 @@ __all__ = [
     "parse_runs",
     "render_bibliography",
 ]
-__version__ = "0.4.0"
+__version__ = "0.5.0"

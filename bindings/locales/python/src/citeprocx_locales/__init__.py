@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from citeprocx import Locale, Style
 
 __all__ = ["available", "for_style", "read"]
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 _DATA = files(__name__) / "data"
 

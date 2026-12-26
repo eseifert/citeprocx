@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "citeprocx"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "icu_collator",
  "icu_locale_core",
@@ -12,7 +12,7 @@ dependencies = [
 
 [[package]]
 name = "citeprocx-locales"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "citeprocx",
 ]
