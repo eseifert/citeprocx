@@ -10,9 +10,9 @@ checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
 name = "citeprocx"
-version = "0.4.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b11f6e87baf8f8336053140a3b6be3d5ed158729511f6bfd48564691e1e4b82a"
+checksum = "c65192fb395f47bc99b1ee5e06bf044851a60d7f47d45b413783d9b1dba03827"
 dependencies = [
  "icu_collator",
  "icu_locale_core",
@@ -20,9 +20,9 @@ dependencies = [
 
 [[package]]
 name = "citeprocx-locales"
-version = "0.4.0"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a5892c0f88782f1bfb6c55a7405eeb0891fd3db63e8d5e6a8f31a4587bd97de5"
+checksum = "b8400a2092a9ec58e62b9c9aba4245aacbf892f179685a4973d68a0cdd411315"
 dependencies = [
  "citeprocx",
 ]
