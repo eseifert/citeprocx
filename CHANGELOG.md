@@ -2,13 +2,14 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/). Before 1.0, a new minor version may change the interface.
 
-Changes of the rendered text have a section of their own, because applications may have stored citations.
+Changes of the rendered text have a section of their own, because applications may have stored citations. [docs/text-changes.md](docs/text-changes.md) shows them with examples and the number of styles.
 
 ## [Unreleased]
 
 ### Added
 
 - `conformance changes` lists how the texts differ from those of an older version, with the number of styles, an example and the reason
+- [docs/text-changes.md](docs/text-changes.md) has this list for 0.6.0, and from now on for every version that changes texts
 
 ### Changed
 
