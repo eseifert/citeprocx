@@ -23,6 +23,7 @@ Changes of the rendered text have a section of their own, because applications m
 
 - Pages such as `177-185 vol.1` and `12-15 passim` have the plural label and a dash: `pp. 177–185 vol.1`
 - Pages of an article such as `36:1-36:15` are a range: `pp. 36:1–36:15`
+- A line break in a value, as in titles from Crossref, is one space together with the indentation behind it
 - Given names in Hebrew and Arabic script are shortened to initials, if the style asks for it
 
 ## [0.5.0] - 2026-12-26

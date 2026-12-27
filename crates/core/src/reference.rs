@@ -590,6 +590,11 @@ impl Builder {
         let field = match value {
             Value::String(text) if is_date => self.date_from_text(&text),
             Value::String(text) => {
+                // The lines of a note can be fields.
+                let text = match variable {
+                    Variable::Note => text,
+                    _ => tidy::one_line(text),
+                };
                 let text = tidy::value(variable, &text);
                 (!text.is_empty()).then(|| Field::Text(self.add(text)))
             }
@@ -617,7 +622,7 @@ impl Builder {
         };
         let text = span.of(&self.text).to_owned();
         let (known, others) = (self.fields.len(), self.others.len());
-        let Some(rest) = note::split(&text, |key, text| match key {
+        let rest = note::split(&text, |key, text| match key {
             "type" => {
                 let new = ItemType::parse(text);
                 *item_type = new.or(*item_type);
@@ -637,9 +642,11 @@ impl Builder {
                     is_taken
                 }),
             },
-        }) else {
+        });
+        let rest = tidy::one_line(rest.unwrap_or_else(|| text.clone()).into());
+        if rest == text {
             return;
-        };
+        }
         self.fields.remove(at);
         if !rest.is_empty() {
             let rest = self.add(&rest);
@@ -832,7 +839,7 @@ impl Builder {
             }
         };
         match value {
-            Value::String(text) => *part = self.add(&text),
+            Value::String(text) => *part = self.add(&tidy::one_line(text)),
             other => reader.skip(&other)?,
         }
         Ok(())
@@ -870,7 +877,7 @@ impl Builder {
             match reader.value()? {
                 Value::String(text) if !text.is_empty() => {
                     let language = self.add(&language);
-                    let value = self.add(&text);
+                    let value = self.add(&tidy::one_line(text));
                     self.variants.texts.push(Variant {
                         of,
                         language,

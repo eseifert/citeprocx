@@ -249,7 +249,7 @@ fn reads_fields_of_notes() {
     assert_eq!(r.item_type, Some(ItemType::Song));
     assert_eq!(text(&r, Variable::Title), Some("T"));
     assert_eq!(text(&r, Variable::Genre), Some("G"));
-    let rest = "A text\ntranslator: Y\ntitle: U\ngenre: H";
+    let rest = "A text translator: Y title: U genre: H";
     assert_eq!(text(&r, Variable::Note), Some(rest));
     assert!(r.date(Variable::EventDate).is_some());
     let names = |variable| match r.field(variable) {

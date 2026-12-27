@@ -1,0 +1,10 @@
+{
+  "LineBreaksInAText": {
+    "why": "Publishers indent the markup in their XML, and Crossref hands this on. The specification has no line breaks within a value, so each is a space together with the white space around it.",
+    "citation": { "layout": "<text variable='title'/>" },
+    "references": [
+      { "title": "Oxides(\n          <i>IV</i>\n        ) and\tmore", "expected": "Oxides( <i>IV</i> ) and more", "citeproc-js": "Oxides(           <i>IV</i>         ) and\tmore" },
+      { "title": "Two  spaces", "expected": "Two  spaces", "citeproc-js": "Two  spaces" }
+    ]
+  }
+}

@@ -1,6 +1,29 @@
-//! Leaves out what many programs and people store in front of a value.
+//! Leaves out what many programs and people store around a value.
+
+use std::borrow::Cow;
 
 use crate::vocab::Variable;
+
+/// A text without line breaks and the indentation around them, which often
+/// come from the XML of a publisher. A text that is borrowed from the JSON has
+/// none, because they need an escape there.
+pub fn one_line(text: Cow<'_, str>) -> Cow<'_, str> {
+    let is_break = |c: char| matches!(c, '\t'..='\r');
+    let whole = match text {
+        Cow::Owned(text) if text.contains(is_break) => text,
+        _ => return text,
+    };
+    let mut out = String::with_capacity(whole.len());
+    let mut rest = whole.as_str();
+    while let Some((front, behind)) = rest.split_once(is_break) {
+        out.push_str(front.trim_end());
+        rest = behind.trim_start();
+        if !out.is_empty() && !rest.is_empty() {
+            out.push(' ');
+        }
+    }
+    Cow::Owned(out + rest)
+}
 
 /// The part of a text that belongs to the variable.
 pub fn value(variable: Variable, text: &str) -> &str {
@@ -51,6 +74,19 @@ fn strip_prefix<'a>(text: &'a str, prefix: &str) -> Option<&'a str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn puts_texts_on_one_line() {
+        for (text, expected) in [
+            ("a  b", "a  b"),
+            ("a\n    b", "a b"),
+            ("a \r\n\r\n<i>b</i>\tc", "a <i>b</i> c"),
+            ("\n a\n", "a"),
+            (" \n ", ""),
+        ] {
+            assert_eq!(one_line(text.to_owned().into()), expected);
+        }
+    }
 
     #[test]
     fn removes_labels() {
