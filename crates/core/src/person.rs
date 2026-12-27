@@ -176,8 +176,8 @@ pub struct Initials<'a> {
 #[derive(Clone, Copy, PartialEq)]
 enum Last {
     Initial,
-    /// An initial with a hyphen behind it.
-    Hyphen,
+    /// An initial with this hyphen behind it.
+    Hyphen(char),
     Word,
 }
 
@@ -186,6 +186,16 @@ const NO_BREAK: char = '\u{feff}';
 
 fn is_space(c: char) -> bool {
     c.is_whitespace() || c == NO_BREAK
+}
+
+/// Publishers also use the hyphens that Unicode has in addition to that of
+/// ASCII, the second of which forbids a line break.
+fn is_hyphen(c: char) -> bool {
+    matches!(c, '-' | '\u{2010}' | '\u{2011}')
+}
+
+fn ends_piece(c: char) -> bool {
+    c == '.' || is_hyphen(c)
 }
 
 /// Whether a word that starts with this letter is a name, unlike a particle in
@@ -233,15 +243,19 @@ impl Initials<'_> {
         while let Some(word) = words.next() {
             let begins = |piece: &str| piece.starts_with(begins_name);
             let is_initials = || {
-                word.split_inclusive(['.', '-']).all(|piece| {
-                    let name = piece.trim_end_matches(['.', '-']);
+                word.split_inclusive(ends_piece).all(|piece| {
+                    let name = piece.trim_end_matches(ends_piece);
                     let is_short = name.chars().count() == 1 || piece.ends_with('.');
                     name.is_empty() || (begins(name) && is_short)
                 })
             };
-            if begins(word.trim_start_matches('-')) && (self.shorten || is_initials()) {
+            if begins(word.trim_start_matches(is_hyphen)) && (self.shorten || is_initials()) {
                 last = self.write_word(word, last, out);
                 has_space = true;
+                continue;
+            }
+            // The period of "J ." belongs to the initial.
+            if word == "." && last != Last::Word {
                 continue;
             }
             last = Last::Word;
@@ -261,13 +275,13 @@ impl Initials<'_> {
 
     /// Writes the initials of one word, which can have several as in "J.-L.".
     fn write_word(&self, word: &str, mut last: Last, out: &mut String) -> Last {
-        for piece in word.split_inclusive(['.', '-']) {
-            let name = piece.trim_end_matches(['.', '-']);
+        for piece in word.split_inclusive(ends_piece) {
+            let name = piece.trim_end_matches(ends_piece);
             let mut letters = name.chars();
             if let Some(first) = letters.next().filter(|c| begins_name(*c)) {
-                if last == Last::Hyphen && self.hyphen {
+                if let (Last::Hyphen(hyphen), true) = (last, self.hyphen) {
                     out.truncate(out.trim_end_matches(is_space).len());
-                    out.push('-');
+                    out.push(hyphen);
                 }
                 let rest = letters.as_str();
                 // The apostrophe in "D’Arcy" ends them.
@@ -284,11 +298,8 @@ impl Initials<'_> {
                 out.push_str(self.with);
             }
             // In "J.-L." the hyphen is a piece of its own.
-            last = if piece.ends_with('-') {
-                Last::Hyphen
-            } else {
-                Last::Initial
-            };
+            let hyphen = piece.chars().next_back().filter(|c| is_hyphen(*c));
+            last = hyphen.map_or(Last::Initial, Last::Hyphen);
         }
         last
     }
@@ -350,6 +361,9 @@ mod tests {
                 "J. \"Jay\" R.",
             ),
             ("Éric", "É.", "É", "Éric"),
+            ("Jean‐Luc", "J.‐L.", "J‐L", "Jean‐Luc"),
+            ("J.‑L.", "J.‑L.", "J‑L", "J.‑L."),
+            ("J . L .", "J. L.", "JL", "J. L."),
             ("JL", "J.", "J", "JL"),
             ("JL.", "JL.", "JL", "JL."),
             ("TSeren", "Ts.", "Ts", "TSeren"),

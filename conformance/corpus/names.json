@@ -204,6 +204,20 @@
       { "author": [{ "family": "Moreau", "given": "Jean-Luc" }], "expected": "Jean-Luc Moreau" }
     ]
   },
+  "TypographicHyphenBetweenInitials": {
+    "why": "Many publishers use the hyphen that Unicode has in addition to that of ASCII. It joins the parts of a name in the same way, so no part of the name may get lost.",
+    "citation": { "layout": "<names variable='author'><name initialize-with='. '/></names>" },
+    "references": [
+      { "author": [{ "family": "Moreau", "given": "Jean‐Luc" }], "expected": "J.‐L. Moreau", "citeproc-js": "J. Moreau" },
+      { "author": [{ "family": "Moreau", "given": "J.‐L." }], "expected": "J.‐L. Moreau", "citeproc-js": "J. ‐L. Moreau" },
+      { "author": [{ "family": "Moreau", "given": "JEAN‐LUC" }], "expected": "J.‐L. Moreau", "citeproc-js": "J. Moreau" }
+    ]
+  },
+  "SpaceInFrontOfThePeriodOfAnInitial": {
+    "why": "The period belongs to the initial, which has one from the style already.",
+    "citation": { "layout": "<names variable='author'><name initialize-with='. '/></names>" },
+    "references": [{ "author": [{ "family": "Doe", "given": "T ." }], "expected": "T. Doe", "citeproc-js": "T. . Doe" }]
+  },
   "ListsOfNamesBehindAnAlternative": {
     "why": "The number of names comes from the attributes of the list itself. In citeproc-js, the editors get the number of authors if cs:alternative stands between the two lists, although it shows nothing.",
     "style": "version='1.1mlz1'",

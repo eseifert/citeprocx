@@ -525,6 +525,8 @@ A group that fails its test uses up no variables, so a locator in it can still a
 | `et-al` with a format, if the term is in Chinese, Japanese, Korean, Hindi, Armenian or Georgian | no format, so `<et-al font-style="italic"/>` shows `Smith等` | the format of the style: `Smith<i>等</i>` |
 | Words for "and" and "et al." in Hebrew, Hindi, Armenian or Georgian behind a name | no space and no delimiter: `SmithוDoe`, `Smithואחרים` | a space, as these languages have between words |
 | `initialize="false"` for initials with a hyphen, such as `K.-S.` | `K. S.` | `K.-S.`, unless `initialize-with-hyphen` is `false`, as with `initialize="true"` in both processors |
+| Given names with the hyphen `‐` (U+2010) or `‑` (U+2011) that many publishers use, as in `Jean‐Luc` and `J.‐L.` | `J.` and `J. ‐L.` | `J.‐L.` for both, because it is a hyphen like any other |
+| A period that stands alone behind an initial, as in `T .` | a second period: `T. .` | `T.` |
 | `after-inverted-name` behind an institution or a name with only one part | counts as inverted: `Plato, and Jane Doe` | is not inverted: `Plato and Jane Doe` |
 | Names in Latin letters in a reference whose `language` is Chinese, Hungarian, Japanese or Vietnamese | `Doe Jane`, also with `name-as-sort-order` | as in all other references, because the specification lets only the style and the letters of the name decide |
 | `form="short"` for a name that only has a given name | nothing | the given name |
