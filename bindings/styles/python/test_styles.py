@@ -25,6 +25,7 @@ def test_find() -> None:
 def test_all_styles_can_be_read() -> None:
     names = citeprocx_styles.available()
     assert len(names) > 10_000
+    assert list(names) == sorted(names)
     for name in names:
         info = citeprocx_styles.find(name)
         assert info.name == name

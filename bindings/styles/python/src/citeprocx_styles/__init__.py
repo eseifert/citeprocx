@@ -65,9 +65,10 @@ def _find(name: str) -> tuple[Info, str]:
     return Info(name, title, lang or None, parent, citation_format, tuple(fields.split())), place
 
 
-def available() -> frozenset[str]:
-    """The names of all styles, such as ``"apa"``, without former ones."""
-    return frozenset(name for name, row in _index().rows.items() if "\t" in row)
+@lru_cache(maxsize=1)
+def available() -> tuple[str, ...]:
+    """The names of all styles, such as ``"apa"``, sorted and without former ones."""
+    return tuple(sorted(name for name, row in _index().rows.items() if "\t" in row))
 
 
 def find(name: str) -> Info:

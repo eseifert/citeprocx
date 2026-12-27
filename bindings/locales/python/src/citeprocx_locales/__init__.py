@@ -20,10 +20,10 @@ _DATA = files(__name__) / "data"
 
 
 @lru_cache(maxsize=1)
-def available() -> frozenset[str]:
-    """The languages for which there is a file, such as ``"en-US"``."""
+def available() -> tuple[str, ...]:
+    """The languages for which there is a file, such as ``"en-US"``, sorted."""
     names = (path.name for path in _DATA.iterdir())
-    return frozenset(name[8:-4] for name in names if name.startswith("locales-"))
+    return tuple(sorted(name[8:-4] for name in names if name.startswith("locales-")))
 
 
 def read(lang: str) -> bytes:

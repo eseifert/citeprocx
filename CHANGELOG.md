@@ -12,6 +12,7 @@ Changes of the rendered text have a section of their own, because applications m
 
 ### Changed
 
+- Python: `available()` in `citeprocx-locales` and `citeprocx-styles` returns a sorted tuple instead of a set, whose order was different in each process
 - The bibliography entry in a result of `render_each` is `text` instead of `entry` in all languages, like the text of an `Entry`
 - `render_each` returns an error in place of a reference that exceeds a limit, and the others are rendered. In Rust and C++, there is a `Result` for each
 - C: `cpx_document_render_each` and `cpx_document_render_each_json` have a new argument for these errors, so `CPX_ABI_VERSION` is 2
