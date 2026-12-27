@@ -22,7 +22,7 @@ A processor for the [Citation Style Language](https://citationstyles.org/) in Ru
 
 | | citeprocx 0.5.0 | citeproc-js 2.5.0 |
 |---|---:|---:|
-| Tests of the CSL project passed | 832 of 845 | 841 of 845 |
+| Tests of the CSL project passed | 833 of 845 | 841 of 845 |
 | Tests of CSL-M passed | 284 of 309 | 294 of 309 |
 | 1,000 references in APA | 38 ms | 4.2 s |
 | Peak memory for them | 6.4 MB | 200 MB |

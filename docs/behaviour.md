@@ -299,8 +299,7 @@ The specification of CSL-M only describes the last of these rules. The others fo
 
 | Input | citeproc-js | citeprocx |
 |---|---|---|
-| Title case for a text in capitals, such as `THE CAT IN A HAT` | unchanged | `The Cat in a Hat`, as the specification says. A single word such as `UK` is unchanged, as the test suite expects |
-| Title case for a capitalized stop word, as in `Cats And Dogs` | unchanged | `Cats and Dogs`, as the specification says. A stop word in capitals, such as the last one in `Vitamin A test`, is unchanged |
+| Title case for a capitalized stop word, as in `Cats And Dogs` | unchanged | `Cats and Dogs`, as the specification says. A stop word in capitals, such as the last one in `Vitamin A test`, and `Ca` for calcium are unchanged |
 | Title case for `v` and `vs` without a period | lower case | `V` and `Vs`, as the list of stop words in the CSL schema only has `v.` and `vs.` |
 | Title case for stop words of several parts, such as `due to` | only parts that are stop words themselves | the whole phrase is in lower case, as the specification says |
 | Terms, labels and other texts of the style in front of a Turkish reference, such as `in` with a capital | `İn` | `In`, unless the locale is Turkish as well |
@@ -315,6 +314,8 @@ The specification of CSL-M only describes the last of these rules. The others fo
 | Sentence case for a first word such as `iPhone` | `IPhone` | unchanged, as the specification says |
 
 Title case only applies to English references. One without a `language` counts as written in the language of the document, which is the `default-locale` of the style if the application chooses no other. Terms, labels, ordinals, months and other texts of the style are no part of the reference, so they have title case if the style asks for it, as in `In R. Roe (Ed.), Das Wattenmeer`. Besides codes such as `en-US`, `eng` and `English` in `language` count as English, and of several languages the first one decides, because many databases export these. citeproc-js reads every language that starts with `en` as English.
+
+Title case leaves a text in capitals as it is, such as the journal names `PLOS ONE` and `IEEE ACCESS` or a title with `DNA` in it. According to the specification, only the first letter of each word would stay a capital, as in `Plos One`. But the test `bugreports_UndefinedNotString` of the CSL project, citeproc-js and pandoc all leave such texts alone, and nobody can restore a wrong small letter except by changing the data.
 
 In title case, a word that starts with an apostrophe, as in `rock 'n roll`, keeps its small letter. So does one that is or starts with a single letter, except at the start of a title, behind a colon or in front of a hyphen: `A 5 m Wave, e.g. X-Ray`. Words directly behind one of the signs `&`, `@`, `#`, `$`, `\`, `^`, `=` and `{` never change, because they are code or names, as in `$x$`, `&amp;` and `#metoo`. A single Greek letter is a symbol and does not change either. All of this follows citeproc-js.
 

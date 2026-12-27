@@ -197,7 +197,6 @@ fn end_of_quotes(text: &str) -> usize {
 }
 
 fn title(text: &str, skip_words: Option<&SkipWords>, changes: &mut Changes) {
-    let all_capitals = is_all_capitals(text);
     let end_of_quotes = LazyCell::new(|| end_of_quotes(text));
     let mut words = words(text).peekable();
     let mut end_of_last = None;
@@ -223,12 +222,11 @@ fn title(text: &str, skip_words: Option<&SkipWords>, changes: &mut Changes) {
             .is_some_and(|rest| !rest.is_empty() && is_lower(rest));
         if is_stop_word {
             // A capital behind a period starts a sentence, and a single one, as
-            // in "Vitamin A", is more than an article.
-            if all_capitals || (is_capitalized && !gap.contains('.')) {
+            // in "Vitamin A", is more than an article. "Ca" is calcium, while
+            // "circa" would have a small letter.
+            if is_capitalized && !gap.contains('.') && content != "Ca" {
                 changes.push((word, Change::Lower));
             }
-        } else if all_capitals {
-            changes.push((word.start + first..word.end, Change::Lower));
         } else if gap.ends_with(['\'', '’']) || (gap.ends_with('‘') && word.start > *end_of_quotes)
         {
             // The start of a word is missing, as in "rock ’n roll".
@@ -509,7 +507,11 @@ mod tests {
             ("deaths due to élan? the end", "Deaths due to Élan? The End"),
             ("roe v. wade vs. them", "Roe v. Wade vs. Them"),
             ("UK", "UK"),
-            ("THE CAT IN A HAT", "The Cat in a Hat"),
+            ("THE CAT IN A HAT", "THE CAT IN A HAT"),
+            (
+                "Oxides of Ca in the ca 1850 map",
+                "Oxides of Ca in the ca 1850 Map",
+            ),
             ("john d'Doe", "John d’Doe"),
             ("07-x test", "07-x Test"),
             (

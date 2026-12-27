@@ -11,6 +11,24 @@
       { "title": "the claims of Smith et al.", "expected": "The Claims of Smith et al.", "citeproc-js": "The Claims of Smith et Al." }
     ]
   },
+  "TitleInCapitals": {
+    "why": "Many abbreviations stand in such titles, and their capitals would be lost. The specification asks for small letters, but bugreports_UndefinedNotString of the test suite expects the capitals.",
+    "citation": { "layout": "<text variable='title' text-case='title'/>" },
+    "references": [
+      { "title": "PLOS ONE", "expected": "PLOS ONE" },
+      { "title": "DNA IN THE SEA", "expected": "DNA IN THE SEA" },
+      { "title": "DNA in the sea", "expected": "DNA in the Sea" }
+    ]
+  },
+  "SymbolThatIsAStopWord": {
+    "why": "The abbreviation of circa has a small letter, so Ca in a title is calcium. Other stop words lose their capital, as the specification says.",
+    "citation": { "layout": "<text variable='title' text-case='title'/>" },
+    "references": [
+      { "title": "Substitution of Pb for Ca in oxides", "expected": "Substitution of Pb for Ca in Oxides" },
+      { "title": "A map of ca 1850 to scale", "expected": "A Map of ca 1850 to Scale" },
+      { "title": "Oxides In Water", "expected": "Oxides in Water", "citeproc-js": "Oxides In Water" }
+    ]
+  },
   "FirstLetterThatIsASymbol": {
     "why": "The capital of a Greek letter is another symbol. In other languages, a single letter can be a word.",
     "citation": { "layout": "<text variable='title' text-case='capitalize-first'/>" },

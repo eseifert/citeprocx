@@ -23,6 +23,7 @@ Changes of the rendered text have a section of their own, because applications m
 
 - Pages such as `177-185 vol.1` and `12-15 passim` have the plural label and a dash: `pp. 177–185 vol.1`
 - Pages of an article such as `36:1-36:15` are a range: `pp. 36:1–36:15`
+- Title case leaves texts in capitals as they are: `PLOS ONE` instead of `Plos One`. `Ca` for calcium also keeps its capital
 - A line break in a value, as in titles from Crossref, is one space together with the indentation behind it
 - Given names in Hebrew and Arabic script are shortened to initials, if the style asks for it
 
