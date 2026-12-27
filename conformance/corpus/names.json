@@ -250,5 +250,34 @@
       { "author": [{ "family": "Doe" }, { "family": "Roe" }], "expected": "[Doe], [Roe]" },
       { "author": [{ "family": "Doe" }, { "family": "Roe" }, { "family": "King" }], "expected": "[Doe], [Roe], et al.", "citeproc-js": "[[Doe], [Roe], et al.]" }
     ]
+  },
+  "OptionsOfTheStyleForNames": {
+    "why": "Options for names on cs:style hold for all names, unless cs:citation or cs:name has others.",
+    "style": "and='text' delimiter-precedes-last='never' delimiter-precedes-et-al='never'",
+    "citation": {
+      "attributes": "et-al-min='4' et-al-use-first='2'",
+      "layout": "<names variable='author'/><names variable='editor' prefix='; '><name and='symbol' delimiter-precedes-last='contextual'/></names>"
+    },
+    "terms": "<term name='and'>and</term><term name='et-al'>et al.</term>",
+    "references": [
+      { "author": [{ "family": "Doe" }, { "family": "Roe" }], "editor": [{ "family": "Doe" }, { "family": "Roe" }], "expected": "Doe and Roe; Doe & Roe" },
+      { "author": [{ "family": "Doe" }, { "family": "Roe" }, { "family": "Sato" }], "editor": [{ "family": "Doe" }, { "family": "Roe" }, { "family": "Sato" }], "expected": "Doe, Roe and Sato; Doe, Roe, & Sato" },
+      { "author": [{ "family": "Doe" }, { "family": "Roe" }, { "family": "Sato" }, { "family": "King" }], "expected": "Doe, Roe et al." }
+    ]
+  },
+  "AndOthersWithoutTheFormatOfTheNames": {
+    "why": "A format such as normal ends that of the element around it. 90 styles write et al. without the small capitals of the names in this way.",
+    "citation": {
+      "attributes": "et-al-min='2' et-al-use-first='1'",
+      "layout": "<names variable='author' font-variant='small-caps'><name/><et-al font-variant='normal'/></names>"
+    },
+    "terms": "<term name='et-al'>et al.</term>",
+    "references": [
+      {
+        "author": [{ "family": "Doe" }, { "family": "Roe" }],
+        "expected": "<span style=\"font-variant:small-caps;\">Doe <span style=\"font-variant:normal;\">et al.</span></span>",
+        "citeproc-js": "<span style=\"font-variant:small-caps;\">Doe et al.</span>"
+      }
+    ]
   }
 }

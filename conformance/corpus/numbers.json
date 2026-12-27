@@ -131,5 +131,11 @@
       { "issue": "S1-T4", "expected": "S1-T4" },
       { "issue": "S1", "expected": "S1" }
     ]
+  },
+  "TermsInOneNumber": {
+    "why": "plural on cs:text chooses the form of a term. The reference has no influence on it.",
+    "citation": { "layout": "<group delimiter=' '><text term='page' form='short' plural='true'/><text term='page' form='short' plural='false'/><text term='page' form='short'/><text variable='page'/></group>" },
+    "terms": "<term name='page' form='short'><single>p.</single><multiple>pp.</multiple></term>",
+    "references": [{ "page": "1-5", "expected": "pp. p. p. 1–5" }, { "page": "3", "expected": "pp. p. p. 3" }]
   }
 }

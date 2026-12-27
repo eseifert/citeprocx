@@ -342,6 +342,8 @@ Sentence case changes all other words to lower case. The specification only does
 | A suffix of the year, for example in Chinese and Japanese, if the year has an era | in front of the era: `50. BC`, `50年公元前` | behind it, because the era belongs to the year: `50 BC.`, `50公元前年` |
 | `form="short"` for years before 1000 | `undefined` | the full year |
 | An open range, or one whose ends are not equally exact, given in `date-parts` | an error | is rendered, an open one as in `2000–` |
+| The delimiter of a range if the largest part that differs does not stand last, as in `May 3 to July 9, 2001` with a delimiter for months | an en dash or that of a smaller part | that of the largest part, as the specification says |
+| A prefix of the month or day behind the year of the second date, as in `2001-05-03/2002-07-09` | is lost: `200207-09` | is shown |
 | A season given as month 13 to 16 in a numeric format | left out | the name of the season, as for `season` |
 | Affixes of `cs:date-part` in a localized format | replace those of the locale | are ignored, because the specification forbids them |
 
@@ -523,6 +525,7 @@ A group that fails its test uses up no variables, so a locator in it can still a
 | `form="short"` with `demote-non-dropping-particle="display-and-sort"` | `Beek, van` | `van Beek`, as the specification says |
 | Format and affixes of a `cs:names` without children in `cs:substitute` | ignored, only those of the element around it count | both are used |
 | The same behind a macro or another element that contains a `cs:names` with children, but shows nothing | has the look of that `cs:names` | looks like the element around `cs:substitute` |
+| `font-variant="normal"` or `font-style="normal"` on `cs:et-al` or `cs:name`, if `cs:names` has another format | has no effect | ends the format of `cs:names` |
 | Affixes of `cs:name` in a list that is shortened to "et al." | stand around the list once more: `! ! A, ! B, et al.` | only stand around each name |
 | Two names with the same initials in one entry of the bibliography, in a style with `disambiguate-add-givenname` | both given names in full | initials, as the style says, because only cites have to be told apart |
 | A term for "et al." that starts with a bracket | stands directly behind the name: `Doe[et al.]` | a space stands between them: `Doe [et al.]` |

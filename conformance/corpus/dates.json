@@ -91,5 +91,35 @@
       { "issued": { "date-parts": [[1990]] } }
     ],
     "citations": [{ "cites": [{ "id": "1" }, { "id": "2" }, { "id": "3" }, { "id": "4" }], "expected": "1990; early 1996; 2001; in press", "citeproc-js": "1990; 2001; in press; early 1996" }]
+  },
+  "UncertainDateInAnAlternative": {
+    "why": "is-uncertain-date can stand in cs:else-if like any other condition, and looks at several dates as match says. Almost 100 styles use it there.",
+    "citation": { "layout": "<choose><if variable='DOI'/><else-if is-uncertain-date='original-date issued' match='any'><date variable='issued' prefix='[ca. ' suffix=']'><date-part name='year'/></date></else-if><else-if variable='issued'><date variable='issued'><date-part name='year'/></date></else-if><else><text value='none'/></else></choose>" },
+    "references": [
+      { "issued": { "date-parts": [[1850]] }, "expected": "1850" },
+      { "issued": { "date-parts": [[1850]], "circa": true }, "expected": "[ca. 1850]" },
+      { "issued": { "date-parts": [[1850], [1860]], "circa": 1 }, "expected": "[ca. 1850–1860]" },
+      { "issued": { "date-parts": [[1850]] }, "original-date": { "date-parts": [[1800]], "circa": true }, "expected": "[ca. 1850]" },
+      { "expected": "none" }
+    ]
+  },
+  "DelimitersOfDateRanges": {
+    "why": "The delimiter of a range is that of its largest date part that differs. Without one, it is an en dash.",
+    "citation": { "layout": "<date variable='issued' delimiter=' '><date-part name='day'/><date-part name='month' form='numeric' range-delimiter=' or '/><date-part name='year' range-delimiter=' to '/></date>" },
+    "references": [
+      { "issued": { "date-parts": [[2001], [2003]] }, "expected": "2001 to 2003" },
+      { "issued": { "date-parts": [[2001, 5], [2001, 7]] }, "expected": "5 or 7 2001" },
+      { "issued": { "date-parts": [[2001, 5, 3], [2001, 5, 9]] }, "expected": "3–9 5 2001" },
+      { "issued": { "date-parts": [[2001, 5, 3], [2001, 7, 9]] }, "expected": "3 5 or 9 7 2001" },
+      { "issued": { "date-parts": [[2001, 5, 3], [2002, 5, 3]] }, "expected": "3 5 2001 to 3 5 2002" }
+    ]
+  },
+  "RangesInTheOrderOfISO8601": {
+    "why": "The delimiter comes from the largest part that differs, wherever it stands. Both ends are whole dates here, with the affixes of their parts.",
+    "citation": { "layout": "<date variable='issued'><date-part name='year' range-delimiter='/'/><date-part name='month' form='numeric-leading-zeros' prefix='-'/><date-part name='day' form='numeric-leading-zeros' prefix='-'/></date>" },
+    "references": [
+      { "issued": { "date-parts": [[2001, 5, 3], [2002, 7, 9]] }, "expected": "2001-05-03/2002-07-09", "citeproc-js": "2001-05-03–200207-09" },
+      { "issued": { "date-parts": [[2001, 5], [2002, 7]] }, "expected": "2001-05/2002-07", "citeproc-js": "2001-05–2002-07" }
+    ]
   }
 }
