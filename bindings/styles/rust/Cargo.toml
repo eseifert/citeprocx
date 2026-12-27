@@ -23,8 +23,8 @@ all = []
 miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"] }
 
 [dev-dependencies]
-citeprocx = "0.5"
-citeprocx-locales = "0.5"
+citeprocx = "0.6"
+citeprocx-locales = "0.6"
 
 [lints.rust]
 unsafe_code = "forbid"

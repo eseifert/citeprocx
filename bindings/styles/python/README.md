@@ -13,7 +13,7 @@ import citeprocx_styles
 
 info = citeprocx_styles.find("nature-genetics")
 style = citeprocx.Style.parse(citeprocx_styles.read(info.name))
-locales = citeprocx_locales.for_style(style, info.lang)
+locales = citeprocx_locales.for_style
 
 references = [{"id": "doe", "type": "book", "title": "On Citations", "author": [{"family": "Doe"}]}]
 for entry in citeprocx.render_bibliography(style, references, locales=locales, lang=info.lang):

@@ -8,17 +8,17 @@ npm install citeprocx citeprocx-locales citeprocx-styles
 
 ```ts
 import { renderBibliography, Style } from "citeprocx";
-import { forStyle } from "citeprocx-locales";
+import { withLocales } from "citeprocx-locales";
 import { find, read } from "citeprocx-styles";
 
 const { name, lang } = find("nature-genetics");
 const style = Style.parse(await read(name));
-const locales = await forStyle(style, lang);
+const options = await withLocales(style, { lang });
 
 const references = [
   { id: "doe", type: "book", title: "On Citations", author: [{ family: "Doe" }] },
 ] as const;
-for (const { text } of renderBibliography(style, references, { locales, lang })) console.log(text);
+for (const { text } of renderBibliography(style, references, options)) console.log(text);
 ```
 
 - `find` returns the `name`, the `title`, the `lang`, the `parent`, the `citationFormat` and the `fields` of a style. Many journals only use the style of another one, their `parent`, in their own language. Pass `lang` when you render, or the language that your users have chosen
