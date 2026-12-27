@@ -47,7 +47,7 @@ A test passes if the text is identical after ignoring white space around block t
 
 A document from a bug report often has dozens of references, of which one or two matter. `reduce ENGINE FILE` renders it with citeproc-js and another engine, and leaves out citations, references, fields and names as long as the difference stays the same. What is left shows where to look. It takes a few seconds, or up to one and a half minutes for 100 references, and needs `fetch` and `build` once before.
 
-If the document has several kinds of differences, each gets a small document of its own. Texts that differ in the same way, apart from numbers and capitalized words, are of the same kind. Bibliography entries are compared with those of the same reference, and a different order of the entries is a kind of its own.
+If the document has several kinds of differences, each gets a small document of its own. Several files can follow each other, and kinds that they share are shown once. Texts that differ in the same way, apart from numbers and capitalized words, are of the same kind. Bibliography entries are compared with those of the same reference, and a different order of the entries is a kind of its own.
 
 The file describes the document in JSON:
 

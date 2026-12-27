@@ -380,10 +380,14 @@ pub fn report(paths: &Paths, engine: &str, documents: &[Document], most: usize) 
     save(paths, "reduce", engine, &Value::Array(all))
 }
 
-/// Reduces the differences in the document of a file.
-pub fn run(paths: &Paths, engine: &str, file: &str) -> Result<()> {
-    let document = Document::read(paths, Path::new(file))?;
-    report(paths, engine, &[document], usize::MAX)
+/// Reduces the differences in the documents of some files.
+pub fn run(paths: &Paths, engine: &str, files: &[&str]) -> Result<()> {
+    let read = |file: &&str| {
+        let document = Document::read(paths, Path::new(file));
+        document.map_err(|e| format!("{file}: {e}"))
+    };
+    let documents = files.iter().map(read).collect::<Result<Vec<_>>>()?;
+    report(paths, engine, &documents, usize::MAX)
 }
 
 #[cfg(test)]

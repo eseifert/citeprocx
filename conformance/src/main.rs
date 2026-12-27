@@ -39,7 +39,7 @@ const USAGE: &str = "usage: conformance COMMAND
   csl-m ENGINE [FILTER]        run the tests of CSL-M in the same way
   styles ENGINE...             compare with citeproc-js over the styles repository
   csl-m-styles ENGINE...       compare with it over the published styles of CSL-M
-  reduce ENGINE FILE           make a document that it renders differently than
+  reduce ENGINE FILE...        make documents that it renders differently than
                                citeproc-js as small as possible
   random ENGINE SEED COUNT [LANG]
                                do so for random documents in COUNT styles
@@ -75,7 +75,9 @@ fn main() -> ExitCode {
         ["csl-m-styles", ref engines @ ..] if !engines.is_empty() => {
             styles(&paths, "csl-m-styles", "legal.json", engines)
         }
-        ["reduce", engine, file] => reduce::run(&paths, engine, file),
+        ["reduce", engine, ref files @ ..] if !files.is_empty() => {
+            reduce::run(&paths, engine, files)
+        }
         [
             kind @ ("random" | "random-csl-m"),
             engine,
