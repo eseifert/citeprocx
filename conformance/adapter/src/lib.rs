@@ -92,6 +92,9 @@ pub struct Job {
     /// CSL-M: the texts around additional versions, as for
     /// `setLangPrefsForCiteAffixes`.
     pub affixes: Value,
+    /// Whether the answer should name the references of the entries. They would
+    /// count as the memory of the engine.
+    pub entry_ids: bool,
     pub work: Work,
 }
 
@@ -102,6 +105,8 @@ pub struct Output {
     /// Which citations the last step changed. Batch engines leave this empty.
     pub updated: Option<Vec<bool>>,
     pub bibliography: Option<String>,
+    /// The id of the reference of each entry, if the job asks for them.
+    pub entry_ids: Option<Vec<String>>,
     /// Time of each appended citation in microseconds.
     pub append_us: Vec<f64>,
 }
@@ -203,6 +208,7 @@ fn read_job(line: &str) -> Result<Job, String> {
         abbreviations: abbreviations.filter(|json| json != "null"),
         languages: field("languages")?,
         affixes: field("affixes")?,
+        entry_ids: field("entry_ids")?.as_bool().unwrap_or(false),
         work,
     })
 }
@@ -232,6 +238,7 @@ pub fn serve(mut engine: impl Engine) {
                 "citations": Value::Array(o.citations.into_iter().map(Value::from).collect()),
                 "updated": o.updated,
                 "bibliography": o.bibliography.map_or(Value::Null, Value::from),
+                "entry_ids": o.entry_ids,
                 "append_us": o.append_us,
                 "elapsed_us": elapsed,
             }),

@@ -1,6 +1,8 @@
 //! Finds the differences between two answers and gives equal ones the same
 //! name, whatever the style and the references are.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use serde_json::Value;
 
 use crate::compare;
@@ -15,6 +17,28 @@ pub enum Place {
 
 /// A text of citeproc-js and the one of the engine.
 pub type Texts = (String, String);
+
+pub struct Difference {
+    /// The same for all texts that differ in a similar way.
+    pub kind: String,
+    pub texts: Texts,
+    /// The ids of the entries that show it, if the engines name them.
+    pub entries: Vec<String>,
+}
+
+impl Difference {
+    fn new(kind: impl Into<String>, texts: Texts) -> Self {
+        Difference {
+            kind: kind.into(),
+            texts,
+            entries: Vec::new(),
+        }
+    }
+
+    fn between(texts: Texts) -> Self {
+        Self::new(kind(&texts), texts)
+    }
+}
 
 /// Splits a text into tags, words and single other characters.
 fn tokens(text: &str) -> Vec<&str> {
@@ -104,8 +128,77 @@ fn kind((js, other): &Texts) -> String {
     names.join(", ")
 }
 
-/// The differences between two answers at a place, with the name of each.
-pub fn differences(place: Place, js: &Value, other: &Value) -> Vec<(String, Texts)> {
+/// The entries of a bibliography with the ids of their references. Not every
+/// engine names them.
+fn entries(answer: &Value) -> (Option<Vec<&str>>, Vec<String>) {
+    let texts = compare::split(&answer["bibliography"]);
+    let ids = answer["entry_ids"].as_array();
+    let ids = ids.and_then(|ids| ids.iter().map(Value::as_str).collect::<Option<Vec<_>>>());
+    let is_unique = |ids: &Vec<&str>| ids.iter().collect::<BTreeSet<_>>().len() == texts.len();
+    (ids.filter(is_unique), texts)
+}
+
+/// Compares the entries of the same reference, wherever they stand, and the
+/// order of the entries.
+fn entry_differences(js: &Value, other: &Value) -> Vec<Difference> {
+    let ((js_ids, js), (other_ids, other)) = (entries(js), entries(other));
+    if js == other {
+        return Vec::new();
+    }
+    let whole = |kind: &str| {
+        let texts = (js.join("\n"), other.join("\n"));
+        Difference::new(kind, texts)
+    };
+    let (Some(js_ids), Some(other_ids)) = (js_ids, other_ids) else {
+        if js.len() != other.len() {
+            return vec![whole("number of entries")];
+        }
+        let sorted = |list: &[String]| {
+            let mut list = list.to_vec();
+            list.sort();
+            list
+        };
+        if sorted(&js) == sorted(&other) {
+            return vec![whole("order of entries")];
+        }
+        let pairs = js.into_iter().zip(other).filter(|(a, b)| a != b);
+        return pairs.map(Difference::between).collect();
+    };
+    let owned = |ids: &[&str]| ids.iter().map(|id| (*id).to_owned()).collect();
+    let mut found = Vec::new();
+    let places: BTreeMap<&str, usize> = other_ids.iter().copied().zip(0..).collect();
+    let mut common = Vec::new();
+    for (id, text) in js_ids.iter().copied().zip(&js) {
+        let Some(&place) = places.get(id) else {
+            continue;
+        };
+        common.push((id, place));
+        if *text != other[place] {
+            let texts = (text.clone(), other[place].clone());
+            let mut difference = Difference::between(texts);
+            difference.entries = owned(&[id]);
+            found.push(difference);
+        }
+    }
+    if common.len() < js.len().max(other.len()) {
+        let is_common = |id: &&&str| common.iter().any(|(other, _)| *other == **id);
+        let all = js_ids.iter().chain(&other_ids);
+        let first = all.copied().find(|id| !is_common(&id));
+        let mut difference = whole("number of entries");
+        difference.entries = owned(first.as_slice());
+        found.push(difference);
+    }
+    let turned = common.windows(2).find(|pair| pair[0].1 > pair[1].1);
+    if let Some(pair) = turned {
+        let mut difference = whole("order of entries");
+        difference.entries = owned(&[pair[0].0, pair[1].0]);
+        found.push(difference);
+    }
+    found
+}
+
+/// The differences between two answers at a place.
+pub fn differences(place: Place, js: &Value, other: &Value) -> Vec<Difference> {
     let error = |answer: &Value| answer["error"].as_str().map(crate::cause);
     if let (js, other) = (error(js), error(other))
         && (js.is_some() || other.is_some())
@@ -114,38 +207,21 @@ pub fn differences(place: Place, js: &Value, other: &Value) -> Vec<(String, Text
         let is_one = texts.0.is_empty() || texts.1.is_empty();
         let kind = format!("error '{}' > '{}'", texts.0, texts.1);
         return match is_one && place == Place::Bibliography {
-            true => vec![(kind, texts)],
+            true => vec![Difference::new(kind, texts)],
             false => Vec::new(),
         };
     }
-    let (js, other) = match place {
-        Place::Citation(i) => {
-            let text = |answer: &Value| {
-                let text = answer["citations"][i].as_str().unwrap_or_default();
-                vec![compare::unify(text).trim().to_owned()]
-            };
-            (text(js), text(other))
-        }
-        Place::Bibliography => (
-            compare::split(&js["bibliography"]),
-            compare::split(&other["bibliography"]),
-        ),
+    let Place::Citation(i) = place else {
+        return entry_differences(js, other);
     };
-    let all = || (js.join("\n"), other.join("\n"));
-    let sorted = |list: &[String]| {
-        let mut list = list.to_vec();
-        list.sort();
-        list
+    let text = |answer: &Value| {
+        let text = answer["citations"][i].as_str().unwrap_or_default();
+        compare::unify(text).trim().to_owned()
     };
-    if js == other {
-        Vec::new()
-    } else if js.len() != other.len() {
-        vec![("number of entries".to_owned(), all())]
-    } else if sorted(&js) == sorted(&other) {
-        vec![("order of entries".to_owned(), all())]
-    } else {
-        let pairs = js.into_iter().zip(other).filter(|(a, b)| a != b);
-        pairs.map(|texts| (kind(&texts), texts)).collect()
+    let texts = (text(js), text(other));
+    match texts.0 == texts.1 {
+        true => Vec::new(),
+        false => vec![Difference::between(texts)],
     }
 }
 
@@ -182,7 +258,7 @@ mod tests {
         };
         let kinds = |place, a: &Value, b: &Value| {
             let found = differences(place, a, b).into_iter();
-            found.map(|(kind, _)| kind).collect::<Vec<_>>()
+            found.map(|found| found.kind).collect::<Vec<_>>()
         };
         let js = answer("B &#38; C", &["One.", "Two."]);
         let other = answer("B &amp; C", &["One.", "Two"]);
@@ -193,6 +269,29 @@ mod tests {
         assert_eq!(
             kinds(Place::Bibliography, &js, &turned),
             ["order of entries"]
+        );
+        // One entry more at the start must not move all others.
+        let with_ids = |ids: &[&str], entries: &[&str]| {
+            let mut answer = answer("B", entries);
+            answer["entry_ids"] = json!(ids);
+            answer
+        };
+        let js = with_ids(&["a", "b", "c"], &["One.", "Two.", "Three."]);
+        let other = with_ids(&["c", "a", "b"], &["Three", "One.", "Two."]);
+        let found = differences(Place::Bibliography, &js, &other);
+        let found: Vec<_> = found
+            .iter()
+            .map(|d| (d.kind.as_str(), &d.entries))
+            .collect();
+        assert_eq!(found[0], ("'.' > ''", &vec!["c".to_owned()]));
+        let turned = vec!["b".to_owned(), "c".to_owned()];
+        assert_eq!(found[1..], [("order of entries", &turned)]);
+        let less = with_ids(&["a", "c"], &["One.", "Three."]);
+        let found = differences(Place::Bibliography, &js, &less);
+        assert_eq!(found.len(), 1);
+        assert_eq!(
+            (found[0].kind.as_str(), &found[0].entries[..]),
+            ("number of entries", &["b".to_owned()][..])
         );
         let failed = json!({ "error": "no" });
         assert!(kinds(Place::Citation(1), &js, &failed).is_empty());

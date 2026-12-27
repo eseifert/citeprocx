@@ -239,6 +239,7 @@ impl Engine for Citeprocx {
                 .bibliography()
                 .map(|entry| START.len() + or_nothing(entry.text).len() + END.len());
             let mut entries = String::with_capacity(sizes.sum::<usize>() + 100);
+            let mut ids = job.entry_ids.then(Vec::new);
             entries += "<div class=\"csl-bib-body\">\n";
             // citeproc-js only marks empty entries if the numbers would show
             // that something is missing. citeprocx leaves this to the caller.
@@ -248,12 +249,16 @@ impl Engine for Citeprocx {
                 if entry.text.is_empty() && !is_numeric {
                     continue;
                 }
+                if let Some(ids) = &mut ids {
+                    ids.push(entry.id.to_owned());
+                }
                 let text = or_nothing(entry.text);
                 for part in [START, text, END] {
                     entries += part;
                 }
             }
             out.bibliography = Some(entries + "</div>");
+            out.entry_ids = ids;
         }
         Ok(out)
     }

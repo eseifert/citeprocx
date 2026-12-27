@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use serde_json::{Map, Value, json};
 
-use crate::difference::{Place, differences};
+use crate::difference::{Difference, Place, differences};
 use crate::document::Document;
 use crate::engine::{Paths, Process, Spec, ask_with};
 use crate::{save, workers};
@@ -34,6 +34,8 @@ struct Case {
     document: Document,
     place: Place,
     kind: String,
+    /// The ids of the references whose entries show the difference.
+    entries: Vec<String>,
 }
 
 impl Document {
@@ -169,7 +171,7 @@ impl Engines {
         let without = |(i, parts): &(usize, Vec<Part>)| {
             let case = &cases[*i];
             let (document, place) = case.document.without(case.place, parts)?;
-            let kind = case.kind.clone();
+            let (kind, entries) = (case.kind.clone(), case.entries.clone());
             Some(Attempt {
                 index: *i,
                 parts: parts.clone(),
@@ -177,6 +179,7 @@ impl Engines {
                     document,
                     place,
                     kind,
+                    entries,
                 },
             })
         };
@@ -186,7 +189,7 @@ impl Engines {
         attempts.retain(|Attempt { case, .. }| {
             answers.next().is_some_and(|(js, other)| {
                 let found = differences(case.place, &js, &other);
-                found.iter().any(|(kind, _)| *kind == case.kind)
+                found.iter().any(|found| found.kind == case.kind)
             })
         });
         attempts
@@ -286,6 +289,11 @@ impl Case {
                 });
                 vec![parts]
             }
+            Place::Bibliography if !self.entries.is_empty() => {
+                let shows = |item: &Value| self.entries.iter().any(|id| item["id"] == **id);
+                parts.retain(|part| !matches!(part, Part::Item(i) if shows(&items[*i])));
+                vec![parts]
+            }
             Place::Bibliography if items.len() <= 20 => {
                 let items = (0..items.len()).map(Part::Item);
                 let only = |item: Part| {
@@ -314,11 +322,12 @@ pub fn report(paths: &Paths, engine: &str, documents: &[Document], most: usize) 
             let count = &mut counts[usize::from(place == Place::Bibliography)];
             count.1 += 1;
             count.0 += usize::from(!found.is_empty());
-            for (kind, _) in found {
+            for Difference { kind, entries, .. } in found {
                 let case = || Case {
                     document: document.clone(),
                     place,
                     kind: kind.clone(),
+                    entries,
                 };
                 let entry = kinds.entry(kind.clone());
                 let (styles, _) = entry.or_insert_with(|| (BTreeSet::new(), case()));
@@ -348,8 +357,8 @@ pub fn report(paths: &Paths, engine: &str, documents: &[Document], most: usize) 
     let mut all = Vec::new();
     for ((case, styles), (js, other)) in cases.iter().zip(styles).zip(engines.ask(&jobs)) {
         let mut found = differences(case.place, &js, &other).into_iter();
-        let texts = found.find(|(kind, _)| *kind == case.kind);
-        let (_, (js, other)) = texts.unwrap_or_default();
+        let texts = found.find(|found| found.kind == case.kind);
+        let (js, other) = texts.map(|found| found.texts).unwrap_or_default();
         let document = case.document.to_json();
         let count = match documents.len() {
             1 => String::new(),

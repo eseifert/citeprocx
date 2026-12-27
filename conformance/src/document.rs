@@ -75,6 +75,7 @@ impl Document {
             "lang": self.lang,
             "items": self.items,
             "citations": citations,
+            "entry_ids": true,
             // Styles of CSL-M need them for laws and cases.
             "modules": self.xml.contains("mlz1\""),
         })

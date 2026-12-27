@@ -55,6 +55,16 @@ function abbreviations(lists) {
   };
 }
 
+// The ids of the entries. citeproc-js also lists those of references without
+// any text, for which it returns no entry.
+function entryIds(engine, [params, entries]) {
+  const ids = params.entry_ids.map((ids) => ids.join(" "));
+  if (ids.length === entries.length) return ids;
+  const hasEntry = (value) =>
+    engine.makeBibliography({ include: [{ field: "id", value }] })?.[1].length > 0;
+  return ids.filter(hasEntry);
+}
+
 function render(job) {
   const items = new Map(job.items.map((i) => [String(i.id), i]));
   const sys = { retrieveLocale, retrieveItem: (id) => items.get(String(id)), ...job.options };
@@ -100,6 +110,7 @@ function render(job) {
   if (wantBibliography) {
     const bib = engine.makeBibliography();
     out.bibliography = bib ? bib[0].bibstart + bib[1].join("") + bib[0].bibend : null;
+    if (bib && job.entry_ids) out.entry_ids = entryIds(engine, bib);
   }
   return out;
 }
