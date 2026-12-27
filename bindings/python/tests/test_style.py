@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 import citeprocx
-from citeprocx import CiteprocError, Limits, Locale, Look, Style
+from citeprocx import CiteprocError, LimitError, Limits, Locale, Look, Style
 
 FILES = Path(__file__).parents[2] / "cases" / "files"
 
@@ -62,9 +62,12 @@ def test_errors() -> None:
     assert caught.value.kind == "syntax" and caught.value.offset is not None
     assert str(caught.value).endswith(f"(byte {caught.value.offset})")
     assert copy.copy(caught.value).kind == "syntax"
-    with pytest.raises(CiteprocError) as caught:
+    assert not isinstance(caught.value, LimitError)
+    with pytest.raises(LimitError) as over:
         Style.from_path(FILES / "notes.csl", Limits(xml_bytes=10))
-    assert caught.value.kind == "limit"
+    again = copy.copy(over.value)
+    assert isinstance(again, LimitError) and again.kind == "limit"
+    assert str(again) == str(over.value)
     with pytest.raises(ValueError, match="negative"):
         Style.parse("", Limits(xml_bytes=-1))
     with pytest.raises(FileNotFoundError):

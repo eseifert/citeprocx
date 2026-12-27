@@ -71,7 +71,7 @@ How the bibliography is laid out is up to the application. The style tells what 
 
 ## Errors
 
-`CiteprocError` is a `ValueError` whose `kind` is `"syntax"`, `"invalid"` or `"limit"`, and whose `offset` is the byte of the input at which the error is, if it is known. `Limits` change the upper bounds for the size of the input and the work. The defaults leave ample room above all published styles.
+`CiteprocError` is a `ValueError` whose `kind` is `"syntax"`, `"invalid"` or `"limit"`, and whose `offset` is the byte of the input at which the error is, if it is known. The one for limits has the class `LimitError`. `Limits` change the upper bounds for the size of the input and the work. The defaults leave ample room above all published styles.
 
 ## More
 

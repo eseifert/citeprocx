@@ -16,9 +16,9 @@ Kind: TypeAlias = Literal["syntax", "invalid", "limit"]
 class CiteprocError(ValueError):
     """Styles, locales or data that cannot be used.
 
-    ``kind`` is ``"syntax"`` if the input is not well-formed, ``"limit"`` if it
-    exceeds one of the :class:`Limits`, and otherwise ``"invalid"``. ``offset``
-    is the byte of the input at which the error is, if it is known.
+    ``kind`` is ``"syntax"`` if the input is not well-formed, ``"limit"`` for a
+    :class:`LimitError`, and otherwise ``"invalid"``. ``offset`` is the byte of
+    the input at which the error is, if it is known.
     """
 
     kind: Kind
@@ -32,6 +32,13 @@ class CiteprocError(ValueError):
     def __str__(self) -> str:
         message = str(self.args[0])
         return message if self.offset is None else f"{message} (byte {self.offset})"
+
+
+class LimitError(CiteprocError):
+    """Input that exceeds one of the :class:`Limits`."""
+
+    def __init__(self, message: str, kind: Kind = "limit", offset: int | None = None) -> None:
+        super().__init__(message, kind, offset)
 
 
 _ABI_VERSION = 1
@@ -67,7 +74,8 @@ def _raise(error: c_void_p, status: int) -> NoReturn:
     finally:
         _error_free(error)
     if status in _KINDS:
-        raise CiteprocError(message, _KINDS[status], offset.value if has_offset else None)
+        error_type = LimitError if _KINDS[status] == "limit" else CiteprocError
+        raise error_type(message, _KINDS[status], offset.value if has_offset else None)
     if status == 4:
         raise ValueError(message)
     raise RuntimeError(message)

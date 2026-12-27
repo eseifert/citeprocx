@@ -6,6 +6,10 @@ Changes of the rendered text have a section of their own, because applications m
 
 ## [Unreleased]
 
+### Added
+
+- Python: `LimitError`, a `CiteprocError` for input that exceeds a limit
+
 ### Changed
 
 - The bibliography entry in a result of `render_each` is `text` instead of `entry` in all languages, like the text of an `Entry`

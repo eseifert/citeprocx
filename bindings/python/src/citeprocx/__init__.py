@@ -8,7 +8,7 @@ work that it causes.
 
 from . import csl_json
 from ._document import Document, render_bibliography
-from ._library import CiteprocError
+from ._library import CiteprocError, LimitError
 from ._style import Locale, Style
 from ._types import (
     Authors,
@@ -36,6 +36,7 @@ __all__ = [
     "Entry",
     "Format",
     "Languages",
+    "LimitError",
     "Limits",
     "Locale",
     "Look",
