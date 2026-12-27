@@ -155,10 +155,10 @@ static void separate_references() {
     document.set_links(true);
     const auto data = cpx::References::parse(
         R"([{"id":"a","type":"book","title":"A","DOI":"10.1/a"},{"id":"b","type":"book","title":"B"}])");
-    const auto rendered = document.render_each(data);
-    CHECK(rendered.size() == 2 && rendered[1].label == "1. ");
+    auto rendered = document.render_each(data);
+    CHECK(rendered.size() == 2 && rendered[1]->label == "1. ");
     std::string link;
-    for (const cpx::Run &run : cpx::parse_runs(rendered[0].text)) {
+    for (const cpx::Run &run : cpx::parse_runs(rendered[0]->text)) {
         link += run.text == "10.1/a" ? run.link : "";
     }
     CHECK(link == "https://doi.org/10.1/a");
@@ -167,9 +167,19 @@ static void separate_references() {
     document.update();
     const auto entries = document.bibliography();
     CHECK(entries.size() == 2 && entries[1].id == "b" && entries[1].label == "2. ");
-    CHECK(cpx::parse_runs(rendered[1].citation)[0].text == "B");
-    CHECK(document.render_each_json(R"({"id":"c","title":"C"})")[0].label == "1. ");
+    CHECK(cpx::parse_runs(rendered[1]->citation)[0].text == "B");
+    CHECK(document.render_each_json(R"({"id":"c","title":"C"})")[0]->label == "1. ");
     CHECK(document.citation_count() == 0);
+
+    cpx::Limits limits;
+    limits.set(CPX_LIMIT_OUTPUT_BYTES, 20);
+    cpx::Document small(cpx::Style(STYLE), {}, cpx::Format::html, std::nullopt, limits);
+    const std::string title(30, 'x');
+    auto each = small.render_each_json(R"([{"id":"a","title":"A"},{"id":"b","title":")" +
+                                       title + R"("},{"id":"c","title":"A"}])");
+    CHECK(each.size() == 3 && each[0] && !each[1] && each[2]);
+    CHECK(each[1].error().status() == CPX_ERROR_LIMIT);
+    CHECK(each[0]->text == each[2]->text);
 }
 
 static void languages() {

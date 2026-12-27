@@ -324,17 +324,23 @@ unsafe fn step(input: &mut Input, state: &mut State) {
             }
             37 => _ = call(|e| cpx_document_set_links(*document, input.byte() % 2 == 1, e)),
             38 => {
-                let (mut citations, mut entries, mut labels) = (null_mut(), null_mut(), null_mut());
+                let [mut citations, mut entries, mut labels, mut errors] = [null_mut(); 4];
                 let all = (&raw mut citations, &raw mut entries, &raw mut labels);
+                let failed = match input.byte() % 2 {
+                    0 => &raw mut errors,
+                    _ => null_mut(),
+                };
                 let is_ok = match input.byte() % 2 {
                     0 => call(|e| {
-                        cpx_document_render_each(*document, *references, all.0, all.1, all.2, e)
+                        cpx_document_render_each(
+                            *document, *references, all.0, all.1, all.2, failed, e,
+                        )
                     }),
                     _ => {
                         let (json, length) = input.text();
                         call(|e| {
                             cpx_document_render_each_json(
-                                *document, json, length, all.0, all.1, all.2, e,
+                                *document, json, length, all.0, all.1, all.2, failed, e,
                             )
                         })
                     }
@@ -342,9 +348,12 @@ unsafe fn step(input: &mut Input, state: &mut State) {
                 assert_eq!(is_ok, !citations.is_null());
                 assert_eq!(cpx_texts_count(citations), cpx_texts_count(entries));
                 assert_eq!(cpx_texts_count(citations), cpx_texts_count(labels));
-                take(citations);
-                take(entries);
-                take(labels);
+                if is_ok && !failed.is_null() {
+                    assert_eq!(cpx_texts_count(citations), cpx_texts_count(errors));
+                }
+                for list in [citations, entries, labels, errors] {
+                    take(list);
+                }
             }
             _ => update(*document),
         }

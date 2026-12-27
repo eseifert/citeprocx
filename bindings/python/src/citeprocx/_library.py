@@ -41,7 +41,7 @@ class LimitError(CiteprocError):
         super().__init__(message, kind, offset)
 
 
-_ABI_VERSION = 1
+_ABI_VERSION = 2
 _NAMES = {"darwin": "libciteprocx.dylib", "win32": "citeprocx.dll"}
 _PATH = str(Path(__file__).with_name(_NAMES.get(sys.platform, "libciteprocx.so")))
 
@@ -184,7 +184,7 @@ document_bibliography = _fallible(_slow, "document_bibliography", c_void_p, _OUT
 document_labels = _fallible(_slow, "document_labels", c_void_p, _OUT)
 document_render_citation = _fallible(_slow, "document_render_citation", c_void_p, c_void_p, _OUT)
 document_render_each_json = _fallible(
-    _slow, "document_render_each_json", c_void_p, *_TEXT, _OUT, _OUT, _OUT
+    _slow, "document_render_each_json", c_void_p, *_TEXT, _OUT, _OUT, _OUT, _OUT
 )
 document_free = _declare(_slow, "document_free", None, c_void_p)
 

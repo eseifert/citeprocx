@@ -50,6 +50,12 @@ function languages(array $value): Languages
     return new Languages(...$value);
 }
 
+function error(Citeprocx\Exception $error): array
+{
+    preg_match('/(\w+)Exception$/', get_class($error), $kind);
+    return ["error" => strtolower($kind[1])];
+}
+
 function pairs(array $texts): array
 {
     return array_map(null, array_keys($texts), $texts);
@@ -76,7 +82,9 @@ function act(Document $document, array $step, array $case, array $limits): ?arra
             case "render": return ["text" => $document->render($citation)];
             case "render_each":
                 return ["each" => array_map(
-                    fn ($item) => [$item->citation, $item->text, $item->label],
+                    fn ($item) => $item instanceof Citeprocx\Exception
+                        ? error($item)
+                        : [$item->citation, $item->text, $item->label],
                     $document->renderEach($step["references"]),
                 )];
             case "update":
@@ -89,8 +97,7 @@ function act(Document $document, array $step, array $case, array $limits): ?arra
             default: throw new Error("unknown step $step[do]");
         }
     } catch (Citeprocx\Exception $error) {
-        preg_match('/(\w+)Exception$/', get_class($error), $kind);
-        return ["error" => strtolower($kind[1])];
+        return error($error);
     }
     return null;
 }

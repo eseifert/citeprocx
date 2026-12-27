@@ -33,11 +33,11 @@ const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
 
 const CODES: Record<number, ErrorCode> = { 1: "syntax", 2: "invalid", 3: "limit" };
 
-// The first bytes of the scratch memory are places for up to three results.
+// The first bytes of the scratch memory are places for up to four results.
 const RESULT = 0;
-const LENGTH = 12;
-const FAILURE = 16;
-const FIRST_ARGUMENT = 20;
+const LENGTH = 16;
+const FAILURE = 20;
+const FIRST_ARGUMENT = 24;
 const SCRATCH = 16 * 1024;
 
 /**
@@ -56,7 +56,7 @@ export class Library {
 
   constructor(module: WebAssembly.Module) {
     this.#exports = new WebAssembly.Instance(module).exports as Exports;
-    if (this.#exports.cpx_abi_version!() !== 1) {
+    if (this.#exports.cpx_abi_version!() !== 2) {
       throw new Error("the WebAssembly module does not belong to this version of citeprocx");
     }
     this.#scratch = this.#exports.cpx_memory_new!(SCRATCH);
@@ -124,9 +124,9 @@ export class Library {
     return this.#read(RESULT);
   }
 
-  /** Calls a function that makes several lists of texts, up to three. */
+  /** Calls a function that makes several lists of texts, up to four. */
   lists(count: number, name: `cpx_${string}`, ...values: number[]): string[][] {
-    const places = [0, 4, 8].slice(0, count);
+    const places = [0, 4, 8, 12].slice(0, count);
     this.run(name, ...values, ...places.map((place) => this.#scratch + place));
     const lists = places.map((place) => this.#read(place));
     try {

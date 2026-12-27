@@ -50,8 +50,10 @@ class TestCases < Minitest::Test
   def answer(document, step)
     act(document, step)
   rescue Citeprocx::Error => e
-    { error: e.class.name[/(\w+)Error/, 1].downcase }
+    error(e)
   end
+
+  def error(error) = { error: error.class.name[/(\w+)Error/, 1].downcase }
 
   def act(document, step)
     citation = citation(step[:citation]) if step[:citation]
@@ -69,7 +71,8 @@ class TestCases < Minitest::Test
     when "set_style" then document.set_style(style(step), **options(step))
     when "render" then return { text: document.render(citation) }
     when "render_each"
-      return { each: document.render_each(step[:references]).map { |item| item.to_h.values } }
+      each = document.render_each(step[:references])
+      return { each: each.map { |x| x.is_a?(Citeprocx::Error) ? error(x) : x.to_h.values } }
     when "update" then return changes(document.update)
     else flunk("unknown step #{step[:do]}")
     end

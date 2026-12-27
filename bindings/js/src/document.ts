@@ -309,18 +309,21 @@ export class Document implements Disposable, Iterable<string> {
    * lists whose items stand on their own, such as the results of a search. The
    * document does not get the references, and those that it has make no
    * difference.
+   *
+   * One that exceeds a limit has an error in its place, which is returned and not
+   * thrown.
    */
-  renderEach(references: References): Rendered[] {
+  renderEach(references: References): (Rendered | CiteprocError)[] {
     const { library: lib, address } = this.#open();
     const json = jsonOf(references);
-    const [citations, texts, labels] = lib.with(() =>
-      lib.lists(3, "cpx_document_render_each_json", address, ...lib.pass(json)),
+    const [citations, texts, labels, errors] = lib.with(() =>
+      lib.lists(4, "cpx_document_render_each_json", address, ...lib.pass(json)),
     );
-    return citations!.map((citation, i) => ({
-      citation,
-      text: texts![i]!,
-      label: labels![i]!,
-    }));
+    return citations!.map((citation, i) =>
+      errors![i]
+        ? new CiteprocError(errors![i], "limit")
+        : { citation, text: texts![i]!, label: labels![i]! },
+    );
   }
 }
 

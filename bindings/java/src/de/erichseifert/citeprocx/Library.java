@@ -76,7 +76,7 @@ final class Library {
     static final Function DOCUMENT_RENDER_CITATION =
             new Function("cpx_document_render_citation", "ipppp");
     static final Function DOCUMENT_RENDER_EACH =
-            new Function("cpx_document_render_each", "ipppppp");
+            new Function("cpx_document_render_each", "ippppppp");
     static final Function DOCUMENT_FREE = new Function("cpx_document_free", "vp");
     static final Function LANGUAGES_NEW = new Function("cpx_languages_new", "p");
     static final Function LANGUAGES_ADD = new Function("cpx_languages_add", "ipipsp");
@@ -197,7 +197,7 @@ final class Library {
                             .downcallHandle(
                                     symbols.find("cpx_abi_version").orElseThrow(),
                                     FunctionDescriptor.of(INT));
-            if ((int) version.invokeExact() != 1) {
+            if ((int) version.invokeExact() != 2) {
                 throw new UnsatisfiedLinkError("the library does not belong to this version");
             }
             return symbols;

@@ -3,7 +3,7 @@ use std::ffi::c_char;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 
-use citeprocx::{Abbreviations, Document, Limits, OutputFormat, Reference, Rendered, Style};
+use citeprocx::{Abbreviations, Document, Error, Limits, OutputFormat, Reference, Rendered, Style};
 
 use crate::boundary::{Out, array, bytes, free, give, guard, handle, handle_mut, optional, text};
 use crate::changes::cpx_changes;
@@ -668,13 +668,16 @@ pub unsafe extern "C" fn cpx_document_labels(
 /// those that it has make no difference.
 ///
 /// Each list has one text for each reference, in the same order: a citation,
-/// the entry of the bibliography, and the label as in `cpx_document_labels`.
-/// Pass null for a list that you do not need.
+/// the entry of the bibliography, the label as in `cpx_document_labels`, and
+/// what is wrong. That is empty, except for a reference that exceeds a limit,
+/// which has no other texts. Pass null for a list that you do not need. Without
+/// `errors`, such a reference makes the whole call fail with `CPX_ERROR_LIMIT`.
 ///
 /// # Safety
 ///
 /// `document` must be a document and `references` a list that were not freed,
-/// and `citations`, `entries`, `labels` and `error` null or valid for writing.
+/// and `citations`, `entries`, `labels`, `errors` and `error` null or valid for
+/// writing.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn cpx_document_render_each(
     document: *mut cpx_document,
@@ -682,16 +685,15 @@ pub unsafe extern "C" fn cpx_document_render_each(
     citations: *mut *mut cpx_texts,
     entries: *mut *mut cpx_texts,
     labels: *mut *mut cpx_texts,
+    errors: *mut *mut cpx_texts,
     error: *mut *mut cpx_error,
 ) -> cpx_status {
     // SAFETY: the caller guarantees it for all arguments.
     unsafe {
-        let lists = [citations, entries, labels].map(|list| Out::new(list).ok());
+        let lists = [citations, entries, labels, errors].map(|list| Out::new(list).ok());
         change(document, error, |document, _| {
             let references = handle(references)?.list.iter().cloned();
-            let each = document.render_each(references)?.into_iter();
-            give_each(&each.collect::<Result<Vec<_>, _>>()?, lists);
-            Ok(())
+            give_each(&document.render_each(references)?, lists)
         })
     }
 }
@@ -701,8 +703,8 @@ pub unsafe extern "C" fn cpx_document_render_each(
 /// # Safety
 ///
 /// `document` must be a document that was not freed, `json` must point to
-/// `length` bytes, and `citations`, `entries`, `labels` and `error` must be null
-/// or valid for writing.
+/// `length` bytes, and `citations`, `entries`, `labels`, `errors` and `error`
+/// must be null or valid for writing.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn cpx_document_render_each_json(
     document: *mut cpx_document,
@@ -711,32 +713,41 @@ pub unsafe extern "C" fn cpx_document_render_each_json(
     citations: *mut *mut cpx_texts,
     entries: *mut *mut cpx_texts,
     labels: *mut *mut cpx_texts,
+    errors: *mut *mut cpx_texts,
     error: *mut *mut cpx_error,
 ) -> cpx_status {
     // SAFETY: the caller guarantees it for all arguments.
     unsafe {
-        let lists = [citations, entries, labels].map(|list| Out::new(list).ok());
+        let lists = [citations, entries, labels, errors].map(|list| Out::new(list).ok());
         change(document, error, |document, limits| {
             let references = Reference::parse_all(bytes(json, length)?, limits)?;
-            let each = document.render_each(references)?.into_iter();
-            give_each(&each.collect::<Result<Vec<_>, _>>()?, lists);
-            Ok(())
+            give_each(&document.render_each(references)?, lists)
         })
     }
 }
 
-/// Gives the texts to those who want them.
-fn give_each(all: &[Rendered], lists: [Option<Out<cpx_texts>>; 3]) {
-    let parts: [fn(&Rendered) -> &str; 3] = [
-        |rendered| &rendered.citation,
-        |rendered| &rendered.text,
-        |rendered| &rendered.label,
+type Each = Result<Rendered, Error>;
+
+/// Gives the texts to those who want them. If they do not want the errors, the
+/// first one is returned, so that nobody takes its empty texts for a result.
+fn give_each(all: &[Each], lists: [Option<Out<cpx_texts>>; 4]) -> Result<(), Failure> {
+    if lists[3].is_none() {
+        for each in all {
+            each.as_ref().map_err(Clone::clone)?;
+        }
+    }
+    let parts: [fn(&Each) -> &str; 4] = [
+        |each| each.as_ref().map_or("", |rendered| &rendered.citation),
+        |each| each.as_ref().map_or("", |rendered| &rendered.text),
+        |each| each.as_ref().map_or("", |rendered| &rendered.label),
+        |each| each.as_ref().err().map_or("", |error| error.message()),
     ];
     for (list, part) in lists.into_iter().zip(parts) {
         if let Some(list) = list {
             list.set(all.iter().map(part).collect());
         }
     }
+    Ok(())
 }
 
 /// Renders a citation without adding it to the document, for example for a

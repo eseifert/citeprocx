@@ -68,7 +68,7 @@ A document can also be used as an array with the texts of its citations: `$docum
 
 A citation is the `id` of a reference, a `Cite` with locator, label, prefix and suffix, or an array of them. The number of a footnote or endnote is the argument `note`. References are arrays with the names of CSL-JSON, or CSL-JSON itself, which is faster. For a sentence such as “Doe (1999) says”, a cite with `authors` set to `Authors::Hidden` leaves out the authors, and one with `Authors::Only` shows nothing else.
 
-`$document->renderEach($references)` renders each reference as if it were the only one, for example for the results of a search. It returns the citation and the bibliography entry of each and does not change the document, so one document is enough for all of them.
+`$document->renderEach($references)` renders each reference as if it were the only one, for example for the results of a search. It returns the citation and the bibliography entry of each and does not change the document, so one document is enough for all of them. One that exceeds a limit does not stop the others, but has a `LimitException` in its place, so check with `instanceof`.
 
 ## Styles and locales
 

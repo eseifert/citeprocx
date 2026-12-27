@@ -174,9 +174,12 @@ func (s *step) act(t *testing.T, d *Document, references []byte, limits Limits) 
 		return map[string]any{"text": text}, err
 	case "render_each":
 		each, err := d.RenderEachJSON(s.References)
-		texts := make([][3]string, len(each))
+		texts := make([]any, len(each))
 		for n, r := range each {
 			texts[n] = [3]string{r.Citation, r.Text, r.Label}
+			if r.Err != nil {
+				texts[n] = map[string]string{"error": errors.Unwrap(r.Err).Error()}
+			}
 		}
 		return map[string]any{"each": texts}, err
 	case "update":

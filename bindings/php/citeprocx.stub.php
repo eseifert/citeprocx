@@ -512,7 +512,10 @@ namespace Citeprocx {
          * Renders each reference as if it were the only one in a document, for example
          * for the results of a search. The document does not get the references, and
          * those that it has make no difference.
-         * @return list<Rendered>
+         *
+         * One that exceeds a limit has a LimitException in its place, which is returned
+         * and not thrown.
+         * @return list<Rendered|LimitException>
          */
         public function renderEach(array|string $references): array
         {

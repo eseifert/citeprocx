@@ -155,12 +155,34 @@
       "do": "render_each",
       "references": [
         {
+          "id": "b",
+          "title": "B"
+        },
+        {
           "id": "a",
           "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        },
+        {
+          "id": "c",
+          "title": "C"
         }
       ],
       "expect": {
-        "error": "limit"
+        "each": [
+          [
+            "[1]",
+            "<div class=\"csl-left-margin\">1. </div><div class=\"csl-right-inline\"><i>B</i>.</div>",
+            "1. "
+          ],
+          {
+            "error": "limit"
+          },
+          [
+            "[1]",
+            "<div class=\"csl-left-margin\">1. </div><div class=\"csl-right-inline\"><i>C</i>.</div>",
+            "1. "
+          ]
+        ]
       }
     }
   ],

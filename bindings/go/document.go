@@ -427,6 +427,8 @@ func (d *Document) Render(citation Citation) (string, error) {
 // RenderEach renders each reference as if it were the only one in a document. This
 // is for lists whose items stand on their own, such as the results of a search. The
 // document does not get the references, and those that it has make no difference.
+//
+// One that exceeds a limit has an error in [Rendered.Err].
 func (d *Document) RenderEach(references ...Reference) ([]Rendered, error) {
 	raw, err := listOf(references)
 	if err != nil {
@@ -439,13 +441,16 @@ func (d *Document) RenderEach(references ...Reference) ([]Rendered, error) {
 func (d *Document) RenderEachJSON(references []byte) ([]Rendered, error) {
 	return use(d, func(i *instance) ([]Rendered, error) {
 		text, length := pass(i, references)
-		lists, err := i.lists(3, "cpx_document_render_each_json", d.handle, text, length)
+		lists, err := i.lists(4, "cpx_document_render_each_json", d.handle, text, length)
 		if err != nil {
 			return nil, err
 		}
 		all := make([]Rendered, len(lists[0]))
 		for n := range all {
 			all[n] = Rendered{Citation: lists[0][n], Text: lists[1][n], Label: lists[2][n]}
+			if message := lists[3][n]; message != "" {
+				all[n].Err = newError(ErrLimit, "%s", message)
+			}
 		}
 		return all, nil
 	})

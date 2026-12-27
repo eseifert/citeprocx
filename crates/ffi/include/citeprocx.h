@@ -34,7 +34,7 @@
 #include <stdint.h>
 
 // Changes with every incompatible change of the functions in this header.
-#define CPX_ABI_VERSION 1
+#define CPX_ABI_VERSION 2
 
 // Part of a cite: the place in the source, for example a page. It may start
 // with an abbreviated label, as in "vol. 3".
@@ -657,18 +657,22 @@ cpx_status cpx_document_labels(const cpx_document *document,
 // those that it has make no difference.
 //
 // Each list has one text for each reference, in the same order: a citation,
-// the entry of the bibliography, and the label as in `cpx_document_labels`.
-// Pass null for a list that you do not need.
+// the entry of the bibliography, the label as in `cpx_document_labels`, and
+// what is wrong. That is empty, except for a reference that exceeds a limit,
+// which has no other texts. Pass null for a list that you do not need. Without
+// `errors`, such a reference makes the whole call fail with `CPX_ERROR_LIMIT`.
 //
 // # Safety
 //
 // `document` must be a document and `references` a list that were not freed,
-// and `citations`, `entries`, `labels` and `error` null or valid for writing.
+// and `citations`, `entries`, `labels`, `errors` and `error` null or valid for
+// writing.
 cpx_status cpx_document_render_each(cpx_document *document,
                                     const cpx_references *references,
                                     cpx_texts **citations,
                                     cpx_texts **entries,
                                     cpx_texts **labels,
+                                    cpx_texts **errors,
                                     cpx_error **error);
 
 // The same for CSL-JSON, without a list. The limits of the document apply.
@@ -676,14 +680,15 @@ cpx_status cpx_document_render_each(cpx_document *document,
 // # Safety
 //
 // `document` must be a document that was not freed, `json` must point to
-// `length` bytes, and `citations`, `entries`, `labels` and `error` must be null
-// or valid for writing.
+// `length` bytes, and `citations`, `entries`, `labels`, `errors` and `error`
+// must be null or valid for writing.
 cpx_status cpx_document_render_each_json(cpx_document *document,
                                          const char *json,
                                          size_t length,
                                          cpx_texts **citations,
                                          cpx_texts **entries,
                                          cpx_texts **labels,
+                                         cpx_texts **errors,
                                          cpx_error **error);
 
 // Renders a citation without adding it to the document, for example for a

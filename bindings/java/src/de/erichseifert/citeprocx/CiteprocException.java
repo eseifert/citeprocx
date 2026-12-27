@@ -3,7 +3,7 @@ package de.erichseifert.citeprocx;
 import java.util.OptionalLong;
 
 /** Styles, locales or data that cannot be used. */
-public final class CiteprocException extends RuntimeException {
+public final class CiteprocException extends RuntimeException implements RenderResult {
     private static final long serialVersionUID = 1;
 
     /** What is wrong with the input. */

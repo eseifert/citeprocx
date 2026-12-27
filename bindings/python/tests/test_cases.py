@@ -8,7 +8,17 @@ from typing import Any
 import pytest
 
 import citeprocx
-from citeprocx import Citation, Cite, Document, Languages, Limits, Locale, Style, Versions
+from citeprocx import (
+    Citation,
+    Cite,
+    Document,
+    Languages,
+    LimitError,
+    Limits,
+    Locale,
+    Style,
+    Versions,
+)
 
 CASES = Path(__file__).parents[2] / "cases"
 FILES = CASES / "files"
@@ -39,6 +49,10 @@ def languages_of(value: dict[str, Any]) -> Languages:
     return Languages(**{name: convert(name) for name in value})
 
 
+def error_of(error: citeprocx.CiteprocError) -> dict[str, str]:
+    return {"error": error.kind}
+
+
 def act(document: Document, step: dict[str, Any], references: Any, limits: Limits) -> Any:
     match step:
         case {"do": "add_references", "references": more}:
@@ -65,7 +79,8 @@ def act(document: Document, step: dict[str, Any], references: Any, limits: Limit
         case {"do": "render", "citation": citation}:
             return {"text": document.render(citation_of(citation))}
         case {"do": "render_each", "references": more}:
-            return {"each": [list(item) for item in document.render_each(more)]}
+            each = document.render_each(more)
+            return {"each": [error_of(x) if isinstance(x, LimitError) else list(x) for x in each]}
         case {"do": "update"}:
             changes = document.update()
             return {
@@ -108,7 +123,7 @@ def test_case(path: Path) -> None:
             try:
                 answer = act(document, step, references, limits)
             except citeprocx.CiteprocError as error:
-                answer = {"error": error.kind}
+                answer = error_of(error)
             assert answer == step.get("expect")
         bibliography = document.bibliography
         assert list(document) == case["citations"]

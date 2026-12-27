@@ -159,6 +159,6 @@ module Citeprocx
       | () -> Enumerator[String, self]
     def bibliography: () -> Array[Entry]
     def render: (citable citation, ?note: Integer?) -> String
-    def render_each: (references references) -> Array[Rendered]
+    def render_each: (references references) -> Array[Rendered | LimitError]
   end
 end

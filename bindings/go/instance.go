@@ -60,12 +60,12 @@ func compile() (compiled, error) {
 
 const scratchSize = 16 * 1024
 
-// The first bytes of the scratch memory are places for up to three results.
+// The first bytes of the scratch memory are places for up to four results.
 const (
 	result        = 0
-	resultLength  = 12
-	failure       = 16
-	firstArgument = 20
+	resultLength  = 16
+	failure       = 20
+	firstArgument = 24
 )
 
 type span struct{ address, size uint32 }
@@ -101,7 +101,7 @@ func newInstance() (*instance, error) {
 		return nil, err
 	}
 	i := &instance{module: m, memory: m.Memory(), functions: map[string]api.Function{}}
-	if i.call("cpx_abi_version") != 1 {
+	if i.call("cpx_abi_version") != 2 {
 		i.close()
 		return nil, newError(ErrInternal, "the module does not belong to this version of the package")
 	}
@@ -296,9 +296,9 @@ func (i *instance) take(list uint32) []string {
 	return texts
 }
 
-// lists calls a function that makes several lists of texts, up to three.
+// lists calls a function that makes several lists of texts, up to four.
 func (i *instance) lists(count int, name string, values ...uint32) ([][]string, error) {
-	places := []uint32{result, result + 4, result + 8}[:count]
+	places := []uint32{result, result + 4, result + 8, result + 12}[:count]
 	for _, place := range places {
 		values = append(values, i.scratch+place)
 	}

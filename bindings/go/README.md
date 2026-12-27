@@ -98,7 +98,7 @@ func run() error {
 
 The [output formats](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md) need different things from the document around them. HTML is escaped, so it can become a `template.HTML`. Plain text is not, so leave it a `string` and let `html/template` escape it. With `WithLinks()`, addresses and identifiers such as a DOI [become links](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md#links).
 
-`RenderEach` renders each reference as if it were the only one, for example for the results of a search. It returns the citation and the bibliography entry of each and does not change the document, so one document is enough for all of them.
+`RenderEach` renders each reference as if it were the only one, for example for the results of a search. It returns the citation and the bibliography entry of each and does not change the document, so one document is enough for all of them. One that exceeds a limit does not stop the others, but has an error in `Err` instead of texts.
 
 ## Styles and locales
 

@@ -57,7 +57,11 @@ function act(
       return { text: document.render(step.citation) };
     case "render_each": {
       const each = document.renderEach(step.references);
-      return { each: each.map(({ citation, text, label }) => [citation, text, label]) };
+      return {
+        each: each.map((x) =>
+          x instanceof citeprocx.CiteprocError ? { error: x.code } : [x.citation, x.text, x.label],
+        ),
+      };
     }
     case "update": {
       const { citations, entries, order } = document.update();

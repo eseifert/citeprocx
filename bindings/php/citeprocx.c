@@ -128,6 +128,18 @@ bool citeprocx_ok(cpx_status status, cpx_error *const *place)
 	return false;
 }
 
+/* Makes an exception without throwing it. Takes over the message. */
+void citeprocx_new_limit_error(zval *object, zend_string *message)
+{
+	zval value;
+	object_init_ex(object, ce_limit);
+	ZVAL_STR(&value, message);
+	zend_update_property(zend_ce_exception, Z_OBJ_P(object), ZEND_STRL("message"), &value);
+	zval_ptr_dtor(&value);
+	ZVAL_NULL(&value);
+	zend_update_property(ce_exception, Z_OBJ_P(object), ZEND_STRL("offset"), &value);
+}
+
 /* Copies one text. */
 zend_string *citeprocx_text(const cpx_texts *texts, size_t index)
 {

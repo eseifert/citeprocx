@@ -517,18 +517,26 @@ public final class Document implements AutoCloseable {
      * items stand on their own, such as the results of a search. The document does not get the
      * references, and those that it has make no difference.
      *
+     * <p>One that exceeds a limit has a {@link CiteprocException} in its place, which is returned
+     * and not thrown.
+     *
      * @param references the references
      * @return the texts of each of them, in the same order
      */
-    public List<Rendered> renderEach(References references) {
+    public List<RenderResult> renderEach(References references) {
         return use(call -> {
-            var lists = call.lists(3, Library.DOCUMENT_RENDER_EACH, handle, references.handle);
+            var lists = call.lists(4, Library.DOCUMENT_RENDER_EACH, handle, references.handle);
             var citations = lists.get(0);
             var texts = lists.get(1);
             var labels = lists.get(2);
-            List<Rendered> all = new ArrayList<>(citations.size());
+            var errors = lists.get(3);
+            List<RenderResult> all = new ArrayList<>(citations.size());
             for (int i = 0; i < citations.size(); i++) {
-                all.add(new Rendered(citations.get(i), texts.get(i), labels.get(i)));
+                all.add(
+                        errors.get(i).isEmpty()
+                                ? new Rendered(citations.get(i), texts.get(i), labels.get(i))
+                                : new CiteprocException(
+                                        errors.get(i), CiteprocException.Kind.LIMIT, -1));
             }
             return java.util.Collections.unmodifiableList(all);
         });

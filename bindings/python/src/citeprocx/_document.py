@@ -274,20 +274,26 @@ class Document(Sequence[str]):
         finally:
             lib.citation_free(new)
 
-    def render_each(self, references: References) -> list[Rendered]:
+    def render_each(self, references: References) -> list[Rendered | lib.LimitError]:
         """Renders each reference as if it were the only one in a document.
 
         This is for lists whose items stand on their own, such as the results of
         a search. The document does not get the references, and those that it has
         make no difference.
+
+        One that exceeds a limit has a :class:`LimitError` in its place, which is
+        returned and not raised.
         """
         data = json_of(references)
         with self._lock:
             handle = self._open()
             lists = _lists(
-                3, lambda *out: lib.document_render_each_json(handle, data, len(data), *out)
+                4, lambda *out: lib.document_render_each_json(handle, data, len(data), *out)
             )
-        return list(map(Rendered, *lists))
+        return [
+            lib.LimitError(error) if error else Rendered(*texts)
+            for *texts, error in zip(*lists, strict=True)
+        ]
 
 
 def render_bibliography(

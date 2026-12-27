@@ -1,5 +1,5 @@
 /* This is a generated file, edit citeprocx.stub.php instead.
- * Stub hash: 973d667de7d35db7fda12e391da63e638bd98d4a */
+ * Stub hash: f7ac0e98dc640bf546fe81b4bb994b67ef7d0d49 */
 
 #include "zend_enum.h"
 

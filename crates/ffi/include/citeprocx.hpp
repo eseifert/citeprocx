@@ -76,7 +76,8 @@ private:
     std::optional<std::size_t> offset_;
 };
 
-/// The value of a function whose name starts with `try_`, or why it failed.
+/// The value of a function whose name starts with `try_`, or of one reference in
+/// Document::render_each, or why there is none.
 template <typename T> class Result {
 public:
     Result(T value) : content_(std::move(value)) {}
@@ -656,13 +657,13 @@ public:
         return combine<Entry>(raw_ids, raw_texts, raw_labels);
     }
     /// Renders each reference as if it were the only one in a document that
-    /// cites it once. The references are not added. See
-    /// cpx_document_render_each.
-    std::vector<Rendered> render_each(const References &references) {
+    /// cites it once. The references are not added. One that exceeds a limit has
+    /// an error in its place. See cpx_document_render_each.
+    std::vector<Result<Rendered>> render_each(const References &references) {
         return rendered(cpx_document_render_each, references.c_handle());
     }
     /// The same with references from CSL-JSON.
-    std::vector<Rendered> render_each_json(std::string_view json) {
+    std::vector<Result<Rendered>> render_each_json(std::string_view json) {
         return rendered(cpx_document_render_each_json, json.data(),
                         json.size());
     }
@@ -691,16 +692,30 @@ private:
     }
     /// `source` is what the function expects behind the document.
     template <typename Function, typename... Source>
-    std::vector<Rendered> rendered(Function function, Source... source) {
+    std::vector<Result<Rendered>> rendered(Function function,
+                                           Source... source) {
         cpx_texts *raw_citations = nullptr;
         cpx_texts *raw_entries = nullptr;
         cpx_texts *raw_labels = nullptr;
+        cpx_texts *raw_errors = nullptr;
         detail::call(function, handle_.get(), source..., &raw_citations,
-                     &raw_entries, &raw_labels);
+                     &raw_entries, &raw_labels, &raw_errors);
         const detail::Texts citation_list(raw_citations);
         const detail::Texts entry_list(raw_entries);
         const detail::Texts label_list(raw_labels);
-        return combine<Rendered>(raw_citations, raw_entries, raw_labels);
+        const detail::Texts error_list(raw_errors);
+        auto items = combine<Rendered>(raw_citations, raw_entries, raw_labels);
+        const auto errors = detail::copy(raw_errors);
+        std::vector<Result<Rendered>> results;
+        for (std::size_t i = 0; i < items.size() && i < errors.size(); ++i) {
+            if (errors[i].empty()) {
+                results.push_back(std::move(items[i]));
+            } else {
+                results.push_back(
+                    Error(CPX_ERROR_LIMIT, errors[i], std::nullopt));
+            }
+        }
+        return results;
     }
     /// Makes an item of the texts at each place of three lists.
     template <typename Item>

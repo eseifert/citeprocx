@@ -318,11 +318,13 @@ fn act<'a>(
         }
         "render_each" => {
             let rendered = document.render_each(parse(&step["references"].to_string())?);
-            let texts = |all: Vec<Rendered>| {
-                let all = all.iter().map(|r| json!([r.citation, r.text, r.label]));
+            let texts = |all: Vec<std::result::Result<Rendered, Error>>| {
+                let all = all.into_iter().map(|each| match each {
+                    Ok(r) => json!([r.citation, r.text, r.label]),
+                    Err(error) => json!({ "error": kind(&error) }),
+                });
                 json!({ "each": all.collect::<Vec<_>>() })
             };
-            let rendered = rendered.and_then(|all| all.into_iter().collect());
             return Ok(rendered.map(|all| Some(texts(all))));
         }
         "update" => {

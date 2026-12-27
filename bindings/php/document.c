@@ -542,17 +542,22 @@ ZEND_METHOD(Citeprocx_Document, getIterator)
 }
 
 /* Returns a list of objects that have a text from each of the three lists. */
-static void return_objects(
-	zval *return_value, zend_class_entry *class, const cpx_texts *const lists[3])
+static void return_objects(zval *return_value, zend_class_entry *class,
+	const cpx_texts *const lists[3], const cpx_texts *errors)
 {
 	size_t count = cpx_texts_count(lists[0]);
 	array_init_size(return_value, (uint32_t) count);
 	for (size_t i = 0; i < count && !CITEPROCX_MUST_STOP(); i++) {
 		zval object, values[3];
-		for (size_t j = 0; j < 3; j++) {
-			ZVAL_STR(&values[j], citeprocx_text(lists[j], i));
+		zend_string *error = errors != NULL ? citeprocx_text(errors, i) : ZSTR_EMPTY_ALLOC();
+		if (ZSTR_LEN(error) > 0) {
+			citeprocx_new_limit_error(&object, error);
+		} else {
+			for (size_t j = 0; j < 3; j++) {
+				ZVAL_STR(&values[j], citeprocx_text(lists[j], i));
+			}
+			citeprocx_new_value(&object, class, 3, values);
 		}
-		citeprocx_new_value(&object, class, 3, values);
 		add_next_index_zval(return_value, &object);
 	}
 }
@@ -570,7 +575,7 @@ static void return_bibliography(zval *return_value, const cpx_document *document
 	if (citeprocx_ok(cpx_document_labels(document, &labels, &error), &error)) {
 		citeprocx_hold(HELD_TEXTS, labels);
 		const cpx_texts *const lists[] = {ids, texts, labels};
-		return_objects(return_value, citeprocx_ce_entry, lists);
+		return_objects(return_value, citeprocx_ce_entry, lists, NULL);
 	}
 	citeprocx_drop(held);
 }
@@ -627,19 +632,20 @@ ZEND_METHOD(Citeprocx_Document, renderEach)
 	}
 	/* Writing the JSON can have run code of the program. */
 	document_object *document = opened(ZEND_THIS);
-	cpx_texts *citations = NULL, *entries = NULL, *labels = NULL;
+	cpx_texts *citations = NULL, *entries = NULL, *labels = NULL, *errors = NULL;
 	cpx_error *error = NULL;
 	bool is_done = document != NULL && citeprocx_ok(
 		cpx_document_render_each_json(document->handle, ZSTR_VAL(json), ZSTR_LEN(json),
-			&citations, &entries, &labels, &error), &error);
+			&citations, &entries, &labels, &errors, &error), &error);
 	zend_string_release(json);
 	if (is_done) {
 		uint32_t held = CITEPROCX_G(held_count);
 		citeprocx_hold(HELD_TEXTS, citations);
 		citeprocx_hold(HELD_TEXTS, entries);
 		citeprocx_hold(HELD_TEXTS, labels);
+		citeprocx_hold(HELD_TEXTS, errors);
 		const cpx_texts *const lists[] = {citations, entries, labels};
-		return_objects(return_value, citeprocx_ce_rendered, lists);
+		return_objects(return_value, citeprocx_ce_rendered, lists, errors);
 		citeprocx_drop(held);
 	}
 }

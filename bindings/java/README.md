@@ -83,7 +83,7 @@ Close a document when it is no longer needed, because its memory is not part of 
 
 The [output formats](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md) need different things from the document around them. HTML is escaped. Plain text is not, so a template must do it. With `links(true)`, addresses and identifiers such as a DOI [become links](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md#links).
 
-`document.renderEach(references)` renders each reference as if it were the only one, for example for the results of a search. It returns the citation and the bibliography entry of each and does not change the document, so one document is enough for all of them.
+`document.renderEach(references)` renders each reference as if it were the only one, for example for the results of a search. It returns the citation and the bibliography entry of each and does not change the document, so one document is enough for all of them. One that exceeds a limit does not stop the others, but has a `CiteprocException` in its place. A `switch` tells it from a `Rendered`.
 
 ## Styles and locales
 

@@ -36,7 +36,7 @@ pub use style::*;
 pub use texts::*;
 
 /// Changes with every incompatible change of the functions in this header.
-pub const CPX_ABI_VERSION: u32 = 1;
+pub const CPX_ABI_VERSION: u32 = 2;
 
 /// Returns the `CPX_ABI_VERSION` of the library. Programs that load it at run
 /// time should compare it with that of the header they were made for.

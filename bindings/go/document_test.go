@@ -95,7 +95,7 @@ func TestRenderEach(t *testing.T) {
 	references := file(t, "references.json")
 	each := must[[]Rendered](t)(d.RenderEachJSON(references))
 	// Two works by Doe from 2020 need no letters if they stand alone.
-	want := Rendered{"(Doe 2020)", "Doe, Jane. 2020. On Citations.", ""}
+	want := Rendered{Citation: "(Doe 2020)", Text: "Doe, Jane. 2020. On Citations."}
 	if each[0] != want || each[1].Citation != "(Doe 2020)" {
 		t.Errorf("got %+v", each[:2])
 	}

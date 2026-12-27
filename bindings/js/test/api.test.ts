@@ -58,7 +58,9 @@ test("links and labels", () => {
     );
     assert.equal(entries[1]!.text.includes(`<a href="${target}">`), links);
     const document = new Document(linked, { locales, links, format: "runs" });
-    const runs = parseRuns(document.renderEach(data)[1]!.text);
+    const item = document.renderEach(data)[1]!;
+    assert(!(item instanceof CiteprocError));
+    const runs = parseRuns(item.text);
     assert.equal(runs.find(({ text }) => text === "10.1/b")!.link, links ? target : undefined);
   }
 });
@@ -68,10 +70,8 @@ test("references each for itself", () => {
   document.push("doe");
   const each = document.renderEach(references);
   // Two works by Doe from 2020 need no letters if they stand alone.
-  assert.deepEqual(
-    each.slice(0, 2).map(({ citation }) => citation),
-    ["(Doe 2020)", "(Doe 2020)"],
-  );
+  assert("citation" in each[1]!);
+  assert.equal(each[1].citation, "(Doe 2020)");
   const text = "Doe, Jane. 2020. On Citations.";
   assert.deepEqual(each[0], { citation: "(Doe 2020)", text, label: "" });
   assert.deepEqual(document.renderEach([]), []);

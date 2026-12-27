@@ -58,7 +58,7 @@ A citation is the `id` of a reference, a `Cite` with locator, label, prefix and 
 
 The [output formats](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md) need different things from the document around them. HTML is escaped, so a Rails view can call `html_safe` on it. Plain text is not, so never do that with it. With `links: true`, addresses and identifiers such as a DOI [become links](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md#links).
 
-`document.render_each(references)` renders each reference as if it were the only one, for example for the results of a search. It returns the citation and the bibliography entry of each and does not change the document, so one document is enough for all of them.
+`document.render_each(references)` renders each reference as if it were the only one, for example for the results of a search. It returns the citation and the bibliography entry of each and does not change the document, so one document is enough for all of them. One that exceeds a limit does not stop the others, but has a `LimitError` in its place.
 
 ## Styles and locales
 

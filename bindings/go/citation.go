@@ -100,6 +100,9 @@ type Rendered struct {
 	Text string
 	// Label is the label of the entry.
 	Label string
+	// Err is an [ErrLimit] if the reference exceeds a limit. Then there are no
+	// texts.
+	Err error
 }
 
 // A Change is a new text and the position of its citation or bibliography entry.

@@ -85,6 +85,7 @@ extern zend_class_entry *citeprocx_ce_invalid;
 void *citeprocx_hold(citeprocx_kind kind, void *handle);
 void citeprocx_drop(uint32_t count);
 bool citeprocx_ok(cpx_status status, cpx_error *const *error);
+void citeprocx_new_limit_error(zval *object, zend_string *message);
 zend_string *citeprocx_text(const cpx_texts *texts, size_t index);
 void citeprocx_list(const cpx_texts *texts, zval *list);
 bool citeprocx_read_limits(HashTable *given, uint32_t argument, citeprocx_limits *limits);

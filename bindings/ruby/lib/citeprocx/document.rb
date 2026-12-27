@@ -199,10 +199,15 @@ module Citeprocx
     # Renders each reference as if it were the only one in a document. This is for
     # lists whose items stand on their own, such as the results of a search. The
     # document does not get the references, and those that it has make no difference.
+    #
+    # One that exceeds a limit has a `LimitError` in its place, which is returned and
+    # not raised.
     def render_each(references)
       json = Library.text(Citeprocx.send(:json_of, references))
-      citations, *others = open { |raw| Library.lists(3, :document_render_each_json, raw, *json) }
-      citations.zip(*others).map { |values| Rendered.new(*values) }
+      lists = open { |raw| Library.lists(4, :document_render_each_json, raw, *json) }
+      lists.transpose.map do |*texts, error|
+        error.empty? ? Rendered.new(*texts) : LimitError.new(error)
+      end
     end
 
     def inspect = "#<#{self.class}#{" (closed)" if closed?}>"

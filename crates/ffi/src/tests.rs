@@ -633,20 +633,21 @@ fn renders_references_each_for_itself() {
     let [mut first, mut second, mut third] = [null_mut(); 3];
     ok(|e| unsafe {
         let (first, second, third) = (&raw mut first, &raw mut second, &raw mut third);
-        cpx_document_render_each(document, references, first, second, third, e)
+        cpx_document_render_each(document, references, first, second, third, null_mut(), e)
     });
     assert_eq!(owned(first), ["Doe <i>Zwei</i>", " <i>Eins</i>"]);
     assert!(owned(second)[1].ends_with("1&#62;</div> Eins"));
     assert_eq!(owned(third), ["1>", "1>"]);
     let mut from_json = null_mut();
     ok(|e| unsafe {
-        let labels = &raw mut from_json;
-        cpx_document_render_each_json(document, data, length, null_mut(), null_mut(), labels, e)
+        let (labels, none) = (&raw mut from_json, null_mut());
+        cpx_document_render_each_json(document, data, length, none, none, labels, none, e)
     });
     assert_eq!(owned(from_json), ["1>", "1>"]);
     // Nothing was added to the document, and lists can be left out.
     ok(|e| unsafe {
-        cpx_document_render_each(document, references, null_mut(), null_mut(), null_mut(), e)
+        let none = null_mut();
+        cpx_document_render_each(document, references, none, none, none, none, e)
     });
     assert_eq!(entries(document)[0].len(), 0);
 
@@ -658,6 +659,48 @@ fn renders_references_each_for_itself() {
     let mut labels = null_mut();
     ok(|e| unsafe { cpx_document_labels(document, &raw mut labels, e) });
     assert_eq!(owned(labels), ["1>", "2>"]);
+    unsafe { cpx_document_free(document) };
+}
+
+#[test]
+fn gives_an_error_for_a_reference_that_exceeds_a_limit() {
+    let (style, limits) = (style(STYLE), cpx_limits_new());
+    ok(|e| unsafe { cpx_limits_set(limits, CPX_LIMIT_OUTPUT_BYTES, 20, e) });
+    let mut document = null_mut();
+    ok(|e| unsafe {
+        let (none, format) = (null(), CPX_FORMAT_PLAIN);
+        cpx_document_new(
+            style,
+            null(),
+            0,
+            none,
+            0,
+            format,
+            limits,
+            &raw mut document,
+            e,
+        )
+    });
+    unsafe { cpx_style_free(style) };
+    unsafe { cpx_limits_free(limits) };
+    let title = "x".repeat(30);
+    let json = format!(r#"[{{"id": "a", "title": "A"}}, {{"id": "b", "title": "{title}"}}]"#);
+    let (data, length) = c(&json);
+    let [mut texts, mut errors] = [null_mut(); 2];
+    ok(|e| unsafe {
+        let (texts, errors, none) = (&raw mut texts, &raw mut errors, null_mut());
+        cpx_document_render_each_json(document, data, length, none, texts, none, errors, e)
+    });
+    let (texts, errors) = (owned(texts), owned(errors));
+    assert!(texts[0].ends_with('A') && errors[0].is_empty());
+    assert!(texts[1].is_empty() && errors[1].starts_with("reference \"b\": "));
+    // Without the list, nobody would notice that the texts are missing.
+    let mut texts = null_mut();
+    fails(CPX_ERROR_LIMIT, |e| unsafe {
+        let (texts, none) = (&raw mut texts, null_mut());
+        cpx_document_render_each_json(document, data, length, none, texts, none, none, e)
+    });
+    assert!(texts.is_null());
     unsafe { cpx_document_free(document) };
 }
 

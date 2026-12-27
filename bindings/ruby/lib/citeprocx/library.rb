@@ -43,7 +43,7 @@ module Citeprocx
     end
 
     function :abi_version, [], :uint32
-    raise LoadError, "the library does not belong to this version of citeprocx" if abi_version != 1
+    raise LoadError, "the library does not belong to this version of citeprocx" if abi_version != 2
 
     function :error_message, %i[pointer pointer], :pointer
     function :error_offset, %i[pointer pointer], :bool
@@ -119,8 +119,7 @@ module Citeprocx
     fallible :document_bibliography, %i[pointer pointer pointer]
     fallible :document_labels, %i[pointer pointer]
     fallible :document_render_citation, %i[pointer pointer pointer], slow: true
-    fallible :document_render_each_json, [:pointer, *TEXT, :pointer, :pointer, :pointer],
-             slow: true
+    fallible :document_render_each_json, [:pointer, *TEXT, *([:pointer] * 4)], slow: true
     function :document_free, [:pointer], :void, **SLOW
 
     function :changes_citations, %i[pointer pointer], :pointer

@@ -9,6 +9,8 @@ import de.erichseifert.citeprocx.Languages;
 import de.erichseifert.citeprocx.Limit;
 import de.erichseifert.citeprocx.Locale;
 import de.erichseifert.citeprocx.References;
+import de.erichseifert.citeprocx.RenderResult;
+import de.erichseifert.citeprocx.Rendered;
 import de.erichseifert.citeprocx.Run;
 import de.erichseifert.citeprocx.Style;
 
@@ -116,7 +118,7 @@ final class Cases {
                     try {
                         answer = act(document, step);
                     } catch (CiteprocException e) {
-                        answer = Map.of("error", lower(e.kind()));
+                        answer = error(e);
                     }
                     Tests.equal(step.get("expect"), answer);
                 }
@@ -156,12 +158,8 @@ final class Cases {
                 }
                 case "render_each" -> {
                     var references = (List<Map<String, Object>>) step.get("references");
-                    var each = document.renderEach(References.ofMaps(references));
-                    return Map.of(
-                            "each",
-                            each.stream()
-                                    .map(r -> List.of(r.citation(), r.text(), r.label()))
-                                    .toList());
+                    var each = document.renderEach(References.ofMaps(references)).stream();
+                    return Map.of("each", each.map(Case::texts).toList());
                 }
                 case "update" -> {
                     Changes changes = document.update();
@@ -173,6 +171,17 @@ final class Cases {
                 default -> throw new AssertionError("unknown step " + step);
             }
             return null;
+        }
+
+        private static Object error(CiteprocException error) {
+            return Map.of("error", lower(error.kind()));
+        }
+
+        private static Object texts(RenderResult result) {
+            return switch (result) {
+                case Rendered r -> List.of(r.citation(), r.text(), r.label());
+                case CiteprocException e -> error(e);
+            };
         }
 
         private static List<Object> pairs(List<Changes.Change> changes) {

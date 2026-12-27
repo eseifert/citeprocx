@@ -11,7 +11,17 @@ from types import MappingProxyType
 import pytest
 
 import citeprocx
-from citeprocx import Citation, Cite, CiteprocError, Document, Limits, Locale, Style
+from citeprocx import (
+    Citation,
+    Cite,
+    CiteprocError,
+    Document,
+    LimitError,
+    Limits,
+    Locale,
+    Rendered,
+    Style,
+)
 
 FILES = Path(__file__).parents[2] / "cases" / "files"
 REFERENCES = json.loads((FILES / "references.json").read_bytes())
@@ -138,8 +148,9 @@ def test_links_and_labels(locales: list[Locale]) -> None:
         assert [entry.label for entry in entries] == ["[1]", "[2]"]
         assert (f'<a href="{target}">' in entries[1].text) == links
         with Document(linked, locales=locales, format="runs", links=links) as document:
-            text = document.render_each(data)[1].text
-            found = {run.text: run.link for run in citeprocx.parse_runs(text)}
+            item = document.render_each(data)[1]
+            assert isinstance(item, Rendered)
+            found = {run.text: run.link for run in citeprocx.parse_runs(item.text)}
             assert found["10.1/b"] == (target if links else "")
 
 
@@ -147,8 +158,8 @@ def test_render_each(document: Document, locales: list[Locale]) -> None:
     document.append("doe")
     each = document.render_each(REFERENCES)
     # Two works by Doe from 2020 need no letters if they stand alone.
-    assert [item.citation for item in each[:2]] == ["(Doe 2020)", "(Doe 2020)"]
     assert each[0] == ("(Doe 2020)", "Doe, Jane. 2020. On Citations.", "")
+    assert isinstance(each[1], Rendered) and each[1].citation == "(Doe 2020)"
     assert document.render_each([]) == []
     # The edit from above still waits for its update.
     with pytest.raises(RuntimeError, match="update"):
@@ -159,6 +170,15 @@ def test_render_each(document: Document, locales: list[Locale]) -> None:
     with pytest.raises(CiteprocError) as caught:
         document.render_each("[")
     assert caught.value.kind == "syntax"
+
+
+def test_render_each_with_limits(style: Style, locales: list[Locale]) -> None:
+    data = [{"id": i, "type": "book", "title": i * n} for i, n in (("a", 1), ("b", 99), ("c", 1))]
+    with Document(style, locales=locales, limits=Limits(output_bytes=50)) as document:
+        first, error, last = document.render_each(data)
+    assert isinstance(first, Rendered) and isinstance(last, Rendered)
+    assert isinstance(error, LimitError) and error.kind == "limit"
+    assert str(error).startswith('reference "b": ')
 
 
 def test_threads(style: Style, locales: list[Locale]) -> None:

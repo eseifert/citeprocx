@@ -9,7 +9,7 @@ Styles, locales and references stay as they are, because all processors read CSL
 - **Edits are collected.** Nothing is rendered before `update`, so a whole document costs one update. The result has only the texts that differ from before.
 - **Citations have positions.** The document keeps the list of all citations. Inserting one moves the others, and an application that identifies citations in another way keeps its own list in the same order.
 - **Texts come without a frame.** An entry of the bibliography is only its content. The element around it, such as `<div class="csl-entry">`, belongs to the application.
-- **References that stand alone have a call of their own.** For search results or a preview of each work, `render_each` returns a citation and an entry for every reference, as if it were the only one. It takes one document for the style, and the content of that does not matter.
+- **References that stand alone have a call of their own.** For search results or a preview of each work, `render_each` returns a citation and an entry for every reference, as if it were the only one. It takes one document for the style, and the content of that does not matter. A reference that exceeds a limit has an error in its place, so that a single one cannot keep the whole list from being shown.
 - **An unknown `id` is an error**, at the call that uses it.
 - **The language is a choice.** If the application gives one, it is used, also for a style that has its own in `default-locale`. Without it, the style decides.
 
