@@ -218,6 +218,17 @@
     "citation": { "layout": "<names variable='author'><name initialize-with='. '/></names>" },
     "references": [{ "author": [{ "family": "Doe", "given": "T ." }], "expected": "T. Doe", "citeproc-js": "T. . Doe" }]
   },
+  "ListOfNamesCutToNothing": {
+    "why": "If et-al-use-first is 0, no name is shown, and cs:substitute stands in for the empty list.",
+    "citation": {
+      "layout": "<names variable='author'><name form='short' et-al-min='2' et-al-use-first='0'/><substitute><text variable='title'/></substitute></names>"
+    },
+    "terms": "<term name='et-al'>et al.</term>",
+    "references": [
+      { "author": [{ "family": "Doe" }], "title": "Seas", "expected": "Doe" },
+      { "author": [{ "family": "Roe" }, { "family": "King" }], "title": "Tides", "expected": "Tides", "citeproc-js": "" }
+    ]
+  },
   "ListsOfNamesBehindAnAlternative": {
     "why": "The number of names comes from the attributes of the list itself. In citeproc-js, the editors get the number of authors if cs:alternative stands between the two lists, although it shows nothing.",
     "style": "version='1.1mlz1'",

@@ -281,6 +281,7 @@ Where names are told apart in the whole document, which is every `givenname-disa
 | A date directly behind names in a key, without a space or a delimiter | belongs to the last word, so `Doe & Roe 2014` comes before `Doe 2014` | is a word of its own, so works of one author come before those with others |
 | A date that is only a text, such as `early 1996` or `in press`, in a key | as `raw` sorted by its year, as `literal` counts as missing | sorted by the first year in the text in both cases. Without a year it counts as missing |
 | Two dates in the same macro, as in `1888/2001` | compared as one long number, so they come after all single dates | sorted by the first date |
+| A family name without letters, such as `-` or `…` where the data has none | comes before all letters | does not count, so the given name decides, as for a name that only has a given name |
 | A space at the start of a key, for example from a prefix | comes before all letters | does not count |
 | Cites with equal keys in an in-text style with `cite-group-delimiter` or with `collapse` by year | sorted by the names as they are shown, so `A. Zeck` comes before `J. Abel`. Cites with a title instead of names come last | sorted by the names as in other keys, with the family name first, or by what stands in for them. In both, names behind "et al." do not count |
 | The same, if the style has more than one key | the names count more than the second key | the names only decide if all keys are equal, because the specification says that keys are used in sequence |
@@ -367,6 +368,7 @@ Only the parts between the first and the last one that differ are written twice 
 | Commas in front of thousands, as in `1,012-1,019` | the text stays as it is and has the singular label | a range of two numbers: `pp. 1,012–1,019` |
 | Pages with several parts, as in `36:1-36:15` or `10.5-10.7` | the text stays as it is and has the singular label | a range of two numbers: `pp. 36:1–36:15`, because the specification uses the plural for several numbers |
 | A range with more text behind it, such as `12-15 passim` | keeps the hyphen, except in some cases such as `177-185 vol.1` | has a dash: `pp. 12–15 passim` |
+| An issue with a part that is no number for the specification, such as `4, Pt.1` | plural label | singular label |
 | A list that ends with an ordinal, such as `12, 2nd printing` | plural label | singular label, because the ordinal does not continue the list |
 | Is a number with a dash at its start or end numeric, such as `-5` or `1-`? | yes, and the first dash is lost | no, it is shown as it is |
 | Is `1-B` numeric? | yes, and becomes `1st-B` as an ordinal | no |
@@ -516,6 +518,7 @@ A group that fails its test uses up no variables, so a locator in it can still a
 | `et-al-use-last="true"` if only one name is left in front of the ellipsis | `A Aa … E Ee` | `A Aa, … E Ee`, because the specification asks for the delimiter |
 | `et-al-use-last="true"` with an `et-al-use-first` that is only one less than `et-al-min`, such as 2 and 3 | shows one name less in front of the ellipsis | shows as many as the style asks for. If only one name is hidden, "et al." takes its place, because the specification wants at least two |
 | `et-al-subsequent-min` that is greater than `et-al-min` | also counts for the first cite, which shows more names than the style asks for | only counts for later cites, as the specification says |
+| `et-al-use-first="0"` with `cs:substitute` | nothing, or the first name in some styles with `disambiguate-add-names`: `Roe et al.` | what `cs:substitute` shows, because the list of names is empty |
 | `form="short"` with `demote-non-dropping-particle="display-and-sort"` | `Beek, van` | `van Beek`, as the specification says |
 | Format and affixes of a `cs:names` without children in `cs:substitute` | ignored, only those of the element around it count | both are used |
 | The same behind a macro or another element that contains a `cs:names` with children, but shows nothing | has the look of that `cs:names` | looks like the element around `cs:substitute` |

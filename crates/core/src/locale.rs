@@ -798,6 +798,18 @@ mod tests {
         assert_eq!(found(&[], &files[3..]), "");
     }
 
+    /// "Locale fallback takes precedence over fallback of term forms."
+    #[test]
+    fn looks_in_all_locales_before_it_tries_another_form() {
+        let lang = Lang::parse("de").unwrap();
+        let german = tagged("de-DE", &term("page", "Seite"));
+        let short = "<terms><term name='page' form='short'>p.</term></terms>";
+        let english = tagged("en-US", short);
+        let merged = Locale::merge(&lang, &[], &[&german, &english]);
+        assert_eq!(merged.term(Term::Page, TermForm::Symbol, false), "p.");
+        assert_eq!(merged.term(Term::Page, TermForm::Long, false), "Seite");
+    }
+
     #[test]
     fn empty_terms_stop_the_fallback() {
         let lang = Lang::parse("en-US").unwrap();

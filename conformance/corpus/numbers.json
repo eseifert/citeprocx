@@ -35,6 +35,16 @@
       { "page": "1.2-beta", "expected": "p. 1.2-beta" }
     ]
   },
+  "PartOfAnIssue": {
+    "why": "This is one issue and one of its parts. Pt.1 is no number for the specification, so there are not several numbers, which would need the plural.",
+    "citation": { "layout": "<group delimiter=' '><label variable='issue' form='short'/><number variable='issue'/></group>" },
+    "terms": "<term name='issue' form='short'><single>no.</single><multiple>nos.</multiple></term>",
+    "references": [
+      { "issue": "4, Pt.1", "expected": "no. 4, Pt.1", "citeproc-js": "nos. 4, Pt.1" },
+      { "issue": "4 Pt 1", "expected": "no. 4 Pt 1" },
+      { "issue": "S1, S2", "expected": "nos. S1, S2" }
+    ]
+  },
   "RangeThatDoesNotAscend": {
     "why": "The rules for shorter ranges leave out digits that both ends share. If the end is not larger, nothing would tell what is missing.",
     "style": "page-range-format='minimal'",
