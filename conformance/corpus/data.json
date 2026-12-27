@@ -25,5 +25,16 @@
       { "title": "Oxides(\n          <i>IV</i>\n        ) and\tmore", "expected": "Oxides( <i>IV</i> ) and more", "citeproc-js": "Oxides(           <i>IV</i>         ) and\tmore" },
       { "title": "Two  spaces", "expected": "Two  spaces", "citeproc-js": "Two  spaces" }
     ]
+  },
+  "EscapedAmpersands": {
+    "why": "About 3% of the works at Crossref have `&amp;` in their data, some of them `&amp;amp;`. No reader wants to see it.",
+    "citation": { "layout": "<group delimiter=', '><names variable='author'/><text variable='container-title'/><text variable='URL'/></group>" },
+    "references": [
+      { "container-title": "Tides &amp; Harbours", "expected": "Tides &#38; Harbours", "citeproc-js": "Tides &#38;amp; Harbours" },
+      { "container-title": "Tides &amp;amp; Harbours", "expected": "Tides &#38; Harbours", "citeproc-js": "Tides &#38;amp;amp; Harbours" },
+      { "author": [{ "literal": "Doe &amp; Sons" }], "expected": "Doe &#38; Sons", "citeproc-js": "Doe &#38;amp; Sons" },
+      { "URL": "https://example.org/?a=1&amp;b=2", "expected": "https://example.org/?a=1&#38;b=2", "citeproc-js": "https://example.org/?a=1&#38;amp;b=2" },
+      { "container-title": "Tides &lt; 5 m", "expected": "Tides &#38;lt; 5 m" }
+    ]
   }
 }

@@ -63,6 +63,8 @@ The address of a DOI, such as `https://doi.org/10.1000/xyz`, answers a request f
 
 A line break or tab in a value is read as one space together with the white space around it, because it mostly comes from the indented XML of a publisher. citeproc-js turns line breaks into spaces but keeps the indentation as no-break spaces.
 
+`&amp;` in a value is read as `&`, also if it is escaped twice as in `&amp;amp;`. About 3% of the works at Crossref have it, as in `Public Money &amp; Management`, and hardly any real title does. citeproc-js shows it as it is. Other escapes such as `&lt;` stay as they are in both.
+
 Fields whose value makes no sense for their variable, such as a list where a text belongs, are left out. Malformed JSON and references without an `id` are errors.
 
 ## Elements and formatting

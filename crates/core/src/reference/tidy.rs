@@ -22,6 +22,27 @@ pub fn item_type(text: &str) -> Option<ItemType> {
     })
 }
 
+/// A text as its author wrote it, on a single line.
+pub fn text(text: Cow<'_, str>) -> Cow<'_, str> {
+    one_line(unescaped(text))
+}
+
+/// A text with `&` in place of `&amp;`, which is left over when a program takes
+/// data out of XML or HTML. Sometimes this happens twice: `&amp;amp;`.
+pub fn unescaped(text: Cow<'_, str>) -> Cow<'_, str> {
+    let mut parts = text.split("&amp;");
+    let Some(first) = parts.next().filter(|first| first.len() < text.len()) else {
+        return text;
+    };
+    let mut out = String::with_capacity(text.len());
+    out.push_str(first);
+    for part in parts {
+        out.push('&');
+        out.push_str(part.trim_start_matches("amp;"));
+    }
+    Cow::Owned(out)
+}
+
 /// A text without line breaks and the indentation around them, which often
 /// come from the XML of a publisher. A text that is borrowed from the JSON has
 /// none, because they need an escape there.
@@ -111,6 +132,19 @@ mod tests {
         ] {
             assert_eq!(one_line(text.to_owned().into()), expected);
         }
+    }
+
+    #[test]
+    fn reads_escaped_ampersands() {
+        for (text, expected) in [
+            ("a & b", "a & b"),
+            ("a &amp; b", "a & b"),
+            ("&amp;&amp;amp;a&amp;amp;amp;", "&&a&"),
+            ("&amp;lt; &lt; &amp &AMP; amp;", "&lt; &lt; &amp &AMP; amp;"),
+        ] {
+            assert_eq!(unescaped(text.into()), expected);
+        }
+        assert_eq!(super::text("a\n &amp;\n b".to_owned().into()), "a & b");
     }
 
     #[test]

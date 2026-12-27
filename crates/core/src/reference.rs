@@ -592,8 +592,8 @@ impl Builder {
             Value::String(text) => {
                 // The lines of a note can be fields.
                 let text = match variable {
-                    Variable::Note => text,
-                    _ => tidy::one_line(text),
+                    Variable::Note => tidy::unescaped(text),
+                    _ => tidy::text(text),
                 };
                 let text = tidy::value(variable, &text);
                 (!text.is_empty()).then(|| Field::Text(self.add(text)))
@@ -724,7 +724,7 @@ impl Builder {
             Some(date) => Some(self.add_date(date, Span::default())),
             None if text.trim().is_empty() => None,
             None => {
-                let literal = self.add(text);
+                let literal = self.add(&tidy::unescaped(text.into()));
                 Some(self.add_date(Date::default(), literal))
             }
         }
@@ -749,7 +749,7 @@ impl Builder {
                     };
                 }
                 ("circa", value) => date.uncertain = truth(reader, &value)?,
-                ("literal", Value::String(text)) => literal = self.add(&text),
+                ("literal", Value::String(text)) => literal = self.add(&tidy::unescaped(text)),
                 ("raw", Value::String(text)) => raw = Some(text),
                 (_, value) => reader.skip(&value)?,
             }
@@ -840,7 +840,7 @@ impl Builder {
             }
         };
         match value {
-            Value::String(text) => *part = self.add(&tidy::one_line(text)),
+            Value::String(text) => *part = self.add(&tidy::text(text)),
             other => reader.skip(&other)?,
         }
         Ok(())
@@ -878,7 +878,7 @@ impl Builder {
             match reader.value()? {
                 Value::String(text) if !text.is_empty() => {
                     let language = self.add(&language);
-                    let value = self.add(&tidy::one_line(text));
+                    let value = self.add(&tidy::text(text));
                     self.variants.texts.push(Variant {
                         of,
                         language,
