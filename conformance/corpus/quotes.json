@@ -58,6 +58,15 @@
     "citation": { "layout": "<group delimiter=', '><text variable='title' quotes='true' suffix='...'/><text value='op. cit.'/></group>" },
     "references": [{ "title": "Tides", "expected": "“Tides”..., op. cit.", "citeproc-js": "“Tides.,” op. cit." }]
   },
+  "EllipsisBehindOtherPunctuation": {
+    "why": "An ellipsis shows that a title goes on. It keeps its three dots behind other signs, and there are never more than three.",
+    "citation": { "layout": "<text variable='title' font-style='italic' suffix='...'/>" },
+    "references": [
+      { "title": "Tides", "expected": "<i>Tides</i>..." },
+      { "title": "Why tides?", "expected": "<i>Why tides?</i>..." },
+      { "title": "Tides...", "expected": "<i>Tides...</i>" }
+    ]
+  },
   "QuestionOfTheUser": {
     "why": "punctuation-in-quote is about commas and periods. A question mark that the user writes behind a title must not become a part of it.",
     "citation": { "layout": "<text variable='title' quotes='true'/>" },

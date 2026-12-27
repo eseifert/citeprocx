@@ -73,6 +73,11 @@ impl Buffer {
         if !matches!(second, '.' | ',' | ':' | ';' | '!' | '?') {
             return text;
         }
+        // The dots of an ellipsis stay together.
+        if rest.starts_with("..") && second == '.' {
+            let dots = self.text.len() - self.text.trim_end_matches('.').len();
+            return text.get(dots.min(3)..).unwrap_or_default();
+        }
         match meet(first, second) {
             Kept::First => return rest,
             Kept::Second => {
@@ -84,7 +89,6 @@ impl Buffer {
             }
             Kept::Both => {}
         }
-        // The dots of an ellipsis stay together.
         let moves = matches!(second, '.' | ',' | '!' | '?') && !rest.starts_with('.');
         if !punctuation_in_quote || !moves {
             return text;
@@ -160,6 +164,9 @@ mod tests {
         assert_eq!(pair("Mich.", ": A"), "Mich.: A");
         assert_eq!(pair("a..", " b,, c"), "a.. b,, c");
         assert_eq!(pair("a…", "."), "a….");
+        assert_eq!(pair("Why?", "... A"), "Why?... A");
+        assert_eq!(pair("Vol.", "... A"), "Vol... A");
+        assert_eq!(pair("a...", "... A"), "a... A");
     }
 
     #[test]
