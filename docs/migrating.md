@@ -21,7 +21,7 @@ The names on the right are those of the [package for JavaScript](../bindings/js/
 |---|---|
 | `new CSL.Engine(sys, style, lang, true)` | `new Document(Style.parse(style), { locales, lang })` |
 | `new CSL.Engine(sys, style, lang)` | The same with `lang: style.defaultLocale ?? lang` |
-| `sys.retrieveLocale` | The option `locales`, for example from `forStyle(style, lang)` in `citeprocx-locales` |
+| `sys.retrieveLocale` | The option `locales`, for example from `withLocales(style, { lang })` in `citeprocx-locales` |
 | `sys.retrieveItem`, `updateItems(ids)` | `addReferences(references)` |
 | `updateUncitedItems(ids)` | `setUncited(ids)` |
 | `processCitationCluster(citation, before, after)` | `push`, `insert`, `replace`, `remove` or `move`, then `update()` |
@@ -51,8 +51,7 @@ target.innerHTML = layout.bibstart + entries.join("") + layout.bibend;
 
 ```js
 const style = Style.parse(styleXml);
-const locales = await forStyle(style);
-const entries = renderBibliography(style, references, { locales });
+const entries = renderBibliography(style, references, await withLocales(style));
 target.innerHTML = entries.map(({ text }) => `<div class="csl-entry">${text}</div>`).join("");
 ```
 

@@ -19,7 +19,10 @@ import { CiteprocError, Handle, type Library } from "./library.js";
 import { jsonOf, type Locale, type References, type Style } from "./style.js";
 
 export interface StyleOptions {
-  /** The locales that `Style.locales` lists, in any order. */
+  /**
+   * The locales that `Style.locales` lists for the same language, in any order.
+   * `withLocales` in `citeprocx-locales` loads them.
+   */
   readonly locales: Iterable<Locale>;
   /** The language of the document, by default that of the style. */
   readonly lang?: string | undefined;
@@ -43,7 +46,7 @@ function addresses(lib: Library, style: Style, options: StyleOptions): number[] 
   if (!given.some(({ lang }) => lang !== undefined && wanted.includes(lang))) {
     throw new CiteprocError(
       `none of the locales ${wanted.join(", ")} was given; load their files, or install ` +
-        "citeprocx-locales and use `await forStyle(style)`",
+        "citeprocx-locales and use `await withLocales(style)`",
       "invalid",
     );
   }

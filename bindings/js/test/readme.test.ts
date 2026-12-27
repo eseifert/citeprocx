@@ -40,6 +40,16 @@ test("the quick start of the README", () => {
     );
     // Without the types, this is JavaScript.
     writeFileSync(join(directory, "start.js"), block![1]!.replace("] as const;", "];"));
+    writeFileSync(
+      join(directory, "german.js"),
+      `import { readFileSync } from "node:fs";
+       import { Style } from "citeprocx";
+       import { withLocales } from "citeprocx-locales";
+       const style = Style.parse(readFileSync("apa.csl"));
+       const { lang, links, locales } = await withLocales(style, { lang: "de-DE", links: true });
+       console.log(lang, links, locales.map((locale) => locale.lang).join(" "));`,
+    );
+    assert.equal(run("node", "german.js").trim(), "de-DE true de-DE en-US");
     const entry = "Doe, Jane. 2020. <i>On Citations</i>.";
     assert.deepEqual(run("node", "start.js").trim().split("\n"), [
       entry,

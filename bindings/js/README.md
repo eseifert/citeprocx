@@ -22,10 +22,10 @@ Download a style, for example [`apa.csl`](https://raw.githubusercontent.com/cita
 import { readFile } from "node:fs/promises";
 
 import { Document, renderBibliography, Style } from "citeprocx";
-import { forStyle } from "citeprocx-locales";
+import { withLocales } from "citeprocx-locales";
 
 const style = Style.parse(await readFile("apa.csl"));
-const locales = await forStyle(style);
+const options = await withLocales(style);
 
 const references = [
   {
@@ -38,10 +38,10 @@ const references = [
 ] as const;
 
 // All that a list of references needs:
-for (const { text } of renderBibliography(style, references, { locales })) console.log(text);
+for (const { text } of renderBibliography(style, references, options)) console.log(text);
 
 // A document that is edited:
-const document = new Document(style, { locales });
+const document = new Document(style, options);
 document.addReferences(references);
 document.push({ cites: [{ id: "doe", locator: "12", label: "page" }], note: 1 });
 const changes = document.update();
@@ -74,9 +74,9 @@ The [output formats](https://github.com/eseifert/citeprocx/blob/main/docs/output
 
 ## Styles and locales
 
-The CSL project publishes [styles](https://github.com/citation-style-language/styles) and [locales](https://github.com/citation-style-language/locales) under CC BY-SA 3.0. This package does not contain them. `citeprocx-locales` has all locales and loads only those that a style needs. Without it, load the files that `style.locales()` lists and pass them to `Locale.parse`. For servers that offer any style, [`citeprocx-styles`](https://www.npmjs.com/package/citeprocx-styles) has all of them.
+The CSL project publishes [styles](https://github.com/citation-style-language/styles) and [locales](https://github.com/citation-style-language/locales) under CC BY-SA 3.0. This package does not contain them. `citeprocx-locales` has all locales and loads only those that a style needs. For other options than the defaults, write `await withLocales(style, { lang: "de-DE", links: true })`. Without this package, load the files that `style.locales(lang)` lists and pass them to `Locale.parse`, for the same language as that of the document. For servers that offer any style, [`citeprocx-styles`](https://www.npmjs.com/package/citeprocx-styles) has all of them.
 
-Compile a style once and keep it. Many styles for single journals only name another one in `parent`, which you load instead. Pass their `defaultLocale` as `lang` to the document.
+Compile a style once and keep it. Many styles for single journals only name another one in `parent`, which you load instead. Pass their `defaultLocale` as `lang` to `withLocales`, which hands it on to the document.
 
 How the bibliography is laid out is up to the application. The style tells what it wants with `hangingIndent`, `entrySpacing`, `lineSpacing` and `secondFieldAlign`, which [the documentation](https://github.com/eseifert/citeprocx/blob/main/docs/output-formats.md#layout-of-the-bibliography) explains. Numbers and other labels in the left margin are also in the `label` of each entry, whose length tells how wide the column has to be.
 

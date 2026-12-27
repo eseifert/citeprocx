@@ -17,3 +17,7 @@ export async function forStyle(style, lang) {
   const names = style.locales(lang).filter((name) => Object.hasOwn(files, name));
   return Promise.all(names.map(async (name) => Locale.parse(await read(name))));
 }
+
+export async function withLocales(style, options = {}) {
+  return { ...options, locales: await forStyle(style, options.lang) };
+}
