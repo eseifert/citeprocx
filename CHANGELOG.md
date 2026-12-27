@@ -19,6 +19,11 @@ Changes of the rendered text have a section of their own, because applications m
 - `render_each` returns an error in place of a reference that exceeds a limit, and the others are rendered. In Rust and C++, there is a `Result` for each
 - C: `cpx_document_render_each` and `cpx_document_render_each_json` have a new argument for these errors, so `CPX_ABI_VERSION` is 2
 
+### Rendered text
+
+- Pages such as `177-185 vol.1` and `12-15 passim` have the plural label and a dash: `pp. 177–185 vol.1`
+- Pages of an article such as `36:1-36:15` are a range: `pp. 36:1–36:15`
+
 ## [0.5.0] - 2026-12-26
 
 New functions for links, labels and single references. The rendered text is the same as in 0.4.0.

@@ -357,6 +357,9 @@ Only the parts between the first and the last one that differ are written twice 
 |---|---|---|
 | Is `2,3` without a space numeric? | no | yes, as the specification says |
 | Commas in front of thousands, as in `1,012-1,019` | the text stays as it is and has the singular label | a range of two numbers: `pp. 1,012–1,019` |
+| Pages with several parts, as in `36:1-36:15` or `10.5-10.7` | the text stays as it is and has the singular label | a range of two numbers: `pp. 36:1–36:15`, because the specification uses the plural for several numbers |
+| A range with more text behind it, such as `12-15 passim` | keeps the hyphen, except in some cases such as `177-185 vol.1` | has a dash: `pp. 12–15 passim` |
+| A list that ends with an ordinal, such as `12, 2nd printing` | plural label | singular label, because the ordinal does not continue the list |
 | Is a number with a dash at its start or end numeric, such as `-5` or `1-`? | yes, and the first dash is lost | no, it is shown as it is |
 | Is `1-B` numeric? | yes, and becomes `1st-B` as an ordinal | no |
 | Labels inside of a number in a plain style, such as `7, p. 3-8` | are recognized, which gives `7th, pp. 3–8` as an ordinal | are ordinary text, so the number is not numeric and stays as it is |

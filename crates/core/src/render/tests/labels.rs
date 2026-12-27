@@ -39,7 +39,7 @@ fn numbers_have_labels_inside() {
     }
     let ordinal = "<number variable='locator' form='ordinal'/>";
     assert_eq!(show("5-7 n. 3", ordinal), "5th–7th n. 3");
-    assert_eq!(cite("1.0", "5-7 n. 3", ordinal).unwrap(), "5-7 n. 3");
+    assert_eq!(cite("1.0", "5-7 n. 3", ordinal).unwrap(), "5–7 n. 3");
 }
 
 #[test]

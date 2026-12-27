@@ -427,7 +427,10 @@ impl<'a> Walker<'a> {
                 let first = sections.next();
                 let is_first = |section: &Section| section.label == Label::Known(term);
                 let same = first.into_iter().chain(sections.take_while(is_first));
-                labels::is_labeled_numeric(text, and) && labels::is_plural(same, and)
+                match labels::is_labeled_numeric(text, and) {
+                    true => labels::is_plural(same, and),
+                    false => first.is_some_and(|first| number::is_plural(first.text, and)),
+                }
             }
             Plural::Contextual => {
                 number::is_plural(text, and) || (is_count && number::is_more_than_one(text))

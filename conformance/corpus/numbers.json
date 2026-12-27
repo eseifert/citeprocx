@@ -11,6 +11,30 @@
       { "page": "12,14", "expected": "pp. 12, 14", "citeproc-js": "p. 12,14" }
     ]
   },
+  "TextBehindTheLastNumber": {
+    "why": "The specification uses the plural if the content has several numbers, also if it is not numeric. Crossref has pages such as 177-185 vol.1 for proceedings. An ordinal does not continue a list.",
+    "citation": { "layout": "<group delimiter=' '><label variable='page' form='short'/><text variable='page'/></group>" },
+    "terms": "<term name='page' form='short'><single>p.</single><multiple>pp.</multiple></term><term name='page-range-delimiter'>–</term>",
+    "references": [
+      { "page": "177-185 vol.1", "expected": "pp. 177–185 vol.1" },
+      { "page": "12-15 passim", "expected": "pp. 12–15 passim", "citeproc-js": "pp. 12-15 passim" },
+      { "page": "7, 9 passim", "expected": "pp. 7, 9 passim" },
+      { "page": "204-207_2", "expected": "pp. 204–207_2", "citeproc-js": "pp. 204-207_2" },
+      { "page": "12 ff.", "expected": "p. 12 ff." },
+      { "page": "12, 2nd printing", "expected": "p. 12, 2nd printing", "citeproc-js": "pp. 12, 2nd printing" }
+    ]
+  },
+  "PagesOfAnArticle": {
+    "why": "Journals without issues number the pages of each article, as in 36:1-36:15. These are two numbers for the specification, so the label is plural and the hyphen becomes a dash.",
+    "citation": { "layout": "<group delimiter=' '><label variable='page' form='short'/><text variable='page'/></group>" },
+    "terms": "<term name='page' form='short'><single>p.</single><multiple>pp.</multiple></term><term name='page-range-delimiter'>–</term>",
+    "references": [
+      { "page": "36:1-36:15", "expected": "pp. 36:1–36:15", "citeproc-js": "p. 36:1-36:15" },
+      { "page": "10.5-7", "expected": "pp. 10.5–7", "citeproc-js": "p. 10.5–7" },
+      { "page": "36:1", "expected": "p. 36:1" },
+      { "page": "1.2-beta", "expected": "p. 1.2-beta" }
+    ]
+  },
   "RangeThatDoesNotAscend": {
     "why": "The rules for shorter ranges leave out digits that both ends share. If the end is not larger, nothing would tell what is missing.",
     "style": "page-range-format='minimal'",

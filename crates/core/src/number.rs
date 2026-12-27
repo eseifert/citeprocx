@@ -198,9 +198,47 @@ pub fn is_numeric(text: &str, and: &str) -> bool {
     is_plain || parts(text, and).all(|part| is_number(part.text))
 }
 
-/// Whether a text has more than one number.
+/// Numbers with several parts, such as "36:15" for a page of an article.
+fn is_compound(text: &str) -> bool {
+    let is_digits = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit());
+    text.contains([':', '.']) && text.split([':', '.']).all(is_digits)
+}
+
+/// Whether a text is a number for readers, although it may not be numeric for
+/// styles.
+fn is_countable(text: &str) -> bool {
+    is_number(text) || is_roman(text) || is_compound(text)
+}
+
+/// The number at the start of a text, such as "15" in "15 ff.". It must have
+/// digits, because "i" and "c" are also words, and be no ordinal, because the
+/// "2nd" in "12, 2nd printing" does not continue a list.
+fn leading_number(text: &str) -> Option<&str> {
+    let is_digit = |b: Option<&u8>| b.is_some_and(u8::is_ascii_digit);
+    let is_joint = |at: usize| {
+        let bytes = text.as_bytes();
+        at > 0 && is_digit(bytes.get(at - 1)) && is_digit(bytes.get(at + 1))
+    };
+    let mut chars = text.char_indices();
+    let end = chars.find(|&(at, c)| {
+        let is_within = matches!(c, ':' | '.' | ',' | '/') && is_joint(at);
+        !c.is_alphanumeric() && !is_within
+    });
+    let number = text.get(..end?.0)?;
+    let letters = number.trim_start_matches(|c: char| !c.is_ascii_digit());
+    let letters = letters.trim_start_matches(|c: char| !c.is_alphabetic());
+    let is_plain = number.contains(|c: char| c.is_ascii_digit()) && letters.chars().count() < 2;
+    (is_plain && is_countable(number)).then_some(number)
+}
+
+/// Whether a text has more than one number. Other text can stand behind the
+/// last one, as in "12-15 passim".
 pub fn is_plural(text: &str, and: &str) -> bool {
-    let counts = |part: &Part| is_number(part.text) || is_roman(part.text);
+    let mut before = false;
+    let counts = |part: &Part| {
+        before = is_countable(part.text) || (before && leading_number(part.text).is_some());
+        before
+    };
     parts(text, and).filter(counts).nth(1).is_some()
 }
 
@@ -224,9 +262,11 @@ fn is_range(first: &str, last: &str) -> bool {
     match (affixed(first), affixed(last)) {
         (Some(a), Some(b)) => a.prefix.eq_ignore_ascii_case(b.prefix),
         (Some(a), None) => is_grouped(last) && a.digits == first,
-        (None, Some(b)) => is_grouped(first) && b.digits == last,
+        (None, Some(b)) => (is_grouped(first) || is_compound(first)) && b.digits == last,
         (None, None) => {
-            (is_roman(first) && is_roman(last)) || (is_grouped(first) && is_grouped(last))
+            (is_roman(first) && is_roman(last))
+                || (is_grouped(first) && is_grouped(last))
+                || (is_compound(first) && is_compound(last))
         }
     }
 }
@@ -256,6 +296,11 @@ impl Joiner<'_> {
         let (prefix, suffix) = if numeric { self.affixes } else { ("", "") };
         let mut parts = parts(text, self.and).peekable();
         let mut before: Option<Part> = None;
+        // Other text can stand behind the last number.
+        let number_of = |text| match numeric {
+            true => text,
+            false => leading_number(text).unwrap_or(text),
+        };
         while let Some(part) = parts.next() {
             let range_with = before.filter(|b| {
                 // In "1-2-3" the hyphens are part of a longer number.
@@ -263,21 +308,22 @@ impl Joiner<'_> {
                 matches!(part.separator, Some(Separator::Dash("-" | "–")))
                     && !is_dash(b)
                     && !parts.peek().is_some_and(is_dash)
-                    && is_range(b.text, part.text)
+                    && is_range(b.text, number_of(part.text))
             });
             if let Some(first) = range_with {
                 out.truncate(out.trim_end().len());
                 out.push_str(self.dash);
                 out.push_str(prefix);
+                let last = number_of(part.text);
                 match self.format {
-                    Some(format) => write_end(first.text, part.text, format, out),
-                    None if numeric => number(part.text, out),
-                    None => out.push_str(part.text),
+                    Some(format) => write_end(first.text, last, format, out),
+                    None if numeric => number(last, out),
+                    None => out.push_str(last),
                 }
                 out.push_str(suffix);
                 if !numeric {
-                    let end = part.raw.trim_end().len();
-                    out.push_str(part.raw.get(end..).unwrap_or_default());
+                    let behind = part.raw.trim_start().get(last.len()..);
+                    write_unprotected(behind.unwrap_or_default(), out);
                 }
             } else {
                 let closes = !numeric
@@ -292,15 +338,8 @@ impl Joiner<'_> {
                     number(part.text, out);
                     out.push_str(suffix);
                 } else {
-                    // The backslash only protects the hyphen.
                     let raw = part.raw;
-                    let raw = if closes { raw.trim_start() } else { raw };
-                    let mut pieces = raw.split("\\-");
-                    out.push_str(pieces.next().unwrap_or_default());
-                    for piece in pieces {
-                        out.push('-');
-                        out.push_str(piece);
-                    }
+                    write_unprotected(if closes { raw.trim_start() } else { raw }, out);
                 }
             }
             before = Some(part);
@@ -321,6 +360,16 @@ impl Joiner<'_> {
             Some(Separator::Dash(text) | Separator::And(text)) => out.push_str(text),
             None => {}
         }
+    }
+}
+
+/// Writes a text without the backslashes that only protect its hyphens.
+fn write_unprotected(text: &str, out: &mut String) {
+    let mut pieces = text.split("\\-");
+    out.push_str(pieces.next().unwrap_or_default());
+    for piece in pieces {
+        out.push('-');
+        out.push_str(piece);
     }
 }
 
@@ -470,7 +519,23 @@ mod tests {
     #[test]
     fn counts_numbers() {
         for text in [
-            "1-3", "1, 3", "1 & 3", "1–3", "XII-XV", "1--3", "1a-3b", "1, et 3",
+            "1-3",
+            "1, 3",
+            "1 & 3",
+            "1–3",
+            "XII-XV",
+            "1--3",
+            "1a-3b",
+            "1, et 3",
+            "7-9 ff.",
+            "7, 9 ff.",
+            "7-9.",
+            "7-9_2",
+            "7-9a: x",
+            "7-9:3 x",
+            "36:1-36:15",
+            "1:12-15",
+            "3.2 & 3.4",
         ] {
             assert!(is_plural(text, "et"), "{text}");
         }
@@ -481,6 +546,14 @@ mod tests {
             "3\\-5",
             "Michaelson-Morely",
             "2, some more",
+            "9 ff.",
+            "36:15",
+            "12, 2nd printing",
+            "2nd edition, 3rd printing",
+            "c. 5 - d. 7",
+            "7 - i say",
+            "1.2-beta",
+            "vol. 7-9 x",
         ] {
             assert!(!is_plural(text, "et"), "{text}");
         }
@@ -519,6 +592,14 @@ mod tests {
             ("981-1,019, 7,8", "981–1,019, 7, 8"),
             ("1,234,567 & 1,23", "1,234,567 und 1, 23"),
             ("12, 145,1234", "12, 145, 1234"),
+            ("177-185 vol.1", "177–185 vol.1"),
+            ("4 - 8 ff. ", "4–8 ff. "),
+            ("7-9 x\\-y", "7–9 x-y"),
+            ("1-2-3 ff.", "1-2-3 ff."),
+            ("12 - 2nd edition", "12 - 2nd edition"),
+            ("36:1-36:15", "36:1–36:15"),
+            ("1:12-15 and 17", "1:12–15 and 17"),
+            ("12-15.5", "12-15.5"),
             ("", ""),
         ] {
             assert_eq!(ranges(text, None), expected, "{text}");
@@ -553,6 +634,18 @@ mod tests {
             ("101-101", ["101–101"; 5]),
             ("e19-e12", ["e19–e12"; 5]),
             ("1,012-1,019", ["1,012–1,019"; 5]),
+            ("36:11-36:15", ["36:11–36:15"; 5]),
+            ("36:11-15", ["36:11–15"; 5]),
+            (
+                "321-328 ff.",
+                [
+                    "321–328 ff.",
+                    "321–8 ff.",
+                    "321–28 ff.",
+                    "321–28 ff.",
+                    "321–28 ff.",
+                ],
+            ),
         ] {
             assert_eq!(formats.map(|f| ranges(text, Some(f))), expected);
         }
