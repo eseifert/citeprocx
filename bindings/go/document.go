@@ -445,7 +445,7 @@ func (d *Document) RenderEachJSON(references []byte) ([]Rendered, error) {
 		}
 		all := make([]Rendered, len(lists[0]))
 		for n := range all {
-			all[n] = Rendered{Citation: lists[0][n], Entry: lists[1][n], Label: lists[2][n]}
+			all[n] = Rendered{Citation: lists[0][n], Text: lists[1][n], Label: lists[2][n]}
 		}
 		return all, nil
 	})

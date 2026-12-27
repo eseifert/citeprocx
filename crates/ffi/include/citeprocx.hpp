@@ -517,8 +517,8 @@ struct Entry {
 /// A reference as it looks without any others.
 struct Rendered {
     std::string citation;
-    /// The entry of the bibliography.
-    std::string entry;
+    /// The entry of the bibliography, or empty if the style has none.
+    std::string text;
     /// The label of the entry.
     std::string label;
 };

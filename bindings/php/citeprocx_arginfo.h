@@ -1,5 +1,5 @@
 /* This is a generated file, edit citeprocx.stub.php instead.
- * Stub hash: 9aa492fc94b02fbf8d57dd0b89c7582c9deee8e4 */
+ * Stub hash: 973d667de7d35db7fda12e391da63e638bd98d4a */
 
 #include "zend_enum.h"
 
@@ -108,7 +108,7 @@ ZEND_END_ARG_INFO()
 
 ZEND_BEGIN_ARG_INFO_EX(arginfo_class_Citeprocx_Rendered___construct, 0, 0, 3)
 	ZEND_ARG_TYPE_INFO(0, citation, IS_STRING, 0)
-	ZEND_ARG_TYPE_INFO(0, entry, IS_STRING, 0)
+	ZEND_ARG_TYPE_INFO(0, text, IS_STRING, 0)
 	ZEND_ARG_TYPE_INFO(0, label, IS_STRING, 0)
 ZEND_END_ARG_INFO()
 
@@ -821,11 +821,11 @@ static zend_class_entry *register_class_Citeprocx_Rendered(void)
 	zend_declare_typed_property(class_entry, property_citation_name, &property_citation_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_STRING));
 	zend_string_release_ex(property_citation_name, true);
 
-	zval property_entry_default_value;
-	ZVAL_UNDEF(&property_entry_default_value);
-	zend_string *property_entry_name = zend_string_init("entry", sizeof("entry") - 1, true);
-	zend_declare_typed_property(class_entry, property_entry_name, &property_entry_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_STRING));
-	zend_string_release_ex(property_entry_name, true);
+	zval property_text_default_value;
+	ZVAL_UNDEF(&property_text_default_value);
+	zend_string *property_text_name = zend_string_init("text", sizeof("text") - 1, true);
+	zend_declare_typed_property(class_entry, property_text_name, &property_text_default_value, ZEND_ACC_PUBLIC|ZEND_ACC_READONLY, NULL, (zend_type) ZEND_TYPE_INIT_MASK(MAY_BE_STRING));
+	zend_string_release_ex(property_text_name, true);
 
 	zval property_label_default_value;
 	ZVAL_UNDEF(&property_label_default_value);

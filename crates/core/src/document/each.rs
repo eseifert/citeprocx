@@ -13,7 +13,7 @@ pub struct Rendered {
     /// A citation of the reference, without a locator.
     pub citation: String,
     /// The entry of the bibliography, or empty if the style has none.
-    pub entry: String,
+    pub text: String,
     /// What stands in the left margin of the entry. See
     /// [`Entry::label`](crate::Entry::label).
     pub label: String,
@@ -61,7 +61,7 @@ impl Document<'_> {
                     error.within("reference", &id)
                 }
             })?;
-            let texts = [&rendered.citation, &rendered.entry, &rendered.label];
+            let texts = [&rendered.citation, &rendered.text, &rendered.label];
             room.add(texts.iter().map(|text| text.len()).sum())?;
             Ok(rendered)
         });
@@ -77,10 +77,10 @@ impl Document<'_> {
         self.push_citation(Citation { cites, note: 0 })?;
         self.refresh()?;
         let entry = self.bibliography().next();
-        let (entry, label) = entry.map_or(("", ""), |entry| (entry.text, entry.label));
+        let (text, label) = entry.map_or(("", ""), |entry| (entry.text, entry.label));
         Ok(Rendered {
             citation: self.citation(0).unwrap_or_default().to_owned(),
-            entry: entry.to_owned(),
+            text: text.to_owned(),
             label: label.to_owned(),
         })
     }

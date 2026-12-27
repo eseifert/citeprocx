@@ -160,7 +160,7 @@ final class Cases {
                     return Map.of(
                             "each",
                             each.stream()
-                                    .map(r -> List.of(r.citation(), r.entry(), r.label()))
+                                    .map(r -> List.of(r.citation(), r.text(), r.label()))
                                     .toList());
                 }
                 case "update" -> {

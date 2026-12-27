@@ -68,7 +68,7 @@ class Rendered(NamedTuple):
 
     citation: str
     #: The entry of the bibliography, or empty if the style has none.
-    entry: str
+    text: str
     #: The label of the entry.
     label: str
 

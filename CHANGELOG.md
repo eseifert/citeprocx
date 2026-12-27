@@ -6,6 +6,10 @@ Changes of the rendered text have a section of their own, because applications m
 
 ## [Unreleased]
 
+### Changed
+
+- The bibliography entry in a result of `render_each` is `text` instead of `entry` in all languages, like the text of an `Entry`
+
 ## [0.5.0] - 2026-12-26
 
 New functions for links, labels and single references. The rendered text is the same as in 0.4.0.

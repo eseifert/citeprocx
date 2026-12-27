@@ -85,9 +85,9 @@ module Citeprocx
 
   class Rendered < Data
     attr_reader citation: String
-    attr_reader entry: String
+    attr_reader text: String
     attr_reader label: String
-    def self.new: (String citation, String entry, String label) -> Rendered
+    def self.new: (String citation, String text, String label) -> Rendered
   end
 
   class Changes < Data

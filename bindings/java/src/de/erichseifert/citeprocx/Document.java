@@ -524,11 +524,11 @@ public final class Document implements AutoCloseable {
         return use(call -> {
             var lists = call.lists(3, Library.DOCUMENT_RENDER_EACH, handle, references.handle);
             var citations = lists.get(0);
-            var entries = lists.get(1);
+            var texts = lists.get(1);
             var labels = lists.get(2);
             List<Rendered> all = new ArrayList<>(citations.size());
             for (int i = 0; i < citations.size(); i++) {
-                all.add(new Rendered(citations.get(i), entries.get(i), labels.get(i)));
+                all.add(new Rendered(citations.get(i), texts.get(i), labels.get(i)));
             }
             return java.util.Collections.unmodifiableList(all);
         });

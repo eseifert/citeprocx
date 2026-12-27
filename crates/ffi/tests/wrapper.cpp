@@ -158,7 +158,7 @@ static void separate_references() {
     const auto rendered = document.render_each(data);
     CHECK(rendered.size() == 2 && rendered[1].label == "1. ");
     std::string link;
-    for (const cpx::Run &run : cpx::parse_runs(rendered[0].entry)) {
+    for (const cpx::Run &run : cpx::parse_runs(rendered[0].text)) {
         link += run.text == "10.1/a" ? run.link : "";
     }
     CHECK(link == "https://doi.org/10.1/a");

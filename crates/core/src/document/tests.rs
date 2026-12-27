@@ -913,7 +913,7 @@ fn references_can_be_rendered_each_for_itself() {
     assert_eq!(each.len(), 3);
     for rendered in each {
         assert_eq!(rendered.citation, "(Doe 1999)");
-        assert_eq!((&*rendered.entry, &*rendered.label), ("1. Doe", "1. "));
+        assert_eq!((&*rendered.text, &*rendered.label), ("1. Doe", "1. "));
     }
     // The document did not notice.
     assert_eq!(texts(&document), before);

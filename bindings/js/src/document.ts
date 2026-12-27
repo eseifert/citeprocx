@@ -313,12 +313,12 @@ export class Document implements Disposable, Iterable<string> {
   renderEach(references: References): Rendered[] {
     const { library: lib, address } = this.#open();
     const json = jsonOf(references);
-    const [citations, entries, labels] = lib.with(() =>
+    const [citations, texts, labels] = lib.with(() =>
       lib.lists(3, "cpx_document_render_each_json", address, ...lib.pass(json)),
     );
     return citations!.map((citation, i) => ({
       citation,
-      entry: entries![i]!,
+      text: texts![i]!,
       label: labels![i]!,
     }));
   }

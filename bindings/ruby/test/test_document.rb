@@ -105,8 +105,8 @@ class TestDocument < Minitest::Test
 
       assert_equal %w([1] [2]), entries.map(&:label)
       assert_equal options[:links], entries.last.text.include?("<a href=\"https://doi.org/10.1/b\">")
-      entry = Document.new(linked, format: :runs, **options).render_each(data).last.entry
-      runs = Citeprocx.parse_runs(entry)
+      text = Document.new(linked, format: :runs, **options).render_each(data).last.text
+      runs = Citeprocx.parse_runs(text)
 
       assert_equal [target], runs.filter_map { |run| [run.link] if run.text == "10.1/b" }.flatten(1)
     end

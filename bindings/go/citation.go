@@ -96,8 +96,8 @@ type Entry struct {
 // Rendered is a reference as it looks without any others.
 type Rendered struct {
 	Citation string
-	// Entry is the entry of the bibliography, or empty if the style has none.
-	Entry string
+	// Text is the entry of the bibliography, or empty if the style has none.
+	Text string
 	// Label is the label of the entry.
 	Label string
 }

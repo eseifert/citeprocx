@@ -128,7 +128,7 @@ fuzz_target!(|data: &[u8]| {
         assert_eq!(each.len(), count);
         for rendered in each {
             check_html(&rendered.citation);
-            check_html(&rendered.entry);
+            check_html(&rendered.text);
         }
     }
     if ids.is_empty() || edits.is_empty() {

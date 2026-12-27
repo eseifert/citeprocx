@@ -114,7 +114,7 @@ export interface Entry {
 export interface Rendered {
   readonly citation: string;
   /** The entry of the bibliography, or empty if the style has none. */
-  readonly entry: string;
+  readonly text: string;
   /** The label of the entry. */
   readonly label: string;
 }

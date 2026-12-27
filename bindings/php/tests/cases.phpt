@@ -76,7 +76,7 @@ function act(Document $document, array $step, array $case, array $limits): ?arra
             case "render": return ["text" => $document->render($citation)];
             case "render_each":
                 return ["each" => array_map(
-                    fn ($item) => [$item->citation, $item->entry, $item->label],
+                    fn ($item) => [$item->citation, $item->text, $item->label],
                     $document->renderEach($step["references"]),
                 )];
             case "update":

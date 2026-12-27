@@ -176,7 +176,7 @@ func (s *step) act(t *testing.T, d *Document, references []byte, limits Limits) 
 		each, err := d.RenderEachJSON(s.References)
 		texts := make([][3]string, len(each))
 		for n, r := range each {
-			texts[n] = [3]string{r.Citation, r.Entry, r.Label}
+			texts[n] = [3]string{r.Citation, r.Text, r.Label}
 		}
 		return map[string]any{"each": texts}, err
 	case "update":

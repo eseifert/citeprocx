@@ -286,11 +286,11 @@ namespace Citeprocx {
     {
         public string $citation;
         /** The entry of the bibliography, or empty if the style has none. */
-        public string $entry;
+        public string $text;
         /** The label of the entry. */
         public string $label;
 
-        public function __construct(string $citation, string $entry, string $label)
+        public function __construct(string $citation, string $text, string $label)
         {
         }
     }

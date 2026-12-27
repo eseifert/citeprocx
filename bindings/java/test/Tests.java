@@ -199,8 +199,8 @@ final class Tests {
             var entries = options.renderBibliography(references);
             equal(List.of("[1]", "[2]"), entries.stream().map(Entry::label).toList());
             try (Document document = options.build()) {
-                var entry = document.renderEach(references).get(1).entry();
-                for (String text : List.of(entries.get(1).text(), entry)) {
+                var alone = document.renderEach(references).get(1);
+                for (String text : List.of(entries.get(1).text(), alone.text())) {
                     var run = Run.parse(text).stream().filter(r -> r.text().equals("10.1/b"));
                     equal(target, run.findFirst().orElseThrow().link());
                 }

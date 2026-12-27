@@ -62,9 +62,9 @@ module Citeprocx
     def initialize(id:, text:, label: "") = super
   end
 
-  # A reference as it looks without any others. The entry of the bibliography is
-  # empty if the style has none.
-  Rendered = Data.define(:citation, :entry, :label)
+  # A reference as it looks without any others. The text and the label are those of
+  # its entry in the bibliography, or empty if the style has none.
+  Rendered = Data.define(:citation, :text, :label)
 
   # What an update has changed. The citations and the entries are hashes with the
   # new texts by their positions. The order is true if entries of the bibliography

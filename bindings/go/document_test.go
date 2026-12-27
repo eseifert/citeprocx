@@ -79,7 +79,7 @@ func TestLinksAndLabels(t *testing.T) {
 		d := must[*Document](t)(NewDocument(style, options...))
 		each := must[[]Rendered](t)(d.RenderEach(references...))
 		d.Close()
-		for _, text := range []string{entries[1].Text, each[1].Entry} {
+		for _, text := range []string{entries[1].Text, each[1].Text} {
 			runs := must[[]Run](t)(ParseRuns(text))
 			n := slices.IndexFunc(runs, func(r Run) bool { return r.Text == "10.1/b" })
 			if n < 0 || runs[n].Link != target {

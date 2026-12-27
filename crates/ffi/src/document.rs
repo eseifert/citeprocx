@@ -727,7 +727,7 @@ pub unsafe extern "C" fn cpx_document_render_each_json(
 fn give_each(all: &[Rendered], lists: [Option<Out<cpx_texts>>; 3]) {
     let parts: [fn(&Rendered) -> &str; 3] = [
         |rendered| &rendered.citation,
-        |rendered| &rendered.entry,
+        |rendered| &rendered.text,
         |rendered| &rendered.label,
     ];
     for (list, part) in lists.into_iter().zip(parts) {

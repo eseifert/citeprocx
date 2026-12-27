@@ -88,7 +88,7 @@ foreach ([false, true] as $links) {
     $entries = Citeprocx\render_bibliography($linked, $data, $locales, format: Format::Runs, links: $links);
     $each = (new Document($linked, $locales, format: Format::Runs, links: $links))->renderEach($data);
     echo "{$entries[0]->label} {$entries[1]->label} {$each[1]->label}\n";
-    foreach ([$entries[1]->text, $each[1]->entry] as $text) {
+    foreach ([$entries[1]->text, $each[1]->text] as $text) {
         foreach (Citeprocx\parse_runs($text) as $run) {
             if ($run->text === "10.1/b") {
                 var_dump($run->link);
@@ -182,7 +182,7 @@ string(22) "https://doi.org/10.1/b"
 array(3) {
   ["citation"]=>
   string(10) "(Doe 2020)"
-  ["entry"]=>
+  ["text"]=>
   string(30) "Doe, Jane. 2020. On Citations."
   ["label"]=>
   string(0) ""

@@ -138,8 +138,8 @@ def test_links_and_labels(locales: list[Locale]) -> None:
         assert [entry.label for entry in entries] == ["[1]", "[2]"]
         assert (f'<a href="{target}">' in entries[1].text) == links
         with Document(linked, locales=locales, format="runs", links=links) as document:
-            entry = document.render_each(data)[1].entry
-            found = {run.text: run.link for run in citeprocx.parse_runs(entry)}
+            text = document.render_each(data)[1].text
+            found = {run.text: run.link for run in citeprocx.parse_runs(text)}
             assert found["10.1/b"] == (target if links else "")
 
 

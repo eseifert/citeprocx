@@ -319,7 +319,7 @@ fn act<'a>(
         "render_each" => {
             let rendered = document.render_each(parse(&step["references"].to_string())?);
             let texts = |all: Vec<Rendered>| {
-                let all = all.iter().map(|r| json!([r.citation, r.entry, r.label]));
+                let all = all.iter().map(|r| json!([r.citation, r.text, r.label]));
                 json!({ "each": all.collect::<Vec<_>>() })
             };
             return Ok(rendered.map(|all| Some(texts(all))));
