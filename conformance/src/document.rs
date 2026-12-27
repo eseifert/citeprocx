@@ -19,6 +19,9 @@ pub struct Document {
     pub items: Vec<Value>,
     /// The cites of each citation.
     pub citations: Vec<Vec<Value>>,
+    /// The number of the note for each citation. Without it, each stands in a
+    /// note of its own.
+    pub notes: Option<Vec<u32>>,
 }
 
 impl Document {
@@ -26,7 +29,7 @@ impl Document {
         let value = read_json(path)?;
         let list = |key: &str| value[key].as_array().cloned();
         let items = list("items").ok_or("items is missing")?;
-        let citations = match list("citations") {
+        let citations: Vec<Vec<Value>> = match list("citations") {
             Some(citations) => citations
                 .iter()
                 .map(|cites| cites.as_array().cloned())
@@ -37,6 +40,15 @@ impl Document {
                 .map(|i| vec![json!({ "id": i["id"] })])
                 .collect(),
         };
+        let notes: Option<Vec<u32>> = match list("notes") {
+            Some(notes) => {
+                let number = |n: &Value| u32::try_from(n.as_u64()?).ok();
+                let numbers: Option<Vec<u32>> = notes.iter().map(number).collect();
+                let numbers = numbers.filter(|n| n.len() == citations.len());
+                Some(numbers.ok_or("notes needs a number for each citation")?)
+            }
+            None => None,
+        };
         let style = value["style"].as_str().ok_or("style is missing")?;
         Ok(Document {
             xml: read_style(paths, path, style)?,
@@ -44,6 +56,7 @@ impl Document {
             lang: value["lang"].as_str().map(str::to_owned),
             items,
             citations,
+            notes,
         })
     }
 
@@ -57,15 +70,22 @@ impl Document {
         if let Some(lang) = &self.lang {
             value["lang"] = lang.as_str().into();
         }
+        if let Some(notes) = &self.notes {
+            value["notes"] = json!(notes);
+        }
         value
     }
 
     pub fn job(&self) -> Value {
+        let note = |i: usize| match &self.notes {
+            Some(notes) => notes[i] as usize,
+            None => i + 1,
+        };
         let citation = |(i, cites): (usize, &Vec<Value>)| {
             json!({
                 "citationID": format!("c{i}"),
                 "citationItems": cites,
-                "properties": { "noteIndex": i + 1 },
+                "properties": { "noteIndex": note(i) },
             })
         };
         let citations: Vec<Value> = self.citations.iter().enumerate().map(citation).collect();

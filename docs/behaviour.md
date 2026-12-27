@@ -262,6 +262,7 @@ If a reference has no `citation-label`, one is made from the letters of up to fo
 | Input | citeproc-js | citeprocx |
 |---|---|---|
 | A repeated cite in a note with a lower number than that of the first cite, as in documents whose notes start again in each chapter | `first` | `subsequent`, because the order of the document counts |
+| A cite that repeats the last one of a citation with several cites in the same note | `ibid` | `subsequent`, because the specification wants a previous citation with a single cite |
 
 In all other cases the note numbers only matter for `near-note` and for `ibid`, which is not used if a note without a citation stands in between or if the last note has more than one cite. Citations in the text and in the notes have positions of their own: a reference that was cited in the text is still `first` in a note, and the other way round. The specification does not mention this case, so this follows citeproc-js and the test suite.
 

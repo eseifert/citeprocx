@@ -271,5 +271,19 @@
       { "title": "Act 2", "page": "5-7", "expected": "Act 2, 5–7", "citeproc-js": "Act 2 5–7" },
       { "title": "Act", "page": "5-7", "expected": "Act 5–7" }
     ]
+  },
+  "RepeatedCitesInTheSameNote": {
+    "why": "For ibid, the previous citation must consist of a single cite of the same work. This also holds if both citations stand in the same note.",
+    "class": "note",
+    "citation": { "layout": "<names variable='author'/><choose><if position='ibid'><text value=' ibid'/></if><else-if position='subsequent'><text value=' later'/></else-if></choose>" },
+    "references": [{ "author": [{ "family": "Doe" }] }, { "author": [{ "family": "Roe" }] }],
+    "citations": [
+      { "note": 1, "cites": [{ "id": "1" }], "expected": "Doe" },
+      { "note": 1, "cites": [{ "id": "1" }], "expected": "Doe ibid" },
+      { "note": 2, "cites": [{ "id": "1" }], "expected": "Doe later" },
+      { "note": 3, "cites": [{ "id": "2" }, { "id": "1" }], "expected": "Roe; Doe later" },
+      { "note": 3, "cites": [{ "id": "1" }], "expected": "Doe later", "citeproc-js": "Doe ibid" },
+      { "note": 5, "cites": [{ "id": "1" }], "expected": "Doe later" }
+    ]
   }
 }

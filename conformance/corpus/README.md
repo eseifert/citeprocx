@@ -14,12 +14,12 @@ There is one JSON file for each topic. The name of a file and the name of a case
 | `citation` | The citations of the style: `layout` with the CSL elements, and if necessary `attributes`, `sort` and `delimiter`, which is `; ` by default |
 | `bibliography` | The same for the bibliography, with the list of all entries as `expected` |
 | `references` | CSL JSON. Without an `id` they are numbered from 1, and without a `type` they are books. A reference with `expected` is cited alone |
-| `citations` | Citations with a list of `cites` and their `expected` text |
+| `citations` | Citations with a list of `cites`, their `expected` text and, if it is not their position in the document, the number of the `note` |
 | `terms`, `macros` | CSL elements that the layouts need |
 | `lang` | The language that the user chooses for the document, such as `de-DE` |
 | `style`, `class` | More attributes of `cs:style`. The class is `in-text` by default. A case for CSL-M has `version='1.1mlz1'` in `style` |
 
-`citeproc-js` next to `expected` is the text of citeproc-js, if it differs. All citations of a case belong to one document, and each stands in a note of its own.
+`citeproc-js` next to `expected` is the text of citeproc-js, if it differs. All citations of a case belong to one document, and each stands in a note of its own unless they have the same `note`.
 
 `cargo test` uses a small locale file that only has a few terms, so a case defines the terms that it shows.
 

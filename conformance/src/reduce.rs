@@ -27,6 +27,8 @@ enum Part {
     Details(usize, String),
     /// A field of a cite, such as `locator`.
     CiteField(usize, usize, String),
+    /// The numbers of the notes, so that each citation has one of its own.
+    Notes,
 }
 
 #[derive(Clone, Debug)]
@@ -50,7 +52,7 @@ impl Document {
 
     /// The details of the references and cites that are left.
     fn small_parts(&self) -> Vec<Part> {
-        let mut parts = Vec::new();
+        let mut parts: Vec<Part> = self.notes.iter().map(|_| Part::Notes).collect();
         for (i, item) in self.items.iter().enumerate() {
             for (key, value) in item.as_object().into_iter().flatten() {
                 if key == "id" || key == "type" {
@@ -100,6 +102,7 @@ impl Document {
                     let cite = document.citations[*i][*n].as_object_mut()?;
                     cite.retain(|k, _| k != key);
                 }
+                Part::Notes => document.notes = None,
                 Part::Citation(_) | Part::Item(_) => {}
             }
         }
@@ -123,6 +126,7 @@ impl Document {
         document.items.retain(|item| !is_gone(&item["id"]));
         let mut new_place = (place == Place::Bibliography).then_some(place);
         let mut citations = Vec::new();
+        let mut notes = Vec::new();
         for (i, mut cites) in document.citations.into_iter().enumerate() {
             cites.retain(|cite| !is_gone(&cite["id"]));
             if cites.is_empty() || parts.contains(&Part::Citation(i)) {
@@ -132,8 +136,10 @@ impl Document {
                 new_place = Some(Place::Citation(citations.len()));
             }
             citations.push(cites);
+            notes.extend(document.notes.as_ref().map(|notes| notes[i]));
         }
         document.citations = citations;
+        document.notes = document.notes.map(|_| notes);
         Some((document, new_place?))
     }
 }
@@ -412,6 +418,7 @@ mod tests {
                 .iter()
                 .map(|cites| cites.as_array().cloned().unwrap())
                 .collect(),
+            notes: Some(vec![1, 3]),
         }
     }
 
@@ -435,8 +442,11 @@ mod tests {
                     { "id": "b", "type": "book", "issued": { "date-parts": [[2001]] } },
                 ],
                 "citations": [[{ "id": "a" }, { "id": "b" }]],
+                "notes": [3],
             })
         );
+        let (small, _) = small.without(place, &[Part::Notes]).unwrap();
+        assert_eq!(small.notes, None);
     }
 
     #[test]

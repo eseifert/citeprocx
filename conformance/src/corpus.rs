@@ -35,6 +35,8 @@ struct Case {
     items: Value,
     /// The cites of each citation.
     citations: Vec<Value>,
+    /// The number of the note for each citation.
+    notes: Vec<u32>,
     checks: Vec<Check>,
     bibliography: Option<Check>,
 }
@@ -146,7 +148,7 @@ fn read(name: String, mut case: Value) -> Result<Case> {
         _ => Vec::new(),
     };
     let mut references = list(case["references"].take());
-    let (mut citations, mut checks) = (Vec::new(), Vec::new());
+    let (mut citations, mut notes, mut checks) = (Vec::new(), Vec::new(), Vec::new());
     for (index, reference) in references.iter_mut().enumerate() {
         // A reference with a text of its own is cited alone.
         let found = check(reference)?;
@@ -156,13 +158,16 @@ fn read(name: String, mut case: Value) -> Result<Case> {
         object.entry("type").or_insert(json!("book"));
         if let Some(found) = found {
             citations.push(json!([{ "id": id }]));
+            notes.push(citations.len() as u32);
             checks.push(found);
         }
     }
     for mut citation in list(case["citations"].take()) {
         checks.push(check(&mut citation)?.ok_or("nothing is expected")?);
-        known_keys(&citation, &["cites"])?;
+        known_keys(&citation, &["cites", "note"])?;
         citations.push(citation["cites"].take());
+        let note = citation["note"].as_u64();
+        notes.push(note.map_or(citations.len() as u32, |note| note as u32));
     }
     if checks.is_empty() && bibliography.is_none() {
         return Err("nothing is expected".to_owned());
@@ -175,6 +180,7 @@ fn read(name: String, mut case: Value) -> Result<Case> {
         name,
         style,
         citations,
+        notes,
         checks,
         bibliography,
     })
@@ -206,7 +212,7 @@ impl Case {
             json!({
                 "citationID": format!("c{index}"),
                 "citationItems": cites,
-                "properties": { "noteIndex": index + 1 },
+                "properties": { "noteIndex": self.notes[index] },
             })
         });
         json!({
@@ -393,7 +399,7 @@ mod tests {
             limits,
         );
         document.add_references(references);
-        for (cites, note) in case.citations.iter().zip(1..) {
+        for (cites, note) in case.citations.iter().zip(case.notes.iter().copied()) {
             let text = |value: &Value| value.as_str().unwrap_or_default().to_owned();
             let cite = |cite: &Value| Cite {
                 id: text(&cite["id"]),

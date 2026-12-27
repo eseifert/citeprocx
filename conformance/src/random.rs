@@ -145,6 +145,16 @@ fn citation(random: &mut Random, data: &Value, last: &mut usize) -> Vec<Value> {
     cites
 }
 
+/// Mostly one note for each citation. Some notes have two, and some none.
+fn notes(random: &mut Random) -> Vec<u32> {
+    let mut note = 1;
+    let mut next = |_| {
+        note += *random.pick(&[0, 1, 1, 1, 2]);
+        note
+    };
+    (0..LENGTH).map(&mut next).collect()
+}
+
 /// A document for a style, whose language is a random one of the list.
 fn document(random: &mut Random, data: &Value, languages: &[&str]) -> Document {
     let authors: Vec<Value> = (0..7).map(|_| names(random, data)).collect();
@@ -159,6 +169,7 @@ fn document(random: &mut Random, data: &Value, languages: &[&str]) -> Document {
         citations: (0..LENGTH)
             .map(|_| citation(random, data, &mut last))
             .collect(),
+        notes: None,
     }
 }
 
@@ -192,8 +203,11 @@ pub fn run(
             true => format!("{directory}/{style}"),
             false => style,
         };
+        let xml = read_style(paths, &paths.root, &style)?;
+        let has_notes = xml.contains("class=\"note\"") && random.chance(50);
         documents.push(Document {
-            xml: read_style(paths, &paths.root, &style)?,
+            notes: has_notes.then(|| notes(&mut random)),
+            xml,
             style,
             ..document(&mut random, &data, &languages)
         });
