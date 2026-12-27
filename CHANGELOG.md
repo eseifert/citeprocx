@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/). Before 1.0, a new minor version may change the interface.
+All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/). Before 1.0, a new minor version may change the interface. After 0.6.0, a patch version changes neither the interface nor a rendered text.
 
 Changes of the rendered text have a section of their own, because applications may have stored citations. [docs/text-changes.md](docs/text-changes.md) shows them with examples and the number of styles.
 

@@ -13,10 +13,19 @@ A signed tag on `main` is all that it takes. The [workflow](../.github/workflows
 | [Packagist](https://packagist.org) | `eseifert/citeprocx`, which only points to the tag |
 | Tag `bindings/go/vX.Y.Z` | The Go module. Its commit adds the WebAssembly module, which `main` does not contain. This comes last, because the proxy of Go never forgets it |
 
+## When
+
+Every new version is work for applications, which raise a pin and compare texts. So changes are collected under "Unreleased" in the changelog.
+
+- A minor version comes about once a month. Only a serious bug is a reason for an earlier one, for example if common references are rendered wrongly.
+- A patch version changes neither the interface nor a rendered text, so applications can take it without a comparison. It is for security problems, crashes and broken packages, and comes as soon as it is ready.
+- New locale files change texts as well. So the commit of the locales in [upstream.json](../conformance/upstream.json) only changes for a minor version.
+- The [styles](#styles) have versions of their own, which can change texts every month.
+
 ## Before the tag
 
 1. Run the checks and all `conformance` commands. No fewer tests may pass than in the last release.
-2. List the changed texts with `conformance changes` and the tag of the last release. Its first table goes into [text-changes.md](text-changes.md). Each row of the second one needs a reason, or it is a fault.
+2. List the changed texts with `conformance changes` and the tag of the last release. For a patch version, both tables have to be empty. For a minor version, the first one goes into [text-changes.md](text-changes.md). There, each row of the second one needs a reason, or it is a fault.
 3. Compare the time, the memory and the size of the library with the last release, by running the engines of both versions in turns. An increase of more than a few percent needs a reason. Refresh the tables in [engine-comparison.md](engine-comparison.md) if they are no longer right, on an idle machine at its full clock speed. `scaling_max_freq` in `/sys/devices/system/cpu/cpu0/cpufreq` shows whether it is limited, for example by the control program of a laptop.
 4. Run all fuzzers for an hour, see [fuzz](../fuzz/README.md).
 5. Set the version of all packages with `python3 .github/version.py X.Y.Z`.
