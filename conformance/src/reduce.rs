@@ -1,5 +1,5 @@
-//! Makes a document that an engine renders differently than citeproc-js as
-//! small as possible, so that the reason for the difference can be seen.
+//! Makes a document that two engines render differently as small as possible,
+//! so that the reason for the difference can be seen.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use serde_json::{Map, Value, json};
 
-use crate::difference::{Difference, Place, differences};
+use crate::difference::{Difference, Place, Texts, differences};
 use crate::document::Document;
 use crate::engine::{Paths, Process, Spec, ask_with};
 use crate::{save, workers};
@@ -144,31 +144,21 @@ impl Document {
     }
 }
 
-/// Runs citeproc-js and another engine. The processes stay alive, because a
-/// document is rendered many times until it is small.
-struct Engines {
-    js: Vec<Process>,
-    other: Vec<Process>,
-}
+/// Runs two engines. The processes stay alive, because a document is rendered
+/// many times until it is small.
+struct Engines([Vec<Process>; 2]);
 
 impl Engines {
-    fn new(paths: &Paths, engine: &str) -> Result<Self> {
-        let start = |name: &str| -> Result<Vec<Process>> {
-            let spec = Spec::find(name, paths)?;
-            Ok((0..workers()).map(|_| Process::new(spec.clone())).collect())
-        };
-        Ok(Engines {
-            js: start("citeproc-js")?,
-            other: start(engine)?,
-        })
+    fn new(specs: &[Spec; 2]) -> Self {
+        let start = |spec: &Spec| (0..workers()).map(|_| Process::new(spec.clone())).collect();
+        Engines(specs.each_ref().map(start))
     }
 
     fn ask(&mut self, jobs: &[Value]) -> Vec<(Value, Value)> {
         let timeout = Duration::from_secs(20);
-        let js = ask_with(&mut self.js, jobs, timeout);
-        js.into_iter()
-            .zip(ask_with(&mut self.other, jobs, timeout))
-            .collect()
+        let [first, second] = &mut self.0;
+        let answers = ask_with(first, jobs, timeout).into_iter();
+        answers.zip(ask_with(second, jobs, timeout)).collect()
     }
 
     /// Leaves parts out of some cases and returns those that still show their
@@ -313,10 +303,28 @@ impl Case {
     }
 }
 
-/// Compares documents and prints a small one for each of the most common kinds
-/// of differences.
-pub fn report(paths: &Paths, engine: &str, documents: &[Document], most: usize) -> Result<()> {
-    let mut engines = Engines::new(paths, engine)?;
+/// How often two engines differ.
+pub struct Counts {
+    /// Citations that differ, and all of them.
+    pub citations: (usize, usize),
+    pub bibliographies: (usize, usize),
+    pub kinds: usize,
+}
+
+/// A kind of difference.
+pub struct Finding {
+    pub kind: String,
+    /// How many styles show it.
+    pub styles: usize,
+    /// A small document that shows it, with the text of each engine.
+    pub document: Document,
+    pub texts: Texts,
+}
+
+/// Compares two engines and makes a small document for each of the most common
+/// kinds of differences.
+pub fn compare(specs: &[Spec; 2], documents: &[Document], most: usize) -> (Counts, Vec<Finding>) {
+    let mut engines = Engines::new(specs);
     let jobs: Vec<Value> = documents.iter().map(Document::job).collect();
     let answers = engines.ask(&jobs);
     let mut kinds: BTreeMap<String, (BTreeSet<&str>, Case)> = BTreeMap::new();
@@ -341,15 +349,12 @@ pub fn report(paths: &Paths, engine: &str, documents: &[Document], most: usize) 
             }
         }
     }
-    let [cites, bibliographies] = counts;
-    println!(
-        "{} of {} citations and {} of {} bibliographies differ, in {} kinds",
-        cites.0,
-        cites.1,
-        bibliographies.0,
-        bibliographies.1,
-        kinds.len()
-    );
+    let [citations, bibliographies] = counts;
+    let counts = Counts {
+        citations,
+        bibliographies,
+        kinds: kinds.len(),
+    };
     let mut kinds: Vec<(usize, Case)> = kinds
         .into_values()
         .map(|(styles, case)| (styles.len(), case))
@@ -360,24 +365,52 @@ pub fn report(paths: &Paths, engine: &str, documents: &[Document], most: usize) 
     engines.reduce(&mut cases);
 
     let jobs: Vec<Value> = cases.iter().map(|case| case.document.job()).collect();
+    let answers = engines.ask(&jobs);
+    let finding = |((case, styles), (first, second)): ((Case, usize), &(Value, Value))| {
+        let mut found = differences(case.place, first, second).into_iter();
+        let same = found.find(|found| found.kind == case.kind);
+        Finding {
+            kind: case.kind,
+            styles,
+            document: case.document,
+            texts: same.map(|found| found.texts).unwrap_or_default(),
+        }
+    };
+    let cases = cases.into_iter().zip(styles).zip(&answers);
+    (counts, cases.map(finding).collect())
+}
+
+/// Compares an engine with citeproc-js and prints what `compare` finds.
+pub fn report(paths: &Paths, engine: &str, documents: &[Document], most: usize) -> Result<()> {
+    let specs = [
+        Spec::find("citeproc-js", paths)?,
+        Spec::find(engine, paths)?,
+    ];
+    let (counts, findings) = compare(&specs, documents, most);
+    println!(
+        "{} of {} citations and {} of {} bibliographies differ, in {} kinds",
+        counts.citations.0,
+        counts.citations.1,
+        counts.bibliographies.0,
+        counts.bibliographies.1,
+        counts.kinds
+    );
     let mut all = Vec::new();
-    for ((case, styles), (js, other)) in cases.iter().zip(styles).zip(engines.ask(&jobs)) {
-        let mut found = differences(case.place, &js, &other).into_iter();
-        let texts = found.find(|found| found.kind == case.kind);
-        let (js, other) = texts.map(|found| found.texts).unwrap_or_default();
-        let document = case.document.to_json();
+    for finding in findings {
+        let (js, other) = finding.texts;
+        let document = finding.document.to_json();
         let count = match documents.len() {
             1 => String::new(),
-            _ => format!(" in {styles} styles"),
+            _ => format!(" in {} styles", finding.styles),
         };
         println!(
             "\n--- {}{count}\nciteproc-js: {js}\n{:13}{other}\n{document}",
-            case.kind,
+            finding.kind,
             format!("{engine}:")
         );
         all.push(json!({
-            "kind": case.kind,
-            "styles": styles,
+            "kind": finding.kind,
+            "styles": finding.styles,
             "citeproc-js": js,
             "actual": other,
             "document": document,
