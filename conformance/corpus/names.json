@@ -279,5 +279,53 @@
         "citeproc-js": "<span style=\"font-variant:small-caps;\">Doe et al.</span>"
       }
     ]
+  },
+  "OnlyTheFirstAuthorIsReplaced": {
+    "why": "partial-first replaces the first name if it is the same as in the entry before, and no other name.",
+    "citation": { "layout": "<text variable='title'/>" },
+    "bibliography": {
+      "attributes": "subsequent-author-substitute='——' subsequent-author-substitute-rule='partial-first'",
+      "layout": "<names variable='author'/><text variable='title' prefix='. '/>",
+      "expected": ["Doe, Roe. A", "——, Roe. B", "——, Sato. C", "——. D"]
+    },
+    "references": [
+      { "author": [{ "family": "Doe" }, { "family": "Roe" }], "title": "A" },
+      { "author": [{ "family": "Doe" }, { "family": "Roe" }], "title": "B" },
+      { "author": [{ "family": "Doe" }, { "family": "Sato" }], "title": "C" },
+      { "author": [{ "family": "Doe" }], "title": "D" }
+    ],
+    "citations": [{ "cites": [{ "id": "1" }, { "id": "2" }, { "id": "3" }, { "id": "4" }], "expected": "A; B; C; D" }]
+  },
+  "AllAuthorsAreReplacedAtOnce": {
+    "why": "complete-all puts one text in the place of the whole list, and only if all names are the same.",
+    "citation": { "layout": "<text variable='title'/>" },
+    "bibliography": {
+      "attributes": "subsequent-author-substitute='——' subsequent-author-substitute-rule='complete-all'",
+      "layout": "<names variable='author'/><text variable='title' prefix='. '/>",
+      "expected": ["Doe, Roe. A", "——. B", "Doe, Sato. C", "Doe. D"]
+    },
+    "references": [
+      { "author": [{ "family": "Doe" }, { "family": "Roe" }], "title": "A" },
+      { "author": [{ "family": "Doe" }, { "family": "Roe" }], "title": "B" },
+      { "author": [{ "family": "Doe" }, { "family": "Sato" }], "title": "C" },
+      { "author": [{ "family": "Doe" }], "title": "D" }
+    ],
+    "citations": [{ "cites": [{ "id": "1" }, { "id": "2" }, { "id": "3" }, { "id": "4" }], "expected": "A; B; C; D" }]
+  },
+  "DelimitersOfTheStyleForNames": {
+    "why": "name-delimiter and names-delimiter are the forms of the delimiter of cs:name and cs:names on cs:style.",
+    "style": "name-delimiter=' / ' names-delimiter=' // '",
+    "citation": { "layout": "<names variable='author editor'/>" },
+    "references": [
+      { "author": [{ "family": "Doe" }, { "family": "Roe" }], "editor": [{ "family": "Sato" }, { "family": "King" }], "expected": "Doe / Roe // Sato / King" }
+    ]
+  },
+  "FormatOfNamesInAShortenedList": {
+    "why": "The format of cs:name belongs to the names. Et al. has an element of its own for its look.",
+    "citation": { "layout": "<names variable='author'><name font-style='italic' et-al-min='2' et-al-use-first='1'/></names>" },
+    "terms": "<term name='et-al'>et al.</term>",
+    "references": [
+      { "author": [{ "family": "Doe" }, { "family": "Roe" }], "expected": "<i>Doe</i> et al.", "citeproc-js": "<i><i>Doe</i> et al.</i>" }
+    ]
   }
 }

@@ -526,7 +526,7 @@ A group that fails its test uses up no variables, so a locator in it can still a
 | Format and affixes of a `cs:names` without children in `cs:substitute` | ignored, only those of the element around it count | both are used |
 | The same behind a macro or another element that contains a `cs:names` with children, but shows nothing | has the look of that `cs:names` | looks like the element around `cs:substitute` |
 | `font-variant="normal"` or `font-style="normal"` on `cs:et-al` or `cs:name`, if `cs:names` has another format | has no effect | ends the format of `cs:names` |
-| Affixes of `cs:name` in a list that is shortened to "et al." | stand around the list once more: `! ! A, ! B, et al.` | only stand around each name |
+| Affixes and formats of `cs:name` in a list that is shortened to "et al." | stand around the list once more: `! ! A, ! B, et al.` and `<i><i>A</i> et al.</i>` | only stand around each name: `<i>A</i> et al.` |
 | Two names with the same initials in one entry of the bibliography, in a style with `disambiguate-add-givenname` | both given names in full | initials, as the style says, because only cites have to be told apart |
 | A term for "et al." that starts with a bracket | stands directly behind the name: `Doe[et al.]` | a space stands between them: `Doe [et al.]` |
 | `et-al` with a format, if the term is in Chinese, Japanese, Korean, Hindi, Armenian or Georgian | no format, so `<et-al font-style="italic"/>` shows `Smith等` | the format of the style: `Smith<i>等</i>` |
