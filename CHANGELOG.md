@@ -9,6 +9,7 @@ Changes of the rendered text have a section of their own, because applications m
 ### Changed
 
 - Python: `citeprocx-locales` keeps all locales that it has parsed, about 0.4 MB, instead of eight. With more languages in turns, a citation takes half the time
+- Ruby: `citeprocx-locales` also keeps the locales that it has parsed, instead of parsing them for every document
 
 ## [0.6.0] - 2026-12-27
 

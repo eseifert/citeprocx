@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "helper"
+require "citeprocx-locales"
 
 # What is special about this package. The texts are tested by the cases.
 class TestDocument < Minitest::Test
@@ -109,6 +110,14 @@ class TestDocument < Minitest::Test
       runs = Citeprocx.parse_runs(text)
 
       assert_equal [target], runs.filter_map { |run| [run.link] if run.text == "10.1/b" }.flatten(1)
+    end
+  end
+
+  def test_locales_are_parsed_once
+    find = -> { Locales::AVAILABLE.map { |lang| Locales.for_style(@style, lang:) } }
+    first, *others = Array.new(4) { Thread.new(&find) }.map(&:value)
+    others.each do |other|
+      first.flatten.zip(other.flatten) { |a, b| assert_same a, b }
     end
   end
 

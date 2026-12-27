@@ -16,6 +16,10 @@ module Citeprocx
     AVAILABLE = Dir.children(DIRECTORY).filter_map { |name| name[/\Alocales-(.+)\.xml\z/, 1] }
                    .sort.freeze
 
+    # Parsed locales never change, so all documents and threads can share them.
+    @parsed = {}
+    @lock = Mutex.new
+
     # Returns the XML for one of the available languages.
     def self.read(lang)
       raise ArgumentError, "there is no locale #{lang}" unless AVAILABLE.include?(lang)
@@ -26,7 +30,8 @@ module Citeprocx
     # Returns the locales that a document with this style needs. The language of the
     # document is that of the style unless it is given.
     def self.for_style(style, lang: nil)
-      (style.locales(lang) & AVAILABLE).map { |name| Locale.parse(read(name)) }
+      names = style.locales(lang) & AVAILABLE
+      @lock.synchronize { names.map { |name| @parsed[name] ||= Locale.parse(read(name)) } }
     end
   end
 end
