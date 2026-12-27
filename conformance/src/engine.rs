@@ -18,7 +18,11 @@ pub struct Paths {
 impl Paths {
     pub fn new() -> Self {
         let here = Path::new(env!("CARGO_MANIFEST_DIR"));
-        let root = here.parent().unwrap_or(here).to_path_buf();
+        Self::below(here.parent().unwrap_or(here).to_path_buf())
+    }
+
+    /// The paths in a copy of this repository.
+    pub fn below(root: PathBuf) -> Self {
         let target = root.join("target");
         Paths {
             upstream: target.join("upstream"),

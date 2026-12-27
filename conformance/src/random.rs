@@ -173,8 +173,8 @@ fn document(random: &mut Random, data: &Value, languages: &[&str]) -> Document {
     }
 }
 
-/// Compares random documents in `count` random styles with citeproc-js and
-/// makes a small document for each of the most common kinds of differences.
+/// Compares random documents with citeproc-js and makes a small document for
+/// each of the most common kinds of differences.
 pub fn run(
     paths: &Paths,
     engine: &str,
@@ -183,6 +183,18 @@ pub fn run(
     count: usize,
     lang: Option<&str>,
 ) -> Result<(), String> {
+    let documents = documents(paths, csl_m, seed, count, lang)?;
+    reduce::report(paths, engine, &documents, KINDS)
+}
+
+/// A random document for each of `count` random styles.
+pub fn documents(
+    paths: &Paths,
+    csl_m: bool,
+    seed: u64,
+    count: usize,
+    lang: Option<&str>,
+) -> Result<Vec<Document>, String> {
     let data = read_json(&paths.root.join("conformance/data/random.json"))?;
     let locales = names_in(&paths.upstream.join("locales"), ".xml")?;
     let languages: Vec<&str> = match lang {
@@ -212,7 +224,7 @@ pub fn run(
             ..document(&mut random, &data, &languages)
         });
     }
-    reduce::report(paths, engine, &documents, KINDS)
+    Ok(documents)
 }
 
 #[cfg(test)]

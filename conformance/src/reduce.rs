@@ -144,17 +144,20 @@ impl Document {
     }
 }
 
+/// So many whole documents are rendered at once. More would only take memory.
+pub const BATCH: usize = 256;
+
 /// Runs two engines. The processes stay alive, because a document is rendered
 /// many times until it is small.
-struct Engines([Vec<Process>; 2]);
+pub struct Engines([Vec<Process>; 2]);
 
 impl Engines {
-    fn new(specs: &[Spec; 2]) -> Self {
+    pub fn new(specs: &[Spec; 2]) -> Self {
         let start = |spec: &Spec| (0..workers()).map(|_| Process::new(spec.clone())).collect();
         Engines(specs.each_ref().map(start))
     }
 
-    fn ask(&mut self, jobs: &[Value]) -> Vec<(Value, Value)> {
+    pub fn ask(&mut self, jobs: &[Value]) -> Vec<(Value, Value)> {
         let timeout = Duration::from_secs(20);
         let [first, second] = &mut self.0;
         let answers = ask_with(first, jobs, timeout).into_iter();
@@ -325,14 +328,17 @@ pub struct Finding {
 /// kinds of differences.
 pub fn compare(specs: &[Spec; 2], documents: &[Document], most: usize) -> (Counts, Vec<Finding>) {
     let mut engines = Engines::new(specs);
-    let jobs: Vec<Value> = documents.iter().map(Document::job).collect();
-    let answers = engines.ask(&jobs);
     let mut kinds: BTreeMap<String, (BTreeSet<&str>, Case)> = BTreeMap::new();
     let mut counts = [(0, 0); 2];
-    for (document, (js, other)) in documents.iter().zip(&answers) {
+    let mut ask = |documents: &[Document]| {
+        let jobs: Vec<Value> = documents.iter().map(Document::job).collect();
+        engines.ask(&jobs)
+    };
+    let answers = documents.chunks(BATCH).flat_map(&mut ask);
+    for (document, (js, other)) in documents.iter().zip(answers) {
         let citations = (0..document.citations.len()).map(Place::Citation);
         for place in citations.chain([Place::Bibliography]) {
-            let found = differences(place, js, other);
+            let found = differences(place, &js, &other);
             let count = &mut counts[usize::from(place == Place::Bibliography)];
             count.1 += 1;
             count.0 += usize::from(!found.is_empty());

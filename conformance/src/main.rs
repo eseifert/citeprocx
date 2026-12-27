@@ -56,7 +56,7 @@ fn main() -> ExitCode {
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let paths = Paths::new();
     let result = match args[..] {
-        ["fetch"] => fetch(&paths),
+        ["fetch"] => fetch(&paths, |_, _| true),
         ["build"] => build(&paths),
         ["check"] => check::run(&paths, false),
         ["check", "--warnings"] => check::run(&paths, true),
@@ -123,13 +123,15 @@ fn read_json(path: &Path) -> Result<Value, String> {
     serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
 }
 
-/// Downloads each repository at its pinned commit, all at the same time.
-fn fetch(paths: &Paths) -> Result<(), String> {
+/// Downloads the wanted repositories at their pinned commits, all at the same
+/// time.
+fn fetch(paths: &Paths, is_wanted: impl Fn(&str, &str) -> bool) -> Result<(), String> {
     let pins = read_json(&paths.root.join("conformance/upstream.json"))?;
     let pins = pins.as_object().ok_or("upstream.json: not an object")?;
     std::thread::scope(|scope| {
         let handles: Vec<_> = pins
             .iter()
+            .filter(|(name, pin)| is_wanted(name, pin["commit"].as_str().unwrap_or_default()))
             .map(|(name, pin)| {
                 scope.spawn(move || -> Result<(), String> {
                     let dir = paths.upstream.join(name);
@@ -159,6 +161,22 @@ fn fetch(paths: &Paths) -> Result<(), String> {
     })
 }
 
+/// The command that builds an adapter.
+fn build_adapter(paths: &Paths, dir: &str, jobs: usize) -> Command {
+    let mut cargo = Command::new("cargo");
+    cargo
+        .args([
+            "build",
+            "--release",
+            "--locked",
+            "--jobs",
+            &jobs.to_string(),
+        ])
+        .current_dir(paths.root.join("conformance/engines").join(dir))
+        .env("CARGO_TARGET_DIR", paths.engines.join(dir));
+    cargo
+}
+
 /// Builds the adapters at the same time, each in its own target directory.
 fn build(paths: &Paths) -> Result<(), String> {
     let registry = engine::registry(paths)?;
@@ -167,16 +185,12 @@ fn build(paths: &Paths) -> Result<(), String> {
         .values()
         .filter_map(|e| e["build"].as_str())
         .collect();
-    let jobs = (workers() / dirs.len().max(1)).max(1).to_string();
+    let jobs = (workers() / dirs.len().max(1)).max(1);
     std::thread::scope(|scope| {
         let handles: Vec<_> = dirs
             .iter()
             .map(|dir| {
-                let mut cargo = Command::new("cargo");
-                cargo
-                    .args(["build", "--release", "--locked", "--jobs", &jobs])
-                    .current_dir(paths.root.join("conformance/engines").join(dir))
-                    .env("CARGO_TARGET_DIR", paths.engines.join(dir));
+                let mut cargo = build_adapter(paths, dir, jobs);
                 scope.spawn(move || run(&mut cargo))
             })
             .collect();
