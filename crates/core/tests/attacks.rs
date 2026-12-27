@@ -274,6 +274,20 @@ fn long_texts_take_linear_time() {
 }
 
 #[test]
+fn texts_of_the_style_do_not_search_the_whole_output() {
+    for piece in ["...", ".", ",", " ", "\u{a0}", "’", "”", "-", "&lt;", "x"] {
+        let layout = format!("<text value='{piece}'/>").repeat(3_000);
+        let layout = format!("<text variable='title'/>{layout}");
+        let title = piece.repeat(400_000 / piece.len());
+        let json = format!(r#"[{{"id": "1", "title": "{title}"}}]"#);
+        let start = Instant::now();
+        let result = render(with_bibliography("", &layout), json);
+        assert!(start.elapsed() < Duration::from_secs(5), "{piece}");
+        assert!(result.is_ok(), "{piece}: {result:?}");
+    }
+}
+
+#[test]
 fn affixes_cannot_multiply_the_output() {
     let long = "x".repeat(50_000);
     let names = r#"{"family": "a", "given": "B"},"#.repeat(20_000);

@@ -75,8 +75,9 @@ impl Buffer {
         }
         // The dots of an ellipsis stay together.
         if rest.starts_with("..") && second == '.' {
-            let dots = self.text.len() - self.text.trim_end_matches('.').len();
-            return text.get(dots.min(3)..).unwrap_or_default();
+            let before = self.text.bytes().rev().take(3);
+            let dots = before.take_while(|byte| *byte == b'.').count();
+            return text.get(dots..).unwrap_or_default();
         }
         match meet(first, second) {
             Kept::First => return rest,
