@@ -60,6 +60,15 @@
       { "language": "en", "author": [{ "family": "村上", "given": "春樹" }], "expected": "村上春樹" }
     ]
   },
+  "InitialsInScriptsWithoutCapitals": {
+    "why": "The specification shortens given names in any script. A small letter tells a particle from a name, but Hebrew and Arabic have no capitals.",
+    "citation": { "layout": "<names variable='author'><name initialize-with='. '/></names>" },
+    "references": [
+      { "author": [{ "family": "כהן", "given": "דוד משה" }], "expected": "ד. מ. כהן" },
+      { "author": [{ "family": "العزي", "given": "غسان" }], "expected": "غ. العزي" },
+      { "author": [{ "family": "رضایی", "given": "م.ع." }], "expected": "م. ع. رضایی" }
+    ]
+  },
   "AnonymousIsNotReplaced": {
     "why": "The specification replaces names. A term is no name, and two anonymous works need not have the same author. A repeated title is replaced, as the test suite expects.",
     "terms": "<term name='anonymous'>Anonymous</term>",

@@ -188,6 +188,13 @@ fn is_space(c: char) -> bool {
     c.is_whitespace() || c == NO_BREAK
 }
 
+/// Whether a word that starts with this letter is a name, unlike a particle in
+/// lower case. Hebrew, Arabic and Syriac have no capitals. Other scripts of this
+/// kind need more than one character for an initial or do not use any.
+fn begins_name(c: char) -> bool {
+    c.is_uppercase() || (matches!(c, '\u{590}'..='\u{77f}') && c.is_alphabetic())
+}
+
 impl Initials<'_> {
     pub fn write(&self, given: &str, out: &mut String) {
         let start = out.len();
@@ -224,7 +231,7 @@ impl Initials<'_> {
         }
         let mut words = text.split_whitespace().peekable();
         while let Some(word) = words.next() {
-            let begins = |piece: &str| piece.starts_with(char::is_uppercase);
+            let begins = |piece: &str| piece.starts_with(begins_name);
             let is_initials = || {
                 word.split_inclusive(['.', '-']).all(|piece| {
                     let name = piece.trim_end_matches(['.', '-']);
@@ -257,7 +264,7 @@ impl Initials<'_> {
         for piece in word.split_inclusive(['.', '-']) {
             let name = piece.trim_end_matches(['.', '-']);
             let mut letters = name.chars();
-            if let Some(first) = letters.next().filter(|c| c.is_uppercase()) {
+            if let Some(first) = letters.next().filter(|c| begins_name(*c)) {
                 if last == Last::Hyphen && self.hyphen {
                     out.truncate(out.trim_end_matches(is_space).len());
                     out.push('-');
@@ -367,7 +374,9 @@ mod tests {
             ),
             ("a < b", "a < b", "a < b", "a < b"),
             ("jean", "jean", "jean", "jean"),
-            ("משה", "משה", "משה", "משה"),
+            ("משה בן-ציון", "מ. ב.-צ.", "מב-צ", "משה בן-ציון"),
+            ("أ.ب.", "أ. ب.", "أب", "أ. ب."),
+            ("สมชาย", "สมชาย", "สมชาย", "สมชาย"),
             ("", "", "", ""),
         ] {
             let write = |with, shorten| {
