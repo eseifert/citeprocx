@@ -689,7 +689,8 @@ pub unsafe extern "C" fn cpx_document_render_each(
         let lists = [citations, entries, labels].map(|list| Out::new(list).ok());
         change(document, error, |document, _| {
             let references = handle(references)?.list.iter().cloned();
-            give_each(&document.render_each(references)?, lists);
+            let each = document.render_each(references)?.into_iter();
+            give_each(&each.collect::<Result<Vec<_>, _>>()?, lists);
             Ok(())
         })
     }
@@ -717,7 +718,8 @@ pub unsafe extern "C" fn cpx_document_render_each_json(
         let lists = [citations, entries, labels].map(|list| Out::new(list).ok());
         change(document, error, |document, limits| {
             let references = Reference::parse_all(bytes(json, length)?, limits)?;
-            give_each(&document.render_each(references)?, lists);
+            let each = document.render_each(references)?.into_iter();
+            give_each(&each.collect::<Result<Vec<_>, _>>()?, lists);
             Ok(())
         })
     }

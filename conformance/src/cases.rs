@@ -322,6 +322,7 @@ fn act<'a>(
                 let all = all.iter().map(|r| json!([r.citation, r.text, r.label]));
                 json!({ "each": all.collect::<Vec<_>>() })
             };
+            let rendered = rendered.and_then(|all| all.into_iter().collect());
             return Ok(rendered.map(|all| Some(texts(all))));
         }
         "update" => {

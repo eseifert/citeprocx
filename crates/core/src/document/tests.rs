@@ -1,4 +1,5 @@
 use super::*;
+use crate::error::ErrorKind;
 use crate::style::StyleFile;
 
 const TITLE: &str = "<text variable='title'/>";
@@ -911,7 +912,7 @@ fn references_can_be_rendered_each_for_itself() {
     same.push(same[0].clone());
     let each = document.render_each(same).unwrap();
     assert_eq!(each.len(), 3);
-    for rendered in each {
+    for rendered in each.into_iter().map(Result::unwrap) {
         assert_eq!(rendered.citation, "(Doe 1999)");
         assert_eq!((&*rendered.text, &*rendered.label), ("1. Doe", "1. "));
     }
@@ -922,28 +923,23 @@ fn references_can_be_rendered_each_for_itself() {
 }
 
 #[test]
-fn limits_hold_for_all_references_together() {
+fn a_reference_that_exceeds_a_limit_does_not_stop_the_others() {
     let style = parsed(
         "<citation><layout><text variable='title'/></layout></citation>\
          <bibliography><layout><text variable='title'/></layout></bibliography>",
     );
     let title =
         |id: &str, length| format!(r#"{{"id": "{id}", "title": "{}"}}"#, "x".repeat(length));
-    let data = references(&format!("[{}, {}]", title("a", 10), title("b", 20)));
-    for (limits, message) in [
+    let (a, b, c) = (title("a", 10), title("b", 20), title("c", 10));
+    let data = references(&format!("[{a}, {b}, {c}]"));
+    // The steps are for all references together, so they do not suffice for the last one.
+    for (limits, works) in [
         (
             Limits {
                 output_bytes: 15,
                 ..Limits::default()
             },
-            "reference \"b\": ",
-        ),
-        (
-            Limits {
-                document_bytes: 50,
-                ..Limits::default()
-            },
-            "the document has more than 50 bytes of output",
+            [true, false, true],
         ),
         (
             Limits {
@@ -951,18 +947,38 @@ fn limits_hold_for_all_references_together() {
                 average_render_steps: 0,
                 ..Limits::default()
             },
-            "reference \"b\": ",
+            [true, false, false],
         ),
     ] {
         let mut document = Document::new(&style, None, &[], OutputFormat::Plain, limits);
-        document.add_references(references(r#"[{"id": "c", "title": "C"}]"#));
-        let error = document.render_each(data.clone()).unwrap_err().to_string();
-        assert!(error.starts_with(message), "{error}");
-        assert_eq!(
-            error.matches("reference").count(),
-            message.matches("reference").count()
-        );
-        assert!(document.render_each(data[..1].to_vec()).is_ok());
-        document.set_uncited(["c"]).unwrap();
+        document.add_references(references(r#"[{"id": "d", "title": "D"}]"#));
+        let each = document.render_each(data.clone()).unwrap();
+        assert_eq!(each.iter().map(Result::is_ok).collect::<Vec<_>>(), works);
+        assert_eq!(each[0].as_ref().unwrap().text, "x".repeat(10));
+        let error = each[1].as_ref().unwrap_err();
+        assert_eq!(error.kind(), ErrorKind::Limit);
+        let message = error.to_string();
+        assert!(message.starts_with("reference \"b\": "), "{message}");
+        assert_eq!(message.matches("reference").count(), 1);
+        if let Ok(last) = &each[2] {
+            assert_eq!(Some(last), each[0].as_ref().ok());
+        }
+        document.set_uncited(["d"]).unwrap();
     }
+}
+
+#[test]
+fn single_references_share_the_limit_for_the_size() {
+    let style = parsed("<citation><layout><text variable='title'/></layout></citation>");
+    let limits = Limits {
+        document_bytes: 50,
+        ..Limits::default()
+    };
+    let mut document = Document::new(&style, None, &[], OutputFormat::Plain, limits);
+    let title = "x".repeat(20);
+    let data = references(&format!(r#"[{{"id": "a", "title": "{title}"}}]"#));
+    let mut render = |count| document.render_each(vec![data[0].clone(); count]);
+    assert!(render(2).is_ok());
+    let error = render(3).unwrap_err().to_string();
+    assert_eq!(error, "the document has more than 50 bytes of output");
 }

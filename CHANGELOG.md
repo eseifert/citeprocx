@@ -9,6 +9,7 @@ Changes of the rendered text have a section of their own, because applications m
 ### Changed
 
 - The bibliography entry in a result of `render_each` is `text` instead of `entry` in all languages, like the text of an `Entry`
+- `Document::render_each` returns a `Result` for each reference, so one that exceeds a limit no longer keeps the others from being rendered
 
 ## [0.5.0] - 2026-12-26
 

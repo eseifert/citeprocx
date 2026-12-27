@@ -126,7 +126,7 @@ fuzz_target!(|data: &[u8]| {
     let count = references.len();
     if let Ok(each) = document.render_each(references) {
         assert_eq!(each.len(), count);
-        for rendered in each {
+        for rendered in each.into_iter().flatten() {
             check_html(&rendered.citation);
             check_html(&rendered.text);
         }

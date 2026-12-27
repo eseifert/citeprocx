@@ -41,11 +41,17 @@ impl Document<'_> {
     /// the references, and those that it has make no difference. So each one
     /// has the number 1, and nothing tells works of the same authors apart.
     ///
-    /// The limits apply to all references together, as in an update.
+    /// A reference that exceeds a limit gets an error in its place, and the
+    /// others are rendered. [`Limits::average_render_steps`] is for all of them
+    /// together, so when they have used it up, the rest gets errors. The whole
+    /// call only fails if the texts exceed [`Limits::document_bytes`].
+    ///
+    /// [`Limits::average_render_steps`]: crate::Limits::average_render_steps
+    /// [`Limits::document_bytes`]: crate::Limits::document_bytes
     pub fn render_each(
         &mut self,
         references: impl IntoIterator<Item = Reference>,
-    ) -> Result<Vec<Rendered>> {
+    ) -> Result<Vec<Result<Rendered>>> {
         let references: Vec<Reference> = references.into_iter().collect();
         self.renderer.allow(2 * references.len());
         let mut room = Room::new(&self.renderer.setup.limits);
@@ -60,9 +66,15 @@ impl Document<'_> {
                 } else {
                     error.within("reference", &id)
                 }
+            });
+            room.add(match &rendered {
+                Ok(Rendered {
+                    citation,
+                    text,
+                    label,
+                }) => citation.len() + text.len() + label.len(),
+                Err(error) => error.message().len(),
             })?;
-            let texts = [&rendered.citation, &rendered.text, &rendered.label];
-            room.add(texts.iter().map(|text| text.len()).sum())?;
             Ok(rendered)
         });
         let all = all.collect();
