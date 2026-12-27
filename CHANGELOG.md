@@ -6,12 +6,15 @@ Changes of the rendered text have a section of their own, because applications m
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-27
+
 ### Added
 
 - Python, Ruby, Java: a document can find its locales itself, as in `locales=citeprocx_locales.for_style`. So its language is given only once, and the terms cannot come out in another one
 - JavaScript: `withLocales` in `citeprocx-locales` adds the locales to the options of a document, in the language that these name
 - Python: `LimitError`, a `CiteprocError` for input that exceeds a limit
 - References in the form in which a DOI returns them: `name` for organizations, and the types of Crossref, such as `journal-article`
+- `conformance reduce` takes several documents at once, and documents of the tools can have several citations in a note
 
 ### Changed
 
@@ -19,6 +22,7 @@ Changes of the rendered text have a section of their own, because applications m
 - The bibliography entry in a result of `render_each` is `text` instead of `entry` in all languages, like the text of an `Entry`
 - `render_each` returns an error in place of a reference that exceeds a limit, and the others are rendered. In Rust and C++, there is a `Result` for each
 - C: `cpx_document_render_each` and `cpx_document_render_each_json` have a new argument for these errors, so `CPX_ABI_VERSION` is 2
+- The library is 0.4% larger, documents take up to 2% more instructions, and edits 3% more time. The memory is the same
 
 ### Rendered text
 
@@ -284,7 +288,8 @@ The first release: the processor as a Rust crate.
 - The size of everything that a document keeps is limited, because a long title that is cited often could fill the memory.
 - Vulnerabilities can be reported in private, see the [security policy](https://github.com/eseifert/citeprocx/blob/main/SECURITY.md).
 
-[Unreleased]: https://github.com/eseifert/citeprocx/compare/v0.5.0...main
+[Unreleased]: https://github.com/eseifert/citeprocx/compare/v0.6.0...main
+[0.6.0]: https://github.com/eseifert/citeprocx/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/eseifert/citeprocx/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/eseifert/citeprocx/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/eseifert/citeprocx/compare/v0.3.0...v0.3.1

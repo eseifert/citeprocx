@@ -1,6 +1,6 @@
 {
   "name": "citeprocx",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Processor for the Citation Style Language (CSL)",
   "keywords": [
     "csl",
