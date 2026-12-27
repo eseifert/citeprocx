@@ -8,7 +8,7 @@ The document has 200 references, each cited once, plus the bibliography. The ran
 
 | Rank | Engine | Language | Version | Test suite | CSL-M tests | APA | Chicago notes | IEEE | Peak memory |
 |---:|---|---|---|---:|---:|---:|---:|---:|---:|
-| 1 | **citeprocx** | Rust | 0.5.0 | 832 (98.4%) | 284 (91.9%) | **9.3 ms** | **15 ms** | **4.3 ms** | **4.7 MB** |
+| 1 | **citeprocx** | Rust | 0.6.0 | 833 (98.5%) | 284 (91.9%) | **9.3 ms** | **15 ms** | **4.4 ms** | **4.8 MB** |
 | 2 | [citeproc-go](https://github.com/signalridge/citeproc-go) | Go | cb70ebc | 828 (97.9%) | 69 (22.3%) | 30 ms | 50 ms | 19 ms | 18 MB |
 | 3 | [citeproc-rs-fork](https://github.com/ABorakati/citeproc-rs) | Rust | be06f97 | 813 (96.2%) | 140 (45.3%) | 115 ms | 505 ms | 27 ms | 45 MB |
 | 4 | [weavon](https://github.com/weavon/weavon) | Rust | 0.3.2 | 757 (89.5%) | 33 (10.6%) | 118 ms | 171 ms | 52 ms | 20 MB |
@@ -22,7 +22,7 @@ The document has 200 references, each cited once, plus the bibliography. The ran
 | 12 | [citeproc-py](https://github.com/citeproc-py/citeproc-py) | Python | 0.13.2 | 575 (68.0%) | 53 (17.1%) | 11008 ms | 31988 ms | 1060 ms | 30 MB |
 | – | [citeproc-rs-wasm](https://github.com/zotero/citeproc-rs) | JavaScript (WASM) | 0.2.0 | 731 (86.5%) | 0 (0.0%) | fails | fails | fails | – |
 
-citeprocx passes nine tests fewer than citeproc-js: it fails ten that citeproc-js passes, and passes one that citeproc-js fails. All ten differ on purpose. In six of them the expected result contradicts the text of the specification. One expects the address `https://doi.org/https://doi.org/…`, which leads nowhere. In the other three the specification is silent, and citeprocx keeps spaces as the user typed them, returns an empty text instead of an error message, or leaves out a space at the start of an entry. [behaviour.md](behaviour.md) lists the differences. Both fail another three tests.
+citeprocx passes eight tests fewer than citeproc-js: it fails nine that citeproc-js passes, and passes one that citeproc-js fails. All nine differ on purpose. In five of them the expected result contradicts the text of the specification. One expects the address `https://doi.org/https://doi.org/…`, which leads nowhere. In the other three the specification is silent, and citeprocx keeps spaces as the user typed them, returns an empty text instead of an error message, or leaves out a space at the start of an entry. [behaviour.md](behaviour.md) lists the differences. Both fail another three tests.
 
 ## Published styles
 
@@ -31,7 +31,7 @@ The tests of the suite use small styles that were written for them. This compari
 | Engine | Whole styles (2,867) | Citations | Entries |
 |---|---:|---:|---:|
 | citeproc-rs-fork | 2,652 (92.5%) | 99.2% | 99.5% |
-| citeprocx 0.5.0 | 1,804 (62.9%) | 94.7% | 94.4% |
+| citeprocx 0.6.0 | 1,804 (62.9%) | 94.7% | 94.4% |
 | citeproc-haskell | 710 (24.8%) | 87.2% | 85.6% |
 | weavon | 674 (23.5%) | 87.0% | 84.8% |
 | hayagriva | 0 | 61.4% | 57.5% |
@@ -44,7 +44,7 @@ These documents have 1,000 references, each cited once, plus the bibliography. T
 
 | Engine | APA | Chicago notes | IEEE | Peak memory (APA) |
 |---|---:|---:|---:|---:|
-| citeprocx | 0.038 s | 0.057 s | 0.017 s | 6.4 MB |
+| citeprocx | 0.039 s | 0.057 s | 0.017 s | 6.4 MB |
 | weavon | 0.61 s | 0.80 s | 0.24 s | 56 MB |
 | citeproc-rs-fork | 0.67 s | 2.6 s | 0.13 s | 121 MB |
 | citeproc-haskell | 0.85 s | 1.1 s | 0.28 s | 101 MB |
@@ -53,7 +53,7 @@ These documents have 1,000 references, each cited once, plus the bibliography. T
 
 | | citeprocx | citeproc-js | citeproc-rs-fork | citeproc-haskell | hayagriva | weavon |
 |---|---:|---:|---:|---:|---:|---:|
-| One more citation at the end of a document with 500, APA | 0.22 ms | 3.8 ms | 12 ms | no edits | no edits | no edits |
+| One more citation at the end of a document with 500, APA | 0.23 ms | 3.8 ms | 12 ms | no edits | no edits | no edits |
 | 5,000 references, APA | 0.20 s, 15 MB | – | 3.4 s, 580 MB | 5.1 s, 349 MB | 9.9 s, 87 MB | stops with `WorkLimit` |
 
 All times of citeprocx are for HTML. The other output formats take 4% less to 13% more.
@@ -62,8 +62,8 @@ All times of citeprocx are for HTML. The other output formats take 4% less to 13
 
 - **Time** is that of the fastest of up to five rounds and includes parsing the style, but not the start of the process. Every round is a new process, so engines with a JIT compiler do not reach their full speed. Slow engines had fewer rounds, and the slowest only one: citeproc-py for APA and Chicago, citeproc-js for 1,000 references in Chicago, and hayagriva and citeproc-haskell for 5,000 references.
 - **Peak memory** is that of the whole process with the runtime of its language. In the first table it is the largest of the three styles.
-- **Machine:** AMD Ryzen 7 4800H with 16 threads at 2.9 GHz, on 2026-12-26. A browser played a video, and other programs ran at times. A measurement was repeated if they used more than 8% of the processor time meanwhile. Engines that are as close as citeproc-rs-fork and weavon cannot be ranked by this.
-- **citeprocx** ran as the commit `43915fa`, whose processor is the one of version 0.5.0.
+- **Machine:** AMD Ryzen 7 4800H with 16 threads at 2.9 GHz, on 2026-12-26. A browser played a video, and other programs ran at times. A measurement was repeated if they used more than 8% of the processor time meanwhile. Engines that are as close as citeproc-rs-fork and weavon cannot be ranked by this. citeprocx followed on 2026-12-27, twice under the same conditions, and the tables have the better time. Version 0.5.0 took the same time as on the day before, within 2%.
+- **citeprocx** ran as the commit `8519076`, whose processor is the one of version 0.6.0.
 - The fork of citeproc-rs ran without its optional multi-threading.
 
 ### Different work
