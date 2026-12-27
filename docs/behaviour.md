@@ -56,6 +56,11 @@ Numeric dates, ranges such as `2004/2006`, the marks `~` and `?`, open ranges an
 
 Variables in the text of `note` are read, because Zotero and other programs store what they have no field for there. They stand at the start as lines such as `event-date: 2004-10-01`, with at most one line of other text in front, or anywhere as `{:event-date: 2004-10-01}`. A name is written as `Family || Given`, and several names of a variable stand on consecutive lines. A date in the note replaces the one that the variable has, and `type` replaces the type. Any other variable that already has a value of its own keeps it. What was read is no longer part of the note. citeproc-js does the same, except that it also removes lines with unknown names, which citeprocx leaves in the note.
 
+The address of a DOI, such as `https://doi.org/10.1000/xyz`, answers a request for `application/vnd.citationstyles.csl+json` with the data of Crossref, which differs from CSL-JSON in two points. citeprocx reads both, and citeproc-js neither:
+
+- An organization in a list of names has `name` instead of `literal`. Some publishers also name the universities of the authors there, which then look like authors.
+- The types have other names. For example, `journal-article` is `article-journal`, `proceedings-article` is `paper-conference`, `monograph` is `book`, `dissertation` is `thesis` and `posted-content`, a preprint, is `article`. Types without a counterpart, such as `component`, stay unknown.
+
 A line break or tab in a value is read as one space together with the white space around it, because it mostly comes from the indented XML of a publisher. citeproc-js turns line breaks into spaces but keeps the indentation as no-break spaces.
 
 Fields whose value makes no sense for their variable, such as a list where a text belongs, are left out. Malformed JSON and references without an `id` are errors.

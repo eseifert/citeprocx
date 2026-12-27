@@ -463,14 +463,14 @@ impl Builder {
             match (&*key, &value) {
                 ("id", Value::String(text)) => id = Some(self.add(text)),
                 ("id", Value::Number(text)) => id = Some(self.add(text)),
-                ("type", Value::String(text)) => item_type = ItemType::parse(text),
+                ("type", Value::String(text)) => item_type = tidy::item_type(text),
                 ("multi", Value::Object) => self.text_variants(reader)?,
                 ("seeAlso", Value::Array) => self.see_also(reader)?,
                 (key, _) => match variable(key) {
                     Some(variable) => self.field(reader, variable, value)?,
                     None => match (alternative(key), &value) {
                         (Some(OTHER_TYPE), Value::String(text)) => {
-                            self.other_type = ItemType::parse(text);
+                            self.other_type = tidy::item_type(text);
                         }
                         (key, _) => match key.and_then(variable) {
                             Some(variable) => {
@@ -624,14 +624,14 @@ impl Builder {
         let (known, others) = (self.fields.len(), self.others.len());
         let rest = note::split(&text, |key, text| match key {
             "type" => {
-                let new = ItemType::parse(text);
+                let new = tidy::item_type(text);
                 *item_type = new.or(*item_type);
                 new.is_some()
             }
             _ => match (variable(key), alternative(key)) {
                 (Some(variable), _) => self.note_field(variable, text, known),
                 (None, Some(OTHER_TYPE)) => {
-                    let new = ItemType::parse(text);
+                    let new = tidy::item_type(text);
                     self.other_type = self.other_type.or(new);
                     new.is_some()
                 }
@@ -825,7 +825,8 @@ impl Builder {
             "dropping-particle" => &mut name.dropping_particle,
             "non-dropping-particle" => &mut name.non_dropping_particle,
             "suffix" => &mut name.suffix,
-            "literal" => &mut name.literal,
+            // Crossref calls it "name".
+            "literal" | "name" => &mut name.literal,
             _ => {
                 let on = truth(reader, &value)?;
                 match key {

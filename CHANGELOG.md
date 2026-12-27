@@ -11,6 +11,7 @@ Changes of the rendered text have a section of their own, because applications m
 - Python, Ruby, Java: a document can find its locales itself, as in `locales=citeprocx_locales.for_style`. So its language is given only once, and the terms cannot come out in another one
 - JavaScript: `withLocales` in `citeprocx-locales` adds the locales to the options of a document, in the language that these name
 - Python: `LimitError`, a `CiteprocError` for input that exceeds a limit
+- References in the form in which a DOI returns them: `name` for organizations, and the types of Crossref, such as `journal-article`
 
 ### Changed
 

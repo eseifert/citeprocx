@@ -1,8 +1,26 @@
-//! Leaves out what many programs and people store around a value.
+//! Reads values in the way in which many programs and people store them.
 
 use std::borrow::Cow;
 
-use crate::vocab::Variable;
+use crate::vocab::{ItemType, Variable};
+
+/// The type of a reference. The address of a DOI answers a request for CSL-JSON
+/// with the names that Crossref has for its types.
+pub fn item_type(text: &str) -> Option<ItemType> {
+    ItemType::parse(text).or(match text {
+        "journal-article" => Some(ItemType::ArticleJournal),
+        "proceedings-article" => Some(ItemType::PaperConference),
+        "book-chapter" | "book-part" | "book-section" | "book-track" => Some(ItemType::Chapter),
+        "edited-book" | "monograph" | "proceedings" | "reference-book" => Some(ItemType::Book),
+        "reference-entry" => Some(ItemType::Entry),
+        "dissertation" => Some(ItemType::Thesis),
+        // These are preprints.
+        "posted-content" => Some(ItemType::Article),
+        "peer-review" => Some(ItemType::Review),
+        "journal" | "journal-issue" | "journal-volume" => Some(ItemType::Periodical),
+        _ => None,
+    })
+}
 
 /// A text without line breaks and the indentation around them, which often
 /// come from the XML of a publisher. A text that is borrowed from the JSON has
@@ -74,6 +92,13 @@ fn strip_prefix<'a>(text: &'a str, prefix: &str) -> Option<&'a str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn knows_types_of_crossref() {
+        assert_eq!(item_type("book"), Some(ItemType::Book));
+        assert_eq!(item_type("journal-article"), Some(ItemType::ArticleJournal));
+        assert_eq!(item_type("component"), None);
+    }
 
     #[test]
     fn puts_texts_on_one_line() {

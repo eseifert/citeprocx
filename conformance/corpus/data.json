@@ -1,4 +1,23 @@
 {
+  "OrganizationsOfCrossref": {
+    "why": "The address of a DOI answers with CSL-JSON in which organizations have a name instead of literal. Without it, their works would have no author.",
+    "citation": { "layout": "<names variable='author'><name name-as-sort-order='all'/></names>" },
+    "references": [
+      { "author": [{ "name": "Tide Survey Group", "sequence": "first" }], "expected": "Tide Survey Group", "citeproc-js": "" },
+      { "author": [{ "family": "Doe", "given": "Jane" }, { "name": "Tide Survey Group" }], "expected": "Doe, Jane, Tide Survey Group", "citeproc-js": "Doe, Jane" }
+    ]
+  },
+  "TypesOfCrossref": {
+    "why": "The address of a DOI answers with the types of Crossref, which are not those of CSL. Styles have no rules for them, so an article would look like a book.",
+    "citation": { "layout": "<choose><if type='article-journal'><text value='article'/></if><else-if type='chapter'><text value='chapter'/></else-if><else-if type='paper-conference'><text value='paper'/></else-if><else-if type='book'><text value='book'/></else-if><else><text value='other'/></else></choose>" },
+    "references": [
+      { "type": "journal-article", "expected": "article", "citeproc-js": "other" },
+      { "type": "book-chapter", "expected": "chapter", "citeproc-js": "other" },
+      { "type": "proceedings-article", "expected": "paper", "citeproc-js": "other" },
+      { "type": "monograph", "expected": "book", "citeproc-js": "other" },
+      { "type": "component", "expected": "other" }
+    ]
+  },
   "LineBreaksInAText": {
     "why": "Publishers indent the markup in their XML, and Crossref hands this on. The specification has no line breaks within a value, so each is a space together with the white space around it.",
     "citation": { "layout": "<text variable='title'/>" },
