@@ -6,7 +6,7 @@ licensed under CC BY-SA 3.0.
 
 from __future__ import annotations
 
-from functools import lru_cache
+from functools import cache
 from importlib.resources import files
 from typing import TYPE_CHECKING
 
@@ -19,7 +19,7 @@ __version__ = "0.6.0"
 _DATA = files(__name__) / "data"
 
 
-@lru_cache(maxsize=1)
+@cache
 def available() -> tuple[str, ...]:
     """The languages for which there is a file, such as ``"en-US"``, sorted."""
     names = (path.name for path in _DATA.iterdir())
@@ -33,7 +33,8 @@ def read(lang: str) -> bytes:
     return (_DATA / f"locales-{lang}.xml").read_bytes()
 
 
-@lru_cache(maxsize=8)
+# All of them together take less than 1 MB.
+@cache
 def _parsed(lang: str) -> Locale:
     from citeprocx import Locale
 

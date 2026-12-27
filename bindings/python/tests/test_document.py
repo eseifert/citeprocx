@@ -44,6 +44,13 @@ def document(style: Style, locales: list[Locale]) -> Iterator[Document]:
         yield document
 
 
+def test_locales_are_parsed_once(style: Style) -> None:
+    package = pytest.importorskip("citeprocx_locales")
+    first = [package.for_style(style, lang) for lang in package.available()]
+    again = [package.for_style(style, lang) for lang in package.available()]
+    assert all(a is b for x, y in zip(first, again, strict=True) for a, b in zip(x, y, strict=True))
+
+
 def test_locales_for_the_language_of_the_document(style: Style, locales: list[Locale]) -> None:
     xml = (FILES / "locales-en-US.xml").read_text("utf-8")
     german = Locale.parse(xml.replace("en-US", "de-DE").replace(">and<", ">und<"))
