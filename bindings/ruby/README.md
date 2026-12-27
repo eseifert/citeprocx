@@ -24,7 +24,7 @@ Download a style, for example [`apa.csl`](https://raw.githubusercontent.com/cita
 require "citeprocx-locales"
 
 style = Citeprocx::Style.load("apa.csl")
-locales = Citeprocx::Locales.for_style(style)
+locales = Citeprocx::Locales
 
 references = [
   {
@@ -62,7 +62,7 @@ The [output formats](https://github.com/eseifert/citeprocx/blob/main/docs/output
 
 ## Styles and locales
 
-The CSL project publishes [styles](https://github.com/citation-style-language/styles) and [locales](https://github.com/citation-style-language/locales) under CC BY-SA 3.0. This gem does not contain them. `citeprocx-locales` has all locales. Without it, load the files that `style.locales` lists with `Citeprocx::Locale.load`.
+The CSL project publishes [styles](https://github.com/citation-style-language/styles) and [locales](https://github.com/citation-style-language/locales) under CC BY-SA 3.0. This gem does not contain them. `citeprocx-locales` has all locales. Its module `Citeprocx::Locales` finds those for the style and the language of a document. Without it, load the files that `style.locales(lang)` lists with `Citeprocx::Locale.load`, for the same language as that of the document.
 
 Compile a style once and keep it. Many styles for single journals only name another one in `parent`, which you load instead. Pass their `default_locale` as `lang:` to the document.
 

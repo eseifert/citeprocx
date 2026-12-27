@@ -32,6 +32,7 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.function.BiFunction;
 
 /** What is special about this package. The texts are tested by the cases. */
 final class Tests {
@@ -54,6 +55,7 @@ final class Tests {
         run("pending edits", Tests::pendingEdits);
         run("links and labels", Tests::linksAndLabels);
         run("references each for itself", Tests::renderEach);
+        run("locales for the language of the document", Tests::findLocales);
         run("typed references", Tests::typedReferences);
         run("values", Tests::values);
         run("threads", Tests::threads);
@@ -205,6 +207,25 @@ final class Tests {
                     equal(target, run.findFirst().orElseThrow().link());
                 }
             }
+        }
+    }
+
+    private static void findLocales() {
+        String xml = new String(Cases.file("locales-en-US.xml"), StandardCharsets.UTF_8);
+        var german = Locale.parse(xml.replace("en-US", "de-DE").replace(">and<", ">und<"));
+        BiFunction<Style, String, List<Locale>> find =
+                (style, lang) -> lang.equals("de-DE") ? List.of(german) : LOCALES;
+        var names = List.of(Map.of("family", "Doe"), Map.of("family", "Roe"));
+        var references =
+                References.ofMaps(
+                        List.of(Map.of("id", "a", "type", "book", "title", "A", "author", names)));
+        var options = Document.builder(STYLE).locales(find).lang("de-DE");
+        var entry = options.renderBibliography(references).getFirst().text();
+        equal(true, entry.contains("und Roe"));
+        try (Document document = options.build()) {
+            document.setStyle(STYLE, find, "");
+            var alone = (Rendered) document.renderEach(references).getFirst();
+            equal(true, alone.text().contains("and Roe"));
         }
     }
 

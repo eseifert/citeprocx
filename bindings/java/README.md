@@ -44,7 +44,7 @@ import java.time.Year;
 class Example {
     public static void main(String[] args) throws Exception {
         var style = Style.load(Path.of("apa.csl"));
-        var options = Document.builder(style).locales(Locales.forStyle(style));
+        var options = Document.builder(style).locales(Locales::forStyle);
         var references =
                 References.of(
                         Reference.builder("doe", "book")
@@ -87,7 +87,7 @@ The [output formats](https://github.com/eseifert/citeprocx/blob/main/docs/output
 
 ## Styles and locales
 
-The CSL project publishes [styles](https://github.com/citation-style-language/styles) and [locales](https://github.com/citation-style-language/locales) under CC BY-SA 3.0. This package does not contain them. `citeprocx-locales` has all locales. Without it, load the files that `Style.locales` lists with `Locale.load`.
+The CSL project publishes [styles](https://github.com/citation-style-language/styles) and [locales](https://github.com/citation-style-language/locales) under CC BY-SA 3.0. This package does not contain them. `citeprocx-locales` has all locales. Its method `Locales.forStyle` finds those for the style and the language of a document. Without it, load the files that `Style.locales` lists with `Locale.load`, for the same language as that of the document.
 
 Compile a style once and keep it. Many styles for single journals only name another one in `parent`, which you load instead. Pass their `defaultLocale` to the builder with `lang`.
 

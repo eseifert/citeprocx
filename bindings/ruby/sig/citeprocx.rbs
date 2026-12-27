@@ -14,7 +14,13 @@ module Citeprocx
   type citable = Citation | cite | Array[cite]
   type version = :original | :transliteration | :translation
 
-  def self.render_bibliography: (Style style, references references, locales: _ToA[Locale], ?lang: String?, ?format: format, ?links: bool, ?limits: limits?) -> Array[Entry]
+  # What `Citeprocx::Locales` of the gem `citeprocx-locales` offers.
+  interface _FindsLocales
+    def for_style: (Style style, lang: String?) -> Array[Locale]
+  end
+  type locales = _ToA[Locale] | _FindsLocales
+
+  def self.render_bibliography: (Style style, references references, locales: locales, ?lang: String?, ?format: format, ?links: bool, ?limits: limits?) -> Array[Entry]
   def self.parse_runs: (String text) -> Array[Run]
 
   class Error < StandardError
@@ -130,12 +136,12 @@ module Citeprocx
   class Document
     include Enumerable[String]
 
-    def self.open: (Style style, locales: _ToA[Locale], ?lang: String?, ?format: format, ?limits: limits?) -> Document
-      | [T] (Style style, locales: _ToA[Locale], ?lang: String?, ?format: format, ?limits: limits?) { (Document) -> T } -> T
-    def initialize: (Style style, locales: _ToA[Locale], ?lang: String?, ?format: format, ?links: bool, ?limits: limits?) -> void
+    def self.open: (Style style, locales: locales, ?lang: String?, ?format: format, ?links: bool, ?limits: limits?) -> Document
+      | [T] (Style style, locales: locales, ?lang: String?, ?format: format, ?links: bool, ?limits: limits?) { (Document) -> T } -> T
+    def initialize: (Style style, locales: locales, ?lang: String?, ?format: format, ?links: bool, ?limits: limits?) -> void
     def close: () -> nil
     def closed?: () -> bool
-    def set_style: (Style style, locales: _ToA[Locale], ?lang: String?) -> nil
+    def set_style: (Style style, locales: locales, ?lang: String?) -> nil
     def add_references: (references references) -> nil
     def remove_reference: (String id) -> nil
     def uncited=: (Array[String] ids) -> nil

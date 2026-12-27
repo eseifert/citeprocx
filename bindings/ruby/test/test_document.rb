@@ -112,6 +112,18 @@ class TestDocument < Minitest::Test
     end
   end
 
+  def test_locales_for_the_language_of_the_document
+    german = Locale.parse(file("locales-en-US.xml").sub("en-US", "de-DE").gsub(">and<", ">und<"))
+    finder = Struct.new(:locales).new({ "de-DE" => [german], nil => @locales })
+    def finder.for_style(_style, lang:) = locales.fetch(lang)
+    data = { id: "a", type: "book", title: "A", author: [{ family: "Doe" }, { family: "Roe" }] }
+    { "de-DE" => "und Roe", nil => "and Roe" }.each do |lang, names|
+      entries = Citeprocx.render_bibliography(@style, [data], locales: finder, lang:)
+
+      assert_includes entries.first.text, names
+    end
+  end
+
   def test_render_each
     @document << "doe"
     references = file("references.json")

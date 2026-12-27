@@ -44,6 +44,25 @@ def document(style: Style, locales: list[Locale]) -> Iterator[Document]:
         yield document
 
 
+def test_locales_for_the_language_of_the_document(style: Style, locales: list[Locale]) -> None:
+    xml = (FILES / "locales-en-US.xml").read_text("utf-8")
+    german = Locale.parse(xml.replace("en-US", "de-DE").replace(">and<", ">und<"))
+    calls = []
+
+    def find(style: Style, lang: str | None) -> list[Locale]:
+        calls.append(lang)
+        return [german] if lang == "de-DE" else locales
+
+    names = [{"family": "Doe"}, {"family": "Roe"}]
+    data = [{"id": "a", "type": "book", "title": "A", "author": names}]
+    (entry,) = citeprocx.render_bibliography(style, data, locales=find, lang="de-DE")
+    assert "und Roe" in entry.text
+    with Document(style, locales=find, lang="de-DE") as document:
+        document.set_style(style, locales=find)
+        assert "and Roe" in getattr(document.render_each(data)[0], "text", "")
+    assert calls == ["de-DE", "de-DE", None]
+
+
 def test_wrong_arguments(style: Style, locales: list[Locale]) -> None:
     with pytest.raises(ValueError, match="html, plain"):
         Document(style, locales=locales, format="word")  # type: ignore[arg-type]

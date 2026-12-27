@@ -7,7 +7,7 @@ from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from ctypes import byref, c_char_p, c_size_t, c_void_p
 from threading import Lock
 from types import TracebackType
-from typing import Any, Self, SupportsIndex, overload
+from typing import Any, Self, SupportsIndex, TypeAlias, overload
 
 from . import _library as lib
 from ._style import Locale, References, Style, json_of
@@ -25,6 +25,10 @@ from ._types import (
     new_citation,
 )
 
+#: Those that :meth:`Style.locales` lists, or a function that finds them for a style
+#: and a language, such as ``citeprocx_locales.for_style``.
+Locales: TypeAlias = Iterable[Locale] | Callable[[Style, str | None], Iterable[Locale]]
+
 
 class Document(Sequence[str]):
     """The citations and the bibliography of a document.
@@ -32,6 +36,10 @@ class Document(Sequence[str]):
     It is a sequence with the texts of the citations, which can be edited. Edits
     are cheap and only collected. :meth:`update` renders them and tells which
     texts are new. Reading a text before that is an error.
+
+    ``lang`` is its language, by default that of the style. If ``locales`` is a
+    function, it is called with that. A list has to be made for the same language,
+    or the terms come out in another one.
 
     With ``links``, the variables ``URL``, ``DOI``, ``PMID`` and ``PMCID`` become
     links.
@@ -46,7 +54,7 @@ class Document(Sequence[str]):
         self,
         style: Style,
         *,
-        locales: Iterable[Locale],
+        locales: Locales,
         lang: str | None = None,
         format: Format = "html",
         links: bool = False,
@@ -110,9 +118,7 @@ class Document(Sequence[str]):
 
     # References and settings
 
-    def set_style(
-        self, style: Style, *, locales: Iterable[Locale], lang: str | None = None
-    ) -> None:
+    def set_style(self, style: Style, *, locales: Locales, lang: str | None = None) -> None:
         """Changes the style and the language, but keeps everything else."""
         given = _checked(style, locales, lang)
         settings = (style._handle, *lib.encode(lang), *_pointers(given))
@@ -300,7 +306,7 @@ def render_bibliography(
     style: Style,
     references: References,
     *,
-    locales: Iterable[Locale],
+    locales: Locales,
     lang: str | None = None,
     format: Format = "html",
     links: bool = False,
@@ -325,13 +331,13 @@ def render_bibliography(
         return _entries(handle)
 
 
-def _checked(style: Style, locales: Iterable[Locale], lang: str | None) -> list[Locale]:
-    given = list(locales)
+def _checked(style: Style, locales: Locales, lang: str | None) -> list[Locale]:
+    given = list(locales(style, lang) if callable(locales) else locales)
     wanted = style.locales(lang)
     if not {locale.lang for locale in given}.intersection(wanted):
         raise lib.CiteprocError(
             f"none of the locales {', '.join(wanted)} was given; load their files, or install "
-            "citeprocx[locales] and use citeprocx_locales.for_style(style)"
+            "citeprocx[locales] and use locales=citeprocx_locales.for_style"
         )
     return given
 

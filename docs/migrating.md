@@ -82,7 +82,7 @@ print("\n".join(str(entry) for entry in document.bibliography()))
 ```
 
 ```python
-document = Document(style, locales=citeprocx_locales.for_style(style))
+document = Document(style, locales=citeprocx_locales.for_style)
 document.add_references(references)
 document.append(Cite("doe", locator="12", label="page"))
 document.update()

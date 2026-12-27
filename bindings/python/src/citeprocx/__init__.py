@@ -7,7 +7,7 @@ work that it causes.
 """
 
 from . import csl_json
-from ._document import Document, render_bibliography
+from ._document import Document, Locales, render_bibliography
 from ._library import CiteprocError, LimitError
 from ._style import Locale, Style
 from ._types import (
@@ -39,6 +39,7 @@ __all__ = [
     "LimitError",
     "Limits",
     "Locale",
+    "Locales",
     "Look",
     "Rendered",
     "Run",

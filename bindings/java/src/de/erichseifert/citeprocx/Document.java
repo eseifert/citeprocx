@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 /**
@@ -35,7 +36,10 @@ public final class Document implements AutoCloseable {
                         limits -> {
                             byte[] lang = Library.utf8(options.lang);
                             List<MemorySegment> locales =
-                                    checked(options.style, options.locales, options.lang);
+                                    checked(
+                                            options.style,
+                                            options.locales.apply(options.style, options.lang),
+                                            options.lang);
                             try (var call = new Library.Call()) {
                                 return call.make(
                                         Library.DOCUMENT_NEW,
@@ -60,14 +64,14 @@ public final class Document implements AutoCloseable {
 
     /** Checks the locales and returns their handles. */
     private static List<MemorySegment> checked(
-            Style style, Collection<Locale> locales, String lang) {
+            Style style, Collection<? extends Locale> locales, String lang) {
         List<String> wanted = style.locales(lang);
         if (locales.stream().noneMatch(l -> l.lang().filter(wanted::contains).isPresent())) {
             throw new CiteprocException(
                     "none of the locales "
                             + String.join(", ", wanted)
                             + " was given; load their files, or add the library citeprocx-locales"
-                            + " and use Locales.forStyle(style)",
+                            + " and use Locales::forStyle",
                     CiteprocException.Kind.INVALID,
                     -1);
         }
@@ -87,7 +91,8 @@ public final class Document implements AutoCloseable {
     /** Collects the options of a document. */
     public static final class Builder {
         private final Style style;
-        private Collection<Locale> locales = List.of();
+        private BiFunction<? super Style, ? super String, ? extends Collection<Locale>> locales =
+                (style, lang) -> List.of();
         private String lang = "";
         private Format format = Format.HTML;
         private boolean links;
@@ -98,13 +103,27 @@ public final class Document implements AutoCloseable {
         }
 
         /**
-         * Sets the locales that {@link Style#locales} lists, in any order.
+         * Sets the locales that {@link Style#locales} lists, in any order. They have to be made for
+         * the same language as that of the document, or the terms come out in another one.
          *
          * @param locales the locales
          * @return this builder
          */
         public Builder locales(Collection<Locale> locales) {
-            this.locales = List.copyOf(locales);
+            List<Locale> copy = List.copyOf(locales);
+            return locales((style, lang) -> copy);
+        }
+
+        /**
+         * Sets a function that finds the locales, such as {@code Locales::forStyle}. It gets the
+         * style and the language of the document, which is empty for that of the style.
+         *
+         * @param locales the function
+         * @return this builder
+         */
+        public Builder locales(
+                BiFunction<? super Style, ? super String, ? extends Collection<Locale>> locales) {
+            this.locales = Objects.requireNonNull(locales);
             return this;
         }
 
@@ -246,7 +265,21 @@ public final class Document implements AutoCloseable {
      * Changes the style and the language, but keeps everything else.
      *
      * @param style the new style
-     * @param locales the locales that it needs
+     * @param locales a function that finds the locales, such as {@code Locales::forStyle}
+     * @param lang the new language, or an empty text for that of the style
+     */
+    public void setStyle(
+            Style style,
+            BiFunction<? super Style, ? super String, ? extends Collection<Locale>> locales,
+            String lang) {
+        setStyle(style, locales.apply(style, lang), lang);
+    }
+
+    /**
+     * Changes the style and the language, but keeps everything else.
+     *
+     * @param style the new style
+     * @param locales the locales that it needs in this language
      * @param lang the new language, or an empty text for that of the style
      */
     public void setStyle(Style style, Collection<Locale> locales, String lang) {

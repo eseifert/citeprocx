@@ -72,7 +72,7 @@ A citation is the `id` of a reference, a `Cite` with locator, label, prefix and 
 
 ## Styles and locales
 
-The CSL project publishes [styles](https://github.com/citation-style-language/styles) and [locales](https://github.com/citation-style-language/locales) under CC BY-SA 3.0. Load the locales that `$style->locales()` lists.
+The CSL project publishes [styles](https://github.com/citation-style-language/styles) and [locales](https://github.com/citation-style-language/locales) under CC BY-SA 3.0. Load the locales that `$style->locales()` lists. If the document has another language than the style, pass it to this method and as `lang` to the document, or the terms come out in the language of the style.
 
 Load styles in every request. The extension keeps compiled ones in the memory of the process and finds them by the SHA-256 of their content. Many styles for single journals only name another one in `parent()`, which you load instead. Pass their `defaultLocale()` as `lang` to the document.
 

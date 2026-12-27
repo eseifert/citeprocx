@@ -26,8 +26,10 @@ module Citeprocx
       end
     end
 
-    # The locales are those that `Style#locales` lists, in any order. The language is
-    # that of the style unless it is given. With `links`, the variables `URL`, `DOI`,
+    # The locales are those that `Style#locales` lists, in any order, or an object that
+    # finds them with `for_style`, such as `Citeprocx::Locales`. The language is that of
+    # the style unless it is given. An array has to be made for the same language, or the
+    # terms come out in another one. With `links`, the variables `URL`, `DOI`,
     # `PMID` and `PMCID` become links.
     def initialize(style, locales:, lang: nil, format: :html, links: false, limits: nil)
       @mutex = Mutex.new
@@ -266,10 +268,11 @@ module Citeprocx
     # Checks the locales and returns the arguments for the language and for them.
     def settings(style, locales, lang)
       wanted = style.locales(lang)
+      locales = locales.for_style(style, lang:) if locales.respond_to?(:for_style)
       locales = locales.to_a
       if locales.none? { |locale| wanted.include?(locale.lang) }
         raise InvalidError, "none of the locales #{wanted.join(", ")} was given; load their " \
-                            "files, or install citeprocx-locales and use Citeprocx::Locales.for_style(style)"
+                            "files, or install citeprocx-locales and use Citeprocx::Locales"
       end
       [*Library.text(lang), addresses(locales.map(&:handle)), locales.size]
     end
