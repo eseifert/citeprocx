@@ -203,6 +203,9 @@ mod tests {
         let value = title.replace("variable='title'", "value='Anon'");
         let shown = entries("", &value, &["", "", "A", "A", ""]);
         assert_eq!(shown, ["[Anon]", "[Anon]", "A", "-", "[Anon]"]);
+        let group = "<group><text value='Anon'/></group>";
+        let group = title.replace("<text variable='title' prefix='[' suffix=']'/>", group);
+        assert_eq!(entries("", &group, &["", ""]), ["Anon", "Anon"]);
         let editor = title.replace("text variable='title'", "names variable='author'");
         assert_eq!(entries("", &editor, &["A", "A"]), ["A", "-"]);
     }

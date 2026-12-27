@@ -67,6 +67,16 @@
       { "title": "Tides...", "expected": "<i>Tides...</i>" }
     ]
   },
+  "MarkupAroundQuotesOfAnotherLanguage": {
+    "why": "Quotation marks in a title need not be those of the language of the document. The markup around them is still markup, which no reader wants to see.",
+    "lang": "de-DE",
+    "terms": "<term name='open-quote'>„</term><term name='close-quote'>“</term><term name='open-inner-quote'>‚</term><term name='close-inner-quote'>‘</term>",
+    "citation": { "layout": "<text variable='title'/>" },
+    "references": [
+      { "title": "On <i>The ‘Tribe’ of Tides</i>", "expected": "On <i>The ‘Tribe’ of Tides</i>", "citeproc-js": "On &#60;i&#62;The ‘Tribe’ of Tides&#60;/i&#62;" },
+      { "title": "On <i>Tides</i>", "expected": "On <i>Tides</i>" }
+    ]
+  },
   "QuestionOfTheUser": {
     "why": "punctuation-in-quote is about commas and periods. A question mark that the user writes behind a title must not become a part of it.",
     "citation": { "layout": "<text variable='title' quotes='true'/>" },

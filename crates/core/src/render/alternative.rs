@@ -67,6 +67,7 @@ impl<'a> Walker<'a> {
         if let Some(frame) = self.memory.frames.last_mut() {
             frame.called = true;
             frame.valued |= has_text;
+            frame.known |= has_text;
         }
         Ok(())
     }

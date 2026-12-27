@@ -45,6 +45,15 @@
       { "issue": "S1, S2", "expected": "nos. S1, S2" }
     ]
   },
+  "RangeOfRomanNumeralsInCapitals": {
+    "why": "These are several pages, however their numbers are written.",
+    "citation": { "layout": "<group delimiter=' '><label variable='page' form='short'/><text variable='page'/></group>" },
+    "terms": "<term name='page' form='short'><single>p.</single><multiple>pp.</multiple></term>",
+    "references": [
+      { "page": "VII-VIII", "expected": "pp. VII–VIII", "citeproc-js": "p. VII–VIII" },
+      { "page": "vii-viii", "expected": "pp. vii–viii" }
+    ]
+  },
   "RangeThatDoesNotAscend": {
     "why": "The rules for shorter ranges leave out digits that both ends share. If the end is not larger, nothing would tell what is missing.",
     "style": "page-range-format='minimal'",

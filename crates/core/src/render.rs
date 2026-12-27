@@ -365,6 +365,8 @@ struct Frame {
     /// A variable was asked for, and one had a value.
     called: bool,
     valued: bool,
+    /// Unlike `valued`, this does not count a group that only has a term.
+    known: bool,
     /// Ends as soon as there is any text: `cs:substitute`, and each branch of a
     /// `cs:choose` in it.
     replaces: bool,
@@ -606,6 +608,7 @@ impl<'a> Walker<'a> {
             first: place,
             called: false,
             valued: false,
+            known: false,
             replaces: false,
             labels: Labels::default(),
             language: self.out.language,
@@ -867,6 +870,7 @@ impl<'a> Walker<'a> {
             first: piece.content,
             called: false,
             valued: false,
+            known: false,
             replaces: false,
             labels: self.labels(index),
             language: self.out.language,
@@ -923,6 +927,7 @@ impl<'a> Walker<'a> {
                 },
                 called: false,
                 valued: false,
+                known: false,
                 language: self.out.language,
                 ..outer
             });
@@ -936,6 +941,7 @@ impl<'a> Walker<'a> {
         };
         self.speak(frame.language);
         let (mut called, mut valued) = (frame.called, frame.valued);
+        let mut known = frame.known;
         match frame.kind {
             FrameKind::Group => {
                 let is_empty = called && !valued;
@@ -952,6 +958,7 @@ impl<'a> Walker<'a> {
                 if verdict == Verdict::Fails {
                     called = true;
                     valued = false;
+                    known = false;
                 } else if !is_empty {
                     let node = self.setup.style.nodes.get(frame.node as usize);
                     // For the element around it, a group is like a variable.
@@ -965,7 +972,7 @@ impl<'a> Walker<'a> {
             }
             FrameKind::Substitute => {
                 self.substitutes -= 1;
-                self.end_names(valued);
+                self.end_names(known);
             }
             FrameKind::Alternative => self.in_alternative = false,
             FrameKind::Root => {
@@ -982,6 +989,7 @@ impl<'a> Walker<'a> {
         if let Some(outer) = self.memory.frames.last_mut() {
             outer.called |= called;
             outer.valued |= valued;
+            outer.known |= known;
         }
     }
 
@@ -1173,6 +1181,7 @@ impl<'a> Walker<'a> {
             // The suffix comes from the processor. Without this exception,
             // common styles would lose the "n.d." that they put next to it.
             frame.valued |= has_value || variable == Variable::YearSuffix;
+            frame.known |= has_value;
         }
         if has_value && self.substitutes > 0 {
             self.memory.used.push(variable);

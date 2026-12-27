@@ -85,6 +85,24 @@
       { "title": "D", "expected": "D" }
     ]
   },
+  "AnonymousFromAMacroIsNotReplaced": {
+    "why": "A term is no name, also if it comes from a macro as in 19 styles. A macro with a title is replaced.",
+    "terms": "<term name='anonymous'>Anonymous</term>",
+    "macros": "<macro name='unknown'><choose><if type='report'><text variable='title'/></if><else><text term='anonymous'/></else></choose></macro>",
+    "citation": { "layout": "<text variable='publisher'/>" },
+    "bibliography": {
+      "attributes": "subsequent-author-substitute='---'",
+      "layout": "<names variable='author'><name/><substitute><text macro='unknown'/></substitute></names><text variable='publisher' prefix=', '/>",
+      "expected": ["Anonymous, A", "Anonymous, B", "Tides, C", "---, D"]
+    },
+    "references": [
+      { "publisher": "A" },
+      { "publisher": "B" },
+      { "type": "report", "title": "Tides", "publisher": "C" },
+      { "type": "report", "title": "Tides", "publisher": "D" }
+    ],
+    "citations": [{ "cites": [{ "id": "1" }, { "id": "2" }, { "id": "3" }, { "id": "4" }], "expected": "A; B; C; D" }]
+  },
   "OnlyTheSamePersonIsReplaced": {
     "why": "The specification asks for matching names. Two people with the same initials or family name are not the same author.",
     "citation": { "layout": "<text variable='title'/>" },

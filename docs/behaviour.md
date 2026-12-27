@@ -85,6 +85,7 @@ Fields whose value makes no sense for their variable, such as a list where a tex
 | `vertical-align="baseline"` within a superscript | `<span style="baseline">` | `<span class="baseline">`, as the test suite expects |
 | `font-weight="light"` | no markup | `font-weight:lighter` |
 | `DOI` with characters such as `<` or `#`, which old ones have, behind the prefix `https://dx.doi.org/` or `http://doi.org/` | shown as they are, which breaks the address | become `%3C` or `%23`, as in both processors behind `https://doi.org/`. What is encoded already stays as it is |
+| Markup around quotation marks of another language, as in `<i>The ‘Tribe’</i>` in a German document | is shown as text: `&lt;i&gt;` | is read as markup |
 | Links, if the application asks for them | `URL` and `DOI`. A `URL` without a scheme and everything else in these two variables gets a link to `https://doi.org/`, also `javascript:alert(1)`. Characters such as `<` in a DOI are encoded twice, so the link does not work | also `PMID` and `PMCID`, as the specification wants. Only addresses with `http://` or `https://` and identifiers with the right form become links, and special characters are encoded once. Links are off by default, although the specification prefers them, because they would change the output of applications that make links themselves |
 | The start of a link from a prefix such as `http://dx.doi.org/` | begins behind the prefix. Only `https://doi.org/` belongs to the link | contains the start of the address, as the specification wants |
 | `URL` with `form="short"` | only the host, as in `https://example.org` | the whole address, which leads to the source. The specification has no short form for it |
@@ -370,6 +371,7 @@ Only the parts between the first and the last one that differ are written twice 
 | Is `2,3` without a space numeric? | no | yes, as the specification says |
 | Commas in front of thousands, as in `1,012-1,019` | the text stays as it is and has the singular label | a range of two numbers: `pp. 1,012–1,019` |
 | Pages with several parts, as in `36:1-36:15` or `10.5-10.7` | the text stays as it is and has the singular label | a range of two numbers: `pp. 36:1–36:15`, because the specification uses the plural for several numbers |
+| A range of Roman numerals in capitals, such as `VII-VIII` | singular label | plural label: `pp. VII–VIII` |
 | A range with more text behind it, such as `12-15 passim` | keeps the hyphen, except in some cases such as `177-185 vol.1` | has a dash: `pp. 12–15 passim` |
 | An issue with a part that is no number for the specification, such as `4, Pt.1` | plural label | singular label |
 | A list that ends with an ordinal, such as `12, 2nd printing` | plural label | singular label, because the ordinal does not continue the list |
