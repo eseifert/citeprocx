@@ -6,6 +6,10 @@ Changes of the rendered text have a section of their own, because applications m
 
 ## [Unreleased]
 
+### Added
+
+- `conformance changes` lists how the texts differ from those of an older version, with the number of styles, an example and the reason
+
 ### Changed
 
 - Python: `citeprocx-locales` keeps all locales that it has parsed, about 0.4 MB, instead of eight. With more languages in turns, a citation takes half the time

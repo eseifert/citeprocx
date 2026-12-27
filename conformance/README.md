@@ -23,6 +23,7 @@ cargo run --release -p conformance -- styles weavon hayagriva  # compare with ci
 cargo run --release -p conformance -- csl-m-styles citeprocx   # the same for the published styles of CSL-M
 cargo run --release -p conformance -- reduce citeprocx FILE    # make a document with a difference small
 cargo run --release -p conformance -- random citeprocx 1 200   # do so for random documents in 200 styles
+cargo run --release -p conformance -- changes v0.6.0           # list how the texts differ from an older version
 cargo run --release -p conformance -- bench weavon apa 1000    # measure time and memory
 cargo run --release -p conformance -- bench citeprocx apa 500 append  # add the citations one by one and time the last ones
 cargo run --release -p conformance -- prepare                  # install the engines for other languages
@@ -98,6 +99,16 @@ Do not look into the source code of citeproc-js for the reason. Its licence does
 The references are put together from [`data/random.json`](data/random.json). There, a variable has the share of references with it in percent and then its possible values. More values there find more differences, so add those that caused trouble elsewhere, and remove those that only show a known difference, because it hides others. The first group of types is for all references, and the others add to it.
 
 Many kinds that it shows are known, because `docs/behaviour.md` lists them or because citeproc-js has a fault there.
+
+## Changes of the text since an older version
+
+`changes REVISION` lists how citeprocx renders texts differently than an older version, a tag or a commit. It is for the list in [docs/text-changes.md](../docs/text-changes.md), and shows before a release whether a text has changed by accident. The older version is unpacked to `target/engines` and built with its own adapter and locales. This took a minute for version 0.5.0 on a machine with 16 threads.
+
+The first table has a row for each case in [`corpus`](corpus/README.md) that the older version answers differently, with the reason that the case gives. The number of styles comes from the references of the case. They are completed to whole articles and books, because most styles would not show a field that stands alone, and are then rendered in all styles. A change without a case is missing there, which is one more reason to add one.
+
+The second table is for changes that nobody has intended. It compares the sample document and a random one in all styles, as `random` makes them. Each row needs a reason: a change of the first table, or a fault. The small documents that show them are in `target/conformance`.
+
+Bibliography entries are only compared by their reference if the adapter of the older version names them, which it does since 0.6.0. Before that, their order decides, so some rows for older versions are wrong.
 
 ## Own test cases
 

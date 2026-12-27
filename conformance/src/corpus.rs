@@ -24,15 +24,15 @@ struct Check {
 }
 
 #[derive(Debug)]
-struct Case {
+pub struct Case {
     /// Like the names in the test suite: the group, `_` and what is tested.
-    name: String,
-    why: String,
+    pub name: String,
+    pub why: String,
     /// The language that the user has chosen for the document.
     lang: Option<String>,
-    style: String,
+    pub style: String,
     is_note: bool,
-    items: Value,
+    pub items: Value,
     /// The cites of each citation.
     citations: Vec<Value>,
     /// The number of the note for each citation.
@@ -206,8 +206,13 @@ fn read_all(dir: &Path) -> Result<Vec<Case>> {
     Ok(cases)
 }
 
+/// The cases in the order of their names.
+pub fn all(paths: &Paths) -> Result<Vec<Case>> {
+    read_all(&paths.root.join("conformance/corpus"))
+}
+
 impl Case {
-    fn job(&self) -> Value {
+    pub fn job(&self) -> Value {
         let citations = self.citations.iter().enumerate().map(|(index, cites)| {
             json!({
                 "citationID": format!("c{index}"),
@@ -317,7 +322,7 @@ impl Case {
         files
     }
 
-    fn len(&self) -> usize {
+    pub fn len(&self) -> usize {
         self.checks.len() + usize::from(self.bibliography.is_some())
     }
 }

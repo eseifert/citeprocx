@@ -2,6 +2,7 @@
 //! and measures their speed. See `conformance/README.md`.
 
 mod cases;
+mod changes;
 mod check;
 mod compare;
 mod corpus;
@@ -45,6 +46,8 @@ const USAGE: &str = "usage: conformance COMMAND
                                do so for random documents in COUNT styles
   random-csl-m ENGINE SEED COUNT [LANG]
                                the same for the published styles of CSL-M
+  changes REVISION             list how the texts differ from an older version
+                               of citeprocx, such as v0.6.0
   bench ENGINE STYLE COUNT [document|append]
                                measure speed and memory
   prepare                      install the engines for other languages
@@ -88,6 +91,7 @@ fn main() -> ExitCode {
             let is_csl_m = kind == "random-csl-m";
             random(&paths, engine, is_csl_m, seed, count, lang.first().copied())
         }
+        ["changes", revision] => changes::list(&paths, revision),
         ["bench", engine, style, count] => bench(&paths, engine, style, count, Work::Document),
         ["bench", engine, style, count, "document"] => {
             bench(&paths, engine, style, count, Work::Document)
