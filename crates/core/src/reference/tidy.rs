@@ -30,12 +30,13 @@ pub fn text(text: Cow<'_, str>) -> Cow<'_, str> {
 /// A text with `&` in place of `&amp;`, which is left over when a program takes
 /// data out of XML or HTML. Sometimes this happens twice: `&amp;amp;`.
 pub fn unescaped(text: Cow<'_, str>) -> Cow<'_, str> {
-    let mut parts = text.split("&amp;");
-    let Some(first) = parts.next().filter(|first| first.len() < text.len()) else {
+    // Nearly all texts end here, and looking for a single byte is fast.
+    if !text.contains('&') {
         return text;
-    };
+    }
+    let mut parts = text.split("&amp;");
     let mut out = String::with_capacity(text.len());
-    out.push_str(first);
+    out.push_str(parts.next().unwrap_or_default());
     for part in parts {
         out.push('&');
         out.push_str(part.trim_start_matches("amp;"));
